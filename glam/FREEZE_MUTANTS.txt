@@ -553,3 +553,17 @@ dm = 2n
 z = F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], [T.TN{R.KFn{}, V.PNone{}}], [T.TN{R.KCur{}, V.PNone{}}, T.TN{R.KEraP{}, V.PNone{}}], 3, [T.TL{T.TE{0, 1}, T.TE{1, 0}}, T.TL{T.TE{0, 2}, T.TE{2, 0}}], T.TE{0, 0}, [RN.FzC{2, 7, False{}, 9}]}
 n0 = 1
 dm = 2n
+
+=== fill_counts_up fill_keeps
+the table filled with values counting up from v, past n0 (two bases,
+v = n0 = 2)
+--- freeze.bend
+      hm.fill(rest, hm.put(a, b, v), (v - 1 : U32))
++++
+      hm.fill(rest, hm.put(a, b, v), (v + 1 : U32))
+>>> witness fill_keeps
+seen = [8, 16]
+a = [0 : U32^3n]
+v = 2
+e = 2n
+n0 = 2

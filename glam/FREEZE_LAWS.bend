@@ -408,3 +408,23 @@ law tpl_ok:
   for +hb: {Nat.is_le(Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, FM.eras.of(z))), Nat.pow(2n, dm)) == True{} : Bool}
   for +hd32: {Nat.is_lt(dm, 32n) == True{} : Bool}
   {SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))))))) == True{} : Bool}
+
+# LAW: the table filled (cursor-laws.materializer.template.compose.tree.walk.fill):
+# hm.fill, putting the listed bases with values counting down from v,
+# keeps the map full at its depth and its values at most n0, for v at
+# most n0 and the list no longer than v: put_keeps over the list. What
+# emits_far asks of the map hm.fill makes from hm.new's (which computes
+# so). Not claimed: that a lookup finds what was put.
+# Record: copy-reduced-function-nets
+law fill_keeps:
+  for +seen: List<&2, U32>
+  for a: Array<U32>
+  for +v: U32
+  for +e: Nat
+  for +n0: U32
+  for hf: {AD.full(U32, a, 1n+e) == True{} : Bool}
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for hv: {FM.vals.le(AD.view(U32, a), n0) == True{} : Bool}
+  for +hvn: {U32.is_le(v, n0) == True{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}
+  {AD.full(U32, F.hm.fill(seen, a, v), 1n+e) && FM.vals.le(AD.view(U32, F.hm.fill(seen, a, v)), n0) == True{} : Bool}
