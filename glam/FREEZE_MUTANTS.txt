@@ -567,3 +567,33 @@ a = [0 : U32^3n]
 v = 2
 e = 2n
 n0 = 2
+
+=== static_two_eras emits_eras
+a static's port standing for two eras, not one (one function node at 32,
+its three ports facing a static)
+--- freeze.bend
+def fz.peer.k(+st: Bool, +rt: Bool, z: FzE, k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> FzE:
+  match st:
+    case True{}:
+      match z:
+        case FzE{h, map, nodes, eras, +ne, ls, root, curs}:
+          FzE{h, map, nodes, Con{fz.era(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}
++++
+def fz.peer.k(+st: Bool, +rt: Bool, z: FzE, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> FzE:
+  match st:
+    case True{}:
+      match z:
+        case FzE{h, map, nodes, eras, +ne, ls, root, curs}:
+          FzE{h, map, nodes, Con{fz.era(R.port_pol(k, U32.to_nat(p))), Con{fz.era(R.port_pol(k, U32.to_nat(p))), eras}}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}
+>>> witness emits_eras
+seen = [32]
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 3), 34, 3), 35, 3)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+dm = 1n
+i = 0
+nodes = []
+eras = []
+ne = 1
+ls = []
+root = T.TE{0, 0}
+curs = []

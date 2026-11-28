@@ -614,10 +614,17 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
               `to_nat_sub_le`. Its mutant, the values counting up, refuted
               by a witness of two bases.
             - `cursor-laws.materializer.template.compose.tree.walk.count`
-              — planned — the eras counted: each node read back adds at
-              most one a port, three at most, so that `|eras|` is at most
-              `3 |seen|` (the write phase's model template, `em_T`, as
-              `emits_len` uses it).
+              — built 2026-11-28 — the eras counted: each node read back
+              adds at most one a port, three at most, so that `|eras|` is
+              at most `3 |seen|` (the write phase's model template, `em_T`,
+              as `emits_len` uses it). `emits_eras`
+              (glam/FREEZE_LAWS.bend): the template at the eras' count
+              (`ie`, the bound `enx` one more a port, a port's next index
+              one more below 3, `ce.p1`), its leaves `emits_len`'s with the
+              era's and hole's adding one, a node's ports at most three
+              (`pd3`); the law's own steps `emits_len`'s (`ee.k`, `ee.m`).
+              Its mutant, a static's port standing for two eras, refuted
+              by a witness of one function node whose ports face statics.
             - `cursor-laws.materializer.template.compose.tree.walk.size`
               — planned — the template's size `n + |eras|` within the
               serve's map depth (`map_depth` at the size), counted without

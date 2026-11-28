@@ -428,3 +428,26 @@ law fill_keeps:
   for +hvn: {U32.is_le(v, n0) == True{} : Bool}
   for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}
   {AD.full(U32, F.hm.fill(seen, a, v), 1n+e) && FM.vals.le(AD.view(U32, F.hm.fill(seen, a, v)), n0) == True{} : Bool}
+
+# LAW: the eras counted (cursor-laws.materializer.template.compose.tree.walk.count):
+# writing the nodes reached (F.fz.emits) adds at most three nodes standing
+# for statics and cursors a node read back, one a port at most: at most
+# 3 |seen| more eras. So that the template's size, the nodes read back and
+# the eras, is counted without wrap from the walk's count (.tree.walk.size).
+# Any heap, the map full at its depth. The model's template (em_T) at the
+# eras' count.
+# Record: copy-reduced-function-nets
+law emits_eras:
+  for +seen: List<&2, U32>
+  for h: P.H
+  for map: Array<U32>
+  for +dm: Nat
+  for hf: {AD.full(U32, map, dm) == True{} : Bool}
+  for +i: U32
+  for +nodes: List<&2, T.TNode>
+  for +eras: List<&2, T.TNode>
+  for +ne: U32
+  for +ls: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +curs: List<&2, RN.FzC>
+  {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
