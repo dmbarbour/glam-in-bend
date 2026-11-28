@@ -474,8 +474,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           `hm.new`'s map computing so, `hm.fill`'s map satisfies
           `emits_far`'s premise by an induction over the list. A mutant
           swapping the two words is refuted.
-      - `cursor-laws.materializer.template.compose` — planned —
-        `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
+      - `cursor-laws.materializer.template.compose` — built 2026-11-28
+        (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's
         laws' "Not claimed" then narrowed. Its premises include the
         template's size at most `2^31` (`map_depth`'s), from the source's
@@ -576,7 +576,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           the crossings' holes carried to them through `lsteq` and the
           reversal (`kr.*`). Its mutant, the root put at the next index,
           refuted by a witness of one function node.
-        - `cursor-laws.materializer.template.compose.tree` — active —
+        - `cursor-laws.materializer.template.compose.tree` — built
+          2026-11-28 —
           the four for `freeze_tree`'s output, the walk's facts its
           premises (`.walk`'s to discharge), the serve laws' "Not
           claimed" narrowed. In two:
@@ -591,7 +592,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             template the same). Its witness on the unreversed eras'
             mutant.
           - `cursor-laws.materializer.template.compose.tree.walk` —
-            planned — `freeze_tree`'s output: the walk's record
+            built 2026-11-28 — `freeze_tree`'s output: the walk's record
             (`fz.reach`) written from the empty one (`fz.written.k`), each
             invariant kept by its write-phase law from the empty record's
             (which hold by computation, `rt.ok` at a root `0 < n`), the
@@ -641,10 +642,40 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
               capacity's word. Its mutant, the eras' indices counted two
               a node, refuted by a witness of one era.
             - `cursor-laws.materializer.template.compose.tree.walk.compose`
-              — planned — `fz.written`'s template meets the four from the
-              empty record, by the seven write-phase laws, the walk's
-              facts its premises; the template of nothing finished set
-              apart.
+              — built 2026-11-28 — `fz.written`'s template meets the four
+              from the empty record, by the seven write-phase laws, the
+              walk's facts its premises; the template of nothing finished
+              set apart. `tpl_written` (glam/FREEZE_LAWS.bend), `all`
+              false, the finished part's: the record matched once, its
+              heap mirrored, each write-phase law given the empty record
+              with the map `hm.fill` makes (`fill_keeps` from `hm.new`'s
+              zeros), `emits_eras` and `tpl_size` bounding the size at
+              `4 n`, `map_depth` (SPLICE_PROOF imported, for its filling)
+              giving the depth and its bound, then `tpl_ok` (`tw.*`). Its
+              premises: `n` nonzero, the list `n` long, its port positions
+              distinct, aligned with good headers in the words, the
+              words' depth from 2 below 32, the heap's capacity (`4 n`
+              within `2^k`, `k` below 32), and on the materializer two
+              bounds not derived here: the table's depth below 32
+              (`1 + depth_for(2 n)`, true for `n` up to `2^29`) and the
+              size within `2^31` on words (`map_depth`'s), each wanting
+              `depth_for` or 2^31 against the capacity. The serve laws'
+              "Not claimed" now point to it. Its mutant, the table valued
+              one high, refuted by a witness of two nodes
+              (`emits_far`'s heap); a second, the write phase begun a node
+              short, dropped: its index wraps and the checker runs out of
+              memory on it, no refutation to keep.
+      - `cursor-laws.materializer.template.bounds` — planned — the two
+        bounds `tpl_written` leaves on the materializer: the finished
+        part's table at a depth below 32 (`1 + depth_for(31, 2 n, 0)`)
+        and the template's size within `2^31` on words (`map_depth`'s),
+        both from the heap's capacity, at most `2^28` nodes. The first
+        wants a law of `T.depth_for` bounding the depth by a power
+        above its count; the second the capacity as a word comparison,
+        2^31 never a Nat (docs/Proving.md, Keep a big bound on words).
+        Failing those, a check in the materializer, one compare a
+        freeze, would be a change of behaviour for the maintainer. S
+        to M.
     - `cursor-laws.materializer.frontier` — dropped 2026-11-24 — read
       out: the frontier's `q` is the source port facing the served
       position (`pd.peer`, the source's word `pos + 1`). The index finds

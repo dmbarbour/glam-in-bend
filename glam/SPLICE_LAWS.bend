@@ -134,8 +134,9 @@ law links_words:
 # link's ends name a slot the node pass writes, at a port its node has):
 # every other word reads as before (cells-freeze.nested.host.splice.law;
 # serve-write-sets-hybrid). Not claimed: growth; that ns are free and
-# none live (the allocator's prefix law); that freeze's templates satisfy
-# SM.tpl.ok; the splice's writes around the copy (.host.path).
+# none live (the allocator's prefix law); the splice's writes around
+# the copy (.host.path). That freeze's templates satisfy SM.tpl.ok is
+# tpl_written's (glam/FREEZE_LAWS.bend).
 # Record: splice-frame-premises
 # Record: serve-write-sets-hybrid
 # Record: splice-erasers-static

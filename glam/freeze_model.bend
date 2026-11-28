@@ -325,3 +325,16 @@ def eras.of(z: F.FzE) -> List<&2, T.TNode>:
   match z:
     case F.FzE{h, map, nodes, +eras, +ne, ls, root, curs}:
       eras
+
+# the template's size and the record's next index (tpl_written)
+def fz.size(f: F.Fz) -> U32:
+  match f:
+    case F.Fz{tpl, curs, +n}:
+      match tpl:
+        case T.Tpl{nodes, links, root, +size}:
+          size
+
+def ne.of(z: F.FzE) -> U32:
+  match z:
+    case F.FzE{h, map, nodes, eras, +ne, ls, root, curs}:
+      ne
