@@ -3302,3 +3302,174 @@ def Laws.tpl_ok(z, n0, dm, hn0, hf, hk, hj, hr, hne, hs, hb, hd32):
           +h3 = Laws.tpl_holes(P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs, n0, dm, hn0, hne, hk, hj, hf, hok, hb, hd32)
           +h4 = Laws.tpl_pos(P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs, n0, hs)
           MB.and_eq_true(SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0)))), SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0)))))), h1, MB.and_eq_true(SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm), SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))))), h2, MB.and_eq_true(SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))), dm), RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.FzE{P.H{KM.MG{[0 : U32^1n]}, [V.VUnit{} : V.Val^1n]}, [0 : U32^1n], nodes, eras, ne, ls, T.TE{rn, rp}, curs}, n0))))), h3, h4)))
+
+# The table filled (fill_keeps; cursor-laws.materializer.template.compose.tree.walk.fill):
+# each put keeps it (put_keeps), the values counting down from v, the list
+# no longer than v so that each is 1 or more
+def fl.k(seen: List<&2, U32>, -a: Array<U32>, +v: U32, +e: Nat, +n0: U32, +hf: {AD.full(U32, a, 1n+e) == True{} : Bool}, +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}, +hv: {FM.vals.le(AD.view(U32, a), n0) == True{} : Bool},
+  +hvn: {U32.is_le(v, n0) == True{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}, m0: LAT.Mirror(U32, a)) -> {AD.full(U32, F.hm.fill(seen, a, v), 1n+e) && FM.vals.le(AD.view(U32, F.hm.fill(seen, a, v)), n0) == True{} : Bool}:
+  match seen:
+    case Nil{}:
+      (+t, +e0) = m0
+      +hft = LAP.full_t(U32, a, t, 1n+e, e0, hf)
+      +hvt = LAB.subst(Array<U32>, q => {FM.vals.le(AD.view(U32, q), n0) == True{} : Bool}, a, LAT.fromT(U32, t), Equal.sym(Array<U32>, LAT.fromT(U32, t), a, e0), hv)
+      LAB.subst(Array<U32>, q => {AD.full(U32, q, 1n+e) && FM.vals.le(AD.view(U32, q), n0) == True{} : Bool}, LAT.fromT(U32, t), a, e0, MB.and_eq_true(AD.full(U32, LAT.fromT(U32, t), 1n+e), FM.vals.le(AD.view(U32, LAT.fromT(U32, t)), n0), hft, hvt))
+    case Con{+b, +rest}:
+      (+t, +e0) = m0
+      +hft = LAP.full_t(U32, a, t, 1n+e, e0, hf)
+      +hvt = LAB.subst(Array<U32>, q => {FM.vals.le(AD.view(U32, q), n0) == True{} : Bool}, a, LAT.fromT(U32, t), Equal.sym(Array<U32>, LAT.fromT(U32, t), a, e0), hv)
+      +hp = Laws.put_keeps(LAT.fromT(U32, t), b, v, e, n0, hft, hd32, hvt, hvn)
+      +h1 = MN.le_trans(1n, 1n+List.length(&2, U32, rest), U32.to_nat(v), MN.le_add_right(1n, List.length(&2, U32, rest)), hl)
+      +hv1 = Equal.trans(Bool, U32.is_le(1, v), Nat.is_le(U32.to_nat(1), U32.to_nat(v)), True{}, WL.is_le_to_nat(1, v), h1)
+      +hs = WL.to_nat_sub_le(v, 1, hv1)
+      +hl0 = ME.subst(Nat, z => {Nat.is_le(z, Nat.sub(U32.to_nat(v), 1n)) == True{} : Bool}, Nat.sub(1n+List.length(&2, U32, rest), 1n), List.length(&2, U32, rest), MN.add_sub_cancel_left(1n, List.length(&2, U32, rest)), MN.sub_le_sub_right(1n+List.length(&2, U32, rest), U32.to_nat(v), hl, 1n))
+      +hl1 = ME.subst(Nat, z => {Nat.is_le(List.length(&2, U32, rest), z) == True{} : Bool}, Nat.sub(U32.to_nat(v), 1n), U32.to_nat((v - 1 : U32)), Equal.sym(Nat, U32.to_nat((v - 1 : U32)), Nat.sub(U32.to_nat(v), U32.to_nat(1)), hs), hl0)
+      +hvn0 = Equal.trans(Bool, Nat.is_le(U32.to_nat(v), U32.to_nat(n0)), U32.is_le(v, n0), True{}, Equal.sym(Bool, U32.is_le(v, n0), Nat.is_le(U32.to_nat(v), U32.to_nat(n0)), WL.is_le_to_nat(v, n0)), hvn)
+      +hvn1 = MN.le_trans(U32.to_nat((v - 1 : U32)), U32.to_nat(v), U32.to_nat(n0), ME.subst(Nat, z => {Nat.is_le(z, U32.to_nat(v)) == True{} : Bool}, Nat.sub(U32.to_nat(v), 1n), U32.to_nat((v - 1 : U32)), Equal.sym(Nat, U32.to_nat((v - 1 : U32)), Nat.sub(U32.to_nat(v), U32.to_nat(1)), hs), MN.sub_le(U32.to_nat(v), 1n)), hvn0)
+      +hvn2 = Equal.trans(Bool, U32.is_le((v - 1 : U32), n0), Nat.is_le(U32.to_nat((v - 1 : U32)), U32.to_nat(n0)), True{}, WL.is_le_to_nat((v - 1 : U32), n0), hvn1)
+      +hr = fl.k(rest, F.hm.put(LAT.fromT(U32, t), b, v), (v - 1 : U32), e, n0, MB.eq_true_of_and_left(AD.full(U32, F.hm.put(LAT.fromT(U32, t), b, v), 1n+e), FM.vals.le(AD.view(U32, F.hm.put(LAT.fromT(U32, t), b, v)), n0), hp), hd32,
+        MB.eq_true_of_and_right(AD.full(U32, F.hm.put(LAT.fromT(U32, t), b, v), 1n+e), FM.vals.le(AD.view(U32, F.hm.put(LAT.fromT(U32, t), b, v)), n0), hp), hvn2, hl1, LAT.mirror(U32, F.hm.put(LAT.fromT(U32, t), b, v)))
+      LAB.subst(Array<U32>, q => {AD.full(U32, F.hm.fill(rest, F.hm.put(q, b, v), (v - 1 : U32)), 1n+e) && FM.vals.le(AD.view(U32, F.hm.fill(rest, F.hm.put(q, b, v), (v - 1 : U32))), n0) == True{} : Bool}, LAT.fromT(U32, t), a, e0, hr)
+
+def Laws.fill_keeps(seen, a, v, e, n0, hf, hd32, hv, hvn, hl):
+  fl.k(seen, a, v, e, n0, hf, hd32, hv, hvn, hl, LAT.mirror(U32, a))
+
+# The eras counted (emits_eras;
+# cursor-laws.materializer.template.compose.tree.walk.count): the model's
+# template (em_T) at the eras' count, the bound one more a port, a node at
+# most three more
+
+def fl.eras(+f: Fl) -> List<&2, T.TNode>:
+  match f:
+    case Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      eras
+
+def ie(+f: Fl, +m: Nat) -> Bool:
+  Nat.is_le(List.length(&2, T.TNode, fl.eras(f)), m)
+
+def enx(+x: Nat, +p: U32) -> Nat:
+  Nat.add(U32.to_nat(p), x)
+
+def c.te(+tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +n0: Nat) -> Bool:
+  True{}
+
+# a port's next index one more, below 3
+def ce.p1.k(+e0: Bool, +e1: Bool, +e2: Bool, +p: U32, +h0: {U32.is_eq(p, 0) == e0 : Bool}, +h1: {U32.is_eq(p, 1) == e1 : Bool}, +h2: {U32.is_eq(p, 2) == e2 : Bool}, +h: {Bool.or(e0, Bool.or(e1, e2)) == True{} : Bool}) ->
+  {U32.to_nat((p + 1 : U32)) == 1n+U32.to_nat(p) : Nat}:
+  match e0:
+    case True{}:
+      ME.subst(U32, z => {U32.to_nat((z + 1 : U32)) == 1n+U32.to_nat(z) : Nat}, 0, p, Equal.sym(U32, p, 0, MS.u32_eq_of_is_eq(p, 0, h0)), {==})
+    case False{}:
+      match e1:
+        case True{}:
+          ME.subst(U32, z => {U32.to_nat((z + 1 : U32)) == 1n+U32.to_nat(z) : Nat}, 1, p, Equal.sym(U32, p, 1, MS.u32_eq_of_is_eq(p, 1, h1)), {==})
+        case False{}:
+          match e2:
+            case True{}:
+              ME.subst(U32, z => {U32.to_nat((z + 1 : U32)) == 1n+U32.to_nat(z) : Nat}, 2, p, Equal.sym(U32, p, 2, MS.u32_eq_of_is_eq(p, 2, h2)), {==})
+            case False{}:
+              Empty.absurd({U32.to_nat((p + 1 : U32)) == 1n+U32.to_nat(p) : Nat}, MB.false_ne_true()(h))
+
+def ce.p1(+p: U32, +hp: {SM.port3(p) == True{} : Bool}) -> {U32.to_nat((p + 1 : U32)) == 1n+U32.to_nat(p) : Nat}:
+  ce.p1.k(U32.is_eq(p, 0), U32.is_eq(p, 1), U32.is_eq(p, 2), p, {==}, {==}, {==}, hp)
+
+def er_era(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: Nat, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ie(Fl{nodes, eras, ne, ls, root, curs}, enx(n0, p)) == True{} : Bool}, +hC: {c.te(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}) -> {ie(Fl{nodes, Con{F.fz.era(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}, enx(n0, (p + 1 : U32))) == True{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat((p + 1 : U32)), 1n+U32.to_nat(p), ce.p1(p, hp)) : {Nat.is_le(1n+List.length(&2, T.TNode, eras), Nat.add(_, n0)) == True{} : Bool}
+  h
+
+def er_root(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: Nat, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ie(Fl{nodes, eras, ne, ls, root, curs}, enx(n0, p)) == True{} : Bool}, +hC: {c.te(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}) -> {ie(Fl{nodes, eras, ne, ls, T.TE{i, p}, curs}, enx(n0, (p + 1 : U32))) == True{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat((p + 1 : U32)), 1n+U32.to_nat(p), ce.p1(p, hp)) : {Nat.is_le(List.length(&2, T.TNode, eras), Nat.add(_, n0)) == True{} : Bool}
+  MN.le_trans(List.length(&2, T.TNode, eras), Nat.add(U32.to_nat(p), n0), 1n+Nat.add(U32.to_nat(p), n0), h, MN.le_of_lt(Nat.add(U32.to_nat(p), n0), 1n+Nat.add(U32.to_nat(p), n0), MN.lt_succ_self(Nat.add(U32.to_nat(p), n0))))
+
+def er_hole(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: Nat, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ie(Fl{nodes, eras, ne, ls, root, curs}, enx(n0, p)) == True{} : Bool}, +hC: {c.te(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}) -> {ie(Fl{nodes, Con{F.fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}, enx(n0, (p + 1 : U32))) == True{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat((p + 1 : U32)), 1n+U32.to_nat(p), ce.p1(p, hp)) : {Nat.is_le(1n+List.length(&2, T.TNode, eras), Nat.add(_, n0)) == True{} : Bool}
+  h
+
+def er_link(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: Nat, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ie(Fl{nodes, eras, ne, ls, root, curs}, enx(n0, p)) == True{} : Bool}, +hC: {c.te(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +hst: {P.is_static(q) == False{} : Bool}, +hu: {U32.is_eq(mv(tm, dm, P.base(q)), 0) == False{} : Bool}) -> {ie(Fl{nodes, eras, ne, F.fz.link.k(U32.is_lt(i, (mv(tm, dm, P.base(q)) - 1 : U32)) || (U32.is_eq(i, (mv(tm, dm, P.base(q)) - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), i, p, (mv(tm, dm, P.base(q)) - 1 : U32), (q .&. 3 : U32), ls), root, curs}, enx(n0, (p + 1 : U32))) == True{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat((p + 1 : U32)), 1n+U32.to_nat(p), ce.p1(p, hp)) : {Nat.is_le(List.length(&2, T.TNode, eras), Nat.add(_, n0)) == True{} : Bool}
+  MN.le_trans(List.length(&2, T.TNode, eras), Nat.add(U32.to_nat(p), n0), 1n+Nat.add(U32.to_nat(p), n0), h, MN.le_of_lt(Nat.add(U32.to_nat(p), n0), 1n+Nat.add(U32.to_nat(p), n0), MN.lt_succ_self(Nat.add(U32.to_nat(p), n0))))
+
+def er_na(+r: NR, +f: Fl, +n0: Nat, +h: {ie(f, n0) == True{} : Bool}) -> {ie(na(r, f), n0) == True{} : Bool}:
+  match r:
+    case NR{+t, +n}:
+      match f:
+        case Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          h
+
+def er_node(+f: Fl, +n0: Nat, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +h: {ie(f, enx(n0, 0)) == True{} : Bool}, +hC: {c.te(tc, ta, tm, dm, b, i, n0) == True{} : Bool}) ->
+  {ie(na(nd(N.kof(P.rk(hw(tc, b))), tc, ta, hw(tc, b), b), f), enx(n0, 0)) == True{} : Bool}:
+  er_na(nd(N.kof(P.rk(hw(tc, b))), tc, ta, hw(tc, b), b), f, n0, h)
+
+# a node's step: its ports' eras at most one each
+def em_era(+s: ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +x: Nat, +h: {ie(st.f(s), x) == True{} : Bool}) -> {ie(st.f(em(s, ta, tm, dm, b, i)), enx(x, pd(R.arity(N.kof(P.rk(hw(st.t(s), b))))))) == True{} : Bool}:
+  em_T(~Nat, ~enx, ~ie, ~c.te, ~er_era, ~er_root, ~er_hole, ~er_link, ~er_node, s, ta, tm, dm, b, i, x, h, {==})
+
+# a node's ports at most three
+def pd3(a: Nat) -> {Nat.is_le(U32.to_nat(pd(a)), 3n) == True{} : Bool}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+j:
+      match j:
+        case 0n:
+          {==}
+        case 1n+x:
+          match x:
+            case 0n:
+              {==}
+            case 1n+y:
+              {==}
+
+# the list's nodes: at most three eras each
+def ems_era(seen: List<&2, U32>, +s: ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +x: Nat, +h: {ie(st.f(s), x) == True{} : Bool}) ->
+  {ie(st.f(ems(seen, s, ta, tm, dm, i)), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), x)) == True{} : Bool}:
+  match seen:
+    case Nil{}:
+      h
+    case Con{+b, +rest}:
+      +E = List.length(&2, T.TNode, fl.eras(st.f(em(s, ta, tm, dm, b, i))))
+      +he = em_era(s, ta, tm, dm, b, i, x, h)
+      +he3 = MN.le_trans(E, Nat.add(U32.to_nat(pd(R.arity(N.kof(P.rk(hw(st.t(s), b)))))), x), Nat.add(3n, x), he, MN.add_le_add_right(U32.to_nat(pd(R.arity(N.kof(P.rk(hw(st.t(s), b)))))), 3n, x, pd3(R.arity(N.kof(P.rk(hw(st.t(s), b)))))))
+      +hr = ems_era(rest, em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), Nat.add(3n, x), he3)
+      +M = Nat.mul(List.length(&2, U32, rest), 3n)
+      +e3 = Equal.trans(Nat, Nat.add(M, 1n+1n+1n+x), 1n+Nat.add(M, 1n+1n+x), 1n+1n+1n+Nat.add(M, x), MN.add_succ(M, 1n+1n+x),
+        Equal.cong(Nat, Nat, z => 1n+z, Nat.add(M, 1n+1n+x), 1n+1n+Nat.add(M, x), Equal.trans(Nat, Nat.add(M, 1n+1n+x), 1n+Nat.add(M, 1n+x), 1n+1n+Nat.add(M, x), MN.add_succ(M, 1n+x), Equal.cong(Nat, Nat, z => 1n+z, Nat.add(M, 1n+x), 1n+Nat.add(M, x), MN.add_succ(M, x)))))
+      ME.subst(Nat, z => {ie(st.f(ems(rest, em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32))), z) == True{} : Bool}, Nat.add(M, 1n+1n+1n+x), 1n+1n+1n+Nat.add(M, x), e3, hr)
+
+def eras_mkS(+s: ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>) -> {FM.eras.of(mkS(ta, LAT.fromT(U32, tm), s)) == fl.eras(st.f(s)) : List<&2, T.TNode>}:
+  match s:
+    case ST{+t, +f}:
+      match f:
+        case Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          {==}
+
+def ee.k(+seen: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +i: U32, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>) ->
+  {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{hp(t0, ta), LAT.fromT(U32, tm), nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}:
+  %Equal.sym(F.FzE, F.fz.emits(seen, mkS(ta, LAT.fromT(U32, tm), ST{t0, Fl{nodes, eras, ne, ls, root, curs}}), i), mkS(ta, LAT.fromT(U32, tm), ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)), emsb(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, hf, i)) :
+    {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(_)), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+  %Equal.sym(List<&2, T.TNode>, FM.eras.of(mkS(ta, LAT.fromT(U32, tm), ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), fl.eras(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), eras_mkS(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i), ta, tm)) :
+    {Nat.is_le(List.length(&2, T.TNode, _), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+  ems_era(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i, List.length(&2, T.TNode, eras), MN.le_refl(List.length(&2, T.TNode, eras)))
+
+def ee.m(+seen: List<&2, U32>, -A: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +dm: Nat, hf: {AD.full(U32, map, dm) == True{} : Bool}, +i: U32, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>,
+  m0: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a), mm: LAT.Mirror(U32, map)) ->
+  {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{A}, a}, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}:
+  (+t0, +e0) = m0
+  (+ta, +ea) = ma
+  (+tm, +em) = mm
+  +hft = LAP.full_t(U32, map, tm, dm, em, hf)
+  %e0 : {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{_}, a}, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+  %ea : {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, _}, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+  %em : {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, _, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+  ee.k(seen, t0, ta, tm, dm, hft, i, nodes, eras, ne, ls, root, curs)
+def Laws.emits_eras(seen, h, map, dm, hf, i, nodes, eras, ne, ls, root, curs):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          ee.m(seen, A, a, map, dm, hf, i, nodes, eras, ne, ls, root, curs, LAT.mirror(U32, A), LAT.mirror(V.Val, a), LAT.mirror(U32, map))

@@ -408,3 +408,46 @@ law tpl_ok:
   for +hb: {Nat.is_le(Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, FM.eras.of(z))), Nat.pow(2n, dm)) == True{} : Bool}
   for +hd32: {Nat.is_lt(dm, 32n) == True{} : Bool}
   {SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))), dm) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))))))) == True{} : Bool}
+
+# LAW: the table filled (cursor-laws.materializer.template.compose.tree.walk.fill):
+# hm.fill, putting the listed bases with values counting down from v,
+# keeps the map full at its depth and its values at most n0, for v at
+# most n0 and the list no longer than v: put_keeps over the list. What
+# emits_far asks of the map hm.fill makes from hm.new's (which computes
+# so). Not claimed: that a lookup finds what was put.
+# Record: copy-reduced-function-nets
+law fill_keeps:
+  for +seen: List<&2, U32>
+  for a: Array<U32>
+  for +v: U32
+  for +e: Nat
+  for +n0: U32
+  for hf: {AD.full(U32, a, 1n+e) == True{} : Bool}
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for hv: {FM.vals.le(AD.view(U32, a), n0) == True{} : Bool}
+  for +hvn: {U32.is_le(v, n0) == True{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}
+  {AD.full(U32, F.hm.fill(seen, a, v), 1n+e) && FM.vals.le(AD.view(U32, F.hm.fill(seen, a, v)), n0) == True{} : Bool}
+
+# LAW: the eras counted (cursor-laws.materializer.template.compose.tree.walk.count):
+# writing the nodes reached (F.fz.emits) adds at most three nodes standing
+# for statics and cursors a node read back, one a port at most: at most
+# 3 |seen| more eras. So that the template's size, the nodes read back and
+# the eras, is counted without wrap from the walk's count (.tree.walk.size).
+# Any heap, the map full at its depth. The model's template (em_T) at the
+# eras' count.
+# Record: copy-reduced-function-nets
+law emits_eras:
+  for +seen: List<&2, U32>
+  for h: P.H
+  for map: Array<U32>
+  for +dm: Nat
+  for hf: {AD.full(U32, map, dm) == True{} : Bool}
+  for +i: U32
+  for +nodes: List<&2, T.TNode>
+  for +eras: List<&2, T.TNode>
+  for +ne: U32
+  for +ls: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +curs: List<&2, RN.FzC>
+  {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
