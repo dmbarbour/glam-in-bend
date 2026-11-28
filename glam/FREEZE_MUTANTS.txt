@@ -610,3 +610,22 @@ eras = [T.TN{R.KEraP{}, V.PNone{}}]
 n0 = 1
 ne = FM.er.top([T.TN{R.KEraP{}, V.PNone{}}], 1)
 k = 3n
+
+=== table_one_high tpl_written
+the finished part's table valued one past the nodes it lists, so that a
+link between them ends one node on, past the last
+--- freeze.bend
+    case False{}:
+      hm.fill(seen, hm.new(n), n)
++++
+    case False{}:
+      hm.fill(seen, hm.new(n), (n + 1 : U32))
+>>> witness tpl_written
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 69), 34, 3), 35, 3), 68, 1), 69, 32)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 2
+seen = [68, 32]
+s = []
+d = 7n
+k = 3n
+

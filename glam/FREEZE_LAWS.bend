@@ -471,3 +471,38 @@ law tpl_size:
   for +hb: {Nat.is_le(Nat.mul(4n, U32.to_nat(n0)), Nat.pow(2n, k)) == True{} : Bool}
   for +hk: {Nat.is_lt(k, 32n) == True{} : Bool}
   {U32.to_nat(ne) == Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, eras)) : Nat}
+
+# LAW: the template freeze writes (cursor-laws.materializer.template.compose.tree.walk.compose):
+# from a walk's record that met something (F.fz.written, n nodes listed),
+# the template meets all the serve asks (tpl_ok's four) at the map the
+# materializer sizes from its size (T.depth_for, map_depth): each of the
+# write phase's invariants kept from the empty record by its law
+# (emits_counts to emits_eras), the table hm.fill makes (fill_keeps), the
+# size counted without wrap (tpl_size). Premises the walk's (.walk): the
+# bases listed n, their port positions distinct, aligned with good
+# headers in the heap's words; the heap's capacity (four times n within
+# 2^k below 2^32); the table's depth and the size within their bounds on
+# words (map_depth's premise, the materializer's). Not claimed: that
+# fz.reach's record is such; the template of nothing finished (n == 0).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law tpl_written:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +d: Nat
+  for +k: Nat
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {List.length(&2, U32, seen) == U32.to_nat(n) : Nat}
+  for +hd: {RG.distinct(FM.ports(seen)) == True{} : Bool}
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hh: {FM.hdrs.ok(seen, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for +hb: {Nat.is_le(Nat.mul(4n, U32.to_nat(n)), Nat.pow(2n, k)) == True{} : Bool}
+  for +hk: {Nat.is_lt(k, 32n) == True{} : Bool}
+  for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
+  for hsz: {U32.is_le(FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 2147483648) == True{} : Bool}
+  {SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))))))) == True{} : Bool}

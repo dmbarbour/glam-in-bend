@@ -532,7 +532,10 @@ it alone taught. Add to this file what a new proof teaches.
   keeps the mirror (`set_tree_eq`, lawful-arrays' `proof_index.bend`).
   A law called from a proof needs its filling even so: "an unfilled law
   is a dead claim" (`cursor-laws.materializer.template.emit`,
-  2026-11-24).
+  2026-11-24). A law another file proves is called by its laws file's
+  name, its proof file imported beside it for the filling
+  (`glam/FREEZE_PROOF.bend` imports `SPLICE_PROOF.bend` to call
+  `SPL.map_depth`).
 - **Keep a big bound on words, and bound from above.** A premise
   `U32.is_le(n, 2147483648)` is computed on words, as is a power doubled
   thirty-one times (`dbl`), where `2^31` as a `Nat` would be expanded in

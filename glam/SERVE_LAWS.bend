@@ -36,8 +36,9 @@ import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 # (SV.dyn) and that no port a live node faces is linked into them
 # (RG.faces against ns) follow, from their bases and the invariant's
 # link words (dyn_of_bases, faces_fresh; IndexPremises P3).
-# Not claimed: growth; that ns are free; that freeze builds such
-# templates.
+# Not claimed: growth; that ns are free. That freeze builds such
+# templates is tpl_written's (glam/FREEZE_LAWS.bend), for the finished
+# part's walk, the walk's facts its premises.
 # Record: copy-reduced-function-nets
 # Record: splice-frame-premises
 # Record: serve-write-sets-hybrid
@@ -237,11 +238,12 @@ law serve_keeps:
 # crossings, look_del_other, look_put_other), and the root a node no
 # hole at a port below 3 (SV.root.ok)
 # (cells-freeze.sharing.cursors.index.ring.leave). Not claimed: the frame
-# of the leave at the root (serve_root_keeps); that freeze builds such
-# roots; the net's links two-way after the leave, which overwrites the
-# root port's link word: a template linking the root's port would leave
-# its partner facing the root alone, the invariant still (freeze links no
-# root port, fz.peer.k, an obligation for its review).
+# of the leave at the root (serve_root_keeps); the net's links two-way
+# after the leave, which overwrites the root port's link word: a template
+# linking the root's port would leave its partner facing the root alone,
+# the invariant still (freeze links no root port, fz.peer.k, an
+# obligation for its review). That freeze builds such roots is
+# tpl_written's (glam/FREEZE_LAWS.bend).
 # Stated over SC.serve, the materializer's own composition
 # (glam/serve.bend; laws-over-tests, cursor-laws.materializer).
 # Record: copy-reduced-function-nets
