@@ -611,7 +611,7 @@ n0 = 1
 ne = FM.er.top([T.TN{R.KEraP{}, V.PNone{}}], 1)
 k = 3n
 
-=== table_one_high tpl_written
+=== table_one_high tpl_written tpl_capacity
 the finished part's table valued one past the nodes it lists, so that a
 link between them ends one node on, past the last
 --- freeze.bend
@@ -628,4 +628,26 @@ seen = [68, 32]
 s = []
 d = 7n
 k = 3n
+>>> witness tpl_capacity
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 69), 34, 3), 35, 3), 68, 1), 69, 32)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 2
+seen = [68, 32]
+s = []
+d = 7n
+j = 1n
 
+=== count_two tpl_tree
+the walk counting two for each node it meets, so that its count passes
+its list: the node read back sits one index on, among the eras, and its
+links start there (a function node at 32, its ports facing statics and
+an eraser)
+--- freeze.bend
+fz.mark.set(all, map, b, (n + 1 : U32)), (n + 1 : U32), Con{b, seen})
++++
+fz.mark.set(all, map, b, (n + 1 : U32)), (n + 2 : U32), Con{b, seen})
+>>> witness tpl_tree
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 7), 34, 64), 35, 7), 64, 6), 65, 34)}, [V.VNum{0} : V.Val^0n]}
+v = 32
+d = 7n
+j = 1n

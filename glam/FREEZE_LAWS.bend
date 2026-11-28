@@ -506,3 +506,61 @@ law tpl_written:
   for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
   for hsz: {U32.is_le(FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 2147483648) == True{} : Bool}
   {SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))))))) == True{} : Bool}
+
+# LAW: the template freeze writes, within the heap's capacity
+# (cursor-laws.materializer.template.bounds): tpl_written with the two
+# bounds it leaves on the materializer derived, given n at most 2^j, j
+# below 30 (the heap's capacity, 2^28 nodes, within it): the table's
+# depth below 32 (depth_upper at 2 n, at most 30) and the template's
+# size, at most 4 n (tpl_size), within 2^31 on words. Not claimed: that
+# the walk's list is so bounded (.walk's: its bases distinct in the
+# heap's words, at most 2^30 of them).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+# Record: net-capacity
+law tpl_capacity:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +d: Nat
+  for +j: Nat
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {List.length(&2, U32, seen) == U32.to_nat(n) : Nat}
+  for +hd: {RG.distinct(FM.ports(seen)) == True{} : Bool}
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hh: {FM.hdrs.ok(seen, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for +hc: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  {SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.links(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))))))) == True{} : Bool}
+
+# LAW: the finished tree freeze_tree writes (cursor-laws.materializer.template.walk.list):
+# either the walk met nothing (its count 0: the template of nothing
+# finished, set apart), or its template meets all the serve asks
+# (tpl_capacity's four) at the map its size sizes. The walk's own facts
+# are proved: its list as long as its count, each base aligned with a
+# header no eraser's in the words it leaves (the root's a premise; a
+# peer's by the walk's own test, its code an eraser's never pushed), the
+# words full at their depth (its one write, a control's mark, keeps
+# every header's kind). Premises the net's (.walk.tree): the walk's bases'
+# port positions distinct, its count within 2^j, j below 30. Not
+# claimed: that the materializer serves only the second.
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+# Record: net-capacity
+law tpl_tree:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for +j: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hv: {FM.hdrs.ok(Con{v, Nil{}}, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hd: {RG.distinct(FM.ports(FM.fzr.seen(FM.tree.walk(h, v)))) == True{} : Bool}
+  for hc: {Nat.is_le(U32.to_nat(FM.fzr.n(FM.tree.walk(h, v))), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))))))))) == True{} : Bool}

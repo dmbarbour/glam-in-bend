@@ -338,3 +338,25 @@ def ne.of(z: F.FzE) -> U32:
   match z:
     case F.FzE{h, map, nodes, eras, +ne, ls, root, curs}:
       ne
+
+# The finished tree's walk (tpl_tree; cursor-laws.materializer.template.walk.list):
+# freeze_tree's walk from base v, before its template is written
+# (glam/freeze.bend's fz.tree.cap), and its record's list and count
+def walk.cap(r: P.H & P.HS, +v: U32) -> F.FzR:
+  (h, hs) = r
+  match hs:
+    case P.HS{+itrs, +errs, +cap}:
+      F.fz.reach(U32.to_nat(((cap << 2n : U32) + 4 : U32)), False{}, F.FzR{h, [0 : U32^1n], 0, Nil{}, [v]})
+
+def tree.walk(h: P.H, +v: U32) -> F.FzR:
+  walk.cap(P.stats(h), v)
+
+def fzr.seen(z: F.FzR) -> List<&2, U32>:
+  match z:
+    case F.FzR{h, map, +n, seen, s}:
+      seen
+
+def fzr.n(z: F.FzR) -> U32:
+  match z:
+    case F.FzR{h, map, +n, seen, s}:
+      n
