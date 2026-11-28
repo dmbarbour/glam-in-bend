@@ -451,3 +451,23 @@ law emits_eras:
   for +root: T.TEnd
   for +curs: List<&2, RN.FzC>
   {Nat.is_le(List.length(&2, T.TNode, FM.eras.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i))), Nat.add(Nat.mul(List.length(&2, U32, seen), 3n), List.length(&2, T.TNode, eras))) == True{} : Bool}
+
+# LAW: the template's size (cursor-laws.materializer.template.compose.tree.walk.size):
+# the record's next index after the eras (ne, FM.inv.f's er.top) is the
+# nodes read back and the eras counted without wrap, given the eras at
+# most three times the nodes read back (emits_eras from none) and four
+# times them within a power of two below 2^32 (the heap's capacity, at
+# most 2^28 nodes). So that the template's size, which sizes the serve's
+# map (map_depth), bounds the template's nodes (tpl_ok's premise). Not
+# claimed: the size within 2^31, map_depth's own premise (.compose's).
+# Record: copy-reduced-function-nets
+law tpl_size:
+  for +eras: List<&2, T.TNode>
+  for +n0: U32
+  for +ne: U32
+  for +k: Nat
+  for +hf: {U32.is_eq(ne, FM.er.top(eras, n0)) == True{} : Bool}
+  for +hc: {Nat.is_le(List.length(&2, T.TNode, eras), Nat.mul(3n, U32.to_nat(n0))) == True{} : Bool}
+  for +hb: {Nat.is_le(Nat.mul(4n, U32.to_nat(n0)), Nat.pow(2n, k)) == True{} : Bool}
+  for +hk: {Nat.is_lt(k, 32n) == True{} : Bool}
+  {U32.to_nat(ne) == Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, eras)) : Nat}

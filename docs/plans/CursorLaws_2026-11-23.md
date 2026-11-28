@@ -626,10 +626,20 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
               Its mutant, a static's port standing for two eras, refuted
               by a witness of one function node whose ports face statics.
             - `cursor-laws.materializer.template.compose.tree.walk.size`
-              — planned — the template's size `n + |eras|` within the
-              serve's map depth (`map_depth` at the size), counted without
-              wrap: at most `4 n`, `n` at most `2^28` by the heap's
-              capacity.
+              — built 2026-11-28 — the template's size `n + |eras|` within
+              the serve's map depth (`map_depth` at the size), counted
+              without wrap: at most `4 n`, `n` at most `2^28` by the heap's
+              capacity. `tpl_size` (glam/FREEZE_LAWS.bend): the record's
+              `ne` (`FM.inv.f`'s `er.top`) is `n + |eras|` given the eras
+              at most `3 n` and `4 n` within `2^k`, `k` below 32, all
+              symbolic (`kp.top`; `4 n` unfolds to `n + 3 n`), the
+              capacity's bound a premise. `map_depth`'s own premise, the
+              size within 2^31 on words, left to `.compose`: from Nat
+              bounds it wants 2^31 as a Nat, which the checker would
+              expand (docs/Proving.md, Keep a big bound on words), so the
+              materializer's to discharge, by its own check or the
+              capacity's word. Its mutant, the eras' indices counted two
+              a node, refuted by a witness of one era.
             - `cursor-laws.materializer.template.compose.tree.walk.compose`
               — planned — `fz.written`'s template meets the four from the
               empty record, by the seven write-phase laws, the walk's

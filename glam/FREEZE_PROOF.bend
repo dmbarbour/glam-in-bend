@@ -3473,3 +3473,12 @@ def Laws.emits_eras(seen, h, map, dm, hf, i, nodes, eras, ne, ls, root, curs):
       match w:
         case KM.MG{A}:
           ee.m(seen, A, a, map, dm, hf, i, nodes, eras, ne, ls, root, curs, LAT.mirror(U32, A), LAT.mirror(V.Val, a), LAT.mirror(U32, map))
+
+# The template's size (tpl_size; cursor-laws.materializer.template.compose.tree.walk.size):
+# the eras at most three times the nodes read back, four times them within
+# 2^k below 2^32, so that the next index after the eras is counted
+# without wrap (kp.top)
+def Laws.tpl_size(eras, n0, ne, k, hf, hc, hb, hk):
+  +hb2 = MN.le_trans(Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, eras)), Nat.mul(4n, U32.to_nat(n0)), Nat.pow(2n, k), MN.add_le_add_left(List.length(&2, T.TNode, eras), Nat.mul(3n, U32.to_nat(n0)), U32.to_nat(n0), hc), hb)
+  +ht = kp.top(eras, n0, k, hb2, hk)
+  ME.subst(U32, z => {U32.to_nat(z) == Nat.add(U32.to_nat(n0), List.length(&2, T.TNode, eras)) : Nat}, FM.er.top(eras, n0), ne, Equal.sym(U32, ne, FM.er.top(eras, n0), MS.u32_eq_of_is_eq(ne, FM.er.top(eras, n0), hf)), ht)
