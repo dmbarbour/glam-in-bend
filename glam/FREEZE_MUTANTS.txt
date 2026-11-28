@@ -597,3 +597,16 @@ ne = 1
 ls = []
 root = T.TE{0, 0}
 curs = []
+
+=== era_index_skips tpl_size
+the eras' indices counted two a node, not one, so that the next index
+passes the count (one era after one node read back)
+--- freeze_model.bend
+      (er.top(r, n0) + 1 : U32)
++++
+      (er.top(r, n0) + 2 : U32)
+>>> witness tpl_size
+eras = [T.TN{R.KEraP{}, V.PNone{}}]
+n0 = 1
+ne = FM.er.top([T.TN{R.KEraP{}, V.PNone{}}], 1)
+k = 3n
