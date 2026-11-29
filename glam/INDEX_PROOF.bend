@@ -61,6 +61,7 @@ import ../spike/kprim.bend as P
 import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
 import ../spike/kmodel.bend as KMd
+import ./ring.bend as R
 import ./index.bend as X
 import ./index_model.bend as IM
 import ./ring_model.bend as RG
@@ -5807,3 +5808,159 @@ def Laws.chain_walk(k, v, d, x):
       {==}
     case 1n+p:
       cw.k(U32.is_eq(x, 0), p, v, d, x, {==}, y => Laws.chain_walk(p, v, d, y))
+
+# The index's keys (put_keys, del_keys, lacks_keys, cxs_keys;
+# copied-set.serve.index): put_leaves' proof for keys, a delete's keys a
+# subset, lacks by its leaves' keys, a serve's crossings one at a time
+
+def ky.j(+sd: Bool, +U: IM.Tr, +x: U32, +k: U32, +b: U32, +c: Nat, +z: U32) -> {RG.has(IM.tr.keys(IM.tr.join(sd, U, x, k, b, c)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(U), z)) : Bool}:
+  match sd:
+    case True{}:
+      %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(U), [k]), z), Bool.or(RG.has(IM.tr.keys(U), z), RG.has([k], z)), has_app(IM.tr.keys(U), [k], z)) : {_ == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(U), z)) : Bool}
+      or_j1(RG.has(IM.tr.keys(U), z), U32.is_eq(k, z))
+    case False{}:
+      {==}
+
+def ky.pk(+lt: Bool, +sdi: Bool, +b2: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +b: U32, +c: Nat, +z: U32,
+  +ihl: {RG.has(IM.tr.keys(IM.tr.place(l, x, k, b, c)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(l), z)) : Bool}, +ihr: {RG.has(IM.tr.keys(IM.tr.place(r, x, k, b, c)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(r), z)) : Bool}) ->
+  {RG.has(IM.tr.keys(IM.tr.place.k(lt, sdi, b2, i, l, r, IM.tr.place(l, x, k, b, c), IM.tr.place(r, x, k, b, c), x, k, b, c)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(IM.Br{b2, i, l, r}), z)) : Bool}:
+  match lt:
+    case False{}:
+      ky.j(X.ix.side(k, c), IM.Br{b2, i, l, r}, x, k, b, c, z)
+    case True{}:
+      match sdi:
+        case True{}:
+          %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(IM.tr.place(r, x, k, b, c))), z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(IM.tr.place(r, x, k, b, c)), z)), has_app(IM.tr.keys(l), IM.tr.keys(IM.tr.place(r, x, k, b, c)), z)) : {_ == Bool.or(U32.is_eq(k, z), RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z)) : Bool}
+          %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z)), has_app(IM.tr.keys(l), IM.tr.keys(r), z)) : {Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(IM.tr.place(r, x, k, b, c)), z)) == Bool.or(U32.is_eq(k, z), _) : Bool}
+          %Equal.sym(Bool, RG.has(IM.tr.keys(IM.tr.place(r, x, k, b, c)), z), Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(r), z)), ihr) : {Bool.or(RG.has(IM.tr.keys(l), z), _) == Bool.or(U32.is_eq(k, z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z))) : Bool}
+          or_swap3(RG.has(IM.tr.keys(l), z), U32.is_eq(k, z), RG.has(IM.tr.keys(r), z))
+        case False{}:
+          %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(IM.tr.place(l, x, k, b, c)), IM.tr.keys(r)), z), Bool.or(RG.has(IM.tr.keys(IM.tr.place(l, x, k, b, c)), z), RG.has(IM.tr.keys(r), z)), has_app(IM.tr.keys(IM.tr.place(l, x, k, b, c)), IM.tr.keys(r), z)) : {_ == Bool.or(U32.is_eq(k, z), RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z)) : Bool}
+          %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z)), has_app(IM.tr.keys(l), IM.tr.keys(r), z)) : {Bool.or(RG.has(IM.tr.keys(IM.tr.place(l, x, k, b, c)), z), RG.has(IM.tr.keys(r), z)) == Bool.or(U32.is_eq(k, z), _) : Bool}
+          %Equal.sym(Bool, RG.has(IM.tr.keys(IM.tr.place(l, x, k, b, c)), z), Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(l), z)), ihl) : {Bool.or(_, RG.has(IM.tr.keys(r), z)) == Bool.or(U32.is_eq(k, z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z))) : Bool}
+          MB.or_assoc(U32.is_eq(k, z), RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z))
+
+def ky.place(t: IM.Tr, +x: U32, +k: U32, +b: U32, +c: Nat, +z: U32) -> {RG.has(IM.tr.keys(IM.tr.place(t, x, k, b, c)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.tr.keys(t), z)) : Bool}:
+  match t:
+    case IM.Lf{+y, +ky}:
+      ky.j(X.ix.side(k, c), IM.Lf{y, ky}, x, k, b, c, z)
+    case IM.Br{+b2, +i, +l, +r}:
+      ky.pk(Nat.is_lt(i, c), X.ix.side(k, i), b2, i, l, r, x, k, b, c, z, ky.place(l, x, k, b, c, z), ky.place(r, x, k, b, c, z))
+
+def Laws.put_keys(I, x, k, b, z):
+  match I:
+    case IM.Ept{}:
+      {==}
+    case IM.Has{+t}:
+      ky.place(t, x, k, b, IM.cr.i(X.ix.diff(k, IM.tr.near(t, k))), z)
+
+# a delete's keys: a branch cut keeps its other child's keys and the cut one's
+def ky.ors(+p: Bool, +q: Bool, +A: Bool, +E: Bool, +h: {Bool.or(p, q) == True{} : Bool}, fp: {p == True{} : Bool} -> {Bool.or(A, E) == True{} : Bool}, fq: {q == True{} : Bool} -> {Bool.or(A, E) == True{} : Bool}) -> {Bool.or(A, E) == True{} : Bool}:
+  match p:
+    case True{}:
+      fp({==})
+    case False{}:
+      fq(h)
+
+def ky.app_in(+xs: List<&2, U32>, +ys: List<&2, U32>, +z: U32, +h: {RG.has(List.append(&2, U32, xs, ys), z) == True{} : Bool}) -> {Bool.or(RG.has(xs, z), RG.has(ys, z)) == True{} : Bool}:
+  ME.subst(Bool, w => {w == True{} : Bool}, RG.has(List.append(&2, U32, xs, ys), z), Bool.or(RG.has(xs, z), RG.has(ys, z)), has_app(xs, ys, z), h)
+
+def ky.in_app(+xs: List<&2, U32>, +ys: List<&2, U32>, +z: U32, +h: {Bool.or(RG.has(xs, z), RG.has(ys, z)) == True{} : Bool}) -> {RG.has(List.append(&2, U32, xs, ys), z) == True{} : Bool}:
+  ME.subst(Bool, w => {w == True{} : Bool}, Bool.or(RG.has(xs, z), RG.has(ys, z)), RG.has(List.append(&2, U32, xs, ys), z), Equal.sym(Bool, RG.has(List.append(&2, U32, xs, ys), z), Bool.or(RG.has(xs, z), RG.has(ys, z)), has_app(xs, ys, z)), h)
+
+def ky.cr(+hit: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +z: U32, +h: {RG.has(IM.tr.keys(IM.tr.cut.r(hit, b, i, l, IM.tr.cut(r, x, k))), z) == True{} : Bool},
+  ih: {RG.has(IM.tr.keys(IM.tr.cut(r, x, k)), z) == True{} : Bool} -> {RG.has(IM.tr.keys(r), z) == True{} : Bool}) -> {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z) == True{} : Bool}:
+  match hit:
+    case True{}:
+      ky.in_app(IM.tr.keys(l), IM.tr.keys(r), z, or_t_l(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), h))
+    case False{}:
+      ky.in_app(IM.tr.keys(l), IM.tr.keys(r), z, ky.ors(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(IM.tr.cut(r, x, k)), z), RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), ky.app_in(IM.tr.keys(l), IM.tr.keys(IM.tr.cut(r, x, k)), z, h),
+        hp => or_t_l(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), hp), hq => or_t_r(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), ih(hq))))
+
+def ky.cl(+hit: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +z: U32, +h: {RG.has(IM.tr.keys(IM.tr.cut.l(hit, b, i, r, IM.tr.cut(l, x, k))), z) == True{} : Bool},
+  ih: {RG.has(IM.tr.keys(IM.tr.cut(l, x, k)), z) == True{} : Bool} -> {RG.has(IM.tr.keys(l), z) == True{} : Bool}) -> {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z) == True{} : Bool}:
+  match hit:
+    case True{}:
+      ky.in_app(IM.tr.keys(l), IM.tr.keys(r), z, or_t_r(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), h))
+    case False{}:
+      ky.in_app(IM.tr.keys(l), IM.tr.keys(r), z, ky.ors(RG.has(IM.tr.keys(IM.tr.cut(l, x, k)), z), RG.has(IM.tr.keys(r), z), RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), ky.app_in(IM.tr.keys(IM.tr.cut(l, x, k)), IM.tr.keys(r), z, h),
+        hp => or_t_l(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), ih(hp)), hq => or_t_r(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z), hq)))
+
+def ky.ck(+sd: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +z: U32, +h: {RG.has(IM.tr.keys(IM.tr.cut.k(sd, b, i, l, r, x, IM.tr.cut(l, x, k), IM.tr.cut(r, x, k))), z) == True{} : Bool},
+  ihl: {RG.has(IM.tr.keys(IM.tr.cut(l, x, k)), z) == True{} : Bool} -> {RG.has(IM.tr.keys(l), z) == True{} : Bool}, ihr: {RG.has(IM.tr.keys(IM.tr.cut(r, x, k)), z) == True{} : Bool} -> {RG.has(IM.tr.keys(r), z) == True{} : Bool}) -> {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z) == True{} : Bool}:
+  match sd:
+    case True{}:
+      ky.cr(U32.is_eq(IM.tr.addr(r), x), b, i, l, r, x, k, z, h, ihr)
+    case False{}:
+      ky.cl(U32.is_eq(IM.tr.addr(l), x), b, i, l, r, x, k, z, h, ihl)
+
+def ky.cut(+t: IM.Tr, +x: U32, +k: U32, +z: U32, +h: {RG.has(IM.tr.keys(IM.tr.cut(t, x, k)), z) == True{} : Bool}) -> {RG.has(IM.tr.keys(t), z) == True{} : Bool}:
+  match t:
+    case IM.Lf{+y, +ky}:
+      h
+    case IM.Br{+b, +i, +l, +r}:
+      ky.ck(X.ix.side(k, i), b, i, l, r, x, k, z, h, hl => ky.cut(l, x, k, z, hl), hr => ky.cut(r, x, k, z, hr))
+
+def ky.dk(+only: Bool, +t: IM.Tr, +x: U32, +k: U32, +z: U32, +h: {RG.has(IM.ix.keys(IM.ix.del.k(only, t, x, k)), z) == True{} : Bool}) -> {RG.has(IM.tr.keys(t), z) == True{} : Bool}:
+  match only:
+    case True{}:
+      Empty.absurd({RG.has(IM.tr.keys(t), z) == True{} : Bool}, MB.false_ne_true()(h))
+    case False{}:
+      ky.cut(t, x, k, z, h)
+
+def Laws.del_keys(I, x, k, z, h):
+  match I:
+    case IM.Ept{}:
+      h
+    case IM.Has{+t}:
+      ky.dk(U32.is_eq(IM.tr.addr(t), x), t, x, k, z, h)
+
+# lacks by the keys: no leaf's key k, so none of the keys k
+def ky.or0(+a: Bool) -> {Bool.or(a, False{}) == a : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def ky.lk(+t: IM.Tr, +z: U32) -> {RG.lacks.t(t, z) == Bool.not(RG.has(IM.tr.keys(t), z)) : Bool}:
+  match t:
+    case IM.Lf{+y, +kk}:
+      %Equal.sym(Bool, Bool.or(U32.is_eq(kk, z), False{}), U32.is_eq(kk, z), ky.or0(U32.is_eq(kk, z))) : {Bool.not(U32.is_eq(kk, z)) == Bool.not(_) : Bool}
+      {==}
+    case IM.Br{+b, +i, +l, +r}:
+      %Equal.sym(Bool, RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z), Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z)), has_app(IM.tr.keys(l), IM.tr.keys(r), z)) : {Bool.and(RG.lacks.t(l, z), RG.lacks.t(r, z)) == Bool.not(_) : Bool}
+      %Equal.sym(Bool, Bool.not(Bool.or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z))), Bool.and(Bool.not(RG.has(IM.tr.keys(l), z)), Bool.not(RG.has(IM.tr.keys(r), z))), MB.de_morgan_or(RG.has(IM.tr.keys(l), z), RG.has(IM.tr.keys(r), z))) : {Bool.and(RG.lacks.t(l, z), RG.lacks.t(r, z)) == _ : Bool}
+      %Equal.sym(Bool, RG.lacks.t(l, z), Bool.not(RG.has(IM.tr.keys(l), z)), ky.lk(l, z)) : {Bool.and(_, RG.lacks.t(r, z)) == Bool.and(Bool.not(RG.has(IM.tr.keys(l), z)), Bool.not(RG.has(IM.tr.keys(r), z))) : Bool}
+      %Equal.sym(Bool, RG.lacks.t(r, z), Bool.not(RG.has(IM.tr.keys(r), z)), ky.lk(r, z)) : {Bool.and(Bool.not(RG.has(IM.tr.keys(l), z)), _) == Bool.and(Bool.not(RG.has(IM.tr.keys(l), z)), Bool.not(RG.has(IM.tr.keys(r), z))) : Bool}
+      {==}
+
+def Laws.lacks_keys(I, z):
+  match I:
+    case IM.Ept{}:
+      {==}
+    case IM.Has{+t}:
+      ky.lk(t, z)
+
+# a crossing's index step: a join deletes, a new cursor puts its position
+def ky.st(m: Maybe<&2, U32>, +I: IM.Ix, +x: U32, +src: U32, +b: U32, +far: U32, +z: U32, +h: {RG.has(IM.ix.keys(RG.cx.I(m, I, x, src, b, far)), z) == True{} : Bool}) -> {Bool.or(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z)) == True{} : Bool}:
+  match m:
+    case Some{+y}:
+      or_t_l(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), Laws.del_keys(I, y, far, z, h))
+    case None{}:
+      +h2 = ME.subst(Bool, w => {w == True{} : Bool}, RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z), Bool.or(U32.is_eq(src, z), RG.has(IM.ix.keys(I), z)), Laws.put_keys(I, x, src, b, z), h)
+      ky.ors(U32.is_eq(src, z), RG.has(IM.ix.keys(I), z), RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), h2, hp => or_t_r(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), hp), hq => or_t_l(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), hq))
+
+def Laws.cxs_keys(cs, vm, dm, I, L, F, z, h):
+  match cs:
+    case Nil{}:
+      or_t_l(RG.has(IM.ix.keys(I), z), RG.has(Nil{}, z), h)
+    case Con{+c, +r}:
+      match c:
+        case R.FzC{+at, +src, +neg, +far}:
+          +Ip = RG.cx.I(IM.ix.look(I, far), I, RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), src, RG.cx.hd(F), far)
+          +ih = Laws.cxs_keys(r, vm, dm, Ip, RG.cx.L(IM.ix.look(I, far), RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), L), RG.cx.F1(IM.ix.look(I, far), I, RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), far, RG.cx.tl(IM.ix.look(I, far), I, F)), z, h)
+          ky.ors(RG.has(IM.ix.keys(Ip), z), RG.has(RG.srcs(r), z), RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), ih,
+            hp => ky.ors(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), ky.st(IM.ix.look(I, far), I, RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), src, RG.cx.hd(F), far, z, hp),
+              ha => or_t_l(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), ha), hs => or_t_r(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), or_t_l(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hs))),
+            hq => or_t_r(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), or_t_r(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hq)))

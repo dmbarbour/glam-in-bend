@@ -11,6 +11,7 @@ import ../spike/kprim.bend as P
 import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
 import ../spike/kmodel.bend as KMd
+import ./ring.bend as R
 import ./index.bend as X
 import ./index_model.bend as IM
 import ./ring_model.bend as RG
@@ -808,3 +809,50 @@ law chain_walk:
   for +d: Nat
   for +x: U32
   {KMd.chain(KMd.walk(k, U32.is_eq(x, 0), v, d, x), v, d, x) == True{} : Bool}
+
+# LAW: a put adds its key (copied-set.serve.index): the keys after
+# IM.ix.put are its key and the keys before, as put_leaves has its leaf.
+# Record: cursors-indexed
+law put_keys:
+  for +I: IM.Ix
+  for +x: U32
+  for +k: U32
+  for +b: U32
+  for +z: U32
+  {RG.has(IM.ix.keys(IM.ix.put(I, x, k, b)), z) == Bool.or(U32.is_eq(k, z), RG.has(IM.ix.keys(I), z)) : Bool}
+
+# LAW: a delete keeps only keys it had (copied-set.serve.index): each key
+# after IM.ix.del was a key before. So that a serve's joins add no key.
+# Record: cursors-indexed
+law del_keys:
+  for +I: IM.Ix
+  for +x: U32
+  for +k: U32
+  for +z: U32
+  for +h: {RG.has(IM.ix.keys(IM.ix.del(I, x, k)), z) == True{} : Bool}
+  {RG.has(IM.ix.keys(I), z) == True{} : Bool}
+
+# LAW: an index lacks a key just where its keys list it not
+# (copied-set.serve.index): RG.lacks, cxs_start's premise, over the keys.
+# Record: cursors-indexed
+law lacks_keys:
+  for +I: IM.Ix
+  for +z: U32
+  {RG.lacks(I, z) == Bool.not(RG.has(IM.ix.keys(I), z)) : Bool}
+
+# LAW: a serve's crossings key only their positions
+# (copied-set.serve.index): each key of the index after RG.cxs was a key
+# before or is a crossing's position (a crossing joins a cursor at its far
+# end, deleting it, or puts a key at its own position).
+# Record: cursors-indexed
+# Record: serve-write-sets-hybrid
+law cxs_keys:
+  for +cs: List<&2, R.FzC>
+  for +vm: List<&2, U32>
+  for +dm: Nat
+  for +I: IM.Ix
+  for +L: List<&2, U32>
+  for +F: List<&2, U32>
+  for +z: U32
+  for +h: {RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, vm, dm, I, L, F))), z) == True{} : Bool}
+  {Bool.or(RG.has(IM.ix.keys(I), z), RG.has(RG.srcs(cs), z)) == True{} : Bool}

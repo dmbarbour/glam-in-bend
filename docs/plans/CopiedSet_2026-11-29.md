@@ -155,11 +155,19 @@ tree's crossings).
       put, the table never full (twice the pairs as keys), and the
       probe stopping at its key before an empty slot. L, the table's
       own step, perhaps `cursor-laws.materializer.template.walk.table`.
-    - `copied-set.serve.index` — planned — the index's keys as a list
-      (its leaves'), `put` adding the key and `del` removing it (the
-      index's laws), so that `RG.cxs`'s index is the keys before less
-      the joined far ends, plus the other crossings' positions; S1 to
-      S3 then over the list. M.
+    - `copied-set.serve.index` — built 2026-11-29 — the index's keys as
+      a list (its leaves'), so that S1 to S3 read over it. `IM.tr.keys`
+      and `IM.ix.keys` (glam/index_model.bend); in glam/INDEX_LAWS.bend:
+      `put_keys` (a put adds exactly its key; `put_leaves`' proof for
+      keys), `del_keys` (a delete keeps only keys it had, all S2 and S3
+      need), `lacks_keys` (`RG.lacks`, `cxs_start`'s premise, is "not
+      among the keys"), `cxs_keys` (after a serve's crossings each key
+      was a key before or is a crossing's position, crossing by
+      crossing). Mutants: the new leaf keyed by its branch refutes
+      `put_keys` (witnessed where the new key's crit bit is set);
+      lacks read at the cursor refutes `lacks_keys`; `del_keys` and
+      `cxs_keys` read the index before alone in their conclusions, so
+      their mutants are caught by their proofs only.
     - `copied-set.serve.kinds` — planned — each serve kind keeps S1 to
       S3: a value's tree; the frontier's climb, its root facing a key (a
       law of `cl.go`); a static and a nested cursor, no copy. M to L.

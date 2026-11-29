@@ -484,3 +484,56 @@ k = 2n
 v = AD.view(U32, WB.ix_one(7))
 d = 6n
 x = 5
+
+=== join_keys_new put_keys
+a new branch's leaf keyed by the branch, not the key put (one leaf at 5,
+the put keyed 13 at branch 28, bit 3 its crit bit, set in 13)
+--- index_model.bend
+      Br{b, c, cur, Lf{x, k}}
++++
+      Br{b, c, cur, Lf{x, b}}
+>>> witness put_keys
+I = IM.Has{IM.Lf{12, 5}}
+x = 16
+k = 13
+b = 28
+z = 13
+
+=== del_only_left del_keys
+a delete of the only cursor leaving a leaf keyed 0, a key it never had
+(caught by its proof only: the law's conclusion reads the index before
+alone, so an instance the mutant breaks fails the premise unmutated)
+--- index_model.bend
+    case True{}:
+      Ept{}
+    case False{}:
+      Has{tr.cut(t, x, k)}
++++
+    case True{}:
+      Has{Lf{x, 0}}
+    case False{}:
+      Has{tr.cut(t, x, k)}
+
+=== lacks_by_node lacks_keys
+lacks read at a leaf's cursor, not its key (the leaf at 12 keyed 7)
+--- ring_model.bend
+    case IM.Lf{+y, +ky}:
+      Bool.not(U32.is_eq(ky, k))
++++
+    case IM.Lf{+y, +ky}:
+      Bool.not(U32.is_eq(y, k))
+>>> witness lacks_keys
+I = IM.Has{IM.Lf{12, 7}}
+z = 12
+
+=== cursor_keyed_by_index cxs_keys
+a new cursor keyed by its template index, not its position (caught by
+its proof only: the law's conclusion reads the index before and the
+crossings alone, so an instance the mutant breaks fails the premise
+unmutated)
+--- ring_model.bend
+    case None{}:
+      IM.ix.put(I, x, src, b)
++++
+    case None{}:
+      IM.ix.put(I, x, x, b)

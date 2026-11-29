@@ -573,6 +573,11 @@ it alone taught. Add to this file what a new proof teaches.
   the list-walking lemma alone (`emsq`); what is left at the end is `K`,
   so the crossings lie off it (`emits_off`). Prefer such a tail to a
   second instance of a template.
+- **A law whose conclusion reads only the state before has no
+  witness**: a subset law (`del_keys`: each key after was one before)
+  depends on the code only through its premise, so an instance a mutant
+  breaks fails the premise unmutated. Its mutants are caught by its
+  proof alone; say so in the mutant's text (`INDEX_MUTANTS.txt`).
 - **A fault that grows a walk can shrink what it leaves**: a walk that
   lists more nodes leaves fewer ports facing unlisted ones, so its
   crossings may vanish and a law on them hold. Give the extra node a
