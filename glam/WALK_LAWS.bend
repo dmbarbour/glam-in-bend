@@ -96,3 +96,57 @@ law tpl_wired:
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))))))))) == True{} : Bool}
+
+# LAW: a finished root's parent is never met (cursor-laws.materializer.template.walk.root.finished):
+# freeze_tree's walk from a root v, no interface, whose parent (the node
+# whose auxiliary port v's principal faces) is finished (FM.fin within k:
+# its parents' chain reaches the interface; cursors-face-finished), over
+# a wired source, never lists that parent: walk_once's premise. Each node
+# the walk lists but the root has its parent listed (the audit's links
+# two-way), and none is the interface, so the chain from a listed node
+# stays listed, through the root back to its parent, and never reaches
+# the interface. Not claimed: that a served cursor names a finished
+# node's port (the cursors' invariant, .walk.root.cursors).
+# Record: cursors-face-finished
+# Record: net-obvious-errors
+law walk_root:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
+
+# LAW: the finished tree freeze_tree writes from a finished parent
+# (cursor-laws.materializer.template.walk.root.law): tpl_wired with the
+# root's parent unmet discharged by walk_root: the walk met nothing, or
+# its template meets the serve's four.
+# Record: cursors-face-finished
+# Record: net-obvious-errors
+# Record: copy-reduced-function-nets
+# Record: net-capacity
+law tpl_finished:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))))))))) == True{} : Bool}

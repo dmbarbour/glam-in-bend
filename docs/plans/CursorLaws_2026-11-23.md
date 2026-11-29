@@ -549,15 +549,52 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             valued one high, refuted on the wired heap; the walk
             following any peer leaves its template meeting the four, so
             not its mutant.
-        - `cursor-laws.materializer.template.walk.root` — planned — the
+        - `cursor-laws.materializer.template.walk.root` — active — the
           root's parent not met (`walk_once`'s premise): true of a root
           in the finished part, the interface's principal tree, whose
-          parent's chain reaches the interface, never the root. Wants
-          the finished part stated (each node's principal facing the
-          interface or a finished node's auxiliary port) and the
-          materializer's served cursor's source node in it. With the
-          audit through every rewrite (`kernel-refine`), the
-          materializer's own premises on the source. M.
+          parent's chain reaches the interface, never the root. The
+          semantics confirmed (`cursors-face-finished`, the maintainer,
+          2026-11-29): a copy's cursors name ports of finished nodes,
+          the interface the base case. Wants the finished part stated
+          (each node's principal facing the interface or a finished
+          node's auxiliary port, a least fixpoint) and the cursors'
+          invariant that each names such a port, kept by every serve
+          (a crossing's cursor names the finished node's port it
+          leaves from). With the audit through every rewrite
+          (`kernel-refine`), the materializer's own premises on the
+          source. M to L.
+          Sliced 2026-11-29:
+          - `cursor-laws.materializer.template.walk.root.finished` —
+            built 2026-11-29 — `walk_root` (glam/WALK_LAWS.bend): over a
+            wired source, a root no interface whose parent is finished
+            (`FM.fin` within `k`, glam/freeze_model.bend: the interface,
+            or a principal facing an auxiliary port of a node finished
+            within `k - 1`) never has its parent listed. A second
+            induction, no distinctness asked (`wr.go`): each listed node
+            but the root has its parent listed, none is the interface
+            (the walk's own test). So a chain from a listed node stays
+            listed, through the root back to its parent, and never meets
+            the interface (`wr.nf`). Its mutant, the walk following the
+            interface, refuted by a witness whose root faces the
+            interface's auxiliary port.
+          - `cursor-laws.materializer.template.walk.root.law` — built
+            2026-11-29 — `tpl_finished`: `tpl_wired` with the parent
+            unmet discharged by `walk_root`. Its mutant, the table one
+            high, refuted on a heap of two doubly linked nodes below the
+            interface (on one link only, the shifted end landed on a
+            node still).
+          - `cursor-laws.materializer.template.walk.root.cursors` —
+            planned — the cursors' invariant: each cursor of a copy
+            names a port of a finished node (`cursors-face-finished`),
+            kept by every serve: a serve's crossings name ports of its
+            tree's nodes, finished as children of a finished node (each
+            reached through the auxiliary port its principal faces), and
+            a served cursor's source node, whose principal faces the
+            cursor's port, is the next tree's root, its parent finished.
+            Wants the finished part's growth through a walk (each node
+            the walk lists finished within its depth past the root's
+            parent) and the loop's invariant to carry it, beside
+            `.loop.shape.keys`'s copied set. M to L.
       - `cursor-laws.materializer.template.compose` — built 2026-11-28
         (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's
@@ -1062,6 +1099,23 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `bff` are; `or_r` and `or_l` (an or true by its right, and its
         right true where its left is false), as `SPLICE_PROOF`'s `or_r`
         and `ALIGN.bend`'s `ort_r` are.
+      - `cursor-laws.proofs.shared.bases` — planned (the maintainer,
+        2026-11-29) — review, then perhaps take, a shared module of the
+        lemmas on aligned bases and words, beside `ALIGN.bend`:
+        `glam/WALK_PROOF.bend`'s `wb.*` (the low bits off `base(b) ==
+        b`, `b + i` without carry, `wb.adc0`, `wb.and_ones`,
+        `wb.cmp_refl`, `wb.sh`, `wb.alq`, the arity relation `wb.ar`),
+        its pigeonhole (`wp.*`) and ports (`pt.*`), and its Bool helpers
+        (`wt.orff`, `wt.or_r`, `wt.or_l`, already `.basics`'
+        candidates). Against the copies the proofs hold:
+        `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`,
+        `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
+        `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
+        range); `GROW_PROOF`'s `base_shl` and its bit lemmas. First a
+        quick review of the sharing's benefits: which proofs would call
+        them, the lines each copy would save, and the verdict's cost of
+        the import, timed alone (`.basics`' rule), then the move where it
+        pays. S to M.
     - `cursor-laws.proofs.imports` — built 2026-11-25, `.rules`
       tentative — what the proofs import
       from the spike cut to what they use, for the verdicts' time and

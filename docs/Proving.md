@@ -564,6 +564,13 @@ it alone taught. Add to this file what a new proof teaches.
   bits first, so it wants `Word.cmp(n, t, t) == EQ` on a stuck tail
   (`wb.cmp_refl`). U32.add has no associativity law; the few
   identities needed compute so.
+- **A function premise is linear**: `+ih: {A} -> {B}` is refused ("its
+  type must be Data"); pass it once, as a closure (`hr => lemma(r, hr)`,
+  `glam/WALK_PROOF.bend`'s `wr.ni_at`).
+- **A mutant's witness wants its fault to leave the model's range**: a
+  table valued one high moves a link onto another node, still a node,
+  and the template stays well-formed. Two links between the nodes push
+  one past the last (`WALK_MUTANTS.txt`'s `table_one_high_finished`).
 - **A premise named like a function shadows it**, inside the def's body:
   a premise `hw` hid `hw(t, i)`, the word read, reported as "expected a
   function type".

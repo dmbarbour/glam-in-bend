@@ -36,3 +36,36 @@ h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.
 v = 32
 d = 6n
 j = 4n
+
+=== iface_followed walk_root
+the walk following a peer that is the interface, so that it meets the
+root's parent where that is the interface (a function node at 32, its
+principal facing the interface's auxiliary port and its second
+auxiliary the interface's principal, 36 below its first; wired)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && True{} && (all || U32.is_eq((q .&. 3 : U32), 0))
+>>> witness walk_root
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, 34), 30, 32), 32, 1), 33, 29), 34, 36), 35, 28), 36, 1), 37, 33), 38, P.era()), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 32
+d = 6n
+k = 0n
+
+=== table_one_high_finished tpl_finished
+the finished part's table valued one past the nodes it lists, so that a
+link between 32 and 36 ends one node on, past the last (the two function
+nodes of aux_followed, below an interface whose auxiliary port 32's
+principal faces, its principal static; wired)
+--- freeze.bend
+    case False{}:
+      hm.fill(seen, hm.new(n), n)
++++
+    case False{}:
+      hm.fill(seen, hm.new(n), (n + 1 : U32))
+>>> witness tpl_finished
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 37), 36, 1), 37, 33), 38, 34), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 32
+d = 6n
+k = 0n
+j = 4n
