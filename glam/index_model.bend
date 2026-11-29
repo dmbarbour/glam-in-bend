@@ -573,3 +573,19 @@ def ix.newb(I: Ix, +b: U32, +d: Nat, +j: U32) -> Bool:
       True{}
     case Has{t}:
       KMd.off.words(KMd.nw(b), d, j)
+
+# The index's keys (copied-set.serve.index): its leaves' keys, the
+# positions its cursors are keyed by
+def tr.keys(t: Tr) -> List<&2, U32>:
+  match t:
+    case Lf{+x, +k}:
+      [k]
+    case Br{+b, +i, l, r}:
+      List.append(&2, U32, tr.keys(l), tr.keys(r))
+
+def ix.keys(I: Ix) -> List<&2, U32>:
+  match I:
+    case Ept{}:
+      []
+    case Has{t}:
+      tr.keys(t)
