@@ -141,7 +141,7 @@ tree's crossings).
       in the listed bases' ports; inside the record's mirror, `tf.k` at
       `[z]` for each position `z` off the ports (`ts.go`). The
       crossing at its node's index refutes it too.
-    - `copied-set.serve.links` — planned — no crossing at a port whose
+    - `copied-set.serve.links` — built 2026-11-29 — no crossing at a port whose
       peer the walk listed, for S2 of the tree's own nodes (a node's
       principal faces its parent's port, linked, never a key). Wants
       the table's lookup after `hm.fill`: each listed base found at its
@@ -191,7 +191,7 @@ tree's crossings).
         (no key: its view zeros), the bases distinct (the walk lists
         each once, `walk_once`) and nonzero (left to show), their count
         within the pairs and `v`.
-      - `copied-set.serve.links.tpl` — active — with the table found,
+      - `copied-set.serve.links.tpl` — built 2026-11-29 — with the table found,
         the write phase links a port whose peer it listed (no crossing
         there), so that a tree's own links are no keys (S2). Sliced
         2026-11-29:
@@ -204,16 +204,24 @@ tree's crossings).
           (the eight instances' cursor leaves given the fact, unused),
           the table's lookups moved into the model (`FM.tb.all`). Its
           mutant, a crossing at every port, refuted by a witness.
-        - `copied-set.serve.links.tpl.size` — planned — the table
-          `hm.new(n)` makes holds at least `n` pairs: `T.depth_for`'s
-          depth for `2n` reaches it (to_nat(2n) <= 2^d), the loop's
-          invariant `pw = 2^d`, as `table_filled` asks of the walk's
-          list. S.
-        - `copied-set.serve.links.tpl.written` — planned — the template
-          written off the walk's list (`F.fz.written`, a fill of a
-          new table): each crossing's far base off the list, from
-          `table_filled` over the list and `emits_out`, the new
-          table's view zeros counted none. S to M.
+        - `copied-set.serve.links.tpl.size` — built 2026-11-29 —
+          `table_size`: the table `hm.new(n)` makes holds at least `n`
+          pairs for `n` at most 2^j, j below 30 (`cb.tab`'s premises),
+          `T.depth_for`'s loop keeping `pw = 2^d` (`dl.go`). 2^31 kept
+          abstract beside 2^32: a hub lemma given it closed overflowed
+          the checker. Its mutant, the loop stopping a step early,
+          refuted.
+        - `copied-set.serve.links.tpl.written` — built 2026-11-29 —
+          `tpl_out`: from a walk's record that met something, its list
+          distinct, without 0 and no longer than its count `n` (at most
+          2^j, j below 30), each of the template's crossings has its
+          far base off the list (`table_filled` over the list, a new
+          table's view of zeros counting no key, `emits_out`, the
+          crossings reversed). Its mutant, the template written with an
+          unfilled table, refuted. Its premises for the serve to give:
+          the list distinct (`walk_once`) and without 0 (left to show,
+          with `copied-set.serve.kinds`), the count's bound (as
+          `tpl_capacity`'s).
     - `copied-set.serve.index` — built 2026-11-29 — the index's keys as
       a list (its leaves'), so that S1 to S3 read over it. `IM.tr.keys`
       and `IM.ix.keys` (glam/index_model.bend); in glam/INDEX_LAWS.bend:

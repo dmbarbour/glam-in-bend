@@ -612,6 +612,15 @@ it alone taught. Add to this file what a new proof teaches.
   (`MN.pow_lt_pow_right` states its base as `2n+a`, which meets
   `Nat.pow(2n, 32n)` only by expansion; `tn1`,
   `spike/GROW_PROOF.bend`).
+- **No closed power in a hub lemma's arguments.** `MN.le_of_lt(x,
+  Nat.pow(2n, 31n), h)` overflowed the checker's stack, though its
+  statement holds the power only as given: the hub's lemmas match on
+  their Nat arguments, and the checker expands a closed one. Keep
+  2^31 abstract as 2^32 is (`+r`, `+er: {Nat.pow(2n, 31n) == r}`),
+  bring it in by `pow_lt` under a substitution, and put it back only
+  where a premise names it (`dl.sz.k`, `glam/TABLE_PROOF.bend`). Find
+  the def that overflows by checking prefixes of the file, cut after
+  each def (Bend names no place).
 - **Bound a power below 2^32 by the hub's `pow_lt`.** Its base is
   written `2n`, so that `pow_lt(j, 32n, h)` names `Nat.pow(2n, 32n)` as
   the words' laws do; `MN.pow_lt_pow_right` names `Nat.pow(2n+0n, 32n)`,

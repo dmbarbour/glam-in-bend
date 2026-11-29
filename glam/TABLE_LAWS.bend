@@ -94,3 +94,40 @@ law emits_out:
   for +curs: List<&2, RN.FzC>
   for +hc: {FM.cs.out(curs, L) == True{} : Bool}
   {FM.cs.out(FM.curs.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i)), L) == True{} : Bool}
+
+# LAW: the table hm.new(n) makes holds n pairs (copied-set.serve.links.tpl.size):
+# its depth less one, T.depth_for's for 2n, gives 2^d at least n, for n
+# at most 2^j, j below 30 (cb.tab's premises, the depth then below 32).
+# So that the walk's list, no longer than n, fits the table filled from
+# it (table_filled). Not claimed: that the depth is the least.
+# Record: copy-reduced-function-nets
+law table_size:
+  for +n: U32
+  for +j: Nat
+  for +hn: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  {Nat.is_le(U32.to_nat(n), Nat.pow(2n, T.depth_for(31n, (n << 1n : U32), 0n))) == True{} : Bool}
+
+# LAW: the template written off a walk's list crosses no port whose peer
+# it lists (copied-set.serve.links.tpl.written): from a walk's record that
+# met something, its list distinct, without 0 and no longer than its
+# count n, n at most 2^j, j below 30, each of the template's crossings
+# has its far base off the list: the table hm.fill makes finds each of
+# the list (table_filled, holding n pairs by table_size), so the write
+# phase links each port it lists (emits_out). So that a node of the tree
+# faces none of its crossings (S2, copied-set.serve.kinds).
+# Record: copy-reduced-function-nets
+law tpl_out:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +j: Nat
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}
+  for +hn: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for +hdis: {RG.distinct(seen) == True{} : Bool}
+  for +hz0: {RG.has(seen, 0) == False{} : Bool}
+  {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), seen) == True{} : Bool}

@@ -17,6 +17,12 @@
 #   (sl.key): no pigeonhole over slots.
 # - The hub's LA.slot_lt, WN.mod_add_mod_l/_r, LAI.one_mul, LAB.pow_pos
 #   serve where a lemma of its own was first written (proof_dups).
+# - FREEZE_PROOF's write-phase ladder serves another file's invariant
+#   (emits_out, em_T instantiated here with this file's leaves), its
+#   cursor leaf given the lookup's 0 for it.
+# - A closed 2^31 given to a hub lemma overflowed the checker; it is kept
+#   abstract beside 2^32 (dl.sz.k), located by checking the file's
+#   prefixes cut after each def.
 import Base
 import ./TABLE_LAWS.bend as Laws
 import ./FREEZE_PROOF.bend as FP
@@ -968,3 +974,153 @@ def Laws.emits_out(seen, h, map, e, hf, hd32, L, ha, i, nodes, eras, ne, ls, roo
       match w:
         case KM.MG{A}:
           eo.m(seen, A, a, map, e, hf, hd32, L, ha, i, nodes, eras, ne, ls, root, curs, hc, LAT.mirror(U32, A), LAT.mirror(V.Val, a), LAT.mirror(U32, map))
+
+# --- the table's size (table_size; copied-set.serve.links.tpl.size):
+# depth_for's loop keeps pw = 2^d, its word doubled while 2^(d+1) fits,
+# and stops where x fits or its fuel ends, x within 2^(d + fuel)
+
+# a doubled power of two below 2^32: 2^32 abstract as m (FP.ka.tnb.k)
+def dl.dbl.k(+m: Nat, +em: {Nat.pow(2n, 32n) == m : Nat}, +pw: U32, +d: Nat, +hpw: {U32.to_nat(pw) == Nat.pow(2n, d) : Nat}, +hd: {Nat.is_lt(1n+d, 32n) == True{} : Bool}) -> {U32.to_nat((pw * 2 : U32)) == Nat.pow(2n, 1n+d) : Nat}:
+  +hab = Equal.trans(Nat, Nat.mul(U32.to_nat(pw), U32.to_nat(2)), Nat.mul(Nat.pow(2n, d), 2n), Nat.pow(2n, 1n+d), Equal.cong(Nat, Nat, w => Nat.mul(w, 2n), U32.to_nat(pw), Nat.pow(2n, d), hpw), MN.mul_comm(Nat.pow(2n, d), 2n))
+  +hpm = ME.subst(Nat, q => {Nat.is_lt(Nat.pow(2n, 1n+d), q) == True{} : Bool}, Nat.pow(2n, 32n), m, em, LAB.pow_lt(1n+d, 32n, hd))
+  +hfm = ME.subst(Nat, q => {Nat.is_lt(q, m) == True{} : Bool}, Nat.pow(2n, 1n+d), Nat.mul(U32.to_nat(pw), U32.to_nat(2)), Equal.sym(Nat, Nat.mul(U32.to_nat(pw), U32.to_nat(2)), Nat.pow(2n, 1n+d), hab), hpm)
+  +hf = ME.subst(Nat, q => {Nat.is_lt(Nat.mul(U32.to_nat(pw), U32.to_nat(2)), q) == True{} : Bool}, m, Nat.pow(2n, 32n), Equal.sym(Nat, Nat.pow(2n, 32n), m, em), hfm)
+  Equal.trans(Nat, U32.to_nat((pw * 2 : U32)), Nat.mul(U32.to_nat(pw), U32.to_nat(2)), Nat.pow(2n, 1n+d), WL.to_nat_mul_fits(pw, 2, hf), hab)
+
+def dl.go(+f: Nat, +fits: Bool, +x: U32, +d: Nat, +pw: U32, +hfits: {U32.is_le(x, pw) == fits : Bool}, +hpw: {U32.to_nat(pw) == Nat.pow(2n, d) : Nat},
+  +hroom: {Nat.is_le(U32.to_nat(x), Nat.pow(2n, Nat.add(d, f))) == True{} : Bool}, +hdf: {Nat.is_le(Nat.add(d, f), 31n) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(x), Nat.pow(2n, T.depth_for.go(f, fits, x, d, pw))) == True{} : Bool}:
+  match f:
+    case 0n:
+      ME.subst(Nat, w => {Nat.is_le(U32.to_nat(x), Nat.pow(2n, w)) == True{} : Bool}, Nat.add(d, 0n), d, MN.add_zero(d), hroom)
+    case 1n+p:
+      match fits:
+        case True{}:
+          +hle = Equal.trans(Bool, Nat.is_le(U32.to_nat(x), U32.to_nat(pw)), U32.is_le(x, pw), True{}, Equal.sym(Bool, U32.is_le(x, pw), Nat.is_le(U32.to_nat(x), U32.to_nat(pw)), WL.is_le_to_nat(x, pw)), hfits)
+          ME.subst(Nat, w => {Nat.is_le(U32.to_nat(x), w) == True{} : Bool}, U32.to_nat(pw), Nat.pow(2n, d), hpw, hle)
+        case False{}:
+          +hs = MN.add_succ(d, p)
+          +hdf1 = ME.subst(Nat, w => {Nat.is_le(w, 31n) == True{} : Bool}, Nat.add(d, 1n+p), 1n+Nat.add(d, p), hs, hdf)
+          +hd = MN.lt_of_le_of_lt(1n+d, 1n+Nat.add(d, p), 32n, MN.succ_le_succ(d, Nat.add(d, p), MN.le_add_right(d, p)), MN.lt_succ_of_le(1n+Nat.add(d, p), 31n, hdf1))
+          +hpw2 = dl.dbl.k(Nat.pow(2n, 32n), {==}, pw, d, hpw, hd)
+          +hroom1 = ME.subst(Nat, w => {Nat.is_le(U32.to_nat(x), Nat.pow(2n, w)) == True{} : Bool}, Nat.add(d, 1n+p), 1n+Nat.add(d, p), hs, hroom)
+          dl.go(p, U32.is_le(x, (pw * 2 : U32)), x, 1n+d, (pw * 2 : U32), {==}, hpw2, hroom1, hdf1)
+
+# 1 as a word is 2^0
+def dl.one.k(+m: Nat, +em: {Nat.pow(2n, 32n) == m : Nat}) -> {U32.to_nat(U32.from_nat(Nat.pow(2n, 0n))) == Nat.pow(2n, 0n) : Nat}:
+  +e1 = ME.subst(Nat, q => {U32.to_nat(U32.from_nat(Nat.pow(2n, 0n))) == Nat.mod(Nat.pow(2n, 0n), q) : Nat}, Nat.pow(2n, 32n), m, em, WL.to_nat_from_nat(Nat.pow(2n, 0n)))
+  +hl = ME.subst(Nat, q => {Nat.is_lt(Nat.pow(2n, 0n), q) == True{} : Bool}, Nat.pow(2n, 32n), m, em, LAB.pow_lt(0n, 32n, {==}))
+  Equal.trans(Nat, U32.to_nat(U32.from_nat(Nat.pow(2n, 0n))), Nat.mod(Nat.pow(2n, 0n), m), Nat.pow(2n, 0n), e1, MN.mod_eq_of_lt(Nat.pow(2n, 0n), m, hl))
+
+# a word at most 2^31 fits the depth found for it
+def dl.top(+x: U32, +hx: {Nat.is_le(U32.to_nat(x), Nat.pow(2n, 31n)) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(x), Nat.pow(2n, T.depth_for(31n, x, 0n))) == True{} : Bool}:
+  +hr = ME.subst(Nat, w => {Nat.is_le(U32.to_nat(x), Nat.pow(2n, w)) == True{} : Bool}, 31n, Nat.add(0n, 31n), {==}, hx)
+  dl.go(31n, U32.is_le(x, U32.from_nat(Nat.pow(2n, 0n))), x, 0n, U32.from_nat(Nat.pow(2n, 0n)), {==}, dl.one.k(Nat.pow(2n, 32n), {==}), hr, {==})
+
+# 2n within 2^(1+j), at most 2^31, shifted once without wrapping; 2^31
+# and 2^32 abstract as r and m: a closed power in a hub lemma's argument
+# overflows the checker (le_of_lt)
+def dl.sz.k(+r: Nat, +er: {Nat.pow(2n, 31n) == r : Nat}, +m: Nat, +em: {Nat.pow(2n, 32n) == m : Nat}, +n: U32, +j: Nat, +hn: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(n), Nat.pow(2n, T.depth_for(31n, (n << 1n : U32), 0n))) == True{} : Bool}:
+  +hdb1 = MN.mul_le_mul_right(U32.to_nat(n), Nat.pow(2n, j), Nat.pow(2n, 1n), hn)
+  +hdb2 = ME.subst(Nat, w => {Nat.is_le(Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), w) == True{} : Bool}, Nat.mul(Nat.pow(2n, j), Nat.pow(2n, 1n)), Nat.pow(2n, 1n+j), MN.mul_comm(Nat.pow(2n, j), Nat.pow(2n, 1n)), hdb1)
+  +h31 = ME.subst(Nat, q => {Nat.is_lt(Nat.pow(2n, 1n+j), q) == True{} : Bool}, Nat.pow(2n, 31n), r, er, LAB.pow_lt(1n+j, 31n, hj))
+  +hdb = MN.le_trans(Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), Nat.pow(2n, 1n+j), r, hdb2, MN.le_of_lt(Nat.pow(2n, 1n+j), r, h31))
+  +hrm = ME.subst(Nat, q => {Nat.is_lt(q, m) == True{} : Bool}, Nat.pow(2n, 31n), r, er, ME.subst(Nat, q => {Nat.is_lt(Nat.pow(2n, 31n), q) == True{} : Bool}, Nat.pow(2n, 32n), m, em, LAB.pow_lt(31n, 32n, {==})))
+  +hfm = MN.lt_of_le_of_lt(Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), r, m, hdb, hrm)
+  +hf = ME.subst(Nat, q => {Nat.is_lt(Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), q) == True{} : Bool}, m, Nat.pow(2n, 32n), Equal.sym(Nat, Nat.pow(2n, 32n), m, em), hfm)
+  +es = WL.to_nat_shln_fits(n, 1n, hf)
+  +hxr = ME.subst(Nat, w => {Nat.is_le(w, r) == True{} : Bool}, Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), U32.to_nat((n << 1n : U32)), Equal.sym(Nat, U32.to_nat((n << 1n : U32)), Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), es), hdb)
+  +hx = ME.subst(Nat, q => {Nat.is_le(U32.to_nat((n << 1n : U32)), q) == True{} : Bool}, r, Nat.pow(2n, 31n), Equal.sym(Nat, Nat.pow(2n, 31n), r, er), hxr)
+  +h2 = ME.subst(Nat, w => {Nat.is_le(U32.to_nat(n), w) == True{} : Bool}, Nat.add(U32.to_nat(n), U32.to_nat(n)), Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), Equal.sym(Nat, Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), Nat.add(U32.to_nat(n), U32.to_nat(n)), MN.mul_two(U32.to_nat(n))), MN.le_add_right(U32.to_nat(n), U32.to_nat(n)))
+  +hle = ME.subst(Nat, w => {Nat.is_le(U32.to_nat(n), w) == True{} : Bool}, Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), U32.to_nat((n << 1n : U32)), Equal.sym(Nat, U32.to_nat((n << 1n : U32)), Nat.mul(U32.to_nat(n), Nat.pow(2n, 1n)), es), h2)
+  MN.le_trans(U32.to_nat(n), U32.to_nat((n << 1n : U32)), Nat.pow(2n, T.depth_for(31n, (n << 1n : U32), 0n)), hle, dl.top((n << 1n : U32), hx))
+
+def Laws.table_size(n, j, hn, hj):
+  dl.sz.k(Nat.pow(2n, 31n), {==}, Nat.pow(2n, 32n), {==}, n, j, hn, hj)
+
+# --- the template written off a walk's list (tpl_out; copied-set.serve.links.tpl.written):
+# the table filled finds each of the list (ta.*), emits_out from the empty
+# record, its crossings reversed by fz.tpl (to.rev)
+
+# a table with no key: hm.new's view of zeros
+def cz(+m: Nat) -> {FM.tb.cnt(List.replicate(U32, m, 0)) == 0n : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      match k:
+        case 0n:
+          {==}
+        case 1n+r:
+          cz(r)
+
+def su.wk(K: List<&2, U32>, +x: U32, +Y: List<&2, U32>, +h: {FM.cs.sub(K, Y) == True{} : Bool}) -> {FM.cs.sub(K, Con{x, Y}) == True{} : Bool}:
+  match K:
+    case Nil{}:
+      {==}
+    case Con{+k, r}:
+      MB.and_eq_true(RG.has(Con{x, Y}, k), FM.cs.sub(r, Con{x, Y}), FP.or_r(U32.is_eq(x, k), RG.has(Y, k), MB.eq_true_of_and_left(RG.has(Y, k), FM.cs.sub(r, Y), h)), su.wk(r, x, Y, MB.eq_true_of_and_right(RG.has(Y, k), FM.cs.sub(r, Y), h)))
+
+def su.refl(K: List<&2, U32>) -> {FM.cs.sub(K, K) == True{} : Bool}:
+  match K:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      MB.and_eq_true(RG.has(Con{k, r}, k), FM.cs.sub(r, Con{k, r}), FP.or_l(U32.is_eq(k, k), RG.has(r, k), FP.u32_refl(k)), su.wk(r, k, r, su.refl(r)))
+
+# each of a part of the list found in the table filled from it
+def ta.go(L: List<&2, U32>, +seen: List<&2, U32>, +t: LAT.Tree<U32>, +v: U32, +e: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t), 1n+e) == True{} : Bool}, +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}, +hc: {Nat.is_le(FM.tb.cnt(AD.view(U32, LAT.fromT(U32, t))), 0n) == True{} : Bool},
+  +hz: {RG.has(seen, 0) == False{} : Bool}, +hdis: {RG.distinct(seen) == True{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}, +hP: {Nat.is_le(List.length(&2, U32, seen), Nat.pow(2n, e)) == True{} : Bool}, +hsub: {FM.cs.sub(L, seen) == True{} : Bool}) ->
+  {FM.tb.all(L, AD.view(U32, F.hm.fill(seen, LAT.fromT(U32, t), v)), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32)) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      +hx = MB.eq_true_of_and_left(RG.has(seen, x), FM.cs.sub(r, seen), hsub)
+      +hh = fd.k(seen, LAT.fromT(U32, t), v, e, Nil{}, x, hft, hd32, {==}, hc, hP, {==}, hz, hdis, ou.nil(seen), hl, hx, LAT.mirror(U32, LAT.fromT(U32, t)))
+      MB.and_eq_true(FM.tb.has(U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32)), AD.view(U32, F.hm.fill(seen, LAT.fromT(U32, t), v)), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), x, (F.fz.at(x) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32)), FM.tb.all(r, AD.view(U32, F.hm.fill(seen, LAT.fromT(U32, t), v)), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32)), hh, ta.go(r, seen, t, v, e, hft, hd32, hc, hz, hdis, hl, hP, MB.eq_true_of_and_right(RG.has(seen, x), FM.cs.sub(r, seen), hsub)))
+
+def ta.m(+seen: List<&2, U32>, -a: Array<U32>, +v: U32, +e: Nat, +hf: {AD.full(U32, a, 1n+e) == True{} : Bool}, +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}, +h0: {FM.tb.cnt(AD.view(U32, a)) == 0n : Nat},
+  +hz: {RG.has(seen, 0) == False{} : Bool}, +hdis: {RG.distinct(seen) == True{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}, +hP: {Nat.is_le(List.length(&2, U32, seen), Nat.pow(2n, e)) == True{} : Bool}, m0: LAT.Mirror(U32, a)) ->
+  {FM.tb.all(seen, AD.view(U32, F.hm.fill(seen, a, v)), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32)) == True{} : Bool}:
+  (+t, +e0) = m0
+  +hft = LAP.full_t(U32, a, t, 1n+e, e0, hf)
+  +h0t = LAB.subst(Array<U32>, q => {FM.tb.cnt(AD.view(U32, q)) == 0n : Nat}, a, LAT.fromT(U32, t), Equal.sym(Array<U32>, LAT.fromT(U32, t), a, e0), h0)
+  +hc = ME.subst(Nat, w => {Nat.is_le(w, 0n) == True{} : Bool}, 0n, FM.tb.cnt(AD.view(U32, LAT.fromT(U32, t))), Equal.sym(Nat, FM.tb.cnt(AD.view(U32, LAT.fromT(U32, t))), 0n, h0t), {==})
+  LAB.subst(Array<U32>, q => {FM.tb.all(seen, AD.view(U32, F.hm.fill(seen, q, v)), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32)) == True{} : Bool}, LAT.fromT(U32, t), a, e0, ta.go(seen, seen, t, v, e, hft, hd32, hc, hz, hdis, hl, hP, su.refl(seen)))
+
+# reversed, the crossings stay off L
+def to.rev(+xs: List<&2, RN.FzC>, +acc: List<&2, RN.FzC>, +L: List<&2, U32>, +h1: {FM.cs.out(xs, L) == True{} : Bool}, +h2: {FM.cs.out(acc, L) == True{} : Bool}) -> {FM.cs.out(List.reverse.go(&2, RN.FzC, xs, acc), L) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      h2
+    case Con{+x, +r}:
+      to.rev(r, Con{x, acc}, L, MB.eq_true_of_and_right(Bool.not(RG.has(L, P.base(FM.cs.far(x)))), FM.cs.out(r, L), h1), MB.and_eq_true(Bool.not(RG.has(L, P.base(FM.cs.far(x)))), FM.cs.out(acc, L), MB.eq_true_of_and_left(Bool.not(RG.has(L, P.base(FM.cs.far(x)))), FM.cs.out(r, L), h1), h2))
+
+def to.k(+t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +n: U32, +seen: List<&2, U32>, +j: Nat, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}, +hn: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool},
+  +hdis: {RG.distinct(seen) == True{} : Bool}, +hz0: {RG.has(seen, 0) == False{} : Bool}) -> {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n))), seen) == True{} : Bool}:
+  +hm = FP.cb.tab(n, j, hn, hj)
+  +hf0 = LA.new_full(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0)
+  +h0 = Equal.trans(Nat, FM.tb.cnt(AD.view(U32, F.hm.new(n))), FM.tb.cnt(List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0)), 0n, Equal.cong(List<&2, U32>, Nat, w => FM.tb.cnt(w), AD.view(U32, F.hm.new(n)), List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0), LA.new_view(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0)), cz(Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n))))
+  +hP = MN.le_trans(List.length(&2, U32, seen), U32.to_nat(n), Nat.pow(2n, T.depth_for(31n, (n << 1n : U32), 0n)), hl, Laws.table_size(n, j, hn, hj))
+  +hfill = fl.full(seen, F.hm.new(n), n, T.depth_for(31n, (n << 1n : U32), 0n), hf0, hm, LAT.mirror(U32, F.hm.new(n)))
+  +ha = ta.m(seen, F.hm.new(n), n, T.depth_for(31n, (n << 1n : U32), 0n), hf0, hm, h0, hz0, hdis, hl, hP, LAT.mirror(U32, F.hm.new(n)))
+  +c = Laws.emits_out(seen, FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), T.depth_for(31n, (n << 1n : U32), 0n), hfill, hm, seen, ha, (n - 1 : U32), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}, {==})
+  %Equal.sym(List<&2, RN.FzC>, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n))), List.reverse(&2, RN.FzC, FM.curs.of(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)))), FP.tf.curs(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n)) : {FM.cs.out(_, seen) == True{} : Bool}
+  to.rev(FM.curs.of(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32))), Nil{}, seen, c, {==})
+
+def to.m(-A: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +n: U32, +seen: List<&2, U32>, +s: List<&2, U32>, +j: Nat, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}, +hn: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool},
+  +hdis: {RG.distinct(seen) == True{} : Bool}, +hz0: {RG.has(seen, 0) == False{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) ->
+  {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{A}, a}, map, n, seen, s}, False{}))), seen) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  %e : {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{_}, a}, map, n, seen, s}, False{}))), seen) == True{} : Bool}
+  %ea : {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, _}, map, n, seen, s}, False{}))), seen) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(n, 0), False{}, hz) : {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(_, False{}, P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, map, n, seen))), seen) == True{} : Bool}
+  to.k(t0, ta, n, seen, j, hz, hl, hn, hj, hdis, hz0)
+
+def Laws.tpl_out(h, map, n, seen, s, j, hz, hl, hn, hj, hdis, hz0):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          to.m(A, a, map, n, seen, s, j, hz, hl, hn, hj, hdis, hz0, LAT.mirror(U32, A), LAT.mirror(V.Val, a))

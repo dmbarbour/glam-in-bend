@@ -85,3 +85,30 @@ ne = 1
 ls = []
 root = T.TE{0, 0}
 curs = []
+
+=== depth_short table_size
+the depth's loop asking 2n to fit within eight times its power, not
+twice, so that it stops a step early: 3's depth for 6 is 1, 2^1 below 3
+--- ../spike/tpl.bend
+          depth_for.go(p, U32.is_le(n, (pw * 2 : U32)), n, 1n+d, (pw * 2 : U32))
++++
+          depth_for.go(p, U32.is_le(n, (pw * 8 : U32)), n, 1n+d, (pw * 2 : U32))
+>>> witness table_size
+n = 3
+j = 2n
+
+=== table_unfilled tpl_out
+the template written with a new table, not one filled from the walk's
+list, so that no port's peer is found and each is crossed (node 32, its
+principal facing itself)
+--- freeze.bend
+      hm.fill(seen, hm.new(n), n)
++++
+      hm.new(n)
+>>> witness tpl_out
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 32)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 1
+seen = [32]
+s = []
+j = 0n
