@@ -106,12 +106,22 @@ tree's crossings).
       node it copies faces a cursor (on a heap of two nodes it listed
       both, and every port then faced a listed node, the interface or a
       static: no crossing at all).
-  - `copied-set.source` — planned — the source's contract between serves
+  - `copied-set.source` — built 2026-11-29 — the source's contract between serves
     (S4), stated over two views of the source's words: every node of `S`
     finished in the later, its principal's word unchanged, the audit
     passing. Its discharge is `kernel-refine`'s (positioned demand's
     rewrites, `kernel-refine.rewrite`). Whether the contract is stated
     per positioned demand or per rewrite is that plan's granularity. S.
+    Built as one contract, `FM.cs.same` (glam/freeze_model.bend): each
+    copied node's principal word in the later view as in the earlier.
+    With `S` closed that is all S4 needs: `closed_kept`, `kfree_kept`
+    and `fin_kept` (glam/COPIED_LAWS.bend, proved in
+    glam/COPIED_PROOF.bend, a light pair of its own): a finished node's
+    chain of parents reads only principal words of `S`, down to the
+    interface, so it is finished there as here. The audit passing in
+    the later view is a premise of its own at each serve, as before.
+    Mutants: each predicate read at a node's first auxiliary port, which
+    the contract does not keep, refuted by a witness each.
   - `copied-set.serve` — planned — a serve keeps S1 to S3, `S` grown by
     the tree: the served key consumed and the tree's crossings added
     (the index's laws, `put` and `del` over keys), the root's parent the
