@@ -467,3 +467,25 @@ def tb.cnt(V: List<&2, U32>) -> Nat:
           tb.nz(U32.is_eq(k, 0))
         case Con{+w, t}:
           Nat.add(tb.nz(U32.is_eq(k, 0)), tb.cnt(t))
+
+# each of K found from its home slot, with the probe's fuel
+def tb.all(K: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +mask: U32) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      tb.has(U32.to_nat((mask + 1 : U32)), V, d, mask, k, (F.fz.at(k) .&. mask : U32)) && tb.all(r, V, d, mask)
+
+# A crossing's far end, the word its port held; each crossing's far base
+# off L (copied-set.serve.links.tpl)
+def cs.far(c: RN.FzC) -> U32:
+  match c:
+    case RN.FzC{+at, +src, +neg, +far}:
+      far
+
+def cs.out(C: List<&2, RN.FzC>, +L: List<&2, U32>) -> Bool:
+  match C:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      Bool.not(RG.has(L, P.base(cs.far(c)))) && cs.out(r, L)

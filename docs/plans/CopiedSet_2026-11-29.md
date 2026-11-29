@@ -191,9 +191,29 @@ tree's crossings).
         (no key: its view zeros), the bases distinct (the walk lists
         each once, `walk_once`) and nonzero (left to show), their count
         within the pairs and `v`.
-      - `copied-set.serve.links.tpl` — planned — with the table found,
+      - `copied-set.serve.links.tpl` — active — with the table found,
         the write phase links a port whose peer it listed (no crossing
-        there), so that a tree's own links are no keys (S2). S to M.
+        there), so that a tree's own links are no keys (S2). Sliced
+        2026-11-29:
+        - `copied-set.serve.links.tpl.emits` — built 2026-11-29 —
+          `emits_out` (glam/TABLE_LAWS.bend): writing the nodes reached
+          with a table that finds each of L adds crossings only at
+          ports whose peer's base is off L (`FM.cs.out`). Over
+          FREEZE_PROOF's write-phase ladder (`em_T`), whose cursor leaf
+          now gets the lookup's 0 as its link leaf gets the nonzero
+          (the eight instances' cursor leaves given the fact, unused),
+          the table's lookups moved into the model (`FM.tb.all`). Its
+          mutant, a crossing at every port, refuted by a witness.
+        - `copied-set.serve.links.tpl.size` — planned — the table
+          `hm.new(n)` makes holds at least `n` pairs: `T.depth_for`'s
+          depth for `2n` reaches it (to_nat(2n) <= 2^d), the loop's
+          invariant `pw = 2^d`, as `table_filled` asks of the walk's
+          list. S.
+        - `copied-set.serve.links.tpl.written` — planned — the template
+          written off the walk's list (`F.fz.written`, a fill of a
+          new table): each crossing's far base off the list, from
+          `table_filled` over the list and `emits_out`, the new
+          table's view zeros counted none. S to M.
     - `copied-set.serve.index` — built 2026-11-29 — the index's keys as
       a list (its leaves'), so that S1 to S3 read over it. `IM.tr.keys`
       and `IM.ix.keys` (glam/index_model.bend); in glam/INDEX_LAWS.bend:

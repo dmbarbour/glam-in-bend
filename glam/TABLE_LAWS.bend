@@ -7,6 +7,8 @@ import ../spike/kmodel.bend as KMd
 import ./freeze.bend as F
 import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
+import ./ring.bend as RN
+import ../spike/tpl.bend as T
 import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 
 # LAW: a lookup finds a key along its path (copied-set.serve.links.find):
@@ -65,3 +67,30 @@ law table_filled:
   for +hP: {Nat.is_le(List.length(&2, U32, seen), Nat.pow(2n, e)) == True{} : Bool}
   for +hb: {RG.has(seen, b) == True{} : Bool}
   {Bool.not(U32.is_eq(Pair.snd(Array<U32>, U32, F.hm.get(F.hm.fill(seen, a, v), b)), 0)) == True{} : Bool}
+
+# LAW: the write phase's crossings face no base its table finds
+# (copied-set.serve.links.tpl.emits): writing the nodes reached
+# (F.fz.emits) with a table full at depth 1 + e, below 32, that finds
+# each of L (FM.tb.all), crossings already off L (FM.cs.out), adds
+# crossings only at ports whose peer's base is off L: a port whose peer
+# the table finds is linked. So that no node of a tree faces one of its
+# crossings (S2), given the table hm.fill makes (table_filled).
+# Record: copy-reduced-function-nets
+law emits_out:
+  for +seen: List<&2, U32>
+  for h: P.H
+  for map: Array<U32>
+  for +e: Nat
+  for hf: {AD.full(U32, map, 1n+e) == True{} : Bool}
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for +L: List<&2, U32>
+  for ha: {FM.tb.all(L, AD.view(U32, map), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32)) == True{} : Bool}
+  for +i: U32
+  for +nodes: List<&2, T.TNode>
+  for +eras: List<&2, T.TNode>
+  for +ne: U32
+  for +ls: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +curs: List<&2, RN.FzC>
+  for +hc: {FM.cs.out(curs, L) == True{} : Bool}
+  {FM.cs.out(FM.curs.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i)), L) == True{} : Bool}

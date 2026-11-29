@@ -63,3 +63,25 @@ a = [0 : U32^2n]
 v = 1
 e = 1n
 b = 8
+
+=== cross_every_port emits_out
+the write phase making a crossing at every port neither static nor the
+interface's, so that a port whose peer the table finds is crossed (node
+32, its principal facing itself, the table holding it)
+--- freeze.bend
+  fz.peer.v(U32.is_eq(v, 0), h, map, nodes, eras, ne, ls, root, curs, k, b, i, p, q, v)
++++
+  fz.peer.v(True{}, h, map, nodes, eras, ne, ls, root, curs, k, b, i, p, q, v)
+>>> witness emits_out
+seen = [32]
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 32)}, [V.VNum{0} : V.Val^0n]}
+map = F.hm.fill([32], F.hm.new(1), 1)
+e = T.depth_for(31n, 2, 0n)
+L = [32]
+i = 0
+nodes = []
+eras = []
+ne = 1
+ls = []
+root = T.TE{0, 0}
+curs = []
