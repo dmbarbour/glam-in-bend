@@ -246,6 +246,9 @@ where the shared lazy state that Bend cannot hold goes.
 - [`copied-nodes-untouched`](decisions/copied-nodes-untouched.md): in a
   source, nodes copied into a host are marked, and no eraser event,
   fusion or collection touches them.
+- [`cursors-face-finished`](decisions/cursors-face-finished.md): a
+  copy's cursors name ports of finished nodes in the source, the
+  interface the base case of finished.
 - [`cursors-indexed`](decisions/cursors-indexed.md): a copy's cursors
   live in a crit-bit tree of the net's own nodes, keyed by position, the
   ring and its order replaced, for performance (no walk grows with the
