@@ -373,3 +373,28 @@ def fin(+k: Nat, +V: List<&2, U32>, +d: Nat, +x: U32) -> Bool:
       U32.is_eq(x, P.iface())
     case 1n+j:
       U32.is_eq(x, P.iface()) || (fin.aux(KMd.word(V, d, (x + 1 : U32))) && fin(j, V, d, P.base(KMd.word(V, d, (x + 1 : U32)))))
+
+# The copied set (copied-set.fresh): each node of L has its parent (the
+# base of the port its principal faces) in S, or is the interface's
+# child; no node of L has its principal facing a key of K
+def cs.closed(L: List<&2, U32>, +S: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      (RG.has(S, P.base(KMd.word(V, d, (c + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (c + 1 : U32))), P.iface())) && cs.closed(r, S, V, d)
+
+def cs.kfree(L: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))) && cs.kfree(r, K, V, d)
+
+# keys on given ports (copied-set.crossings.tree): each member of K in Y
+def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      RG.has(Y, k) && cs.sub(r, Y)

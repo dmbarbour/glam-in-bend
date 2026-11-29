@@ -651,3 +651,31 @@ h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.
 v = 32
 d = 7n
 j = 1n
+
+=== cross_at_index_off emits_off tpl_off
+a crossing's position taken from its node's index, so that one node's
+crossings, at index 0, land on positions 0 to 2, off its ports and on K
+--- freeze.bend
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
++++
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (i + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
+>>> witness emits_off
+seen = [32]
+h = P.H{KM.MG{Array.set(U32, [0 : U32^7n], 32, 1)}, [V.VNum{0} : V.Val^0n]}
+map = F.hm.fill([32], F.hm.new(1), 1)
+dm = 1n+T.depth_for(31n, 2, 0n)
+i = 0
+nodes = []
+eras = []
+ne = 1
+ls = []
+root = T.TE{0, 0}
+curs = []
+K = [0, 1, 2]
+>>> witness tpl_off
+h = P.H{KM.MG{Array.set(U32, [0 : U32^7n], 32, 1)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 1
+seen = [32]
+s = []
+K = [0, 1, 2]

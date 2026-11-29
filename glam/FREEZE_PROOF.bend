@@ -4385,3 +4385,97 @@ def Laws.tpl_tree(h, v, d, j, hw, hd32, h2, hv, hd, hc, hj):
       match w:
         case KM.MG{A}:
           wk.m(A, a, v, d, j, hw, hd32, h2, hv, hd, hc, hj, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# The write phase's crossings off a list (emits_off; copied-set.crossings):
+# emits_pos's invariant over the unused positions, the ports followed by
+# K, so that K is left when the bases are done (emsq, ems_p's with a tail)
+def emsq(seen: List<&2, U32>, +Y: List<&2, U32>, +s: ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +h: {ip(st.f(s), List.append(&2, U32, FM.ports(seen), Y)) == True{} : Bool}) ->
+  {ip(st.f(ems(seen, s, ta, tm, dm, i)), Y) == True{} : Bool}:
+  match seen:
+    case Nil{}:
+      h
+    case Con{+b, +rest}:
+      +X0 = List.append(&2, U32, FM.ports(Con{b, rest}), Y)
+      +XR = List.append(&2, U32, FM.ports(rest), Y)
+      +A = R.arity(N.kof(P.rk(hw(st.t(s), b))))
+      +F1 = st.f(em(s, ta, tm, dm, b, i))
+      +e1 = em_p(s, ta, tm, dm, b, i, X0, h,
+        MB.and_eq_true(U32.is_eq((b + 0 : U32), (b + 0 : U32)), U32.is_eq((b + 1 : U32), (b + 1 : U32)) && U32.is_eq((b + 2 : U32), (b + 2 : U32)), u32_refl((b + 0 : U32)),
+          MB.and_eq_true(U32.is_eq((b + 1 : U32), (b + 1 : U32)), U32.is_eq((b + 2 : U32), (b + 2 : U32)), u32_refl((b + 1 : U32)), u32_refl((b + 2 : U32)))))
+      +e2 = ME.subst(Bool, z => {z == True{} : Bool}, ip(F1, nxp(X0, pd(A))), (RG.distinct(RG.srcs(fl.curs(F1))) && (RG.distinct(nxp(X0, pd(A))) && FM.disj(RG.srcs(fl.curs(F1)), nxp(X0, pd(A))))), ip_cj(F1, nxp(X0, pd(A))), e1)
+      +e3 = en_p(A, RG.srcs(fl.curs(F1)), (b + 0 : U32), (b + 1 : U32), (b + 2 : U32), XR, e2)
+      +e4 = ME.subst(Bool, z => {z == True{} : Bool}, (RG.distinct(RG.srcs(fl.curs(F1))) && (RG.distinct(XR) && FM.disj(RG.srcs(fl.curs(F1)), XR))), ip(F1, XR), Equal.sym(Bool, ip(F1, XR), (RG.distinct(RG.srcs(fl.curs(F1))) && (RG.distinct(XR) && FM.disj(RG.srcs(fl.curs(F1)), XR))), ip_cj(F1, XR)), e3)
+      emsq(rest, Y, em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), e4)
+
+def epq.k(+seen: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +i: U32, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +K: List<&2, U32>,
+  +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}, +hs: {RG.distinct(RG.srcs(curs)) == True{} : Bool}, +hj: {FM.disj(RG.srcs(curs), List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}) ->
+  {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{hp(t0, ta), LAT.fromT(U32, tm), nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}:
+  %Equal.sym(F.FzE, F.fz.emits(seen, mkS(ta, LAT.fromT(U32, tm), ST{t0, Fl{nodes, eras, ne, ls, root, curs}}), i), mkS(ta, LAT.fromT(U32, tm), ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)), emsb(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, hf, i)) :
+    {FM.disj(RG.srcs(FM.curs.of(_)), K) == True{} : Bool}
+  %Equal.sym(List<&2, RN.FzC>, FM.curs.of(mkS(ta, LAT.fromT(U32, tm), ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), curs_mkS(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i), ta, tm)) :
+    {FM.disj(RG.srcs(_), K) == True{} : Bool}
+  +hip = ME.subst(Bool, z => {z == True{} : Bool}, ip(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)), K), (RG.distinct(RG.srcs(fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))))) && (RG.distinct(K) && FM.disj(RG.srcs(fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)))), K))), ip_cj(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)), K),
+    emsq(seen, K, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i, MB.and_eq_true(RG.distinct(RG.srcs(curs)), RG.distinct(List.append(&2, U32, FM.ports(seen), K)) && FM.disj(RG.srcs(curs), List.append(&2, U32, FM.ports(seen), K)), hs,
+      MB.and_eq_true(RG.distinct(List.append(&2, U32, FM.ports(seen), K)), FM.disj(RG.srcs(curs), List.append(&2, U32, FM.ports(seen), K)), hd, hj))))
+  MB.eq_true_of_and_right(RG.distinct(K), FM.disj(RG.srcs(fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)))), K), MB.eq_true_of_and_right(RG.distinct(RG.srcs(fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))))), RG.distinct(K) && FM.disj(RG.srcs(fl.curs(st.f(ems(seen, ST{t0, Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)))), K), hip))
+
+def epq.m(+seen: List<&2, U32>, -A: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +dm: Nat, hf: {AD.full(U32, map, dm) == True{} : Bool}, +i: U32, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +K: List<&2, U32>,
+  +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}, +hs: {RG.distinct(RG.srcs(curs)) == True{} : Bool}, +hj: {FM.disj(RG.srcs(curs), List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool},
+  m0: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a), mm: LAT.Mirror(U32, map)) ->
+  {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{A}, a}, map, nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}:
+  (+t0, +e0) = m0
+  (+ta, +ea) = ma
+  (+tm, +em) = mm
+  +hft = LAP.full_t(U32, map, tm, dm, em, hf)
+  %e0 : {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{_}, a}, map, nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}
+  %ea : {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, _}, map, nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}
+  %em : {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, _, nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}
+  epq.k(seen, t0, ta, tm, dm, hft, i, nodes, eras, ne, ls, root, curs, K, hd, hs, hj)
+
+def Laws.emits_off(seen, h, map, dm, hf, i, nodes, eras, ne, ls, root, curs, K, hd, hs, hj):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          epq.m(seen, A, a, map, dm, hf, i, nodes, eras, ne, ls, root, curs, K, hd, hs, hj, LAT.mirror(U32, A), LAT.mirror(V.Val, a), LAT.mirror(U32, map))
+
+# The template written off a list (tpl_off; copied-set.crossings.tree):
+# emits_off from the empty record, its crossings reversed by fz.tpl
+def tf.curs(z: F.FzE, +n0: U32) -> {FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(z, n0))) == List.reverse(&2, RN.FzC, FM.curs.of(z)) : List<&2, RN.FzC>}:
+  match z:
+    case F.FzE{h0, map, nodes, eras, +ne, ls, root, curs}:
+      {==}
+
+def tf.dj_rev(+xs: List<&2, U32>, +acc: List<&2, U32>, +K: List<&2, U32>, +h1: {FM.disj(xs, K) == True{} : Bool}, +h2: {FM.disj(acc, K) == True{} : Bool}) -> {FM.disj(List.reverse.go(&2, U32, xs, acc), K) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      h2
+    case Con{+x, +r}:
+      tf.dj_rev(r, Con{x, acc}, K, MB.eq_true_of_and_right(Bool.not(RG.has(K, x)), FM.disj(r, K), h1), MB.and_eq_true(Bool.not(RG.has(K, x)), FM.disj(acc, K), MB.eq_true_of_and_left(Bool.not(RG.has(K, x)), FM.disj(r, K), h1), h2))
+
+def tf.k(+t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +n: U32, +seen: List<&2, U32>, +K: List<&2, U32>, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}, +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}) -> {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n)))), K) == True{} : Bool}:
+  +hv0 = ME.subst(List<&2, U32>, z => {FM.vals.le(z, n) == True{} : Bool}, List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0), AD.view(U32, F.hm.new(n)), Equal.sym(List<&2, U32>, AD.view(U32, F.hm.new(n)), List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0), LA.new_view(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0)), tw.vz(Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), n))
+  +hvn = Equal.trans(Bool, U32.is_le(n, n), Nat.is_le(U32.to_nat(n), U32.to_nat(n)), True{}, WL.is_le_to_nat(n, n), MN.le_refl(U32.to_nat(n)))
+  +hfill = Laws.fill_keeps(seen, F.hm.new(n), n, T.depth_for(31n, (n << 1n : U32), 0n), n, LA.new_full(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0), hm, hv0, hvn, hl)
+  +hfM = MB.eq_true_of_and_left(AD.full(U32, F.hm.fill(seen, F.hm.new(n), n), 1n+T.depth_for(31n, (n << 1n : U32), 0n)), FM.vals.le(AD.view(U32, F.hm.fill(seen, F.hm.new(n), n)), n), hfill)
+  +c = Laws.emits_off(seen, P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), 1n+T.depth_for(31n, (n << 1n : U32), 0n), hfM, (n - 1 : U32), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}, K, hd, {==}, {==})
+  +cr = tf.dj_rev(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)))), Nil{}, K, c, {==})
+  %Equal.sym(List<&2, RN.FzC>, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n))), List.reverse(&2, RN.FzC, FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)))), tf.curs(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n)) : {FM.disj(RG.srcs(_), K) == True{} : Bool}
+  %Equal.sym(List<&2, U32>, RG.srcs(List.reverse.go(&2, RN.FzC, FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32))), Nil{})), List.reverse.go(&2, U32, RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32)))), RG.srcs(Nil{})), tp.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, F.hm.fill(seen, F.hm.new(n), n), Nil{}, Nil{}, n, Nil{}, T.TE{0, 0}, Nil{}}, (n - 1 : U32))), Nil{})) : {FM.disj(_, K) == True{} : Bool}
+  cr
+
+def tf.m(-A: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +n: U32, +seen: List<&2, U32>, +s: List<&2, U32>, +K: List<&2, U32>, +hz: {U32.is_eq(n, 0) == False{} : Bool}, +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}, +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool},
+  m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) -> {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{A}, a}, map, n, seen, s}, False{})))), K) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  %e : {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{_}, a}, map, n, seen, s}, False{})))), K) == True{} : Bool}
+  %ea : {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, _}, map, n, seen, s}, False{})))), K) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(n, 0), False{}, hz) : {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(_, False{}, P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, map, n, seen)))), K) == True{} : Bool}
+  tf.k(t0, ta, n, seen, K, hz, hl, hm, hd)
+
+def Laws.tpl_off(h, map, n, seen, s, K, hz, hl, hm, hd):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          tf.m(A, a, map, n, seen, s, K, hz, hl, hm, hd, LAT.mirror(U32, A), LAT.mirror(V.Val, a))

@@ -1,0 +1,136 @@
+# Copied set: what a copy has copied, carried across serves
+
+Drafted 2026-11-29 at the maintainer's request ("plan, and proceed"),
+after `cursor-laws.materializer.template.walk.root`; work proceeds on it.
+
+`copied-set` steps carry, across a materialization's serves, the set of
+source nodes a copy has copied. With it, two steps of
+[`CursorLaws_2026-11-23.md`](CursorLaws_2026-11-23.md) are discharged:
+`cursor-laws.loop.shape.keys` (a serve's crossing positions none of the
+index's keys, `cxs_start`'s `RG.lacks.all`) and
+`cursor-laws.materializer.template.walk.root.cursors` (each cursor names
+a port of a finished node, `cursors-face-finished`, so each served root's
+parent is finished, `walk_root`'s premise).
+
+## What a serve sees
+
+The source is not fixed across serves. Each serve first runs positioned
+demand at the served cursor's position (`glam/position.bend`), which
+reduces the source, then freezes the finished tree under it
+(`freeze_tree`), its root `v` the node whose principal faces the served
+position: directly where demand stops at a value, by a climb along
+principal links to a position the index holds where it stops at the
+frontier (`glam/materialize.bend`'s `cl.go`). Either way the root's
+principal faces a key of the index.
+
+A rewrite never touches a finished node, since no finished node is in an
+active pair, and the source leaves copied nodes alone
+(`copied-nodes-untouched`). So a finished node's principal link, to its
+parent's auxiliary port, stays, and a finished node stays finished, while
+the boundary ports of the finished part may be relinked.
+
+## The invariant
+
+Over a ghost list `S` of the copied nodes' bases, the index's keys `K`,
+and the source's words:
+
+- **S1, closed:** each node of `S` has its parent (the base of the port
+  its principal faces) in `S`, or is the first tree's root, whose
+  parent is the interface.
+- **S2, no key above a copied node:** no node of `S` has its principal
+  facing a key. A tree's root faced the cursor its serve consumed; any
+  other copied node faces its tree's own auxiliary port, a link within
+  the tree, never a crossing.
+- **S3, keys on copied ports:** each key is a port of a node of `S`, or
+  the interface's (the use's first cursor).
+- **S4, finished and stable:** each node of `S` is finished, its
+  principal's word as when it was copied. The source's contract between
+  serves, a premise `kernel-refine` discharges, as the wiring is.
+
+A serve whose root's principal faces a key copies a tree disjoint from
+`S` (the root not in `S` by S2; a node pushed from `b`, not in `S` and no
+interface, has `b` for its parent, so it is not in `S` by S1), its
+crossings at its own nodes' ports, so none a key (S3). After it, `S`
+grows by the tree: S1 holds (the root's parent the served key's node),
+S2 holds (the served key consumed, the new keys on the tree's ports, no
+copied node's parent port among them), S3 holds (the new keys the
+tree's crossings).
+
+## Steps
+
+- `copied-set` — active — the copied set carried across serves, in the
+  slices below.
+  - `copied-set.fresh` — built 2026-11-29 — a served tree disjoint from `S`: over
+    a wired source, the walk from a root whose principal faces a key, `S`
+    closed (S1) and no node of `S` facing a key (S2), lists no node of
+    `S`. A forward induction over the walk, the walk's own facts
+    (`wr.go`'s: each listed node's parent listed, none the interface)
+    with one more, each listed and stacked node outside `S`. Over
+    `S` and `K` as lists; the index enters at `copied-set.serve`. M.
+    `walk_fresh` (glam/WALK_LAWS.bend), `FM.cs.closed` and
+    `FM.cs.kfree` its predicates (glam/freeze_model.bend): a third
+    induction over the walk (`wf2.go`), the stack and the list aligned,
+    in range, none the interface, none in `S`; a peer pushed from `b`
+    in `S` would make `b` in `S` or the interface (`wf2.out`, by S1 at
+    the peer). Its mutant, the walk following any peer, refuted by a
+    witness reaching a copied node through an auxiliary port.
+  - `copied-set.crossings` — built 2026-11-29 — a template's crossings at its own
+    tree's ports: each crossing's position `b + p` for `b` a listed base
+    (`emits_pos`, through `fz.tpl`'s reversal, `tpl_pos`), so that,
+    `S3` given and the tree disjoint from `S`, none is a key. S.
+    Sliced:
+    - `copied-set.crossings.emit` — built 2026-11-29 — `emits_off`
+      (glam/FREEZE_LAWS.bend): the write phase's crossings lie off a
+      list `K`, given the listed bases' ports and `K` distinct and the
+      record's crossings off both. `emits_pos`'s invariant over the
+      unused positions, started with the ports followed by `K`
+      (`emsq`, `ems_p` with a tail), so that `K` is what is left when
+      the bases are done; the write phase's leaves reused whole. Its
+      mutant, a crossing's position from its node's index, refuted by a
+      witness of one node, `K` the positions 0 to 2.
+    - `copied-set.crossings.tree` — built 2026-11-29 — `freeze_tree`'s
+      template's crossing positions none of `K` (or nothing finished).
+      `tpl_off` (glam/FREEZE_LAWS.bend): from any walk record that met
+      something, its list no longer than its count, its table's depth
+      below 32, the ports and `K` distinct, the template's crossings lie
+      off `K` (`emits_off` from the empty record, `fz.tpl`'s reversal by
+      `tf.dj_rev`); the record matched, its heap mirrored inside, as
+      `tpl_capacity` is. `tpl_keys` (glam/WALK_LAWS.bend): under
+      `tpl_finished`'s premises and S1 to S3 (`FM.cs.sub` for the keys
+      on the ports of `S` and the interface), the walk's ports lie apart
+      from `K`: none of its bases in `S` (`walk_fresh`) nor the
+      interface (`wr.go`), so their ports apart from those of `S` and
+      the interface (`pk.dports`, by `pt.no*`), and `K` within those.
+      Mutants: a crossing at its node's index refutes `tpl_off`; the walk
+      following any peer refutes `tpl_keys` on a heap where the extra
+      node it copies faces a cursor (on a heap of two nodes it listed
+      both, and every port then faced a listed node, the interface or a
+      static: no crossing at all).
+  - `copied-set.source` — planned — the source's contract between serves
+    (S4), stated over two views of the source's words: every node of `S`
+    finished in the later, its principal's word unchanged, the audit
+    passing. Its discharge is `kernel-refine`'s (positioned demand's
+    rewrites, `kernel-refine.rewrite`). Whether the contract is stated
+    per positioned demand or per rewrite is that plan's granularity. S.
+  - `copied-set.serve` — planned — a serve keeps S1 to S3, `S` grown by
+    the tree: the served key consumed and the tree's crossings added
+    (the index's laws, `put` and `del` over keys), the root's parent the
+    served key's node. Each serve kind: a value's tree, the frontier's
+    climb (a law that the climb's root faces a key), a static, a nested
+    cursor (no copy). M to L.
+  - `copied-set.loop` — planned — the loop's invariant carries `S`
+    (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
+    `serve_loop` and `serve_next` as a fact no step's own law returns,
+    kept by a lemma per step, as `cursor-laws.loop.shape` adds its facts.
+    Then `cursor-laws.loop.shape.keys` and
+    `cursor-laws.materializer.template.walk.root.cursors` discharged. L.
+
+## Open
+
+- The ghost `S` against the marks `copied-nodes-untouched` plans, a
+  bitmap per source written when a copy takes a node: once the marks
+  exist, `S` may be read from them, the ghost list their abstraction.
+- The frontier's climb (`cl.go`) is bounded by fuel; a climb that finds
+  no key is corruption, reported (`SvBad`). A law that a climb from a
+  finished node of a tree served before reaches a key is
+  `copied-set.serve`'s.
