@@ -427,3 +427,43 @@ def tb.path(+d: Nat, +V: List<&2, U32>, +dm: Nat, +mask: U32, +b: U32, +i: U32) 
       U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)
     case 1n+c:
       Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)) && (Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), 0)) && tb.path(c, V, dm, mask, b, tb.nx(i, mask)))
+
+# The table's lookup on its view (copied-set.serve.links.fill): key b
+# found within g slots from slot i, its value nonzero, a slot's choice
+# taken by tb.sel, the next slot's answer beside it; the slots holding a
+# key, their even word nonzero
+def tb.sel(+hit: Bool, +empty: Bool, +ok: Bool, +rest: Bool) -> Bool:
+  match hit:
+    case True{}:
+      ok
+    case False{}:
+      match empty:
+        case True{}:
+          False{}
+        case False{}:
+          rest
+
+def tb.has(+g: Nat, +V: List<&2, U32>, +dm: Nat, +mask: U32, +b: U32, +i: U32) -> Bool:
+  match g:
+    case 0n:
+      False{}
+    case 1n+h:
+      tb.sel(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b), U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), 0), Bool.not(U32.is_eq(KMd.word(V, dm, ((i << 1n : U32) + 1 : U32)), 0)), tb.has(h, V, dm, mask, b, tb.nx(i, mask)))
+
+def tb.nz(+z: Bool) -> Nat:
+  match z:
+    case True{}:
+      0n
+    case False{}:
+      1n
+
+def tb.cnt(V: List<&2, U32>) -> Nat:
+  match V:
+    case Nil{}:
+      0n
+    case Con{+k, r}:
+      match r:
+        case Nil{}:
+          tb.nz(U32.is_eq(k, 0))
+        case Con{+w, t}:
+          Nat.add(tb.nz(U32.is_eq(k, 0)), tb.cnt(t))

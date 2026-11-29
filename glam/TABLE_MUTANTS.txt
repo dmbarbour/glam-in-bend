@@ -29,3 +29,37 @@ def tb.nx(+i: U32, +mask: U32) -> U32:
 e = 2n
 h = 0
 t = 1n
+
+=== probe_no_skip table_filled table_find
+the probe taking every slot for an empty one, so that a put overwrites
+the key at its home and a lookup stops there (two bases of one home in a
+table of two pairs; for the find, 16 one slot past its home, held by 20)
+--- freeze.bend
+  hm.at.c(U32.is_eq(key, b), U32.is_eq(key, 0), a, i, mask)
++++
+  hm.at.c(U32.is_eq(key, b), True{}, a, i, mask)
+>>> witness table_filled
+seen = Con{8, Con{16, Nil{}}}
+a = [0 : U32^2n]
+v = 2
+e = 1n
+b = 8
+>>> witness table_find
+a = Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^3n], 0, 20), 2, 16), 3, 5)
+e = 2n
+b = 16
+d = 1n
+
+=== fill_value_low table_filled
+each base put with its value less one, so that the last, valued 1, is put
+as 0, found as none (one base)
+--- freeze.bend
+      hm.fill(rest, hm.put(a, b, v), (v - 1 : U32))
++++
+      hm.fill(rest, hm.put(a, b, (v - 1 : U32)), (v - 1 : U32))
+>>> witness table_filled
+seen = Con{8, Nil{}}
+a = [0 : U32^2n]
+v = 1
+e = 1n
+b = 8

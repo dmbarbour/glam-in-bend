@@ -6,6 +6,7 @@ import ../spike/kprim.bend as P
 import ../spike/kmodel.bend as KMd
 import ./freeze.bend as F
 import ./freeze_model.bend as FM
+import ./ring_model.bend as RG
 import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 
 # LAW: a lookup finds a key along its path (copied-set.serve.links.find):
@@ -38,3 +39,29 @@ law table_cycle:
   for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
   for +hh: {Nat.is_lt(U32.to_nat(h), Nat.pow(2n, e)) == True{} : Bool}
   {U32.to_nat(FM.tb.at(t, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), h)) == Nat.mod(Nat.add(U32.to_nat(h), t), Nat.pow(2n, e)) : Nat}
+
+# LAW: the table filled finds each base (copied-set.serve.links.fill):
+# hm.fill of distinct nonzero bases, no more than the table's 2^e pairs
+# and than v, into a table full at depth 1 + e, below 32, with no key,
+# leaves each base found with a nonzero value. A put's probe meets its
+# key or an empty slot, the table never full (its keys counted,
+# FM.tb.cnt; table_cycle reaching each slot), and writes there, leaving
+# every other key's probe as it was. So that the write phase links a
+# port whose peer the walk listed (.links.tpl). Not claimed: which
+# value (the base's index plus one).
+# Record: copy-reduced-function-nets
+law table_filled:
+  for +seen: List<&2, U32>
+  for a: Array<U32>
+  for +v: U32
+  for +e: Nat
+  for +b: U32
+  for hf: {AD.full(U32, a, 1n+e) == True{} : Bool}
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for h0: {FM.tb.cnt(AD.view(U32, a)) == 0n : Nat}
+  for +hz: {RG.has(seen, 0) == False{} : Bool}
+  for +hdis: {RG.distinct(seen) == True{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(v)) == True{} : Bool}
+  for +hP: {Nat.is_le(List.length(&2, U32, seen), Nat.pow(2n, e)) == True{} : Bool}
+  for +hb: {RG.has(seen, b) == True{} : Bool}
+  {Bool.not(U32.is_eq(Pair.snd(Array<U32>, U32, F.hm.get(F.hm.fill(seen, a, v), b)), 0)) == True{} : Bool}

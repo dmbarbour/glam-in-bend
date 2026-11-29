@@ -175,12 +175,22 @@ tree's crossings).
         (glam/freeze_model.bend), each slot's read moved from the array
         by `FP.wdv`. Its mutant, the probe stepping two slots, refuted by
         a witness of four pairs.
-      - `copied-set.serve.links.fill` — planned — `hm.fill` of distinct
-        nonzero bases, fewer than `P`, keeps a ghost per key (its slot,
-        its steps, its path occupied by other keys) and the table's keys
-        stored and each at one slot; a put's probe stops at an empty
-        slot, there being one on its cycle (fewer keys than slots), and
-        writes there, leaving every occupied slot. M to L.
+      - `copied-set.serve.links.fill` — built 2026-11-29 — `hm.fill` of
+        distinct nonzero bases, no more than `P` and than `v`, into a
+        table full at depth 1 + e with no key, leaves each base found
+        with a nonzero value: `table_filled` (glam/TABLE_LAWS.bend).
+        The invariant a lookup modelled on the view (`FM.tb.has`,
+        glam/freeze_model.bend) for each key put, kept across a put
+        where the probe stops at its key's slot or an empty one; the
+        table never full by its keys' count (`FM.tb.cnt`) below its
+        pairs, an empty pair met by the probe by its cycle; the code's
+        lookup finds what the model finds. No ghost of slots was needed.
+        Its mutants, the probe taking every slot for empty (also
+        `table_find`'s) and the values less one, refuted by witnesses.
+        Its premises left to the composition: the table `hm.new`'s
+        (no key: its view zeros), the bases distinct (the walk lists
+        each once, `walk_once`) and nonzero (left to show), their count
+        within the pairs and `v`.
       - `copied-set.serve.links.tpl` — planned — with the table found,
         the write phase links a port whose peer it listed (no crossing
         there), so that a tree's own links are no keys (S2). S to M.

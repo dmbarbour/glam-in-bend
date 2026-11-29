@@ -555,7 +555,10 @@ it alone taught. Add to this file what a new proof teaches.
 - **Split a word's bits before opening its rest**: a binder cannot be
   matched after a later binder of the same pattern is, so a low bit is
   matched before the word's tail is opened (`aligned` in
-  `results/grow/gen_walk1.py`).
+  `results/grow/gen_walk1.py`). So too across parameters: a list's tail,
+  bound by matching the list, cannot be matched once a later parameter
+  (an index into it) has been, so the tail is matched first
+  (`cn.le`, `glam/TABLE_PROOF.bend`).
 - **An aligned base's low bits come off `base(b) == b` by its lowest
   bits** (`wb.lo0`, `wb.lo1`: `base` clears them, so `b`'s are clear),
   no lemma on the other thirty. A sum `b + i`, `i` below 4, then adds
@@ -634,7 +637,25 @@ it alone taught. Add to this file what a new proof teaches.
   recurse through a helper passes the recursive call to the helper as a
   closure (`ih: {..} -> {..}`, the binder `@y:U32 -> ..` where it is
   dependent), and code loops through a step type, as `KM.ens` does
-  (`glam/materialize.bend`'s `rm.loop`).
+  (`glam/materialize.bend`'s `rm.loop`). Where the recursive call's
+  premises hold before the helper's case split, the caller makes the
+  call and passes its proof (`st.cond`, `glam/TABLE_PROOF.bend`); a
+  model function that would recurse through a helper takes the next
+  step's answer as an argument (`FM.tb.sel`, beside `FM.tb.has`).
+- **A word kept across writes, stated as a test on it.** A read after
+  `List.set` is the word written or the one there before, past the
+  list's end both 0; stated as a Bool test on the word (apart from k
+  and from 0, `wd.q`), it needs no length and no case on the slot for
+  the caller, only that the written word and the old one pass
+  (`gs.q`, `glam/TABLE_PROOF.bend`). A slot written is apart from one
+  read where their words differ, read at one slot alike (`sl.apart`),
+  so that no slot arithmetic is needed to show a probe's other slots
+  untouched.
+- **Count on the view as a list.** A table's keys counted by a
+  recursion over its view's pairs (`FM.tb.cnt`) make a write's effect a
+  list induction (`cn.le`, `cn.odd`), the witness of an empty slot a
+  pair index (`ef.at`) turned into a slot once (`sl.key`), the
+  pigeonhole only `count < pairs`.
 - **Prototype a family of lemmas in a file of its own.** A lemma checked
   in `glam/proofgen/align/ALIGN.bend`, importing what the proof
   files import, costs seconds where the proof file costs a minute, and
