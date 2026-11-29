@@ -15,3 +15,17 @@ a = Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^3n], 0, 20), 2, 16), 3
 e = 2n
 b = 16
 d = 1n
+
+=== model_steps_two table_cycle
+the table's model stepping two slots, not one, so that one step from
+slot 0 of four reaches slot 2
+--- freeze_model.bend
+def tb.nx(+i: U32, +mask: U32) -> U32:
+  ((i + 1 : U32) .&. mask : U32)
++++
+def tb.nx(+i: U32, +mask: U32) -> U32:
+  ((i + 2 : U32) .&. mask : U32)
+>>> witness table_cycle
+e = 2n
+h = 0
+t = 1n

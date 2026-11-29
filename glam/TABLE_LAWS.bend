@@ -25,3 +25,16 @@ law table_find:
   for hp: {FM.tb.path(d, AD.view(U32, a), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), b, (F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32)) == True{} : Bool}
   for +hd: {Nat.is_lt(d, U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32))) == True{} : Bool}
   {Pair.snd(Array<U32>, U32, F.hm.get(a, b)) == KMd.word(AD.view(U32, a), 1n+e, ((FM.tb.at(d, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), (F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32)) << 1n : U32) + 1 : U32)) : U32}
+
+# LAW: the probe's cycle (copied-set.serve.links.cycle): in a table of
+# 2^e pairs, 1 + e below 32, t steps from a slot h within it reach slot
+# (h + t) mod 2^e, so that each slot is reached within 2^e steps, the
+# probe meeting an empty one if there is one (.links.fill).
+# Record: copy-reduced-function-nets
+law table_cycle:
+  for +e: Nat
+  for +h: U32
+  for +t: Nat
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for +hh: {Nat.is_lt(U32.to_nat(h), Nat.pow(2n, e)) == True{} : Bool}
+  {U32.to_nat(FM.tb.at(t, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), h)) == Nat.mod(Nat.add(U32.to_nat(h), t), Nat.pow(2n, e)) : Nat}

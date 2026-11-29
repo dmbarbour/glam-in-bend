@@ -157,10 +157,15 @@ tree's crossings).
       own step, perhaps `cursor-laws.materializer.template.walk.table`.
       Over the probe's model already built (`pr.go`, `mv`, `put_eq`,
       `get_eq` in glam/FREEZE_PROOF.bend). Sliced 2026-11-29:
-      - `copied-set.serve.links.cycle` — planned — the probe's steps
-        `(i + 1) & mask` from a home `h` reach `(h + t) mod P` after
-        `t`, `P` the pairs (`mask + 1`, a power of two), so that `P`
-        steps visit every slot once. S.
+      - `copied-set.serve.links.cycle` — built 2026-11-29 — the probe's
+        steps `(i + 1) & mask` from a slot `h` reach `(h + t) mod P`
+        after `t`, `P` the pairs, 2^e: `table_cycle`
+        (glam/TABLE_LAWS.bend). Its proof (`cy.*`) gives the mask's
+        value 2^e - 1 and the fuel's 2^e, 2^32 abstract where a word
+        law's premise needs it, and the steps reaching each slot below
+        `P` (`cy.onto`), which the fill needs: a probe meets an empty
+        slot if the table has one. The hub's `mod_add_mod_l`/`_r`
+        reused. Its mutant, the model stepping two slots, refuted.
       - `copied-set.serve.links.find` — built 2026-11-29 — a lookup finds
         a key whose slot is `d` steps from its home, `d` below `P`, the
         slots between occupied by other keys. `table_find`
