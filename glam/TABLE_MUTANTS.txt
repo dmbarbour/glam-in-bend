@@ -1,0 +1,17 @@
+Mutations of freeze's table (glam/freeze.bend's hm.*), each naming the
+laws of glam/TABLE_LAWS.bend it should fail (docs/Proving.md; the gate
+runs scripts/one_law.py --mutants on this file).
+
+=== probe_skips table_find
+the probe stepping two slots, not one, so that a key one slot past its
+home, held by another key, is missed (a table of four pairs: 20 at slot
+0, the home of 16, and 16 at slot 1)
+--- freeze.bend
+          Hp{a, ((i + 1 : U32) .&. mask : U32), False{}, 0}
++++
+          Hp{a, ((i + 2 : U32) .&. mask : U32), False{}, 0}
+>>> witness table_find
+a = Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^3n], 0, 20), 2, 16), 3, 5)
+e = 2n
+b = 16
+d = 1n

@@ -407,3 +407,23 @@ def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -
       True{}
     case Con{+c, r}:
       U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.same(r, V0, V1, d)
+
+# The table's probe path (copied-set.serve.links): key b found d steps on
+# from slot i, each slot before held by another key, the step (i + 1) &
+# mask; the slot the d steps reach
+def tb.nx(+i: U32, +mask: U32) -> U32:
+  ((i + 1 : U32) .&. mask : U32)
+
+def tb.at(+d: Nat, +mask: U32, +i: U32) -> U32:
+  match d:
+    case 0n:
+      i
+    case 1n+c:
+      tb.at(c, mask, tb.nx(i, mask))
+
+def tb.path(+d: Nat, +V: List<&2, U32>, +dm: Nat, +mask: U32, +b: U32, +i: U32) -> Bool:
+  match d:
+    case 0n:
+      U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)
+    case 1n+c:
+      Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)) && (Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), 0)) && tb.path(c, V, dm, mask, b, tb.nx(i, mask)))

@@ -1,0 +1,27 @@
+# Laws of freeze's table (glam/freeze.bend's hm.*), open addressing over
+# pairs of words (docs/plans/CopiedSet_2026-11-29.md, copied-set.serve.links).
+# Proved in glam/TABLE_PROOF.bend.
+import Base
+import ../spike/kprim.bend as P
+import ../spike/kmodel.bend as KMd
+import ./freeze.bend as F
+import ./freeze_model.bend as FM
+import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+
+# LAW: a lookup finds a key along its path (copied-set.serve.links.find):
+# in a table full at depth 1 + e, below 32, a key b whose slot lies d
+# steps from its home (its node's index masked), d below the pairs' count
+# 2^e, each slot before holding another key, no empty one, is found:
+# hm.get gives the word after its key's. Not claimed: that a fill leaves
+# every key so (.links.fill).
+# Record: copy-reduced-function-nets
+law table_find:
+  for a: Array<U32>
+  for +e: Nat
+  for +b: U32
+  for +d: Nat
+  for hf: {AD.full(U32, a, 1n+e) == True{} : Bool}
+  for +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}
+  for hp: {FM.tb.path(d, AD.view(U32, a), 1n+e, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), b, (F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32)) == True{} : Bool}
+  for +hd: {Nat.is_lt(d, U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32))) == True{} : Bool}
+  {Pair.snd(Array<U32>, U32, F.hm.get(a, b)) == KMd.word(AD.view(U32, a), 1n+e, ((FM.tb.at(d, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), (F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32)) << 1n : U32) + 1 : U32)) : U32}

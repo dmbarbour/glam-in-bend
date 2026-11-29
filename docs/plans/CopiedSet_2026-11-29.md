@@ -155,6 +155,30 @@ tree's crossings).
       put, the table never full (twice the pairs as keys), and the
       probe stopping at its key before an empty slot. L, the table's
       own step, perhaps `cursor-laws.materializer.template.walk.table`.
+      Over the probe's model already built (`pr.go`, `mv`, `put_eq`,
+      `get_eq` in glam/FREEZE_PROOF.bend). Sliced 2026-11-29:
+      - `copied-set.serve.links.cycle` — planned — the probe's steps
+        `(i + 1) & mask` from a home `h` reach `(h + t) mod P` after
+        `t`, `P` the pairs (`mask + 1`, a power of two), so that `P`
+        steps visit every slot once. S.
+      - `copied-set.serve.links.find` — built 2026-11-29 — a lookup finds
+        a key whose slot is `d` steps from its home, `d` below `P`, the
+        slots between occupied by other keys. `table_find`
+        (glam/TABLE_LAWS.bend, proved in glam/TABLE_PROOF.bend over
+        FREEZE_PROOF's probe model): `hm.get` gives the word after the
+        key's, the path `FM.tb.path` on the words' view
+        (glam/freeze_model.bend), each slot's read moved from the array
+        by `FP.wdv`. Its mutant, the probe stepping two slots, refuted by
+        a witness of four pairs.
+      - `copied-set.serve.links.fill` — planned — `hm.fill` of distinct
+        nonzero bases, fewer than `P`, keeps a ghost per key (its slot,
+        its steps, its path occupied by other keys) and the table's keys
+        stored and each at one slot; a put's probe stops at an empty
+        slot, there being one on its cycle (fewer keys than slots), and
+        writes there, leaving every occupied slot. M to L.
+      - `copied-set.serve.links.tpl` — planned — with the table found,
+        the write phase links a port whose peer it listed (no crossing
+        there), so that a tree's own links are no keys (S2). S to M.
     - `copied-set.serve.index` — built 2026-11-29 — the index's keys as
       a list (its leaves'), so that S1 to S3 read over it. `IM.tr.keys`
       and `IM.ix.keys` (glam/index_model.bend); in glam/INDEX_LAWS.bend:
