@@ -536,6 +536,22 @@ it alone taught. Add to this file what a new proof teaches.
   name, its proof file imported beside it for the filling
   (`glam/FREEZE_PROOF.bend` imports `SPLICE_PROOF.bend` to call
   `SPL.map_depth`).
+- **A record holding a linear value is never split by a lemma.**
+  `MB.eq_true_of_and_left` takes its first Bool as a term, so splitting
+  a conjunction over a record holding the heap (`F.FzR`) names the heap
+  and consumes it. State each fact apart instead, through a type-valued
+  selector (`wq.T(k, z, d) -> Data` in `glam/FREEZE_PROOF.bend`). Prove
+  each by one induction generic in `k`, and pass the three facts
+  separately; a match on the record then refines each to its fields.
+- **A dispatch on U32 literals computes once the word's bits are
+  known.** `N.kof` matches kind codes as literals, stuck on a symbolic
+  code. For a code `x & 63`, match the word's six low bits and show the
+  other 26 zero (`wk.and_zeros`); `N.kof` then computes in each of the
+  64 cases (`wk.era_ok`). The same match on two bits shows a base
+  aligned (`wk.alb`).
+- **A premise named like a function shadows it**, inside the def's body:
+  a premise `hw` hid `hw(t, i)`, the word read, reported as "expected a
+  function type".
 - **Keep a big bound on words, and bound from above.** A premise
   `U32.is_le(n, 2147483648)` is computed on words, as is a power doubled
   thirty-one times (`dbl`), where `2^31` as a `Nat` would be expanded in

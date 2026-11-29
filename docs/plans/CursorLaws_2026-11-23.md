@@ -474,6 +474,43 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           `hm.new`'s map computing so, `hm.fill`'s map satisfies
           `emits_far`'s premise by an induction over the list. A mutant
           swapping the two words is refuted.
+        - `cursor-laws.materializer.template.walk.list` — built
+          2026-11-28 — `tpl_tree` (glam/FREEZE_LAWS.bend): `freeze_tree`'s
+          walk met nothing (its count 0, the template of nothing
+          finished), or its template meets the serve's four, at the map
+          its size sizes (`tpl_capacity` at the walk's record). The
+          walk's own facts proved: its list as long as its count, each
+          base aligned with a header no eraser's in the words it leaves,
+          the words full. A step of `fz.reach` is an equation over the
+          words as a tree (`wk.mark_eq`: `rd_back`, `set_tree_eq`), its
+          facts kept by induction over the fuel (`wk.go`), the count's
+          `n + 1` unwrapped by the fuel left within the fuel's word. The
+          walk's one write, a control's mark, keeps every header's kind
+          (`wk.rkm`, bit by bit through `bit_ext`, then `get_set_self` at
+          a base sharing the slot). A peer's header no eraser's by the
+          walk's code test: `N.kof` matches U32 literals, stuck on a
+          symbolic code, so the header's six kind bits are split, 64
+          cases, the other 26 shown zero (`wk.and_zeros`), and `N.kof`
+          computes (`wk.era_ok`). A base aligned by its two low bits
+          cleared (`wk.alb`). Premises the net's, `.walk.tree`'s. Its
+          mutant, the walk counting two a node, refuted by a witness of
+          one function node. A second, the walk pushing an eraser peer,
+          dropped: the template still meets the four, the eraser read
+          back as a node; the walk's eraser test serves
+          representations-interchangeable, not the serve's predicates.
+        - `cursor-laws.materializer.template.walk.tree` — planned — the
+          net's facts `tpl_tree` takes: the walk's bases distinct (their
+          port positions distinct, `FM.ports`) and its count within
+          `2^j`, `j` below 30. With links two-way, a node's principal
+          faces one port, so a walk from the root through auxiliary ports
+          meets each node once: pushed twice, its principal would face
+          two ports. Bases distinct, aligned and below the heap's `2^d`
+          words, they number at most `2^(d-2)`, so `j = d - 2`, below 30
+          for `d` below 32. Wants the source net's invariant: links
+          two-way and in range, and the root's principal faced from
+          outside the tree. That is the kernel's law through every
+          rewrite (`kernel-refine`, `cursor-laws.noself`'s family), not
+          stated yet. L.
       - `cursor-laws.materializer.template.compose` — built 2026-11-28
         (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's
@@ -665,17 +702,20 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
               (`emits_far`'s heap); a second, the write phase begun a node
               short, dropped: its index wraps and the checker runs out of
               memory on it, no refutation to keep.
-      - `cursor-laws.materializer.template.bounds` — planned — the two
-        bounds `tpl_written` leaves on the materializer: the finished
-        part's table at a depth below 32 (`1 + depth_for(31, 2 n, 0)`)
-        and the template's size within `2^31` on words (`map_depth`'s),
-        both from the heap's capacity, at most `2^28` nodes. The first
-        wants a law of `T.depth_for` bounding the depth by a power
-        above its count; the second the capacity as a word comparison,
-        2^31 never a Nat (docs/Proving.md, Keep a big bound on words).
-        Failing those, a check in the materializer, one compare a
-        freeze, would be a change of behaviour for the maintainer. S
-        to M.
+      - `cursor-laws.materializer.template.bounds` — built 2026-11-28 —
+        the two bounds `tpl_written` leaves on the materializer: the
+        finished part's table at a depth below 32 (`1 + depth_for(31, 2
+        n, 0)`) and the template's size within `2^31` on words
+        (`map_depth`'s), both from the heap's capacity, at most `2^28`
+        nodes. `tpl_capacity` (glam/FREEZE_LAWS.bend), a corollary,
+        `tpl_written` left as it is: given `n` at most `2^j`, `j` below
+        30, the table's depth at most 30 by `depth_upper` at `2 n` (its
+        word premise by `to_nat_shln_fits`, 2^32 abstracted), the
+        capacity `4 n` within `2^(2+j)`, and the size, at most `4 n`,
+        within 2^31 as a word: at most `shln(1, K)` for `K` a variable
+        (`cb.word`), then `shln(1, 31)` against `2147483648` computed on
+        words (`cb.w31`), 2^31 never a Nat. No check in the
+        materializer needed. `table_one_high`'s witness refutes it too.
     - `cursor-laws.materializer.frontier` — dropped 2026-11-24 — read
       out: the frontier's `q` is the source port facing the served
       position (`pd.peer`, the source's word `pos + 1`). The index finds
