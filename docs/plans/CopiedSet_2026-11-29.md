@@ -74,7 +74,7 @@ tree's crossings).
     in `S` would make `b` in `S` or the interface (`wf2.out`, by S1 at
     the peer). Its mutant, the walk following any peer, refuted by a
     witness reaching a copied node through an auxiliary port.
-  - `copied-set.crossings` — active — a template's crossings at its own
+  - `copied-set.crossings` — built 2026-11-29 — a template's crossings at its own
     tree's ports: each crossing's position `b + p` for `b` a listed base
     (`emits_pos`, through `fz.tpl`'s reversal, `tpl_pos`), so that,
     `S3` given and the tree disjoint from `S`, none is a key. S.
@@ -88,12 +88,24 @@ tree's crossings).
       the bases are done; the write phase's leaves reused whole. Its
       mutant, a crossing's position from its node's index, refuted by a
       witness of one node, `K` the positions 0 to 2.
-    - `copied-set.crossings.tree` — planned — `freeze_tree`'s template's
-      crossing positions none of `K` (or nothing finished): `emits_off`
-      at the walk's record, the reversal (`tp.srcs`), the ports of the
-      walk's bases apart from `K` where `K` lies on the ports of `S` and
-      the interface (S3) and the walk lists none of `S` (`walk_fresh`)
-      nor the interface. S to M.
+    - `copied-set.crossings.tree` — built 2026-11-29 — `freeze_tree`'s
+      template's crossing positions none of `K` (or nothing finished).
+      `tpl_off` (glam/FREEZE_LAWS.bend): from any walk record that met
+      something, its list no longer than its count, its table's depth
+      below 32, the ports and `K` distinct, the template's crossings lie
+      off `K` (`emits_off` from the empty record, `fz.tpl`'s reversal by
+      `tf.dj_rev`); the record matched, its heap mirrored inside, as
+      `tpl_capacity` is. `tpl_keys` (glam/WALK_LAWS.bend): under
+      `tpl_finished`'s premises and S1 to S3 (`FM.cs.sub` for the keys
+      on the ports of `S` and the interface), the walk's ports lie apart
+      from `K`: none of its bases in `S` (`walk_fresh`) nor the
+      interface (`wr.go`), so their ports apart from those of `S` and
+      the interface (`pk.dports`, by `pt.no*`), and `K` within those.
+      Mutants: a crossing at its node's index refutes `tpl_off`; the walk
+      following any peer refutes `tpl_keys` on a heap where the extra
+      node it copies faces a cursor (on a heap of two nodes it listed
+      both, and every port then faced a listed node, the interface or a
+      static: no crossing at all).
   - `copied-set.source` — planned — the source's contract between serves
     (S4), stated over two views of the source's words: every node of `S`
     finished in the later, its principal's word unchanged, the audit

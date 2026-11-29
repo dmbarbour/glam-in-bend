@@ -85,3 +85,21 @@ v = 36
 d = 6n
 S = [32]
 K = [33]
+
+=== aux_followed_keys tpl_keys
+the walk following a peer met at any port, so that from 36, served from a
+key at 32's first auxiliary port, it copies 44, 32's child, again through
+44's first auxiliary port, and makes a crossing at 44's second, facing a
+cursor at 48, a key (S [32, 44], K [33, 46]; wired)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
+>>> witness tpl_keys
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+v = 36
+d = 6n
+k = 1n
+j = 4n
+S = [32, 44]
+K = [33, 46]

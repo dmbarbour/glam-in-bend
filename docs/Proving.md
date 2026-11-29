@@ -573,6 +573,13 @@ it alone taught. Add to this file what a new proof teaches.
   the list-walking lemma alone (`emsq`); what is left at the end is `K`,
   so the crossings lie off it (`emits_off`). Prefer such a tail to a
   second instance of a template.
+- **A fault that grows a walk can shrink what it leaves**: a walk that
+  lists more nodes leaves fewer ports facing unlisted ones, so its
+  crossings may vanish and a law on them hold. Give the extra node a
+  port facing what no walk lists (a cursor node,
+  `WALK_MUTANTS.txt`'s `aux_followed_keys`). Evaluate the mutated code
+  on the witness (`results/one_law/.../<mutant>_witness/`) to see why
+  one holds.
 - **A mutant's witness wants its fault to leave the model's range**: a
   table valued one high moves a link onto another node, still a node,
   and the template stays well-formed. Two links between the nodes push

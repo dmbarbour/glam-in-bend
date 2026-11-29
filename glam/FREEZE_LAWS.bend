@@ -592,3 +592,23 @@ law emits_off:
   for +hs: {RG.distinct(RG.srcs(curs)) == True{} : Bool}
   for +hj: {FM.disj(RG.srcs(curs), List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}
   {FM.disj(RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i))), K) == True{} : Bool}
+
+# LAW: the template written off a list (copied-set.crossings.tree): from
+# a walk's record that met something, its list no longer than its count
+# and its table's depth below 32, the listed bases' ports and K
+# distinct, the template's crossing positions lie off K (emits_off from
+# the empty record, reversed by fz.tpl).
+# Record: cursors-indexed
+# Record: copy-reduced-function-nets
+law tpl_off:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +K: List<&2, U32>
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}
+  for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
+  for +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}
+  {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))), K) == True{} : Bool}

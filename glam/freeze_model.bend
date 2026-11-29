@@ -390,3 +390,11 @@ def cs.kfree(L: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) ->
       True{}
     case Con{+c, r}:
       Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))) && cs.kfree(r, K, V, d)
+
+# keys on given ports (copied-set.crossings.tree): each member of K in Y
+def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      RG.has(Y, k) && cs.sub(r, Y)
