@@ -69,3 +69,19 @@ v = 32
 d = 6n
 k = 0n
 j = 4n
+
+=== aux_followed_fresh walk_fresh
+the walk following a peer met at any port, so that from 36, served from a
+key at 32's first auxiliary port, it reaches 32, copied, through its own
+first auxiliary port facing 32's second (tpl_finished's heap; S [32],
+closed by the interface, its principal facing no key)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
+>>> witness walk_fresh
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 37), 36, 1), 37, 33), 38, 34), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 36
+d = 6n
+S = [32]
+K = [33]

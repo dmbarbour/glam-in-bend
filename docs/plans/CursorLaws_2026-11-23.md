@@ -594,7 +594,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             Wants the finished part's growth through a walk (each node
             the walk lists finished within its depth past the root's
             parent) and the loop's invariant to carry it, beside
-            `.loop.shape.keys`'s copied set. M to L.
+            `.loop.shape.keys`'s copied set. M to L. Planned in
+            `copied-set` (S3, S4, discharged at `copied-set.loop`).
       - `cursor-laws.materializer.template.compose` — built 2026-11-28
         (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's
@@ -1276,7 +1277,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         net two-way, each principal facing one port (the wiring,
         `kernel-refine`; `cursor-laws.noself`'s family); the use site's
         node outside every tree. L; a plan of its own if it grows. Taken
-        after `.materializer.template.compose`, which it needs.
+        after `.materializer.template.compose`, which it needs. Moved
+        to a plan of its own, 2026-11-29: `copied-set`
+        ([`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md)), the copied
+        set carried across serves, the source changing between them.
 
       Designed 2026-11-25: the laws already merged stay as they are,
       and a wider invariant is laid over them, `RG.px.ok` with the facts

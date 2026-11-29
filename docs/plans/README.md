@@ -67,6 +67,11 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   generation and specialization: how Bend compiles our code, an audit of
   the kernel's sharing, what must be specialized and by which vehicle.
   Drafted for the maintainer's review.
+- [`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md): `copied-set`
+  steps carrying, across a materialization's serves, the source nodes a
+  copy has copied, so that a serve's crossings are none of the index's
+  keys and each cursor names a finished node's port. Drafted at the
+  maintainer's request; work proceeds on it.
 - [`CursorLaws_2026-11-23.md`](CursorLaws_2026-11-23.md): `cursor-laws`
   steps after the index's merge, ordered by the maintainer's answers to
   its holistic review: the proofs' generators into git, implementation

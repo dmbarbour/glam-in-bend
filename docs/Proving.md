@@ -567,6 +567,12 @@ it alone taught. Add to this file what a new proof teaches.
 - **A function premise is linear**: `+ih: {A} -> {B}` is refused ("its
   type must be Data"); pass it once, as a closure (`hr => lemma(r, hr)`,
   `glam/WALK_PROOF.bend`'s `wr.ni_at`).
+- **An invariant over positions still unused takes any tail**: a law
+  over the crossings' positions drawn from the listed ports
+  (`emits_pos`) generalizes to a list `K` after them for the cost of
+  the list-walking lemma alone (`emsq`); what is left at the end is `K`,
+  so the crossings lie off it (`emits_off`). Prefer such a tail to a
+  second instance of a template.
 - **A mutant's witness wants its fault to leave the model's range**: a
   table valued one high moves a link onto another node, still a node,
   and the template stays well-formed. Two links between the nodes push
