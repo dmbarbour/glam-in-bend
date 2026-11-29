@@ -1,0 +1,47 @@
+Mutations of the model the copied set's laws read (glam/freeze_model.bend's
+cs.* and fin), each naming the laws of glam/COPIED_LAWS.bend it should
+fail (docs/Proving.md; the gate runs scripts/one_law.py --mutants on this
+file). Each reads a node's second word for its principal's, where the
+contract keeps the principal's only.
+
+=== closed_off_port closed_kept
+closed read at a node's first auxiliary port, which the contract does not
+keep (32's parent the interface through word 34 before, nothing after)
+--- freeze_model.bend
+      (RG.has(S, P.base(KMd.word(V, d, (c + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (c + 1 : U32))), P.iface())) && cs.closed(r, S, V, d)
++++
+      (RG.has(S, P.base(KMd.word(V, d, (c + 2 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (c + 2 : U32))), P.iface())) && cs.closed(r, S, V, d)
+>>> witness closed_kept
+L = [32]
+S = []
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+d = 6n
+
+=== kfree_off_port kfree_kept
+key-free read at a node's first auxiliary port (32's word 34 a key after)
+--- freeze_model.bend
+      Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))) && cs.kfree(r, K, V, d)
++++
+      Bool.not(RG.has(K, KMd.word(V, d, (c + 2 : U32)))) && cs.kfree(r, K, V, d)
+>>> witness kfree_kept
+L = [32]
+K = [29]
+V0 = List.replicate(U32, 64n, 0)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 29)
+d = 6n
+
+=== fin_off_port fin_kept
+finished read through a node's first auxiliary port (32 finished through
+word 34 before, its word 34 cleared after)
+--- freeze_model.bend
+      U32.is_eq(x, P.iface()) || (fin.aux(KMd.word(V, d, (x + 1 : U32))) && fin(j, V, d, P.base(KMd.word(V, d, (x + 1 : U32)))))
++++
+      U32.is_eq(x, P.iface()) || (fin.aux(KMd.word(V, d, (x + 2 : U32))) && fin(j, V, d, P.base(KMd.word(V, d, (x + 2 : U32)))))
+>>> witness fin_kept
+k = 1n
+S = [32]
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+d = 6n
+x = 32

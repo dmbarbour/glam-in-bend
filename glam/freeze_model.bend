@@ -398,3 +398,12 @@ def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
       True{}
     case Con{+k, r}:
       RG.has(Y, k) && cs.sub(r, Y)
+
+# the copied set's words kept (copied-set.source): each node of L has its
+# principal's word in V1 as in V0
+def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.same(r, V0, V1, d)
