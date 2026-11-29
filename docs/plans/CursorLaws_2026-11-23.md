@@ -498,19 +498,66 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           dropped: the template still meets the four, the eraser read
           back as a node; the walk's eraser test serves
           representations-interchangeable, not the serve's predicates.
-        - `cursor-laws.materializer.template.walk.tree` — planned — the
-          net's facts `tpl_tree` takes: the walk's bases distinct (their
-          port positions distinct, `FM.ports`) and its count within
-          `2^j`, `j` below 30. With links two-way, a node's principal
-          faces one port, so a walk from the root through auxiliary ports
-          meets each node once: pushed twice, its principal would face
-          two ports. Bases distinct, aligned and below the heap's `2^d`
-          words, they number at most `2^(d-2)`, so `j = d - 2`, below 30
-          for `d` below 32. Wants the source net's invariant: links
-          two-way and in range, and the root's principal faced from
-          outside the tree. That is the kernel's law through every
-          rewrite (`kernel-refine`, `cursor-laws.noself`'s family), not
-          stated yet. L.
+        - `cursor-laws.materializer.template.walk.tree` — built
+          2026-11-29 — the net's facts `tpl_tree` takes, from the source
+          net's invariant: the wiring's audit passing (`KN.wired_ok`,
+          `wired_port`, net-obvious-errors), as the plan chose, no second
+          definition (the maintainer approved stating it as a premise
+          `kernel-refine` discharges, 2026-11-29). In
+          glam/WALK_LAWS.bend, proved in glam/WALK_PROOF.bend, beside
+          FREEZE's so that freeze's verdict stays as it was. With links
+          two-way, a node's principal faces one port, so a walk from the
+          root through auxiliary ports meets each node once, unless it
+          meets the root's parent. Bases distinct, aligned and their
+          indices below the capacity word, they number at most the
+          capacity. Sliced:
+          - `cursor-laws.materializer.template.walk.tree.once` — built
+            2026-11-29 — `walk_once`: the walk lists no node twice. The
+            walk's marks modelled on the source's words (`wa.ap`): link
+            words, off every base's slot mod 4, read as in the source
+            (`wa.lw`), every header's kind kept (`wa.rk`). An induction
+            over the fuel (`wt.go`) keeps the list and the stack
+            aligned, in range, distinct, disjoint, each member's parent
+            (the base of the port its principal faces) among those met
+            but the root's. A peer pushed from port `b + p` has that
+            parent port (the audit, `wf.port`), so it is new: a member
+            met already would have `b` met before it. The second port's
+            peer differs from the first's (`b + 1 != b + 2`). The root
+            pushed again would make its parent `b`, met (`wt.mono`),
+            against the premise. A base's two low bits are read off
+            `base(b) == b` by its lowest bits; sums `b + i` then add
+            without carry (`wb.*`). The audit's arity and the walk's
+            agree on all 64 kind codes (`wb.ar`). Its mutant, the walk
+            following any peer, not only principals, refuted by a
+            witness of two wired function nodes.
+          - `cursor-laws.materializer.template.walk.tree.count` — built
+            2026-11-29 — `walk_count`: the walk lists at most the
+            capacity in nodes. Indices `c >> 2` of distinct aligned
+            bases are distinct (`wb.sh`: an aligned base is its index
+            shifted back), each below the capacity word, so a pigeonhole
+            over Nat keys (`wp.ph`, by filtering out the top key). The
+            list's length, not the count, so that it needs no header
+            premise; `tpl_wired` links the two (`wk.go`'s count). The
+            same mutant refutes it.
+          - `cursor-laws.materializer.template.walk.tree.law` — built
+            2026-11-29 — `tpl_wired`: `tpl_tree` with its net's premises
+            discharged: the ports of distinct aligned bases distinct
+            (`pt.ports`, bit by bit), the count within `2^j` through the
+            capacity. Premises the source's: wired, the root a base in
+            range with a header no eraser's, its parent not met, the
+            capacity within `2^j`, `j` below 30. Its mutant, the table
+            valued one high, refuted on the wired heap; the walk
+            following any peer leaves its template meeting the four, so
+            not its mutant.
+        - `cursor-laws.materializer.template.walk.root` — planned — the
+          root's parent not met (`walk_once`'s premise): true of a root
+          in the finished part, the interface's principal tree, whose
+          parent's chain reaches the interface, never the root. Wants
+          the finished part stated (each node's principal facing the
+          interface or a finished node's auxiliary port) and the
+          materializer's served cursor's source node in it. With the
+          audit through every rewrite (`kernel-refine`), the
+          materializer's own premises on the source. M.
       - `cursor-laws.materializer.template.compose` — built 2026-11-28
         (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's

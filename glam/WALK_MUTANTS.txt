@@ -1,0 +1,38 @@
+Mutations of the code the walk's laws follow (glam/freeze.bend's fz.reach,
+from freeze_tree), each naming the laws of glam/WALK_LAWS.bend it should
+fail (docs/Proving.md; the gate runs scripts/one_law.py --mutants on this
+file).
+
+=== aux_followed walk_once walk_count
+the finished part's walk following a peer met at any port, not only its
+principal, so that a node reached through an auxiliary port is met again
+(two function nodes, 32's first auxiliary port facing 36's principal, its
+second 36's first auxiliary, the source wired)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
+>>> witness walk_once
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 33, P.era()), 34, 36), 35, 37), 36, 1), 37, 33), 38, 34), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 32
+d = 6n
+>>> witness walk_count
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 33, P.era()), 34, 36), 35, 37), 36, 1), 37, 33), 38, 34), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 32
+d = 6n
+
+=== table_one_high_wired tpl_wired
+the finished part's table valued one past the nodes it lists, so that the
+link between the two nodes met ends one node on, past the last (the two
+function nodes of aux_followed, the source wired)
+--- freeze.bend
+    case False{}:
+      hm.fill(seen, hm.new(n), n)
++++
+    case False{}:
+      hm.fill(seen, hm.new(n), (n + 1 : U32))
+>>> witness tpl_wired
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 33, P.era()), 34, 36), 35, 37), 36, 1), 37, 33), 38, 34), 39, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 32
+d = 6n
+j = 4n

@@ -1,0 +1,98 @@
+# Laws of the finished tree's walk (glam/freeze.bend's fz.reach, from
+# freeze_tree's root) over a source the wiring's audit passes
+# (KN.wired_ok, net-obvious-errors): it meets each node once, as many as
+# the capacity at most, so that freeze_tree's template meets the serve's
+# predicates (cursor-laws.materializer.template.walk.tree). Proved in
+# glam/WALK_PROOF.bend.
+import Base
+import ../spike/kprim.bend as P
+import ../spike/kmem_grow.bend as KM
+import ../spike/val.bend as V
+import ../spike/knet.bend as KN
+import ../spike/kmodel.bend as KMd
+import ../spike/rules.bend as R
+import ../spike/tpl.bend as T
+import ../spike/net.bend as N
+import ./freeze.bend as F
+import ./freeze_model.bend as FM
+import ./ring_model.bend as RG
+import ./serve_model.bend as SV
+import ./splice_model.bend as SM
+import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+
+# LAW: the walk meets each node once (cursor-laws.materializer.template.walk.tree.once):
+# freeze_tree's walk from a root v, a base in range, over a source the
+# wiring's audit passes, lists no node twice, unless it meets the root's
+# parent (the node v's principal faces). With links two-way, a node is
+# pushed only from the one port its principal faces, so twice only if
+# that port's node is met twice, or is the root's parent and the root is
+# met again. Not claimed: that the root's parent is never met, which
+# holds for a root in the finished part (its parent's chain reaches the
+# interface, not the root), a premise for the cursor's semantics to
+# discharge; that the kernel's rewrites keep the audit passing
+# (kernel-refine).
+# Record: net-obvious-errors
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law walk_once:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hpr: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
+  {RG.distinct(FM.fzr.seen(FM.tree.walk(h, v))) == True{} : Bool}
+
+# LAW: the walk's list within the capacity (cursor-laws.materializer.template.walk.tree.count):
+# under walk_once's premises, freeze_tree's walk lists at most the heap's
+# capacity in nodes (its header's word P.at_wcap): the nodes it lists are
+# distinct, each a base whose index is below the capacity (the audit's
+# range), so at most that many. With its count the list's length
+# (tpl_tree's proof), the walk meets tpl_tree's count premise, the
+# capacity within 2^j.
+# Record: net-obvious-errors
+# Record: net-capacity
+law walk_count:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hpr: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
+  {Nat.is_le(List.length(&2, U32, FM.fzr.seen(FM.tree.walk(h, v))), U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+
+# LAW: the finished tree freeze_tree writes, over a wired source
+# (cursor-laws.materializer.template.walk.tree.law): tpl_tree with its
+# net's premises discharged by walk_once and walk_count: the walk met
+# nothing, or its template meets the serve's four. Premises the source's:
+# wired, the root a base in range with a header no eraser's, its parent
+# not met by the walk (walk_once's), the capacity within 2^j, j below
+# 30 (the heap's 2^28 nodes within it).
+# Record: net-obvious-errors
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+# Record: net-capacity
+law tpl_wired:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hpr: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (SV.root.ok(FM.fz.rn(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.rp(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))) && (SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && (SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), T.depth_for(31n, FM.fz.size(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0n)) && RG.distinct(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))))))))) == True{} : Bool}

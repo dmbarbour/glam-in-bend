@@ -549,6 +549,21 @@ it alone taught. Add to this file what a new proof teaches.
   other 26 zero (`wk.and_zeros`); `N.kof` then computes in each of the
   64 cases (`wk.era_ok`). The same match on two bits shows a base
   aligned (`wk.alb`).
+- **Bend's `&&` associates to the left**: `a && b && c` is
+  `(a && b) && c`, so a lemma splitting it takes `a && b` first
+  (`glam/WALK_PROOF.bend`'s `wt.pk1`, on `fz.reach.q`).
+- **Split a word's bits before opening its rest**: a binder cannot be
+  matched after a later binder of the same pattern is, so a low bit is
+  matched before the word's tail is opened (`aligned` in
+  `results/grow/gen_walk1.py`).
+- **An aligned base's low bits come off `base(b) == b` by its lowest
+  bits** (`wb.lo0`, `wb.lo1`: `base` clears them, so `b`'s are clear),
+  no lemma on the other thirty. A sum `b + i`, `i` below 4, then adds
+  without carry; its high bits are one stuck `Word.adc`, which a
+  lemma takes back to `b`'s (`wb.adc0`). `Word.cmp` compares the high
+  bits first, so it wants `Word.cmp(n, t, t) == EQ` on a stuck tail
+  (`wb.cmp_refl`). U32.add has no associativity law; the few
+  identities needed compute so.
 - **A premise named like a function shadows it**, inside the def's body:
   a premise `hw` hid `hw(t, i)`, the word read, reported as "expected a
   function type".
