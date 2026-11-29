@@ -612,3 +612,22 @@ law tpl_off:
   for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
   for +hd: {RG.distinct(List.append(&2, U32, FM.ports(seen), K)) == True{} : Bool}
   {FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))), K) == True{} : Bool}
+
+# LAW: the template's crossings on its bases' ports (copied-set.serve.ports):
+# from a walk's record that met something, its list no longer than its
+# count, its table's depth below 32 and its bases' ports distinct, each
+# crossing of the template written is at a port of a listed base. So that
+# the keys a serve adds lie on the ports of the nodes it copied (S3).
+# Record: cursors-indexed
+# Record: copy-reduced-function-nets
+law tpl_sub:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {Nat.is_le(List.length(&2, U32, seen), U32.to_nat(n)) == True{} : Bool}
+  for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
+  for +hd: {RG.distinct(FM.ports(seen)) == True{} : Bool}
+  {FM.cs.sub(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))), FM.ports(seen)) == True{} : Bool}

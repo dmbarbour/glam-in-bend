@@ -652,7 +652,7 @@ v = 32
 d = 7n
 j = 1n
 
-=== cross_at_index_off emits_off tpl_off
+=== cross_at_index_off emits_off tpl_off tpl_sub
 a crossing's position taken from its node's index, so that one node's
 crossings, at index 0, land on positions 0 to 2, off its ports and on K
 --- freeze.bend
@@ -679,3 +679,9 @@ n = 1
 seen = [32]
 s = []
 K = [0, 1, 2]
+>>> witness tpl_sub
+h = P.H{KM.MG{Array.set(U32, [0 : U32^7n], 32, 1)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 1
+seen = [32]
+s = []

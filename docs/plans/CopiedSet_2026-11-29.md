@@ -122,12 +122,47 @@ tree's crossings).
     the later view is a premise of its own at each serve, as before.
     Mutants: each predicate read at a node's first auxiliary port, which
     the contract does not keep, refuted by a witness each.
-  - `copied-set.serve` — planned — a serve keeps S1 to S3, `S` grown by
+  - `copied-set.serve` — active — a serve keeps S1 to S3, `S` grown by
     the tree: the served key consumed and the tree's crossings added
     (the index's laws, `put` and `del` over keys), the root's parent the
     served key's node. Each serve kind: a value's tree, the frontier's
     climb (a law that the climb's root faces a key), a static, a nested
     cursor (no copy). M to L.
+    Read 2026-11-29: a serve changes the keys crossing by crossing
+    (`RG.cxs`'s `cx.I`): a crossing whose far end is a key deletes that
+    cursor (a join; the served cursor so, by the root's principal's
+    crossing, whose far end is the served position), any other puts a
+    key at its own position. So:
+    - `copied-set.serve.ports` — built 2026-11-29 — the template's
+      crossings at its own bases' ports, for S3 of the new keys: from
+      `tpl_off` with `K` a single position off the ports, one position
+      at a time (a crossing there would lie off itself). `tpl_sub`
+      (glam/FREEZE_LAWS.bend), `FM.cs.sub` of the crossings' positions
+      in the listed bases' ports; inside the record's mirror, `tf.k` at
+      `[z]` for each position `z` off the ports (`ts.go`). The
+      crossing at its node's index refutes it too.
+    - `copied-set.serve.links` — planned — no crossing at a port whose
+      peer the walk listed, for S2 of the tree's own nodes (a node's
+      principal faces its parent's port, linked, never a key). Wants
+      the table's lookup after `hm.fill`: each listed base found at its
+      index plus one (planned at `cursor-laws.materializer.template.walk`,
+      its value bounds alone built), so that the write phase links such
+      a port. Sized 2026-11-29 on reading `hm.*` (glam/freeze.bend):
+      open addressing over pairs of words, a probe from the base's
+      home slot wrapping through the mask, bounded by the pairs' count.
+      The lookup law wants the probe chains' invariant (each stored
+      key's slots from its home to its own all occupied), kept by each
+      put, the table never full (twice the pairs as keys), and the
+      probe stopping at its key before an empty slot. L, the table's
+      own step, perhaps `cursor-laws.materializer.template.walk.table`.
+    - `copied-set.serve.index` — planned — the index's keys as a list
+      (its leaves'), `put` adding the key and `del` removing it (the
+      index's laws), so that `RG.cxs`'s index is the keys before less
+      the joined far ends, plus the other crossings' positions; S1 to
+      S3 then over the list. M.
+    - `copied-set.serve.kinds` — planned — each serve kind keeps S1 to
+      S3: a value's tree; the frontier's climb, its root facing a key (a
+      law of `cl.go`); a static and a nested cursor, no copy. M to L.
   - `copied-set.loop` — planned — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,
