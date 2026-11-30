@@ -523,6 +523,12 @@ it alone taught. Add to this file what a new proof teaches.
   itself down as `ih`, a lambda of the next node and its premises
   (`@y:U32 -> {...} -> ...`), which the last lemma applies
   (`climb_done`).
+- **A witness reads no word at a large address.** A mutant that skips a
+  test the witness passed unmutated may evaluate what that test guarded:
+  the static eraser's base, `0xFFFFFFFC`, read as a word's slot, became a
+  unary number and the checker ran out of memory, reported as not
+  caught (`comp_static_off`). Give a witness small statics (7), so every
+  path it may take stays cheap.
 - **A mutant's witness must reach the end it breaks.** Moving a read
   every path shares moved the witness off the path it tested, so the
   law held on it. Mutate the read at the end the law is about.

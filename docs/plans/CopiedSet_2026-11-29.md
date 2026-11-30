@@ -487,10 +487,41 @@ tree's crossings).
             nested cursor and a stop leave the index: the loop composes
             them (`copied-set.loop`). Mutant with a witness: completeness
             asking a key of a port facing a static, refuted. S.
-          - `copied-set.serve.kinds.climb.complete.tree` — planned — a
-            tree's serve keeps `cs.comp`: each listed node's port facing
-            no listed node a crossing (the walk's boundary), the crossings
-            joined to old keys facing the tree, the rest keys. L.
+          - `copied-set.serve.kinds.climb.complete.tree` — active — a
+            tree's serve keeps `cs.comp`. Sliced:
+            - `copied-set.serve.kinds.climb.complete.tree.era` — built
+              2026-11-30 — completeness asks no key of a port facing an
+              eraser node, which the write phase writes as its static
+              (`fz.peer.e`), as it asks none of one facing a static.
+              `climb_done` takes its start no eraser node (the frontier's
+              port an auxiliary one, so its node no eraser), each parent
+              after no eraser by its auxiliary port below the arity
+              (`ta.ea`, `cd.p12`). S.
+            - `copied-set.serve.kinds.climb.complete.tree.walk` — planned
+              — the template's boundary: each listed node's live port
+              facing a node neither static, listed, the interface nor an
+              eraser node is a crossing's position (the write phase's
+              `fz.peer.*`: a static or an eraser node a static, the
+              interface the root's end, a listed node a link, else a
+              crossing). A law over the write phase, beside `tpl_sub`
+              (its converse). M to L.
+            - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
+              — the crossings (`RG.cxs`) keep each key no crossing's far
+              end is, and key each crossing's position whose far end is no
+              key and no other crossing's far end. M. In
+              glam/LOOP_LAWS.bend, with `.keep`: a delete keeps another
+              key only with the index laid out apart (`look_del_other`), a
+              put only with its nodes fresh, which the serve's own
+              invariant (`RG.px.ok`) carries through the crossings, and
+              glam/PROOF.bend's `cxl.go` already keeps a lookup through
+              them; LOOP_PROOF imports both, and the loop's invariant is
+              where `copied-set.loop` carries S.
+            - `copied-set.serve.kinds.climb.complete.tree.keep` — planned
+              — composed: under `cs.inv`, `cs.comp`, a tree's serve keeps
+              `cs.comp` for S grown by the walk's list. A port of S or the
+              interface facing outside after faced outside before, a key
+              no crossing joins; a listed port facing outside is a
+              crossing whose far end is no key. M.
           - `copied-set.serve.kinds.climb.complete.kif` — built
             2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
             the interface once the interface itself is none (the keys the

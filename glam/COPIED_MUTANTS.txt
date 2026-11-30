@@ -127,11 +127,13 @@ found_ignored; it fails at cd.st)
 === comp_static_off comp_del
 completeness asking a key of a port facing a static, so that a static's
 leave, which takes the served key out, leaves it false (node 32's first
-auxiliary port, 33, facing the static eraser, the index's one leaf)
+auxiliary port, 33, facing a static, 7, the index's one leaf; a static
+whose base is small, since the eraser's, 0xFFFFFFFC, read as a slot,
+is a unary number the checker runs out of memory on)
 --- freeze_model.bend
-  Bool.not(cs.lp(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+  Bool.not(cs.lp(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (p + 1 : U32))))) || RG.has(K, p)))))
 +++
-  Bool.not(cs.lp(p, V, d)) || (False{} || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+  Bool.not(cs.lp(p, V, d)) || (False{} || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (p + 1 : U32))))) || RG.has(K, p)))))
 >>> witness comp_del
 L = [33]
 S = []
@@ -140,7 +142,7 @@ s = 40
 dl = 6n
 x = 16
 k = 33
-V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, P.era()))
+V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
 d = 6n
 
 === keys_any_iface_port kif_inv
