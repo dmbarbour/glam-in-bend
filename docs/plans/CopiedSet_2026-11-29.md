@@ -466,18 +466,30 @@ tree's crossings).
             climb through first auxiliary ports only. COPIED now imports
             materialize.bend: its verdict 124.5 s, from about 48 s, the
             gate's longest (2026-11-30). M.
-          - `copied-set.serve.kinds.climb.complete.short` — planned — the
-            serves that copy nothing keep `cs.comp`: a join's two keys
-            face each other, both ports of S; a static's leave its
-            position facing a static. S to M.
+          - `copied-set.serve.kinds.climb.complete.short` — built
+            2026-11-30 — `comp_del` (glam/COPIED_LAWS.bend): a delete
+            keeps completeness where the key it takes out has its port
+            facing a static, a node of S or the interface; each other key
+            stays (`look_del_other`, and a key a lookup finds is a key,
+            `sh.lk`, look_none's converse, in the copied set's proof so
+            that INDEX's verdict is untouched). A frontier's join takes
+            out two keys facing each other, each a port of S or the
+            interface (`cs.sub`); a static's leave one facing a static; a
+            nested cursor and a stop leave the index: the loop composes
+            them (`copied-set.loop`). Mutant with a witness: completeness
+            asking a key of a port facing a static, refuted. S.
           - `copied-set.serve.kinds.climb.complete.tree` — planned — a
             tree's serve keeps `cs.comp`: each listed node's port facing
             no listed node a crossing (the walk's boundary), the crossings
             joined to old keys facing the tree, the rest keys. L.
-          - `copied-set.serve.kinds.climb.complete.kif` — planned — no key
-            a port of the interface once the root's cursor is served: the
-            root's serve removes its key, no crossing sits at the
-            interface. S.
+          - `copied-set.serve.kinds.climb.complete.kif` — built
+            2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
+            the interface once the interface itself is none (the keys the
+            interface or ports of S, S aligned and without it). So
+            `climb_done`'s `cs.kif` is the root's cursor served, its key
+            gone (`cxs_gone` at the root's serve) and put back by no
+            crossing, which the loop composes. Proof-only mutant, keys at
+            any port of the interface (a premise widened). S.
           The source's reduction keeping `cs.comp` (S's words kept but at
           keys) is the kernel's refinement's (`kernel-refine.discharge`).
         - `copied-set.serve.kinds.climb.cross` — planned — the

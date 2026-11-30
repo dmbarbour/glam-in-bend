@@ -189,3 +189,47 @@ law climb_done:
   for +g: Nat
   for +hg: {Nat.is_lt(k, g) == True{} : Bool}
   {M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) == True{} : Bool}
+
+# LAW: a delete keeps key completeness where the key k it takes out has
+# its port facing a static, a node of S or the interface
+# (copied-set.serve.kinds.climb.complete.short): each other key stays
+# (look_del_other; a key the lookup finds is a key), and k needs none. So
+# the serves that copy nothing keep it: a frontier's join takes out the
+# served cursor's key and the frontier's port's, which face each other,
+# each a port of S or the interface (FM.cs.sub); a static's leave takes
+# out the served key, facing a static; a nested cursor and a stop leave
+# the index.
+# Record: cursors-indexed
+law comp_del:
+  for L: List<&2, U32>
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +s: U32
+  for +dl: Nat
+  for +x: U32
+  for +k: U32
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}
+  for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
+  for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()))) == True{} : Bool}
+  for +hc: {FM.cs.comp(L, S, IM.ix.keys(I), V, d) == True{} : Bool}
+  {FM.cs.comp(L, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}
+
+# LAW: under the copied set's invariant, no key is a port of the
+# interface once the interface itself is none
+# (copied-set.serve.kinds.climb.complete.kif): the keys are the interface
+# or ports of S (FM.cs.sub), S aligned and without the interface. So
+# climb_done's FM.cs.kif is the root's cursor served, its key, the
+# interface, gone (cxs_gone at the root's serve) and put back by none.
+# Record: interface-principal-root
+# Record: cursors-indexed
+law kif_inv:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V, d) == True{} : Bool}
+  for +hn: {RG.has(K, P.iface()) == False{} : Bool}
+  {FM.cs.kif(K) == True{} : Bool}

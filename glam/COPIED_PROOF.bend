@@ -619,3 +619,137 @@ def cd.m(-w: Array<U32>, -a: Array<V.Val>, +d: Nat, hf: {AD.full(U32, w, d) == T
 
 def Laws.climb_done(w, a, d, hf, hd32, hwd, wh, ah, dh, hfh, hdh32, situ, I, hr, hi, S, hc, hki, x, hxb, hxr, hpa, hxS, hxi, k, hfin, g, hg):
   cd.m(w, a, d, hf, hd32, hwd, wh, ah, dh, hfh, hdh32, situ, I, hr, hi, S, hc, hki, x, hxb, hxr, hpa, hxS, hxi, k, hfin, g, hg, LAT.mirror(U32, w), LAT.mirror(V.Val, a), LAT.mirror(U32, wh), LAT.mirror(V.Val, ah))
+
+# --- the serves that copy nothing keep completeness (sh.*;
+# copied-set.serve.kinds.climb.complete.short): a delete keeps each other
+# key (look_del_other, a found key a key), and the key it takes out needs
+# none where its port faces S, the interface or a static
+
+# a leaf found is its key
+def sh.lf(+e: Bool, +x: U32, +kk: U32, +z: U32, +y: U32, +he: {U32.is_eq(kk, z) == e : Bool}, +h: {IM.mb.hit(e, x) == Some{y} : Maybe<&2, U32>}) -> {RG.has([kk], z) == True{} : Bool}:
+  match e:
+    case True{}:
+      ME.subst(Bool, w => {(w || False{}) == True{} : Bool}, True{}, U32.is_eq(kk, z), Equal.sym(Bool, U32.is_eq(kk, z), True{}, he), {==})
+    case False{}:
+      Empty.absurd({RG.has([kk], z) == True{} : Bool}, XP.gn.ns(y, h))
+
+def sh.br(+m: Maybe<&2, U32>, +l: IM.Tr, +r: IM.Tr, +z: U32, +y: U32, +hm: {IM.tr.at(l, z) == m : Maybe<&2, U32>}, +h: {IM.mb.or(m, IM.tr.at(r, z)) == Some{y} : Maybe<&2, U32>},
+  il: @y1:U32 -> {IM.tr.at(l, z) == Some{y1} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(l), z) == True{} : Bool}, ir: {IM.tr.at(r, z) == Some{y} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(r), z) == True{} : Bool}) ->
+  {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), z) == True{} : Bool}:
+  match m:
+    case Some{+y1}:
+      XP.has_app_l(IM.tr.keys(l), IM.tr.keys(r), z, il(y1, hm))
+    case None{}:
+      XP.has_app_r(IM.tr.keys(l), IM.tr.keys(r), z, ir(h))
+
+def sh.at(+t: IM.Tr, +z: U32, +y: U32, +h: {IM.tr.at(t, z) == Some{y} : Maybe<&2, U32>}) -> {RG.has(IM.tr.keys(t), z) == True{} : Bool}:
+  match t:
+    case IM.Lf{+x, +kk}:
+      sh.lf(U32.is_eq(kk, z), x, kk, z, y, {==}, h)
+    case IM.Br{+b, +i, +l, +r}:
+      sh.br(IM.tr.at(l, z), l, r, z, y, {==}, h, y1 => h1 => sh.at(l, z, y1, h1), h2 => sh.at(r, z, y, h2))
+
+def sh.lk.k(+I: IM.Ix, +z: U32, +y: U32, +h: {IM.ix.at(I, z) == Some{y} : Maybe<&2, U32>}) -> {RG.has(IM.ix.keys(I), z) == True{} : Bool}:
+  match I:
+    case IM.Ept{}:
+      Empty.absurd({RG.has(IM.ix.keys(IM.Ept{}), z) == True{} : Bool}, XP.gn.ns(y, h))
+    case IM.Has{+t}:
+      sh.at(t, z, y, h)
+
+# a key a lookup finds is a key (look_none's converse)
+def sh.lk(+I: IM.Ix, +z: U32, +y: U32, +hi: {IM.ix.inv(I) == True{} : Bool}, +h: {IM.ix.look(I, z) == Some{y} : Maybe<&2, U32>}) -> {RG.has(IM.ix.keys(I), z) == True{} : Bool}:
+  sh.lk.k(I, z, y, Equal.trans(Maybe<&2, U32>, IM.ix.at(I, z), IM.ix.look(I, z), Some{y}, Equal.sym(Maybe<&2, U32>, IM.ix.look(I, z), IM.ix.at(I, z), XL.look_at(I, z, hi)), h))
+
+# a delete keeps another key
+def sh.dk(+m: Maybe<&2, U32>, +I: IM.Ix, +s: U32, +dl: Nat, +x: U32, +k: U32, +z: U32, +hi: {IM.ix.inv(I) == True{} : Bool}, +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}, +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>},
+  +hne: {U32.is_eq(k, z) == False{} : Bool}, +hz: {RG.has(IM.ix.keys(I), z) == True{} : Bool}, +hm: {IM.ix.look(I, z) == m : Maybe<&2, U32>}) -> {RG.has(IM.ix.keys(IM.ix.del(I, x, k)), z) == True{} : Bool}:
+  match m:
+    case Some{+y}:
+      sh.lk(IM.ix.del(I, x, k), z, y, XL.del_inv(I, x, k, hi, hx), Equal.trans(Maybe<&2, U32>, IM.ix.look(IM.ix.del(I, x, k), z), IM.ix.look(I, z), Some{y}, XL.look_del_other(I, s, x, k, z, dl, hi, hl, hx, hne), hm))
+    case None{}:
+      Empty.absurd({RG.has(IM.ix.keys(IM.ix.del(I, x, k)), z) == True{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(IM.ix.keys(I), z), False{}, Equal.sym(Bool, RG.has(IM.ix.keys(I), z), True{}, hz), XL.look_none(I, z, hi, hm))))
+
+def sh.or3(+a: Bool, +b: Bool, +c: Bool, +X: Bool, +h: {(a || (b || c)) == True{} : Bool}) -> {(a || (b || (c || X))) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          match c:
+            case True{}:
+              {==}
+            case False{}:
+              Empty.absurd({(False{} || (False{} || (False{} || X))) == True{} : Bool}, MB.false_ne_true()(h))
+
+def sh.orm(+a: Bool, +b: Bool, +c: Bool, +e: Bool, +X: Bool, +Y: Bool, f: {X == True{} : Bool} -> {Y == True{} : Bool}, +h: {(a || (b || (c || (e || X)))) == True{} : Bool}) -> {(a || (b || (c || (e || Y)))) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          match c:
+            case True{}:
+              {==}
+            case False{}:
+              match e:
+                case True{}:
+                  {==}
+                case False{}:
+                  f(h)
+
+# completeness at port p kept: p the key taken out, by its peer; else
+# its key kept
+def sh.cp(+e: Bool, +p: U32, +S: List<&2, U32>, +I: IM.Ix, +s: U32, +dl: Nat, +x: U32, +k: U32, +V: List<&2, U32>, +d: Nat, +he: {U32.is_eq(p, k) == e : Bool},
+  +hi: {IM.ix.inv(I) == True{} : Bool}, +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}, +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}, +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()))) == True{} : Bool}, +hcp: {FM.cs.cp(p, S, IM.ix.keys(I), V, d) == True{} : Bool}) ->
+  {FM.cs.cp(p, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}:
+  match e:
+    case True{}:
+      +hp = ME.subst(U32, w => {(P.is_static(KMd.word(V, d, (w + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (w + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (w + 1 : U32))), P.iface()))) == True{} : Bool}, k, p, Equal.sym(U32, p, k, MS.u32_eq_of_is_eq(p, k, he)), hk)
+      SPP.or_r(Bool.not(FM.cs.lw(p, V, d)), (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(IM.ix.keys(IM.ix.del(I, x, k)), p)))),
+        sh.or3(P.is_static(KMd.word(V, d, (p + 1 : U32))), RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))), U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()), RG.has(IM.ix.keys(IM.ix.del(I, x, k)), p), hp))
+    case False{}:
+      sh.orm(Bool.not(FM.cs.lw(p, V, d)), P.is_static(KMd.word(V, d, (p + 1 : U32))), RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))), U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()), RG.has(IM.ix.keys(I), p), RG.has(IM.ix.keys(IM.ix.del(I, x, k)), p),
+        hz => sh.dk(IM.ix.look(I, p), I, s, dl, x, k, p, hi, hl, hx, TP.ue.nc(p, k, he), hz, {==}), hcp)
+
+def Laws.comp_del(L, S, I, s, dl, x, k, V, d, hi, hl, hx, hk, hc):
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+p, +r}:
+      +hcp = MB.eq_true_of_and_left(FM.cs.cp(p, S, IM.ix.keys(I), V, d), FM.cs.comp(r, S, IM.ix.keys(I), V, d), hc)
+      +hcr = MB.eq_true_of_and_right(FM.cs.cp(p, S, IM.ix.keys(I), V, d), FM.cs.comp(r, S, IM.ix.keys(I), V, d), hc)
+      MB.and_eq_true(FM.cs.cp(p, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d), FM.cs.comp(r, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d), sh.cp(U32.is_eq(p, k), p, S, I, s, dl, x, k, V, d, {==}, hi, hl, hx, hk, hcp),
+        Laws.comp_del(r, S, I, s, dl, x, k, V, d, hi, hl, hx, hk, hcr))
+
+# --- no key a port of the interface (kf.*; copied-set.serve.kinds.climb.complete.kif)
+
+def kf.go(K: List<&2, U32>, +S: List<&2, U32>, +hs: {FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) == True{} : Bool}, +hB: {RG.bases(S) == True{} : Bool}, +hSi: {RG.has(S, P.iface()) == False{} : Bool}, +hn: {RG.has(K, P.iface()) == False{} : Bool}) -> {FM.cs.kif(K) == True{} : Bool}:
+  match K:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +hk1 = MB.eq_true_of_and_left(RG.has(Con{P.iface(), FM.ports(S)}, k), FM.cs.sub(r, Con{P.iface(), FM.ports(S)}), hs)
+      +hsr = MB.eq_true_of_and_right(RG.has(Con{P.iface(), FM.ports(S)}, k), FM.cs.sub(r, Con{P.iface(), FM.ports(S)}), hs)
+      +hki = FP.ts.orf_l(U32.is_eq(k, P.iface()), RG.has(r, P.iface()), hn)
+      +hnr = FP.ts.orf_r(U32.is_eq(k, P.iface()), RG.has(r, P.iface()), hn)
+      +hps = cd.orf(U32.is_eq(P.iface(), k), RG.has(FM.ports(S), k), TP.ue.nc(k, P.iface(), hki), hk1)
+      +hbS = KP.kp.pb(S, k, hB, hps)
+      +hbi = sj.ni(U32.is_eq(P.base(k), P.iface()), P.base(k), S, {==}, hbS, hSi)
+      MB.and_eq_true(U32.is_ne(P.base(k), P.iface()), FM.cs.kif(r), ME.subst(Bool, w => {Bool.not(w) == True{} : Bool}, False{}, U32.is_eq(P.base(k), P.iface()), Equal.sym(Bool, U32.is_eq(P.base(k), P.iface()), False{}, hbi), {==}),
+        kf.go(r, S, hsr, hB, hSi, hnr))
+
+def Laws.kif_inv(S, K, V, d, hI, hn):
+  +h1 = MB.eq_true_of_and_right(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K, V, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))))), hI)
+  +h2 = MB.eq_true_of_and_right(FM.cs.kfree(S, K, V, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)))), h1)
+  +hs = MB.eq_true_of_and_left(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), h2)
+  +h3 = MB.eq_true_of_and_right(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), h2)
+  +hB = MB.eq_true_of_and_left(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), h3)
+  +h4 = MB.eq_true_of_and_right(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), h3)
+  +hSi = MB.eq_false_of_not_eq_true(RG.has(S, P.iface()), MB.eq_true_of_and_left(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V, d), h4))
+  kf.go(K, S, hs, hB, hSi, hn)
