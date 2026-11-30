@@ -856,3 +856,56 @@ law cxs_keys:
   for +z: U32
   for +h: {RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, vm, dm, I, L, F))), z) == True{} : Bool}
   {Bool.or(RG.has(IM.ix.keys(I), z), RG.has(RG.srcs(cs), z)) == True{} : Bool}
+
+# LAW: an index's keys are distinct (copied-set.serve.kinds.gone): on its
+# invariant, a branch's two sides part at its bit, so that no key is on
+# both; one cursor a position.
+# Record: cursors-indexed
+law keys_distinct:
+  for +I: IM.Ix
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  {RG.distinct(IM.ix.keys(I)) == True{} : Bool}
+
+# LAW: a removal takes its key out (copied-set.serve.kinds.gone): x the
+# cursor at key k, on the index's invariant, k is no key after IM.ix.del
+# (the keys distinct, the leaf the descent cut held the only k).
+# Record: cursors-indexed
+law del_gone:
+  for +I: IM.Ix
+  for +x: U32
+  for +k: U32
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
+  {RG.has(IM.ix.keys(IM.ix.del(I, x, k)), k) == False{} : Bool}
+
+# LAW: a lookup that misses finds no key (copied-set.serve.kinds.gone): on
+# the index's invariant the descent is a search of every leaf (look_at).
+# Record: cursors-indexed
+law look_none:
+  for +I: IM.Ix
+  for +k: U32
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hn: {IM.ix.look(I, k) == None{} : Maybe<&2, U32>}
+  {RG.has(IM.ix.keys(I), k) == False{} : Bool}
+
+# LAW: a key a serve's crossing joins is gone after them
+# (copied-set.serve.kinds.gone): on the index's invariant and the
+# crossings' premises (RG.cxs.ok), a key z no crossing puts back (none at
+# z), looked for at some crossing's far end if a key before, is no key
+# after RG.cxs: the crossing joins it (del_gone) or finds it gone
+# (look_none), and a key never there no crossing puts. So that the served
+# cursor's key is a key no more (S2 for a tree's root).
+# Record: cursors-indexed
+law cxs_gone:
+  for +cs: List<&2, R.FzC>
+  for +vm: List<&2, U32>
+  for +dm: Nat
+  for +I: IM.Ix
+  for +L: List<&2, U32>
+  for +F: List<&2, U32>
+  for +z: U32
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hok: {RG.cxs.ok(cs, vm, dm, I, F) == True{} : Bool}
+  for +hs: {RG.has(RG.srcs(cs), z) == False{} : Bool}
+  for +hj: {(Bool.not(RG.has(IM.ix.keys(I), z)) || RG.hasfar(cs, z)) == True{} : Bool}
+  {RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, vm, dm, I, L, F))), z) == False{} : Bool}

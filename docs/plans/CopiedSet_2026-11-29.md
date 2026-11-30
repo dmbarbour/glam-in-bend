@@ -235,9 +235,120 @@ tree's crossings).
       lacks read at the cursor refutes `lacks_keys`; `del_keys` and
       `cxs_keys` read the index before alone in their conclusions, so
       their mutants are caught by their proofs only.
-    - `copied-set.serve.kinds` — planned — each serve kind keeps S1 to
+    - `copied-set.serve.kinds` — active — each serve kind keeps S1 to
       S3: a value's tree; the frontier's climb, its root facing a key (a
       law of `cl.go`); a static and a nested cursor, no copy. M to L.
+      Sliced 2026-11-30, on reading `sv.pd` (glam/materialize.bend) and
+      `SC.serve`: a value's tree grows `S` by the walk's list, its keys
+      those after the crossings (and the served cursor's leave at the
+      source's root); a non-root node of the tree faces its parent's
+      port, a key after the serve only if a crossing sits there, whose
+      far end would be the node itself, listed, which `tpl_out` denies;
+      the root faces the served key, which its own crossing joins (or
+      the leave removes).
+      - `copied-set.serve.kinds.far` — built 2026-11-30 — each crossing
+        records the source's word at its own position plus one, its far
+        end: `emits_word` (glam/KINDS_LAWS.bend, a pair of its own for
+        the kinds' laws), over a view `V` the listed bases' port words
+        agree with (`FM.pw.same`), none at the error count's slot
+        (`FM.pw.off`). The ladder's cursor leaf now gets the tree its
+        port was read from, the node read's error flag and the read
+        (FREEZE_PROOF's `nd_t`: a node's read changes only the error
+        count, `et`); the instances' leaves take them unused. The walk's
+        marks keep the port words (`wa.lw`), for the composition. Its
+        mutant, the far end the next word, refuted.
+      - `copied-set.serve.kinds.gone` — built 2026-11-30 — a key some
+        crossing joins is gone after the crossings, none putting it
+        back: `cxs_gone` (glam/INDEX_LAWS.bend), on the index's
+        invariant and `RG.cxs.ok`, its key looked for at some crossing's
+        far end (`RG.hasfar`), by three laws of the index's model: its
+        keys distinct on its invariant (`keys_distinct`: a branch's sides
+        part at its bit), a removal taking its key out (`del_gone`), a
+        lookup that misses finding no key (`look_none`, by `look_at`).
+        Mutants: the join keeping its key and the cut keeping its leaf
+        refuted by witnesses; the invariant unchecked on a side and the
+        descent missing caught by their proofs (each a premise's
+        mutation, which no witness can show).
+      - `copied-set.serve.kinds.tree` — active — a value's tree keeps
+        S1 to S3, `S` grown by the walk's list, at the source's root
+        too; the walk's list without 0 (a base in range), as `tpl_out`
+        asks. M to L. Sliced 2026-11-30:
+        - `copied-set.serve.kinds.tree.word` — built 2026-11-30 —
+          `tpl_word` (glam/KINDS_LAWS.bend): under `tpl_keys`'s premises
+          on the source and its root, its capacity's nodes within its
+          words (`4 cap <= 2^d`, the heap's shape), the walk met nothing
+          or each crossing of `freeze_tree`'s template has its far end
+          the source's word after its position. The walk's heap is the
+          source's words with its marks (`kw.go`, over `wa.ap`), so a
+          listed base's port words are the source's (`wa.lw`, their
+          slots off a header's mod 4), off the error count's slot (ports
+          1 and 2 by mod 4, port 0 by the base in range: past the header
+          nodes, within the words); then `emits_word`. Its witness
+          `tpl_keys`'s wired source.
+        - `copied-set.serve.kinds.tree.keep` — built 2026-11-30 —
+          `tree_keep` (glam/KINDS_LAWS.bend): under `tpl_word`'s premises
+          and S1 to S3 with `S` aligned, the walk met nothing or `S`
+          grown by the walk's list keeps them (`FM.cs.inv`, the
+          invariant as one test), its keys any `K1` within the old keys
+          and the template's crossings' positions that lacks the served
+          key (`.tree.served` discharges both). The walk's parent
+          induction has a companion carrying the two-way fact (`kt.go`:
+          a listed node but the root is faced back by the port its
+          principal faces, from the push's word facts), so that a
+          crossing at a parent's port would face a listed node
+          (`tpl_out`); an old node faces old ports or the interface,
+          none of the template's (`tpl_sub`). Its mutant, the walk
+          following any port, refuted by a wired witness whose copied
+          44 faces an old key. Four lemmas copy ones in files KINDS does
+          not import (`cursor-laws.proofs.shared.bases`).
+        - `copied-set.serve.kinds.tree.served` — active — the keys after
+          a value's serve meet `tree_keep`'s premises: within the old
+          keys and the crossings' positions (`cxs_keys`), the served key
+          gone. Away from the source's root the root's principal is a
+          crossing (`freeze_tree`'s contract), its far end the served
+          key, which the crossings join (`cxs_gone`, its `hasfar`); that
+          crossing is made where the template's table misses the served
+          key's base, unlisted. At the source's root the root's principal
+          is the template's root end, and the leave serves the cursor. M.
+          Sliced 2026-11-30:
+          - `copied-set.serve.kinds.tree.served.sound` — built 2026-11-30
+            — `table_sound` (glam/TABLE_LAWS.bend): a key not 0 and none
+            of the list filled is not found. Each slot's key stays apart
+            from it across the fill (a put writes the word or leaves the
+            one before), and the probe, never hitting, ends with 0; the
+            fill's lemma is called afresh at each slot the probe reads,
+            no quantifier over slots. Its mutant, the hit test not
+            comparing keys, refuted.
+          - `copied-set.serve.kinds.tree.served.root` — built 2026-11-30
+            — `tpl_root` (glam/KINDS_LAWS.bend): under `tpl_word`'s
+            premises, the root's principal facing a word K no static, its
+            node no eraser, not the interface and not 0, unlisted, and the
+            root a node with a port, the walk met nothing or a crossing of
+            the template has its far end K. A ladder instance whose
+            position says whether the root's port 0 is still to come
+            (`rt.*`); at that port the era, root and link leaves are
+            refuted by the word read, the table missing K's base
+            (`table_sound`), the cursor's leaf adding the crossing. The
+            ladder's era, root and link leaves now get the word read, its
+            tree and why they were taken, as the cursor's does; every
+            instance takes them unused. The walk lists its root, its
+            first step marking it (`rt.vin`). Mutants: the far end the
+            next word, and the write phase taking any principal port as
+            the template's root, both refuted on `tpl_keys`'s wired
+            source. The premises on K's node come from S1 to S3 and the
+            wiring audit in `.keys`.
+          - `copied-set.serve.kinds.tree.served.keys` — planned — the
+            keys after a value's serve (the index's model, `RG.cxs`, and
+            the leave at the source's root) within the old keys and the
+            crossings' positions (`cxs_keys`) and lacking the served key
+            (`cxs_gone` by `.root`, or the leave's removal), so that
+            `tree_keep` applies. S to M.
+      - `copied-set.serve.kinds.climb` — planned — a climb done stops at
+        a node whose principal faces a key the index finds, so that its
+        tree is served as a value's is. S to M.
+      - `copied-set.serve.kinds.short` — planned — the serves that copy
+        nothing (a frontier's join, a static, a nested cursor, a stop)
+        only remove keys or leave them, keeping S1 to S3. S.
   - `copied-set.loop` — planned — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,

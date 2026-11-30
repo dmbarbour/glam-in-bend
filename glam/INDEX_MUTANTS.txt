@@ -537,3 +537,64 @@ unmutated)
 +++
     case None{}:
       IM.ix.put(I, x, x, b)
+
+=== tree_side_unchecked keys_distinct
+the invariant asking the right side's keys nothing at the branch's bit,
+so that a tree with one key on both sides passes it (caught by its proof
+only: the mutation is the premise's, so an instance it breaks fails the
+invariant unmutated)
+--- index_model.bend
+      Nat.is_le(lo, i) && (Nat.is_lt(i, 32n) && (tr.all(l, tr.first(l), i, False{}) && (tr.all(r, tr.first(l), i, True{}) && (tr.ok(l, 1n+i) && tr.ok(r, 1n+i)))))
++++
+      Nat.is_le(lo, i) && (Nat.is_lt(i, 32n) && (tr.all(l, tr.first(l), i, False{}) && (True{} && (tr.ok(l, 1n+i) && tr.ok(r, 1n+i)))))
+
+=== cut_keeps_leaf del_gone
+a removal's cut keeping the leaf it reached on the right, so that its key
+stays (cursor 12 at key 7, under branch 28)
+--- index_model.bend
+def tr.cut.r(+hit: Bool, +b: U32, +i: Nat, +l: Tr, cr: Tr) -> Tr:
+  match hit:
+    case True{}:
+      l
++++
+def tr.cut.r(+hit: Bool, +b: U32, +i: Nat, +l: Tr, cr: Tr) -> Tr:
+  match hit:
+    case True{}:
+      Br{b, i, l, cr}
+>>> witness del_gone
+I = IM.Has{IM.Br{28, 1n, IM.Lf{16, 9}, IM.Lf{12, 7}}}
+x = 12
+k = 7
+
+=== descent_misses look_none
+the descent finding no leaf, so that a key the index holds is looked up
+in vain (caught by its proof only, where look_at's fails: a witness's
+premise, the lookup missing, fails unmutated)
+--- index_model.bend
+def tr.look(t: Tr, +k: U32) -> Maybe<&2, U32>:
+  match t:
+    case Lf{+x, +kk}:
+      mb.hit(U32.is_eq(kk, k), x)
++++
+def tr.look(t: Tr, +k: U32) -> Maybe<&2, U32>:
+  match t:
+    case Lf{+x, +kk}:
+      None{}
+
+=== join_keeps_key cxs_gone
+a crossing joining the cursor at its far end without removing it, so
+that the key stays (a crossing at 11 looking for key 7)
+--- ring_model.bend
+    case Some{+y}:
+      IM.ix.del(I, y, far)
++++
+    case Some{+y}:
+      I
+>>> witness cxs_gone
+cs = [R.FzC{0, 11, False{}, 7}]
+vm = []
+dm = 0n
+I = IM.Has{IM.Br{28, 1n, IM.Lf{16, 9}, IM.Lf{12, 7}}}
+L = []
+F = []
+z = 7

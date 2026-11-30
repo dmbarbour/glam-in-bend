@@ -569,7 +569,32 @@ it alone taught. Add to this file what a new proof teaches.
   identities needed compute so.
 - **A function premise is linear**: `+ih: {A} -> {B}` is refused ("its
   type must be Data"); pass it once, as a closure (`hr => lemma(r, hr)`,
-  `glam/WALK_PROOF.bend`'s `wr.ni_at`).
+  `glam/WALK_PROOF.bend`'s `wr.ni_at`). A lemma that would take one
+  into both branches of a split returns the disjunction instead, for
+  the caller to split (`kp.hsplit`, `glam/KINDS_PROOF.bend`).
+- **Two laws over one heap**: a law's heap parameter is linear, so a
+  proof that calls two laws on a template destructures the heap, mirrors
+  its arrays and the map once, calls both on the trees' arrays
+  (`LAT.fromT`), and carries the premises over to them by `LAB.subst`
+  (`kp.fin.w`, `glam/KINDS_PROOF.bend`).
+- **A ladder instance that watches one port**: the write phase's ladder
+  (`FP.em_T`) is generic in its position type and step; a record whose
+  flag the step clears past the root's port 0 (`rx.nx`) lets the
+  invariant say that port's crossing exists once passed, each leaf
+  splitting the port by `FP.p3e` with the hypotheses that mention it in
+  the motive (`rt_*`, `glam/KINDS_PROOF.bend`). A leaf refutes itself
+  only by what it is told: the ladder passes each leaf the word read and
+  why its branch was taken.
+- **A fact on every slot, without a quantifier**: a premise over all
+  slots would be a closure, linear, which a probe's induction needs
+  twice a step (the slot read, the rest); a lemma giving the fact at one
+  slot from the fill, called afresh at each slot read, serves instead
+  (`sd.at`, `glam/TABLE_PROOF.bend`).
+- **The state a later law computes, taken as any value within a
+  bound**: `tree_keep` takes the keys after a serve as any list within
+  the old keys and the crossings' positions that lacks the served key,
+  so that the tree's law and the index's (`cxs_keys`, `cxs_gone`) are
+  proved apart and composed by their premises.
 - **An invariant over positions still unused takes any tail**: a law
   over the crossings' positions drawn from the listed ports
   (`emits_pos`) generalizes to a list `K` after them for the cost of
@@ -660,6 +685,13 @@ it alone taught. Add to this file what a new proof teaches.
   read where their words differ, read at one slot alike (`sl.apart`),
   so that no slot arithmetic is needed to show a probe's other slots
   untouched.
+- **A function that matches a variable does not unfold.** An invariant
+  written as nested matches, the record first and a parameter `x` after
+  (`wi(f, x)`: `match f`, then `match x`), stays folded while `x` is a
+  variable, so that two of its instances differing only in fields it
+  ignores do not convert; read `x` through accessors instead
+  (`kx.V(x)`), so that the record's match alone unfolds
+  (glam/KINDS_PROOF.bend).
 - **Count on the view as a list.** A table's keys counted by a
   recursion over its view's pairs (`FM.tb.cnt`) make a write's effect a
   list induction (`cn.le`, `cn.odd`), the witness of an empty slot a

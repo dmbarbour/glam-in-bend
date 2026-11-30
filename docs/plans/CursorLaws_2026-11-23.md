@@ -54,6 +54,20 @@ law first. We can back off if it's impractical."
    nothing waits on it.
 9. `cursor-laws.watch`, throughout.
 
+The arc's end (the maintainer, 2026-11-30, approving the recommended
+timeline): the copied set closed first (`copied-set.serve.kinds`, then
+`copied-set.loop`, which discharges `.loop.shape.keys` and
+`.materializer.template.walk.root`), then the rest of this plan
+(`.alloc.guard`'s law, `.materializer.fresh`, `.index`,
+`.proofs.shared.bases`, `.records.stale`), after which work returns to
+features. The laws stand on their stated wiring premises meanwhile
+(`laws-across-steps-iterative`); `kernel-refine` runs later as an arc of
+its own. Out of this arc: `.alloc.collect` (runtime work, measured, its
+own plan if it grows) and `.frame.adopt` (after it and
+`kernel-refine.rewrite`). The tentative steps (`.alloc.sound`,
+`.proofs.shared.model`, `.proofs.imports.rules`, `.proofs.bridge`) are
+taken only if the gate's times call for them.
+
 Merged: `crossings_look` into `.materializer`; F3 into `.materializer`;
 the measurement (H4) into `.stop`. The premises review's P5 to P11
 (`cells-freeze.sharing.cursors.index.ring.premises.later`) are spread
@@ -1112,7 +1126,12 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`,
         `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
         `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
-        range); `GROW_PROOF`'s `base_shl` and its bit lemmas. First a
+        range); `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
+        `kp.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
+        (`SERVE_PROOF`'s and `INDEX_PROOF`'s `has_app_l`, `has_app_r`)
+        `kp.bapp` (`LOOP_PROOF`'s `bases_app`) and `rt.xo`
+        (`spike/PROOF.bend`'s `emem_left.go`), copied where the
+        import would cost more than the lines. First a
         quick review of the sharing's benefits: which proofs would call
         them, the lines each copy would save, and the verdict's cost of
         the import, timed alone (`.basics`' rule), then the move where it

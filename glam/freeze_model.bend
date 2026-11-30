@@ -10,6 +10,7 @@ import ../spike/kprim.bend as P
 import ../spike/net.bend as N
 import ../spike/kmodel.bend as KMd
 import ./ring_model.bend as RG
+import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 
 # What glam/FREEZE_LAWS.bend states of freeze's write phase (the
 # CursorLaws plan's cursor-laws.materializer.template.emit): no code of
@@ -399,6 +400,12 @@ def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
     case Con{+k, r}:
       RG.has(Y, k) && cs.sub(r, Y)
 
+# the copied set's invariant (copied-set.serve.kinds.tree.keep): S1 to S3,
+# S closed, none of its nodes facing a key, the keys on the ports of S or
+# the interface; and S aligned
+def cs.inv(+S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && RG.bases(S)))
+
 # the copied set's words kept (copied-set.source): each node of L has its
 # principal's word in V1 as in V0
 def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
@@ -489,3 +496,45 @@ def cs.out(C: List<&2, RN.FzC>, +L: List<&2, U32>) -> Bool:
       True{}
     case Con{+c, r}:
       Bool.not(RG.has(L, P.base(cs.far(c)))) && cs.out(r, L)
+
+# A crossing's position; each crossing's far end the word V holds after
+# its position, as the write phase read it (copied-set.serve.kinds.far);
+# a listed base's port words, read as the write phase reads them, alike
+# in two views; none at the error count's slot
+def cs.src(c: RN.FzC) -> U32:
+  match c:
+    case RN.FzC{+at, +src, +neg, +far}:
+      src
+
+def cs.word(C: List<&2, RN.FzC>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match C:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      U32.is_eq(cs.far(c), KMd.word(V, d, (cs.src(c) + 1 : U32))) && cs.word(r, V, d)
+
+def pw.p(+b: U32, +z: U32, +V1: List<&2, U32>, +V0: List<&2, U32>, +d: Nat) -> Bool:
+  U32.is_eq(KMd.word(V1, d, ((b + 1 : U32) + z : U32)), KMd.word(V0, d, ((b + 1 : U32) + z : U32)))
+
+def pw.b(+b: U32, +V1: List<&2, U32>, +V0: List<&2, U32>, +d: Nat) -> Bool:
+  pw.p(b, 0, V1, V0, d) && (pw.p(b, 1, V1, V0, d) && pw.p(b, 2, V1, V0, d))
+
+def pw.same(L: List<&2, U32>, +V1: List<&2, U32>, +V0: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+b, r}:
+      pw.b(b, V1, V0, d) && pw.same(r, V1, V0, d)
+
+def pw.o(+b: U32, +z: U32, +d: Nat) -> Bool:
+  Bool.not(Nat.is_eq(AD.slot(P.at_errs(), d), AD.slot(((b + 1 : U32) + z : U32), d)))
+
+def pw.offb(+b: U32, +d: Nat) -> Bool:
+  pw.o(b, 0, d) && (pw.o(b, 1, d) && pw.o(b, 2, d))
+
+def pw.off(L: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+b, r}:
+      pw.offb(b, d) && pw.off(r, d)

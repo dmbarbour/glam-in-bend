@@ -5964,3 +5964,402 @@ def Laws.cxs_keys(cs, vm, dm, I, L, F, z, h):
             hp => ky.ors(RG.has(IM.ix.keys(I), z), U32.is_eq(src, z), RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), ky.st(IM.ix.look(I, far), I, RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), src, RG.cx.hd(F), far, z, hp),
               ha => or_t_l(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), ha), hs => or_t_r(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), or_t_l(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hs))),
             hq => or_t_r(RG.has(IM.ix.keys(I), z), Bool.or(U32.is_eq(src, z), RG.has(RG.srcs(r), z)), or_t_r(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hq)))
+
+# --- the keys distinct, a removal's key gone, a missed key absent, a
+# joined key gone after the crossings (keys_distinct, del_gone, look_none,
+# cxs_gone; copied-set.serve.kinds.gone)
+
+def gn.ff(+a: Bool, +b: Bool, +ha: {a == False{} : Bool}, +hb: {b == False{} : Bool}) -> {(a || b) == False{} : Bool}:
+  %Equal.sym(Bool, a, False{}, ha) : {(_ || b) == False{} : Bool}
+  hb
+
+def gn.fl(+a: Bool, +b: Bool, +h: {(a || b) == False{} : Bool}) -> {a == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, MB.true_ne_false()(h))
+    case False{}:
+      {==}
+
+def gn.fr(+a: Bool, +b: Bool, +h: {(a || b) == False{} : Bool}) -> {b == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({b == False{} : Bool}, MB.true_ne_false()(h))
+    case False{}:
+      h
+
+def gn.no_app.c(+e: Bool, +A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +he: {RG.has(List.append(&2, U32, A, B), z) == e : Bool}, +ha: {RG.has(A, z) == False{} : Bool}, +hb: {RG.has(B, z) == False{} : Bool}) -> {RG.has(List.append(&2, U32, A, B), z) == False{} : Bool}:
+  match e:
+    case True{}:
+      +h2 = ME.subst(Bool, q => {(q || RG.has(B, z)) == True{} : Bool}, RG.has(A, z), False{}, ha, ky.app_in(A, B, z, he))
+      Empty.absurd({RG.has(List.append(&2, U32, A, B), z) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(B, z), False{}, Equal.sym(Bool, RG.has(B, z), True{}, h2), hb)))
+    case False{}:
+      he
+
+# neither list holds z, so their append does not
+def gn.no_app(+A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +ha: {RG.has(A, z) == False{} : Bool}, +hb: {RG.has(B, z) == False{} : Bool}) -> {RG.has(List.append(&2, U32, A, B), z) == False{} : Bool}:
+  gn.no_app.c(RG.has(List.append(&2, U32, A, B), z), A, B, z, {==}, ha, hb)
+
+def gn.nl.c(+e: Bool, +A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +he: {RG.has(A, z) == e : Bool}, +h: {RG.has(List.append(&2, U32, A, B), z) == False{} : Bool}) -> {RG.has(A, z) == False{} : Bool}:
+  match e:
+    case True{}:
+      Empty.absurd({RG.has(A, z) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(List.append(&2, U32, A, B), z), False{}, Equal.sym(Bool, RG.has(List.append(&2, U32, A, B), z), True{}, has_app_l(A, B, z, he)), h)))
+    case False{}:
+      he
+
+# what an append lacks, its first part lacks
+def gn.nl(+A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +h: {RG.has(List.append(&2, U32, A, B), z) == False{} : Bool}) -> {RG.has(A, z) == False{} : Bool}:
+  gn.nl.c(RG.has(A, z), A, B, z, {==}, h)
+
+def gn.dl.c(+e: Bool, +a: U32, +r: List<&2, U32>, +B: List<&2, U32>, +z: U32, +he: {U32.is_eq(a, z) == e : Bool}, +hn: {RG.has(List.append(&2, U32, r, B), a) == False{} : Bool}, +hr: {RG.has(r, z) == False{} : Bool}, +hb: {RG.has(B, z) == True{} : Bool}) ->
+  {(U32.is_eq(a, z) || RG.has(r, z)) == False{} : Bool}:
+  match e:
+    case True{}:
+      +hz = ME.subst(U32, w => {RG.has(B, w) == True{} : Bool}, z, a, Equal.sym(U32, a, z, LM.u32_eq_of_is_eq(a, z, he)), hb)
+      Empty.absurd({(U32.is_eq(a, z) || RG.has(r, z)) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(List.append(&2, U32, r, B), a), False{}, Equal.sym(Bool, RG.has(List.append(&2, U32, r, B), a), True{}, has_app_r(r, B, a, hz)), hn)))
+    case False{}:
+      %Equal.sym(Bool, U32.is_eq(a, z), False{}, he) : {(_ || RG.has(r, z)) == False{} : Bool}
+      hr
+
+# a member of the second of two lists appended, distinct, is none of the first's
+def gn.dl(A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +hd: {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}, +hb: {RG.has(B, z) == True{} : Bool}) -> {RG.has(A, z) == False{} : Bool}:
+  match A:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      +hn = MB.eq_false_of_not_eq_true(RG.has(List.append(&2, U32, r, B), a), MB.eq_true_of_and_left(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), hd))
+      +hr = gn.dl(r, B, z, MB.eq_true_of_and_right(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), hd), hb)
+      gn.dl.c(U32.is_eq(a, z), a, r, B, z, {==}, hn, hr, hb)
+
+def gn.dr.c(+e: Bool, +A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +he: {RG.has(B, z) == e : Bool}, +hd: {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}, +ha: {RG.has(A, z) == True{} : Bool}) -> {RG.has(B, z) == False{} : Bool}:
+  match e:
+    case True{}:
+      Empty.absurd({RG.has(B, z) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(A, z), False{}, Equal.sym(Bool, RG.has(A, z), True{}, ha), gn.dl(A, B, z, hd, he))))
+    case False{}:
+      he
+
+# and of the first part's, none of the second's
+def gn.dr(+A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +hd: {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}, +ha: {RG.has(A, z) == True{} : Bool}) -> {RG.has(B, z) == False{} : Bool}:
+  gn.dr.c(RG.has(B, z), A, B, z, {==}, hd, ha)
+
+def gn.dsr(A: List<&2, U32>, +B: List<&2, U32>, +hd: {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}) -> {RG.distinct(B) == True{} : Bool}:
+  match A:
+    case Nil{}:
+      hd
+    case Con{+a, +r}:
+      gn.dsr(r, B, MB.eq_true_of_and_right(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), hd))
+
+def gn.dsl(A: List<&2, U32>, +B: List<&2, U32>, +hd: {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}) -> {RG.distinct(A) == True{} : Bool}:
+  match A:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      +hn = MB.eq_false_of_not_eq_true(RG.has(List.append(&2, U32, r, B), a), MB.eq_true_of_and_left(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), hd))
+      MB.and_eq_true(Bool.not(RG.has(r, a)), RG.distinct(r), nf(RG.has(r, a), gn.nl(r, B, a, hn)), gn.dsl(r, B, MB.eq_true_of_and_right(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), hd)))
+
+# two distinct lists, the first's members none of the second's, append distinct
+def gn.dapp(A: List<&2, U32>, +B: List<&2, U32>, +ha: {RG.distinct(A) == True{} : Bool}, +hb: {RG.distinct(B) == True{} : Bool}, +hn: {RG.none.in(A, B) == True{} : Bool}) -> {RG.distinct(List.append(&2, U32, A, B)) == True{} : Bool}:
+  match A:
+    case Nil{}:
+      hb
+    case Con{+a, +r}:
+      +hra = MB.eq_false_of_not_eq_true(RG.has(r, a), MB.eq_true_of_and_left(Bool.not(RG.has(r, a)), RG.distinct(r), ha))
+      +hba = MB.eq_false_of_not_eq_true(RG.has(B, a), MB.eq_true_of_and_left(Bool.not(RG.has(B, a)), RG.none.in(r, B), hn))
+      MB.and_eq_true(Bool.not(RG.has(List.append(&2, U32, r, B), a)), RG.distinct(List.append(&2, U32, r, B)), nf(RG.has(List.append(&2, U32, r, B), a), gn.no_app(r, B, a, hra, hba)),
+        gn.dapp(r, B, MB.eq_true_of_and_right(Bool.not(RG.has(r, a)), RG.distinct(r), ha), hb, MB.eq_true_of_and_right(Bool.not(RG.has(B, a)), RG.none.in(r, B), hn)))
+
+# --- the keys distinct, from the branches' bits
+
+def gn.sides(Y: List<&2, U32>, +i: Nat, +s: Bool) -> Bool:
+  match Y:
+    case Nil{}:
+      True{}
+    case Con{+y, r}:
+      X.ix.same(X.ix.side(y, i), s) && gn.sides(r, i, s)
+
+def gn.sides_app(A: List<&2, U32>, +B: List<&2, U32>, +i: Nat, +s: Bool, +ha: {gn.sides(A, i, s) == True{} : Bool}, +hb: {gn.sides(B, i, s) == True{} : Bool}) -> {gn.sides(List.append(&2, U32, A, B), i, s) == True{} : Bool}:
+  match A:
+    case Nil{}:
+      hb
+    case Con{+a, +r}:
+      MB.and_eq_true(X.ix.same(X.ix.side(a, i), s), gn.sides(List.append(&2, U32, r, B), i, s), MB.eq_true_of_and_left(X.ix.same(X.ix.side(a, i), s), gn.sides(r, i, s), ha),
+        gn.sides_app(r, B, i, s, MB.eq_true_of_and_right(X.ix.same(X.ix.side(a, i), s), gn.sides(r, i, s), ha), hb))
+
+def gn.all_sides(t: IM.Tr, +p: U32, +i: Nat, +s: Bool, +h: {IM.tr.all(t, p, i, s) == True{} : Bool}) -> {gn.sides(IM.tr.keys(t), i, s) == True{} : Bool}:
+  match t:
+    case IM.Lf{+x, +k}:
+      MB.and_eq_true(X.ix.same(X.ix.side(k, i), s), True{}, MB.eq_true_of_and_right(IM.tr.agree(k, p, i), X.ix.same(X.ix.side(k, i), s), h), {==})
+    case IM.Br{+b, +j, +l, +r}:
+      gn.sides_app(IM.tr.keys(l), IM.tr.keys(r), i, s, gn.all_sides(l, p, i, s, MB.eq_true_of_and_left(IM.tr.all(l, p, i, s), IM.tr.all(r, p, i, s), h)), gn.all_sides(r, p, i, s, MB.eq_true_of_and_right(IM.tr.all(l, p, i, s), IM.tr.all(r, p, i, s), h)))
+
+def gn.sh.c(+e: Bool, +m: U32, +r: List<&2, U32>, +i: Nat, +s: Bool, +y: U32, +he: {U32.is_eq(m, y) == e : Bool}, +hM: {(X.ix.same(X.ix.side(m, i), s) && gn.sides(r, i, s)) == True{} : Bool}, +hy: {(U32.is_eq(m, y) || RG.has(r, y)) == True{} : Bool},
+  ih: @hh:{RG.has(r, y) == True{} : Bool} -> {X.ix.same(X.ix.side(y, i), s) == True{} : Bool}) -> {X.ix.same(X.ix.side(y, i), s) == True{} : Bool}:
+  match e:
+    case True{}:
+      ME.subst(U32, w => {X.ix.same(X.ix.side(w, i), s) == True{} : Bool}, m, y, LM.u32_eq_of_is_eq(m, y, he), MB.eq_true_of_and_left(X.ix.same(X.ix.side(m, i), s), gn.sides(r, i, s), hM))
+    case False{}:
+      ih(ME.subst(Bool, q => {(q || RG.has(r, y)) == True{} : Bool}, U32.is_eq(m, y), False{}, he, hy))
+
+# a member of a list all on side s at bit i is on side s
+def gn.sides_has(M: List<&2, U32>, +i: Nat, +s: Bool, +y: U32, +hM: {gn.sides(M, i, s) == True{} : Bool}, +hy: {RG.has(M, y) == True{} : Bool}) -> {X.ix.same(X.ix.side(y, i), s) == True{} : Bool}:
+  match M:
+    case Nil{}:
+      Empty.absurd({X.ix.same(X.ix.side(y, i), s) == True{} : Bool}, MB.false_ne_true()(hy))
+    case Con{+m, +r}:
+      gn.sh.c(U32.is_eq(m, y), m, r, i, s, y, {==}, hM, hy, hh => gn.sides_has(r, i, s, y, MB.eq_true_of_and_right(X.ix.same(X.ix.side(m, i), s), gn.sides(r, i, s), hM), hh))
+
+def gn.part.c(+e: Bool, +z: U32, +i: Nat, +he: {X.ix.side(z, i) == e : Bool}, +hl: {X.ix.same(X.ix.side(z, i), False{}) == True{} : Bool}, +hr: {X.ix.same(X.ix.side(z, i), True{}) == True{} : Bool}) -> Empty:
+  match e:
+    case True{}:
+      MB.false_ne_true()(ME.subst(Bool, q => {X.ix.same(q, False{}) == True{} : Bool}, X.ix.side(z, i), True{}, he, hl))
+    case False{}:
+      MB.false_ne_true()(ME.subst(Bool, q => {X.ix.same(q, True{}) == True{} : Bool}, X.ix.side(z, i), False{}, he, hr))
+
+def gn.nn.c(+e: Bool, +y: U32, +M: List<&2, U32>, +i: Nat, +he: {RG.has(M, y) == e : Bool}, +hy: {X.ix.same(X.ix.side(y, i), False{}) == True{} : Bool}, +hM: {gn.sides(M, i, True{}) == True{} : Bool}) -> {Bool.not(RG.has(M, y)) == True{} : Bool}:
+  match e:
+    case True{}:
+      Empty.absurd({Bool.not(RG.has(M, y)) == True{} : Bool}, gn.part.c(X.ix.side(y, i), y, i, {==}, hy, gn.sides_has(M, i, True{}, y, hM, he)))
+    case False{}:
+      nf(RG.has(M, y), he)
+
+# keys on side False none of keys on side True
+def gn.none(Y: List<&2, U32>, +M: List<&2, U32>, +i: Nat, +hY: {gn.sides(Y, i, False{}) == True{} : Bool}, +hM: {gn.sides(M, i, True{}) == True{} : Bool}) -> {RG.none.in(Y, M) == True{} : Bool}:
+  match Y:
+    case Nil{}:
+      {==}
+    case Con{+y, +r}:
+      MB.and_eq_true(Bool.not(RG.has(M, y)), RG.none.in(r, M), gn.nn.c(RG.has(M, y), y, M, i, {==}, MB.eq_true_of_and_left(X.ix.same(X.ix.side(y, i), False{}), gn.sides(r, i, False{}), hY), hM),
+        gn.none(r, M, i, MB.eq_true_of_and_right(X.ix.same(X.ix.side(y, i), False{}), gn.sides(r, i, False{}), hY), hM))
+
+def gn.dist(t: IM.Tr, +lo: Nat, +h: {IM.tr.ok(t, lo) == True{} : Bool}) -> {RG.distinct(IM.tr.keys(t)) == True{} : Bool}:
+  match t:
+    case IM.Lf{+x, +k}:
+      {==}
+    case IM.Br{+b, +i, +l, +r}:
+      +c0 = MB.eq_true_of_and_left(Nat.is_le(lo, i), (Nat.is_lt(i, 32n) && (IM.tr.all(l, IM.tr.first(l), i, False{}) && (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i))))), h)
+      +d0 = MB.eq_true_of_and_right(Nat.is_le(lo, i), (Nat.is_lt(i, 32n) && (IM.tr.all(l, IM.tr.first(l), i, False{}) && (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i))))), h)
+      +c1 = MB.eq_true_of_and_left(Nat.is_lt(i, 32n), (IM.tr.all(l, IM.tr.first(l), i, False{}) && (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i)))), d0)
+      +d1 = MB.eq_true_of_and_right(Nat.is_lt(i, 32n), (IM.tr.all(l, IM.tr.first(l), i, False{}) && (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i)))), d0)
+      +c2 = MB.eq_true_of_and_left(IM.tr.all(l, IM.tr.first(l), i, False{}), (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i))), d1)
+      +d2 = MB.eq_true_of_and_right(IM.tr.all(l, IM.tr.first(l), i, False{}), (IM.tr.all(r, IM.tr.first(l), i, True{}) && (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i))), d1)
+      +c3 = MB.eq_true_of_and_left(IM.tr.all(r, IM.tr.first(l), i, True{}), (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i)), d2)
+      +d3 = MB.eq_true_of_and_right(IM.tr.all(r, IM.tr.first(l), i, True{}), (IM.tr.ok(l, 1n+i) && IM.tr.ok(r, 1n+i)), d2)
+      +c4 = MB.eq_true_of_and_left(IM.tr.ok(l, 1n+i), IM.tr.ok(r, 1n+i), d3)
+      +d4 = MB.eq_true_of_and_right(IM.tr.ok(l, 1n+i), IM.tr.ok(r, 1n+i), d3)
+      gn.dapp(IM.tr.keys(l), IM.tr.keys(r), gn.dist(l, 1n+i, c4), gn.dist(r, 1n+i, d4), gn.none(IM.tr.keys(l), IM.tr.keys(r), i, gn.all_sides(l, IM.tr.first(l), i, False{}, c2), gn.all_sides(r, IM.tr.first(l), i, True{}, c3)))
+
+def Laws.keys_distinct(I, hi):
+  match I:
+    case IM.Ept{}:
+      {==}
+    case IM.Has{+t}:
+      gn.dist(t, 0n, hi)
+
+# --- a removal's key gone
+
+def gn.ns(+x: U32, +h: {None{} == Some{x} : Maybe<&2, U32>}) -> Empty:
+  MB.true_ne_false()(Equal.cong(Maybe<&2, U32>, Bool, m => RG.isnone(m), None{}, Some{x}, h))
+
+def gn.li.c(+e: Bool, +y: U32, +kk: U32, +k: U32, +x: U32, +he: {U32.is_eq(kk, k) == e : Bool}, +h: {IM.mb.hit(U32.is_eq(kk, k), y) == Some{x} : Maybe<&2, U32>}) -> {RG.has([kk], k) == True{} : Bool}:
+  match e:
+    case True{}:
+      or_t_l(U32.is_eq(kk, k), False{}, he)
+    case False{}:
+      Empty.absurd({RG.has([kk], k) == True{} : Bool}, gn.ns(x, ME.subst(Bool, q => {IM.mb.hit(q, y) == Some{x} : Maybe<&2, U32>}, U32.is_eq(kk, k), False{}, he, h)))
+
+def gn.lb.c(+e: Bool, +l: IM.Tr, +r: IM.Tr, +k: U32, +x: U32, +i: Nat, +he: {X.ix.side(k, i) == e : Bool}, +h: {IM.mb.pick(X.ix.side(k, i), IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>},
+  il: @hh:{IM.tr.look(l, k) == Some{x} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(l), k) == True{} : Bool}, ir: @hh:{IM.tr.look(r, k) == Some{x} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(r), k) == True{} : Bool}) -> {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), k) == True{} : Bool}:
+  match e:
+    case True{}:
+      has_app_r(IM.tr.keys(l), IM.tr.keys(r), k, ir(ME.subst(Bool, q => {IM.mb.pick(q, IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>}, X.ix.side(k, i), True{}, he, h)))
+    case False{}:
+      has_app_l(IM.tr.keys(l), IM.tr.keys(r), k, il(ME.subst(Bool, q => {IM.mb.pick(q, IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>}, X.ix.side(k, i), False{}, he, h)))
+
+# a key the descent finds is a key
+def gn.look_in(t: IM.Tr, +k: U32, +x: U32, +h: {IM.tr.look(t, k) == Some{x} : Maybe<&2, U32>}) -> {RG.has(IM.tr.keys(t), k) == True{} : Bool}:
+  match t:
+    case IM.Lf{+y, +kk}:
+      gn.li.c(U32.is_eq(kk, k), y, kk, k, x, {==}, h)
+    case IM.Br{+b, +i, +l, +r}:
+      gn.lb.c(X.ix.side(k, i), l, r, k, x, i, {==}, h, hh => gn.look_in(l, k, x, hh), hh => gn.look_in(r, k, x, hh))
+
+def gn.cl.c(+e: Bool, +y: U32, +kk: U32, +x: U32, +k: U32, +he: {U32.is_eq(kk, k) == e : Bool}, +h: {IM.mb.hit(U32.is_eq(kk, k), y) == Some{x} : Maybe<&2, U32>}, +ha: {U32.is_eq(y, x) == False{} : Bool}) -> Empty:
+  match e:
+    case True{}:
+      +hs = ME.subst(Bool, q => {IM.mb.hit(q, y) == Some{x} : Maybe<&2, U32>}, U32.is_eq(kk, k), True{}, he, h)
+      +hyx = Equal.cong(Maybe<&2, U32>, U32, m => KMd.word.m(m), Some{y}, Some{x}, hs)
+      MB.true_ne_false()(Equal.trans(Bool, True{}, U32.is_eq(y, x), False{}, Equal.sym(Bool, U32.is_eq(y, x), True{}, ME.subst(U32, w => {U32.is_eq(y, w) == True{} : Bool}, y, x, hyx, is_eq_self(y))), ha))
+    case False{}:
+      gn.ns(x, ME.subst(Bool, q => {IM.mb.hit(q, y) == Some{x} : Maybe<&2, U32>}, U32.is_eq(kk, k), False{}, he, h))
+
+# the cut on the right: the leaf there taken, or the cut below
+def gn.cr.c(+hit: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +hh: {U32.is_eq(IM.tr.addr(r), x) == hit : Bool}, +nl: {RG.has(IM.tr.keys(l), k) == False{} : Bool},
+  ih: @ha:{U32.is_eq(IM.tr.addr(r), x) == False{} : Bool} -> {RG.has(IM.tr.keys(IM.tr.cut(r, x, k)), k) == False{} : Bool}) -> {RG.has(IM.tr.keys(IM.tr.cut.r(hit, b, i, l, IM.tr.cut(r, x, k))), k) == False{} : Bool}:
+  match hit:
+    case True{}:
+      nl
+    case False{}:
+      gn.no_app(IM.tr.keys(l), IM.tr.keys(IM.tr.cut(r, x, k)), k, nl, ih(hh))
+
+def gn.cl.l(+hit: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +hh: {U32.is_eq(IM.tr.addr(l), x) == hit : Bool}, +nr: {RG.has(IM.tr.keys(r), k) == False{} : Bool},
+  ih: @ha:{U32.is_eq(IM.tr.addr(l), x) == False{} : Bool} -> {RG.has(IM.tr.keys(IM.tr.cut(l, x, k)), k) == False{} : Bool}) -> {RG.has(IM.tr.keys(IM.tr.cut.l(hit, b, i, r, IM.tr.cut(l, x, k))), k) == False{} : Bool}:
+  match hit:
+    case True{}:
+      nr
+    case False{}:
+      gn.no_app(IM.tr.keys(IM.tr.cut(l, x, k)), IM.tr.keys(r), k, ih(hh), nr)
+
+def gn.cb.c(+sd: Bool, +b: U32, +i: Nat, +l: IM.Tr, +r: IM.Tr, +x: U32, +k: U32, +he: {X.ix.side(k, i) == sd : Bool}, +hd: {RG.distinct(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r))) == True{} : Bool},
+  +h: {IM.mb.pick(X.ix.side(k, i), IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>},
+  il: @hd1:{RG.distinct(IM.tr.keys(l)) == True{} : Bool} -> @hl1:{IM.tr.look(l, k) == Some{x} : Maybe<&2, U32>} -> @ha:{U32.is_eq(IM.tr.addr(l), x) == False{} : Bool} -> {RG.has(IM.tr.keys(IM.tr.cut(l, x, k)), k) == False{} : Bool},
+  ir: @hd1:{RG.distinct(IM.tr.keys(r)) == True{} : Bool} -> @hl1:{IM.tr.look(r, k) == Some{x} : Maybe<&2, U32>} -> @ha:{U32.is_eq(IM.tr.addr(r), x) == False{} : Bool} -> {RG.has(IM.tr.keys(IM.tr.cut(r, x, k)), k) == False{} : Bool}) ->
+  {RG.has(IM.tr.keys(IM.tr.cut.k(sd, b, i, l, r, x, IM.tr.cut(l, x, k), IM.tr.cut(r, x, k))), k) == False{} : Bool}:
+  match sd:
+    case True{}:
+      +hr = ME.subst(Bool, q => {IM.mb.pick(q, IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>}, X.ix.side(k, i), True{}, he, h)
+      gn.cr.c(U32.is_eq(IM.tr.addr(r), x), b, i, l, r, x, k, {==}, gn.dl(IM.tr.keys(l), IM.tr.keys(r), k, hd, gn.look_in(r, k, x, hr)), ha => ir(gn.dsr(IM.tr.keys(l), IM.tr.keys(r), hd), hr, ha))
+    case False{}:
+      +hl = ME.subst(Bool, q => {IM.mb.pick(q, IM.tr.look(r, k), IM.tr.look(l, k)) == Some{x} : Maybe<&2, U32>}, X.ix.side(k, i), False{}, he, h)
+      gn.cl.l(U32.is_eq(IM.tr.addr(l), x), b, i, l, r, x, k, {==}, gn.dr(IM.tr.keys(l), IM.tr.keys(r), k, hd, gn.look_in(l, k, x, hl)), ha => il(gn.dsl(IM.tr.keys(l), IM.tr.keys(r), hd), hl, ha))
+
+# a cut along k's descent, its leaf x not the tree's own top, leaves no k
+def gn.cut(t: IM.Tr, +x: U32, +k: U32, +hd: {RG.distinct(IM.tr.keys(t)) == True{} : Bool}, +hl: {IM.tr.look(t, k) == Some{x} : Maybe<&2, U32>}, +ha: {U32.is_eq(IM.tr.addr(t), x) == False{} : Bool}) ->
+  {RG.has(IM.tr.keys(IM.tr.cut(t, x, k)), k) == False{} : Bool}:
+  match t:
+    case IM.Lf{+y, +kk}:
+      Empty.absurd({RG.has(IM.tr.keys(IM.Lf{y, kk}), k) == False{} : Bool}, gn.cl.c(U32.is_eq(kk, k), y, kk, x, k, {==}, hl, ha))
+    case IM.Br{+b, +i, +l, +r}:
+      gn.cb.c(X.ix.side(k, i), b, i, l, r, x, k, {==}, hd, hl, hd1 => hl1 => ha1 => gn.cut(l, x, k, hd1, hl1, ha1), hd1 => hl1 => ha1 => gn.cut(r, x, k, hd1, hl1, ha1))
+
+def gn.dg.c(+e: Bool, +t: IM.Tr, +x: U32, +k: U32, +he: {U32.is_eq(IM.tr.addr(t), x) == e : Bool}, +hd: {RG.distinct(IM.tr.keys(t)) == True{} : Bool}, +hl: {IM.tr.look(t, k) == Some{x} : Maybe<&2, U32>}) ->
+  {RG.has(IM.ix.keys(IM.ix.del.k(e, t, x, k)), k) == False{} : Bool}:
+  match e:
+    case True{}:
+      {==}
+    case False{}:
+      gn.cut(t, x, k, hd, hl, he)
+
+def Laws.del_gone(I, x, k, hi, hx):
+  match I:
+    case IM.Ept{}:
+      Empty.absurd({RG.has(IM.ix.keys(IM.ix.del(IM.Ept{}, x, k)), k) == False{} : Bool}, gn.ns(x, hx))
+    case IM.Has{+t}:
+      gn.dg.c(U32.is_eq(IM.tr.addr(t), x), t, x, k, {==}, gn.dist(t, 0n, hi), hx)
+
+# --- a lookup that misses
+
+def gn.an.l(+e: Bool, +y: U32, +kk: U32, +k: U32, +he: {U32.is_eq(kk, k) == e : Bool}, +h: {IM.mb.hit(U32.is_eq(kk, k), y) == None{} : Maybe<&2, U32>}) -> {RG.has([kk], k) == False{} : Bool}:
+  match e:
+    case True{}:
+      Empty.absurd({RG.has([kk], k) == False{} : Bool}, gn.ns(y, Equal.sym(Maybe<&2, U32>, Some{y}, None{}, ME.subst(Bool, q => {IM.mb.hit(q, y) == None{} : Maybe<&2, U32>}, U32.is_eq(kk, k), True{}, he, h))))
+    case False{}:
+      %Equal.sym(Bool, U32.is_eq(kk, k), False{}, he) : {(_ || False{}) == False{} : Bool}
+      {==}
+
+def gn.an.b(m: Maybe<&2, U32>, +l: IM.Tr, +r: IM.Tr, +k: U32, +hm: {IM.tr.at(l, k) == m : Maybe<&2, U32>}, +h: {IM.mb.or(IM.tr.at(l, k), IM.tr.at(r, k)) == None{} : Maybe<&2, U32>},
+  il: @hh:{IM.tr.at(l, k) == None{} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(l), k) == False{} : Bool}, ir: @hh:{IM.tr.at(r, k) == None{} : Maybe<&2, U32>} -> {RG.has(IM.tr.keys(r), k) == False{} : Bool}) -> {RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), k) == False{} : Bool}:
+  match m:
+    case Some{+y}:
+      Empty.absurd({RG.has(List.append(&2, U32, IM.tr.keys(l), IM.tr.keys(r)), k) == False{} : Bool}, gn.ns(y, Equal.sym(Maybe<&2, U32>, Some{y}, None{}, ME.subst(Maybe<&2, U32>, q => {IM.mb.or(q, IM.tr.at(r, k)) == None{} : Maybe<&2, U32>}, IM.tr.at(l, k), Some{y}, hm, h))))
+    case None{}:
+      gn.no_app(IM.tr.keys(l), IM.tr.keys(r), k, il(hm), ir(ME.subst(Maybe<&2, U32>, q => {IM.mb.or(q, IM.tr.at(r, k)) == None{} : Maybe<&2, U32>}, IM.tr.at(l, k), None{}, hm, h)))
+
+# a key no leaf's, by the search of every leaf
+def gn.at_none(t: IM.Tr, +k: U32, +h: {IM.tr.at(t, k) == None{} : Maybe<&2, U32>}) -> {RG.has(IM.tr.keys(t), k) == False{} : Bool}:
+  match t:
+    case IM.Lf{+y, +kk}:
+      gn.an.l(U32.is_eq(kk, k), y, kk, k, {==}, h)
+    case IM.Br{+b, +i, +l, +r}:
+      gn.an.b(IM.tr.at(l, k), l, r, k, {==}, h, hh => gn.at_none(l, k, hh), hh => gn.at_none(r, k, hh))
+
+def gn.ln(+I: IM.Ix, +k: U32, +h: {IM.ix.at(I, k) == None{} : Maybe<&2, U32>}) -> {RG.has(IM.ix.keys(I), k) == False{} : Bool}:
+  match I:
+    case IM.Ept{}:
+      {==}
+    case IM.Has{+t}:
+      gn.at_none(t, k, h)
+
+def Laws.look_none(I, k, hi, hn):
+  +ha = Equal.trans(Maybe<&2, U32>, IM.ix.at(I, k), IM.ix.look(I, k), None{}, Equal.sym(Maybe<&2, U32>, IM.ix.look(I, k), IM.ix.at(I, k), Laws.look_at(I, k, hi)), hn)
+  gn.ln(I, k, ha)
+
+# --- the crossings: a joined key gone
+
+def gn.isnone(m: Maybe<&2, U32>, +h: {RG.isnone(m) == True{} : Bool}) -> {m == None{} : Maybe<&2, U32>}:
+  match m:
+    case Some{+y}:
+      Empty.absurd({Some{y} == None{} : Maybe<&2, U32>}, MB.false_ne_true()(h))
+    case None{}:
+      {==}
+
+# where the index lacks z, a delete or a put elsewhere lacks it too
+def gn.dk.c(+e: Bool, +I: IM.Ix, +y: U32, +far: U32, +z: U32, +he: {RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z) == e : Bool}, +hn: {RG.has(IM.ix.keys(I), z) == False{} : Bool}) -> {RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z) == False{} : Bool}:
+  match e:
+    case True{}:
+      Empty.absurd({RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(IM.ix.keys(I), z), False{}, Equal.sym(Bool, RG.has(IM.ix.keys(I), z), True{}, Laws.del_keys(I, y, far, z, he)), hn)))
+    case False{}:
+      he
+
+def gn.pk(+I: IM.Ix, +x: U32, +src: U32, +b: U32, +z: U32, +hs: {U32.is_eq(src, z) == False{} : Bool}, +hn: {RG.has(IM.ix.keys(I), z) == False{} : Bool}) -> {RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z) == False{} : Bool}:
+  %Equal.sym(Bool, RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z), Bool.or(U32.is_eq(src, z), RG.has(IM.ix.keys(I), z)), Laws.put_keys(I, x, src, b, z)) : {_ == False{} : Bool}
+  gn.ff(U32.is_eq(src, z), RG.has(IM.ix.keys(I), z), hs, hn)
+
+def gn.so.c(+e: Bool, +A: Bool, +A2: Bool, +B: Bool, +he: {A == e : Bool}, +hj: {(Bool.not(A) || B) == True{} : Bool}, fa: @ha:{A == False{} : Bool} -> {A2 == False{} : Bool}) -> {(Bool.not(A2) || B) == True{} : Bool}:
+  match e:
+    case True{}:
+      or_t_r(Bool.not(A2), B, ME.subst(Bool, q => {(Bool.not(q) || B) == True{} : Bool}, A, True{}, he, hj))
+    case False{}:
+      or_t_l(Bool.not(A2), B, nf(A2, fa(he)))
+
+# z lacking before keeps lacking (fa), or a later crossing looks for it
+def gn.so(+A: Bool, +A2: Bool, +B: Bool, +hj: {(Bool.not(A) || B) == True{} : Bool}, fa: @ha:{A == False{} : Bool} -> {A2 == False{} : Bool}) -> {(Bool.not(A2) || B) == True{} : Bool}:
+  gn.so.c(A, A, A2, B, {==}, hj, fa)
+
+def gn.fq(+e: Bool, +A: Bool, +B: Bool, +he: {e == False{} : Bool}, +hj: {(Bool.not(A) || (e || B)) == True{} : Bool}) -> {(Bool.not(A) || B) == True{} : Bool}:
+  ME.subst(Bool, q => {(Bool.not(A) || (q || B)) == True{} : Bool}, e, False{}, he, hj)
+
+def gn.st.c(+ef: Bool, m: Maybe<&2, U32>, +I: IM.Ix, +x: U32, +src: U32, +b: U32, +far: U32, +z: U32, +r: List<&2, R.FzC>, +hef: {U32.is_eq(far, z) == ef : Bool}, +hm: {IM.ix.look(I, far) == m : Maybe<&2, U32>}, +hi: {IM.ix.inv(I) == True{} : Bool},
+  +hab: {RG.cx.ab(m, I, src) == True{} : Bool}, +hs: {U32.is_eq(src, z) == False{} : Bool}, +hj: {(Bool.not(RG.has(IM.ix.keys(I), z)) || (U32.is_eq(far, z) || RG.hasfar(r, z))) == True{} : Bool}) ->
+  {(IM.ix.inv(RG.cx.I(m, I, x, src, b, far)) && (Bool.not(RG.has(IM.ix.keys(RG.cx.I(m, I, x, src, b, far)), z)) || RG.hasfar(r, z))) == True{} : Bool}:
+  match ef:
+    case True{}:
+      match m:
+        case Some{+y}:
+            +hinv = Laws.del_inv(I, y, far, hi, hm)
+            +ez = LM.u32_eq_of_is_eq(far, z, hef)
+            +hg = ME.subst(U32, w => {RG.has(IM.ix.keys(IM.ix.del(I, y, far)), w) == False{} : Bool}, far, z, ez, Laws.del_gone(I, y, far, hi, hm))
+            MB.and_eq_true(IM.ix.inv(IM.ix.del(I, y, far)), (Bool.not(RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z)) || RG.hasfar(r, z)), hinv, or_t_l(Bool.not(RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z)), RG.hasfar(r, z), nf(RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z), hg)))
+        case None{}:
+            +hinv = Laws.put_inv(I, x, src, b, hi, gn.isnone(IM.ix.look(I, src), hab))
+            +ez = LM.u32_eq_of_is_eq(far, z, hef)
+            +hnz = Laws.look_none(I, z, hi, ME.subst(U32, w => {IM.ix.look(I, w) == None{} : Maybe<&2, U32>}, far, z, ez, hm))
+            MB.and_eq_true(IM.ix.inv(IM.ix.put(I, x, src, b)), (Bool.not(RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z)) || RG.hasfar(r, z)), hinv, or_t_l(Bool.not(RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z)), RG.hasfar(r, z), nf(RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z), gn.pk(I, x, src, b, z, hs, hnz))))
+    case False{}:
+      match m:
+        case Some{+y}:
+            +hinv = Laws.del_inv(I, y, far, hi, hm)
+            MB.and_eq_true(IM.ix.inv(IM.ix.del(I, y, far)), (Bool.not(RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z)) || RG.hasfar(r, z)), hinv,
+              gn.so(RG.has(IM.ix.keys(I), z), RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z), RG.hasfar(r, z), gn.fq(U32.is_eq(far, z), RG.has(IM.ix.keys(I), z), RG.hasfar(r, z), hef, hj),
+                ha => gn.dk.c(RG.has(IM.ix.keys(IM.ix.del(I, y, far)), z), I, y, far, z, {==}, ha)))
+        case None{}:
+            +hinv = Laws.put_inv(I, x, src, b, hi, gn.isnone(IM.ix.look(I, src), hab))
+            MB.and_eq_true(IM.ix.inv(IM.ix.put(I, x, src, b)), (Bool.not(RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z)) || RG.hasfar(r, z)), hinv,
+              gn.so(RG.has(IM.ix.keys(I), z), RG.has(IM.ix.keys(IM.ix.put(I, x, src, b)), z), RG.hasfar(r, z), gn.fq(U32.is_eq(far, z), RG.has(IM.ix.keys(I), z), RG.hasfar(r, z), hef, hj),
+                ha => gn.pk(I, x, src, b, z, hs, ha)))
+
+def Laws.cxs_gone(cs, vm, dm, I, L, F, z, hi, hok, hs, hj):
+  match cs:
+    case Nil{}:
+      MB.eq_false_of_not_eq_true(RG.has(IM.ix.keys(I), z), ME.subst(Bool, q => {q == True{} : Bool}, (Bool.not(RG.has(IM.ix.keys(I), z)) || False{}), Bool.not(RG.has(IM.ix.keys(I), z)), MB.or_false(Bool.not(RG.has(IM.ix.keys(I), z))), hj))
+    case Con{+c, +r}:
+      match c:
+        case R.FzC{+at, +src, +neg, +far}:
+          +X0 = RG.pl.of(List.get(&2, U32, vm, AD.slot(at, dm)))
+          +Ip = RG.cx.I(IM.ix.look(I, far), I, X0, src, RG.cx.hd(F), far)
+          +hok1 = MB.eq_true_of_and_left((RG.cx.ab(IM.ix.look(I, far), I, src) && RG.cx.room(IM.ix.look(I, far), I, F)), RG.cxs.ok(r, vm, dm, Ip, RG.cx.F1(IM.ix.look(I, far), I, X0, far, RG.cx.tl(IM.ix.look(I, far), I, F))), hok)
+          +hokr = MB.eq_true_of_and_right((RG.cx.ab(IM.ix.look(I, far), I, src) && RG.cx.room(IM.ix.look(I, far), I, F)), RG.cxs.ok(r, vm, dm, Ip, RG.cx.F1(IM.ix.look(I, far), I, X0, far, RG.cx.tl(IM.ix.look(I, far), I, F))), hok)
+          +hab = MB.eq_true_of_and_left(RG.cx.ab(IM.ix.look(I, far), I, src), RG.cx.room(IM.ix.look(I, far), I, F), hok1)
+          +hs0 = gn.fl(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hs)
+          +hsr = gn.fr(U32.is_eq(src, z), RG.has(RG.srcs(r), z), hs)
+          +st = gn.st.c(U32.is_eq(far, z), IM.ix.look(I, far), I, X0, src, RG.cx.hd(F), far, z, r, {==}, {==}, hi, hab, hs0, hj)
+          Laws.cxs_gone(r, vm, dm, Ip, RG.cx.L(IM.ix.look(I, far), X0, L), RG.cx.F1(IM.ix.look(I, far), I, X0, far, RG.cx.tl(IM.ix.look(I, far), I, F)), z,
+            MB.eq_true_of_and_left(IM.ix.inv(Ip), (Bool.not(RG.has(IM.ix.keys(Ip), z)) || RG.hasfar(r, z)), st), hokr, hsr, MB.eq_true_of_and_right(IM.ix.inv(Ip), (Bool.not(RG.has(IM.ix.keys(Ip), z)) || RG.hasfar(r, z)), st))
