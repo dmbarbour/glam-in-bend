@@ -106,6 +106,47 @@ law front_joins1:
   for +hc: {IM.ix.look(I, q) == Some{c} : Maybe<&2, U32>}
   {M.sv1.pd(Q.PdFront{P.H{KM.MG{w}, a}, q, n}, situ, k, nc, pos) == M.S1Ok{R.join(P.H{KM.MG{w}, a}, nc, c), n, 1} : M.Sv1}
 
+# LAW: the frontier's climb takes no port of the interface for a parent's
+# (interface-principal-root): the root's principal faces the interface,
+# and the climb ends at the root. At any port, so that it holds of the
+# laws' witnesses too, which lay the interface out with the root on a
+# second port.
+# Record: interface-principal-root
+law climb_up_iface:
+  for +f: U32
+  for +hb: {P.base(f) == P.iface() : U32}
+  {M.cl.up(f) == False{} : Bool}
+
+# LAW: a step of the frontier's climb whose node's principal f faces no
+# parent port (M.cl.up: the interface, the root reached; a pair or a
+# static, from a start not finished) stops it there, not done, the index
+# not asked, whatever it holds: the root's own position, the interface,
+# is never taken for a frontier's key (interface-principal-root). The
+# stop is a guard; that it never fires on a well-formed copy, the climb
+# meeting a key first, is key completeness's to claim
+# (copied-set.serve.kinds.climb.complete), not this law's.
+# Record: interface-principal-root
+# Record: corruption-reported-when-cheap
+law climb_stop:
+  for s: P.H
+  for h: P.H
+  for +x: U32
+  for +f: U32
+  for +situ: U32
+  for +hu: {M.cl.up(f) == False{} : Bool}
+  {M.cl.f((s, f), h, x, situ) == M.Cl{s, h, x, False{}, False{}} : M.Cl}
+
+# LAW: as climb_stop, on the one-net path.
+# Record: interface-principal-root
+# Record: corruption-reported-when-cheap
+law climb_stop1:
+  for h: P.H
+  for +x: U32
+  for +f: U32
+  for +situ: U32
+  for +hu: {M.cl.up(f) == False{} : Bool}
+  {M.cl1.f((h, f), x, situ) == M.Cl1{h, x, False{}, False{}} : M.Cl1}
+
 # LAW: the guard answers on the heap itself where the free list holds
 # the room it asks (M.mz.room, its first round's test answering), the
 # heap untouched.

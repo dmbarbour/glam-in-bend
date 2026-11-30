@@ -103,3 +103,44 @@ the guard answering after growth without testing the grown free list
       RmMore{P.frees(k, h)}
 +++
       RmDone{h, True{}}
+
+=== climb_unstopped climb_stop
+the frontier's climb asking the index at every node's principal, as
+before interface-principal-root, so that at the root it takes the
+interface's position, the root's own cursor's, for a frontier's key
+(any heap: the step then asks the index, done or going on, never
+stopped; the interface's port 28)
+--- materialize.bend
+  cl.u(cl.up(f), s, h, x, f, situ)
++++
+  cl.u(True{}, s, h, x, f, situ)
+>>> witness climb_stop
+s = P.H{KM.MG{[0 : U32^6n]}, [V.VUnit{} : V.Val^1n]}
+h = P.H{KM.MG{[0 : U32^6n]}, [V.VUnit{} : V.Val^1n]}
+x = 32
+f = 28
+situ = 36
+
+=== climb_unstopped1 climb_stop1
+as climb_unstopped, on the one-net path
+--- materialize.bend
+  cl1.u(cl.up(f), h, x, f, situ)
++++
+  cl1.u(True{}, h, x, f, situ)
+>>> witness climb_stop1
+h = P.H{KM.MG{[0 : U32^6n]}, [V.VUnit{} : V.Val^1n]}
+x = 32
+f = 28
+situ = 36
+
+=== climb_iface_port climb_up_iface
+the climb's parent any auxiliary port, the interface's too, so that an
+interface with a second port (the laws' witnesses lay it out so) is
+climbed through past the root (its port 1, 29; climb_stop and
+climb_stop1 read cl.up in their premise, and cannot show it)
+--- materialize.bend
+  Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && U32.is_ne(P.base(f), P.iface()))
++++
+  Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && True{})
+>>> witness climb_up_iface
+f = 29

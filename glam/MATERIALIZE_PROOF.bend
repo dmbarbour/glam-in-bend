@@ -106,6 +106,27 @@ def Laws.front_joins1(w, a, d, hf, hd32, hwd, j, p, hj, hjc, hpa, pos, hpos, hns
 # The guard's loop as its control flow (room_free, room_grow)
 # ===========================================================
 
+def cu.andf(+a: Bool, +e: Bool, +he: {e == False{} : Bool}) -> {(a && e) == False{} : Bool}:
+  match a:
+    case True{}:
+      he
+    case False{}:
+      {==}
+
+def Laws.climb_up_iface(f, hb):
+  cu.andf(Bool.not(P.is_static(f)), (U32.is_ne((f .&. 3 : U32), 0) && U32.is_ne(P.base(f), P.iface())),
+    cu.andf(U32.is_ne((f .&. 3 : U32), 0), U32.is_ne(P.base(f), P.iface()),
+      ME.subst(U32, w => {U32.is_ne(w, P.iface()) == False{} : Bool}, P.iface(), P.base(f), Equal.sym(U32, P.base(f), P.iface(), hb), {==})))
+
+# the step reads cl.up(f) first: rewritten to its answer, the rest reduces
+def Laws.climb_stop(s, h, x, f, situ, hu):
+  %Equal.sym(Bool, M.cl.up(f), False{}, hu) : {M.cl.u(_, s, h, x, f, situ) == M.Cl{s, h, x, False{}, False{}} : M.Cl}
+  {==}
+
+def Laws.climb_stop1(h, x, f, situ, hu):
+  %Equal.sym(Bool, M.cl.up(f), False{}, hu) : {M.cl1.u(_, h, x, f, situ) == M.Cl1{h, x, False{}, False{}} : M.Cl1}
+  {==}
+
 def Laws.room_free(h, k, hf0):
   %Equal.sym(P.H & Bool, P.frees(k, h), (h, True{}), hf0) : {M.rm.loop(32n, M.rm.step(_, k), k) == (h, True{}) : P.H & Bool}
   {==}

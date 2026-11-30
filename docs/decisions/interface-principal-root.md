@@ -46,7 +46,7 @@ Why not the alternatives:
 - `FM.fin`'s step accepts the interface's port, and a law ties the model
   to the loader: a net the kernel loads has its root finished.
 - The materializer's climb never takes the root's own position for a
-  frontier's key; reaching the root unkeyed it stops, reported.
+  frontier's key; reaching the root, it stops, reported as corruption.
 - Key completeness, that every port of the copied set facing outside it
   is a key, is the climb's law: the climb then meets a key.
 

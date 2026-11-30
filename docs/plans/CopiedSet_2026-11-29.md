@@ -423,12 +423,23 @@ tree's crossings).
           speak of kernel heaps: a law change, `Law:` trailers at the
           merge. The witnesses keep the model's layout (an interface of
           two ports), which the broadened step still accepts. S.
-        - `copied-set.serve.kinds.climb.stop` — planned — the
-          materializer's climb stops at a parent port not an auxiliary
-          port of a node other than the interface; a law that a climb
-          done ends at a node whose principal faces a key, an auxiliary
-          port of a node other than the interface, on the finished chain.
-          S to M.
+        - `copied-set.serve.kinds.climb.stop` — built 2026-11-30 — the
+          materializer's climbs (two nets and one) stop, not done, at a
+          parent port not an auxiliary port of a node other than the
+          interface (`M.cl.up`), before asking the index, as positioned
+          demand's climb reads a parent. Before, a frontier climb
+          reaching the root while the root's cursor was a key served the
+          root's tree as a frontier's (test_materialize's `climb_root`,
+          "ok, 2 copied" before, "bad" now). Laws by computation, each
+          with a mutant and witness: `climb_stop`, `climb_stop1` (a step
+          at no parent port stops, the index not asked) and
+          `climb_up_iface` (no port of the interface is a parent's). The
+          whole climb's law (done only at a key, through parents from a
+          finished start) waits for `.complete`, which reasons over the
+          source's heap anyway. The interface test is redundant on kernel
+          heaps (the interface's one port, 28, has port bits 0) and kept
+          for the laws' two-port layout and for option 1 should it come.
+          S.
         - `copied-set.serve.kinds.climb.complete` — planned — key
           completeness in the invariant (each port of S facing outside it
           a key; a key facing a port of S faces a key), `tree_keep` and
