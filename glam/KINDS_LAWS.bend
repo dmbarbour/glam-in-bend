@@ -10,6 +10,7 @@ import ./freeze_model.bend as FM
 import ./ring.bend as RN
 import ./ring_model.bend as RG
 import ../spike/net.bend as N
+import ../spike/rules.bend as R
 import ../spike/knet.bend as KN
 import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 
@@ -114,3 +115,39 @@ law tree_keep:
   for hK1: {FM.cs.sub(K1, List.append(&2, U32, K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))))) == True{} : Bool}
   for hK1v: {RG.has(K1, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == False{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+
+# LAW: the template's root faces its key by a crossing
+# (copied-set.serve.kinds.tree.served.root): under tpl_word's premises,
+# the root's principal facing a word K no static, its node no eraser, not
+# the interface and not 0, unlisted by the walk, and the root a node with
+# a port, the walk met nothing or one of the template's crossings has its
+# far end K: the write phase at the root's port 0 takes the cursor's leaf,
+# its other leaves refuted by the word read (the table missing K's base,
+# table_sound). So that the crossings join the served key (cxs_gone).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law tpl_root:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hqs: {P.is_static(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == False{} : Bool}
+  for hqe: {F.fz.is_era(KMd.word(AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))))) == False{} : Bool}
+  for hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))), P.iface()) == False{} : Bool}
+  for hq0: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))), 0) == False{} : Bool}
+  for hqL: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
+  for har: {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))), 0n) == False{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}

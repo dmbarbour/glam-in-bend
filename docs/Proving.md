@@ -577,6 +577,14 @@ it alone taught. Add to this file what a new proof teaches.
   its arrays and the map once, calls both on the trees' arrays
   (`LAT.fromT`), and carries the premises over to them by `LAB.subst`
   (`kp.fin.w`, `glam/KINDS_PROOF.bend`).
+- **A ladder instance that watches one port**: the write phase's ladder
+  (`FP.em_T`) is generic in its position type and step; a record whose
+  flag the step clears past the root's port 0 (`rx.nx`) lets the
+  invariant say that port's crossing exists once passed, each leaf
+  splitting the port by `FP.p3e` with the hypotheses that mention it in
+  the motive (`rt_*`, `glam/KINDS_PROOF.bend`). A leaf refutes itself
+  only by what it is told: the ladder passes each leaf the word read and
+  why its branch was taken.
 - **A fact on every slot, without a quantifier**: a premise over all
   slots would be a closure, linear, which a probe's induction needs
   twice a step (the slot read, the rest); a lemma giving the fact at one

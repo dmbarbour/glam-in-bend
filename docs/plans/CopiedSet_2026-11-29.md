@@ -319,12 +319,24 @@ tree's crossings).
             fill's lemma is called afresh at each slot the probe reads,
             no quantifier over slots. Its mutant, the hit test not
             comparing keys, refuted.
-          - `copied-set.serve.kinds.tree.served.root` — planned — the
-            template's crossings include one at the root's principal,
-            its far end the word there, where that word is no static,
-            not the interface's and its base unlisted: the write phase
-            at the root's port 0 takes the crossing's leaf, the table
-            missing (`table_sound`). S to M.
+          - `copied-set.serve.kinds.tree.served.root` — built 2026-11-30
+            — `tpl_root` (glam/KINDS_LAWS.bend): under `tpl_word`'s
+            premises, the root's principal facing a word K no static, its
+            node no eraser, not the interface and not 0, unlisted, and the
+            root a node with a port, the walk met nothing or a crossing of
+            the template has its far end K. A ladder instance whose
+            position says whether the root's port 0 is still to come
+            (`rt.*`); at that port the era, root and link leaves are
+            refuted by the word read, the table missing K's base
+            (`table_sound`), the cursor's leaf adding the crossing. The
+            ladder's era, root and link leaves now get the word read, its
+            tree and why they were taken, as the cursor's does; every
+            instance takes them unused. The walk lists its root, its
+            first step marking it (`rt.vin`). Mutants: the far end the
+            next word, and the write phase taking any principal port as
+            the template's root, both refuted on `tpl_keys`'s wired
+            source. The premises on K's node come from S1 to S3 and the
+            wiring audit in `.keys`.
           - `copied-set.serve.kinds.tree.served.keys` — planned — the
             keys after a value's serve (the index's model, `RG.cxs`, and
             the leave at the source's root) within the old keys and the
