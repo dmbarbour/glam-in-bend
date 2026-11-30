@@ -31,3 +31,22 @@ v = 36
 d = 6n
 k = 1n
 j = 4n
+
+=== aux_followed_keep tree_keep
+the walk following a peer met at any port, so that from 36, served from a
+key at 32's first auxiliary port, it copies 44 through its first
+auxiliary port, facing 36's, though 44's principal faces 32's second
+auxiliary port, an old key (S [32], K [33, 34], the keys after [34]; wired)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
+>>> witness tree_keep
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, P.era())}, [V.VUnit{} : V.Val^1n]}
+v = 36
+d = 6n
+k = 1n
+j = 4n
+S = [32]
+K = [33, 34]
+K1 = [34]

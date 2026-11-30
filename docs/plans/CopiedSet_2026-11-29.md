@@ -285,13 +285,34 @@ tree's crossings).
           1 and 2 by mod 4, port 0 by the base in range: past the header
           nodes, within the words); then `emits_word`. Its witness
           `tpl_keys`'s wired source.
-        - `copied-set.serve.kinds.tree.keep` — planned — S1 to S3 after a
-          value's tree: `S` grown by the walk's list, the keys those after
-          the crossings (`cxs_keys`, `cxs_gone` for the served key) or
-          the leave at the source's root; a listed node's parent listed
-          or the served key's node (the walk's own facts), its principal
-          facing its parent's port, no crossing there (`tpl_word`,
-          `tpl_out`, the source wired two-way). M to L.
+        - `copied-set.serve.kinds.tree.keep` — built 2026-11-30 —
+          `tree_keep` (glam/KINDS_LAWS.bend): under `tpl_word`'s premises
+          and S1 to S3 with `S` aligned, the walk met nothing or `S`
+          grown by the walk's list keeps them (`FM.cs.inv`, the
+          invariant as one test), its keys any `K1` within the old keys
+          and the template's crossings' positions that lacks the served
+          key (`.tree.served` discharges both). The walk's parent
+          induction has a companion carrying the two-way fact (`kt.go`:
+          a listed node but the root is faced back by the port its
+          principal faces, from the push's word facts), so that a
+          crossing at a parent's port would face a listed node
+          (`tpl_out`); an old node faces old ports or the interface,
+          none of the template's (`tpl_sub`). Its mutant, the walk
+          following any port, refuted by a wired witness whose copied
+          44 faces an old key. Four lemmas copy ones in files KINDS does
+          not import (`cursor-laws.proofs.shared.bases`).
+        - `copied-set.serve.kinds.tree.served` — planned — the keys after
+          a value's serve meet `tree_keep`'s premises: within the old
+          keys and the crossings' positions (`cxs_keys`), the served key
+          gone. Away from the source's root the root's principal is a
+          crossing (`freeze_tree`'s contract), its far end the served
+          key, which the crossings join (`cxs_gone`, its `hasfar`); that
+          crossing is made where the template's table misses the served
+          key's base, unlisted, which needs the table sound (a key found
+          was filled; `table_find` and `table_filled` show the converse),
+          an invariant on the view's pairs as `FM.tb.cnt` is. At the
+          source's root the root's principal is the template's root end,
+          and the leave serves the cursor. Sliced on starting. M.
       - `copied-set.serve.kinds.climb` — planned — a climb done stops at
         a node whose principal faces a key the index finds, so that its
         tree is served as a value's is. S to M.

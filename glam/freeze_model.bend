@@ -400,6 +400,12 @@ def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
     case Con{+k, r}:
       RG.has(Y, k) && cs.sub(r, Y)
 
+# the copied set's invariant (copied-set.serve.kinds.tree.keep): S1 to S3,
+# S closed, none of its nodes facing a key, the keys on the ports of S or
+# the interface; and S aligned
+def cs.inv(+S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && RG.bases(S)))
+
 # the copied set's words kept (copied-set.source): each node of L has its
 # principal's word in V1 as in V0
 def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:

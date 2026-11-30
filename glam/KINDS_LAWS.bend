@@ -71,3 +71,46 @@ law tpl_word:
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.word(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+
+# LAW: a value's tree keeps the copied set's invariant
+# (copied-set.serve.kinds.tree.keep): under tpl_word's premises and the
+# copied set's (S closed, none of its nodes facing a key, the keys on the
+# ports of S or the interface, S aligned; the root facing a key), the walk
+# met nothing, or S grown by the walk's list keeps them, its keys any K1
+# drawn from the old keys and the template's crossings' positions but the
+# port the root faced (the served key, which the crossings join or the
+# serve's leave removes). A listed node but the root faces its parent's
+# port, which faces it back (the source wired two-way): no crossing sits
+# there (tpl_out), no old key (on old ports); an old node faces old ports
+# or the interface, none of the template's (tpl_sub).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law tree_keep:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for hcl: {FM.cs.closed(S, S, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hkf: {FM.cs.kfree(S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hk: {RG.has(K, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
+  for +hSb: {RG.bases(S) == True{} : Bool}
+  for +hKo: {FM.cs.sub(K, FM.ports(Con{P.iface(), S})) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for +K1: List<&2, U32>
+  for hK1: {FM.cs.sub(K1, List.append(&2, U32, K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))))) == True{} : Bool}
+  for hK1v: {RG.has(K1, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == False{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}

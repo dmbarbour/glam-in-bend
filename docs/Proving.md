@@ -569,7 +569,19 @@ it alone taught. Add to this file what a new proof teaches.
   identities needed compute so.
 - **A function premise is linear**: `+ih: {A} -> {B}` is refused ("its
   type must be Data"); pass it once, as a closure (`hr => lemma(r, hr)`,
-  `glam/WALK_PROOF.bend`'s `wr.ni_at`).
+  `glam/WALK_PROOF.bend`'s `wr.ni_at`). A lemma that would take one
+  into both branches of a split returns the disjunction instead, for
+  the caller to split (`kp.hsplit`, `glam/KINDS_PROOF.bend`).
+- **Two laws over one heap**: a law's heap parameter is linear, so a
+  proof that calls two laws on a template destructures the heap, mirrors
+  its arrays and the map once, calls both on the trees' arrays
+  (`LAT.fromT`), and carries the premises over to them by `LAB.subst`
+  (`kp.fin.w`, `glam/KINDS_PROOF.bend`).
+- **The state a later law computes, taken as any value within a
+  bound**: `tree_keep` takes the keys after a serve as any list within
+  the old keys and the crossings' positions that lacks the served key,
+  so that the tree's law and the index's (`cxs_keys`, `cxs_gone`) are
+  proved apart and composed by their premises.
 - **An invariant over positions still unused takes any tail**: a law
   over the crossings' positions drawn from the listed ports
   (`emits_pos`) generalizes to a list `K` after them for the cost of

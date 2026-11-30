@@ -1126,7 +1126,11 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`,
         `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
         `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
-        range); `GROW_PROOF`'s `base_shl` and its bit lemmas. First a
+        range); `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
+        `kp.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
+        (`SERVE_PROOF`'s and `INDEX_PROOF`'s `has_app_l`, `has_app_r`)
+        and `kp.bapp` (`LOOP_PROOF`'s `bases_app`), copied where the
+        import would cost more than the lines. First a
         quick review of the sharing's benefits: which proofs would call
         them, the lines each copy would save, and the verdict's cost of
         the import, timed alone (`.basics`' rule), then the move where it
