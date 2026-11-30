@@ -23,6 +23,9 @@
 # - A closed 2^31 given to a hub lemma overflowed the checker; it is kept
 #   abstract beside 2^32 (dl.sz.k), located by checking the file's
 #   prefixes cut after each def.
+# - The table sound for one key x by a fact on each slot (its key apart
+#   from x), the fill's lemma called afresh at each slot the probe reads
+#   (sd.at), so that no premise quantifies over slots.
 import Base
 import ./TABLE_LAWS.bend as Laws
 import ./FREEZE_PROOF.bend as FP
@@ -1124,3 +1127,116 @@ def Laws.tpl_out(h, map, n, seen, s, j, hz, hl, hn, hj, hdis, hz0):
       match w:
         case KM.MG{A}:
           to.m(A, a, map, n, seen, s, j, hz, hl, hn, hj, hdis, hz0, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the table sound (sd.*; copied-set.serve.kinds.tree.served.sound): a
+# key x, not 0 and not filled, is no slot's key after the fill (a put
+# writes a listed key, or leaves the slot), so that the probe never hits
+# and its lookup answers 0
+
+# a read of the slot written: the word written or the one there before
+def sd.gs(W: List<&2, U32>, +s: Nat, +y: U32, +x: U32, +hy: {U32.is_eq(y, x) == False{} : Bool}, +hw: {U32.is_eq(KMd.word.m(List.get(&2, U32, W, s)), x) == False{} : Bool}) -> {U32.is_eq(KMd.word.m(List.get(&2, U32, List.set(&2, U32, W, s, y), s)), x) == False{} : Bool}:
+  match W:
+    case Nil{}:
+      hw
+    case Con{+h0, t}:
+      match s:
+        case 0n:
+          hy
+        case 1n+m:
+          sd.gs(t, m, y, x, hy, hw)
+
+def sd.wc(+z: Bool, +W: List<&2, U32>, +s: Nat, +y: U32, +d: Nat, +p: U32, +x: U32, +hz: {Nat.is_eq(s, AD.slot(p, d)) == z : Bool}, +hy: {U32.is_eq(y, x) == False{} : Bool}, +hw: {U32.is_eq(KMd.word(W, d, p), x) == False{} : Bool}) -> {U32.is_eq(KMd.word(List.set(&2, U32, W, s, y), d, p), x) == False{} : Bool}:
+  match z:
+    case True{}:
+      %Equal.sym(Nat, s, AD.slot(p, d), MN.eq_of_is_eq(s, AD.slot(p, d), hz)) : {U32.is_eq(KMd.word.m(List.get(&2, U32, List.set(&2, U32, W, _, y), AD.slot(p, d))), x) == False{} : Bool}
+      sd.gs(W, AD.slot(p, d), y, x, hy, hw)
+    case False{}:
+      %Equal.sym(U32, KMd.word(List.set(&2, U32, W, s, y), d, p), KMd.word(W, d, p), wd.ne(W, s, y, d, p, hz)) : {U32.is_eq(_, x) == False{} : Bool}
+      hw
+
+# a word apart from x stays so under a write of one apart from it
+def sd.wd(+W: List<&2, U32>, +s: Nat, +y: U32, +d: Nat, +p: U32, +x: U32, +hy: {U32.is_eq(y, x) == False{} : Bool}, +hw: {U32.is_eq(KMd.word(W, d, p), x) == False{} : Bool}) -> {U32.is_eq(KMd.word(List.set(&2, U32, W, s, y), d, p), x) == False{} : Bool}:
+  sd.wc(Nat.is_eq(s, AD.slot(p, d)), W, s, y, d, p, x, {==}, hy, hw)
+
+# a put of a key apart from x leaves each slot's key apart from it
+def sd.pk(+V: List<&2, U32>, +d: Nat, +I: U32, +b: U32, +v: U32, +j: U32, +x: U32, +hd1: {Nat.is_le(1n, d) == True{} : Bool}, +hb: {U32.is_eq(b, x) == False{} : Bool}, +hy: {U32.is_eq(KMd.word(V, d, (j << 1n : U32)), x) == False{} : Bool}) -> {U32.is_eq(KMd.word(pu.v(V, d, I, b, v), d, (j << 1n : U32)), x) == False{} : Bool}:
+  %Equal.sym(U32, KMd.word(pu.v(V, d, I, b, v), d, (j << 1n : U32)), KMd.word(List.set(&2, U32, V, AD.slot((I << 1n : U32), d), b), d, (j << 1n : U32)),
+      wd.ne(List.set(&2, U32, V, AD.slot((I << 1n : U32), d), b), AD.slot(((I << 1n : U32) + 1 : U32), d), v, d, (j << 1n : U32), pa.ne(((I << 1n : U32) + 1 : U32), (j << 1n : U32), d, hd1, FP.hd_val(I), FP.hd_key(j)))) : {U32.is_eq(_, x) == False{} : Bool}
+  sd.wd(V, AD.slot((I << 1n : U32), d), b, d, (j << 1n : U32), x, hb, hy)
+
+# the fill of keys apart from x leaves slot j's key apart from it
+def sd.fill(seen: List<&2, U32>, -a: Array<U32>, +v: U32, +e: Nat, +x: U32, +j: U32, +hf: {AD.full(U32, a, 1n+e) == True{} : Bool}, +hd32: {Nat.is_lt(1n+e, 32n) == True{} : Bool}, +hs: {RG.has(seen, x) == False{} : Bool},
+  +hj: {U32.is_eq(KMd.word(AD.view(U32, a), 1n+e, (j << 1n : U32)), x) == False{} : Bool}, m0: LAT.Mirror(U32, a)) -> {U32.is_eq(KMd.word(AD.view(U32, F.hm.fill(seen, a, v)), 1n+e, (j << 1n : U32)), x) == False{} : Bool}:
+  match seen:
+    case Nil{}:
+      (+t, +e0) = m0
+      hj
+    case Con{+b, +rest}:
+      (+t, +e0) = m0
+      +hft = LAP.full_t(U32, a, t, 1n+e, e0, hf)
+      +hjt = LAB.subst(Array<U32>, q => {U32.is_eq(KMd.word(AD.view(U32, q), 1n+e, (j << 1n : U32)), x) == False{} : Bool}, a, LAT.fromT(U32, t), Equal.sym(Array<U32>, LAT.fromT(U32, t), a, e0), hj)
+      +hb = bo.l(U32.is_eq(b, x), RG.has(rest, x), hs)
+      +hr0 = bo.r(U32.is_eq(b, x), RG.has(rest, x), hs)
+      +hput = ME.subst(List<&2, U32>, w => {U32.is_eq(KMd.word(w, 1n+e, (j << 1n : U32)), x) == False{} : Bool}, pu.v(AD.view(U32, LAT.fromT(U32, t)), 1n+e, FP.p3.i(FP.pr.go(U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32)), t, b, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), FP.P3{(F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32), False{}, 0})), b, v), AD.view(U32, F.hm.put(LAT.fromT(U32, t), b, v)),
+        Equal.sym(List<&2, U32>, AD.view(U32, F.hm.put(LAT.fromT(U32, t), b, v)), pu.v(AD.view(U32, LAT.fromT(U32, t)), 1n+e, FP.p3.i(FP.pr.go(U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32)), t, b, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), FP.P3{(F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32), False{}, 0})), b, v), pu.eq(t, e, hft, hd32, b, v)),
+        sd.pk(AD.view(U32, LAT.fromT(U32, t)), 1n+e, FP.p3.i(FP.pr.go(U32.to_nat((((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) + 1 : U32)), t, b, ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32), FP.P3{(F.fz.at(b) .&. ((U32.shln(1, 1n+e) >> 1n : U32) - 1 : U32) : U32), False{}, 0})), b, v, j, x, LAI.le0(e), hb, hjt))
+      +hr = sd.fill(rest, F.hm.put(LAT.fromT(U32, t), b, v), (v - 1 : U32), e, x, j, pu.full(t, e, hft, b, v), hd32, hr0, hput, LAT.mirror(U32, F.hm.put(LAT.fromT(U32, t), b, v)))
+      LAB.subst(Array<U32>, q => {U32.is_eq(KMd.word(AD.view(U32, F.hm.fill(rest, F.hm.put(q, b, v), (v - 1 : U32))), 1n+e, (j << 1n : U32)), x) == False{} : Bool}, LAT.fromT(U32, t), a, e0, hr)
+
+# a new table's words are 0
+def sd.rep(n: Nat, +s: Nat) -> {KMd.word.m(List.get(&2, U32, List.replicate(U32, n, 0), s)) == 0 : U32}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+m:
+      match s:
+        case 0n:
+          {==}
+        case 1n+t:
+          sd.rep(m, t)
+
+def sd.new0(+n: U32, +x: U32, +j: U32, +hx0: {U32.is_eq(x, 0) == False{} : Bool}) -> {U32.is_eq(KMd.word(AD.view(U32, F.hm.new(n)), 1n+T.depth_for(31n, (n << 1n : U32), 0n), (j << 1n : U32)), x) == False{} : Bool}:
+  %Equal.sym(List<&2, U32>, AD.view(U32, F.hm.new(n)), List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0), LA.new_view(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0)) : {U32.is_eq(KMd.word(_, 1n+T.depth_for(31n, (n << 1n : U32), 0n), (j << 1n : U32)), x) == False{} : Bool}
+  %Equal.sym(U32, KMd.word.m(List.get(&2, U32, List.replicate(U32, Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), 0), AD.slot((j << 1n : U32), 1n+T.depth_for(31n, (n << 1n : U32), 0n)))), 0, sd.rep(Nat.pow(2n, 1n+T.depth_for(31n, (n << 1n : U32), 0n)), AD.slot((j << 1n : U32), 1n+T.depth_for(31n, (n << 1n : U32), 0n)))) : {U32.is_eq(_, x) == False{} : Bool}
+  ue.nc(x, 0, hx0)
+
+# each slot's key of the filled table apart from x, read on its tree
+def sd.at(+tm: LAT.Tree<U32>, +seen: List<&2, U32>, +n: U32, +x: U32, +i: U32, +hs: {RG.has(seen, x) == False{} : Bool}, +hx0: {U32.is_eq(x, 0) == False{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool},
+  +htm: {LAT.fromT(U32, tm) == F.hm.fill(seen, F.hm.new(n), n) : Array<U32>}, +hft: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n << 1n : U32), 0n)) == True{} : Bool}) -> {U32.is_eq(FP.wd(tm, (i << 1n : U32)), x) == False{} : Bool}:
+  +h1 = sd.fill(seen, F.hm.new(n), n, T.depth_for(31n, (n << 1n : U32), 0n), x, i, LA.new_full(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0), hm, hs, sd.new0(n, x, i, hx0), LAT.mirror(U32, F.hm.new(n)))
+  +h2 = LAB.subst(Array<U32>, q => {U32.is_eq(KMd.word(AD.view(U32, q), 1n+T.depth_for(31n, (n << 1n : U32), 0n), (i << 1n : U32)), x) == False{} : Bool}, F.hm.fill(seen, F.hm.new(n), n), LAT.fromT(U32, tm), Equal.sym(Array<U32>, LAT.fromT(U32, tm), F.hm.fill(seen, F.hm.new(n), n), htm), h1)
+  ME.subst(U32, w => {U32.is_eq(w, x) == False{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, tm)), 1n+T.depth_for(31n, (n << 1n : U32), 0n), (i << 1n : U32)), FP.wd(tm, (i << 1n : U32)), FP.wdv(tm, 1n+T.depth_for(31n, (n << 1n : U32), 0n), (i << 1n : U32), hft, hm), h2)
+
+# the probe for x never hits: it ends empty, or out of fuel, with 0
+def sd.c(+z: Bool, +h: Nat, +tm: LAT.Tree<U32>, +x: U32, +mask: U32, +i: U32, +hz: {U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0) == z : Bool}, +hk: {U32.is_eq(FP.wd(tm, (i << 1n : U32)), x) == False{} : Bool},
+  +ih: {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.P3{FM.tb.nx(i, mask), False{}, 0})) == 0 : U32}) -> {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.pr.c(U32.is_eq(FP.wd(tm, (i << 1n : U32)), x), U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), tm, i, mask))) == 0 : U32}:
+  match z:
+    case True{}:
+      %Equal.sym(Bool, U32.is_eq(FP.wd(tm, (i << 1n : U32)), x), False{}, hk) : {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.pr.c(_, U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), tm, i, mask))) == 0 : U32}
+      %Equal.sym(Bool, U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), True{}, hz) : {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.pr.c(False{}, _, tm, i, mask))) == 0 : U32}
+      %Equal.sym(FP.P3, FP.pr.go(h, tm, x, mask, FP.P3{i, True{}, 0}), FP.P3{i, True{}, 0}, tf.done(h, tm, x, mask, i, 0)) : {FP.p3.v(_) == 0 : U32}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, U32.is_eq(FP.wd(tm, (i << 1n : U32)), x), False{}, hk) : {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.pr.c(_, U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), tm, i, mask))) == 0 : U32}
+      %Equal.sym(Bool, U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), False{}, hz) : {FP.p3.v(FP.pr.go(h, tm, x, mask, FP.pr.c(False{}, _, tm, i, mask))) == 0 : U32}
+      ih
+
+def sd.go(+g: Nat, +tm: LAT.Tree<U32>, +x: U32, +mask: U32, +i: U32, +seen: List<&2, U32>, +n: U32, +hs: {RG.has(seen, x) == False{} : Bool}, +hx0: {U32.is_eq(x, 0) == False{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool},
+  +htm: {LAT.fromT(U32, tm) == F.hm.fill(seen, F.hm.new(n), n) : Array<U32>}, +hft: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n << 1n : U32), 0n)) == True{} : Bool}) -> {FP.p3.v(FP.pr.go(g, tm, x, mask, FP.P3{i, False{}, 0})) == 0 : U32}:
+  match g:
+    case 0n:
+      {==}
+    case 1n+h:
+      sd.c(U32.is_eq(FP.wd(tm, (i << 1n : U32)), 0), h, tm, x, mask, i, {==}, sd.at(tm, seen, n, x, i, hs, hx0, hm, htm, hft), sd.go(h, tm, x, mask, FM.tb.nx(i, mask), seen, n, hs, hx0, hm, htm, hft))
+
+def sd.m(+seen: List<&2, U32>, +n: U32, +x: U32, +hx0: {U32.is_eq(x, 0) == False{} : Bool}, +hs: {RG.has(seen, x) == False{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}, m: LAT.Mirror(U32, F.hm.fill(seen, F.hm.new(n), n))) ->
+  {Pair.snd(Array<U32>, U32, F.hm.get(F.hm.fill(seen, F.hm.new(n), n), x)) == 0 : U32}:
+  (+tm, +e) = m
+  +hfill = fl.full(seen, F.hm.new(n), n, T.depth_for(31n, (n << 1n : U32), 0n), LA.new_full(U32, 1n+T.depth_for(31n, (n << 1n : U32), 0n), 0), hm, LAT.mirror(U32, F.hm.new(n)))
+  +hft = LAP.full_t(U32, F.hm.fill(seen, F.hm.new(n), n), tm, 1n+T.depth_for(31n, (n << 1n : U32), 0n), e, hfill)
+  %e : {Pair.snd(Array<U32>, U32, F.hm.get(_, x)) == 0 : U32}
+  %Equal.sym(Array<U32> & U32, F.hm.get(LAT.fromT(U32, tm), x), (LAT.fromT(U32, tm), FP.mv(tm, 1n+T.depth_for(31n, (n << 1n : U32), 0n), x)), FP.get_eq(tm, 1n+T.depth_for(31n, (n << 1n : U32), 0n), hft, x)) : {Pair.snd(Array<U32>, U32, _) == 0 : U32}
+  sd.go(U32.to_nat((FP.mask.d(1n+T.depth_for(31n, (n << 1n : U32), 0n)) + 1 : U32)), tm, x, FP.mask.d(1n+T.depth_for(31n, (n << 1n : U32), 0n)), (F.fz.at(x) .&. FP.mask.d(1n+T.depth_for(31n, (n << 1n : U32), 0n)) : U32), seen, n, hs, hx0, hm, e, hft)
+
+def Laws.table_sound(seen, n, x, hx0, hs, hm):
+  sd.m(seen, n, x, hx0, hs, hm, LAT.mirror(U32, F.hm.fill(seen, F.hm.new(n), n)))

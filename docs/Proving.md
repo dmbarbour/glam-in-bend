@@ -577,6 +577,11 @@ it alone taught. Add to this file what a new proof teaches.
   its arrays and the map once, calls both on the trees' arrays
   (`LAT.fromT`), and carries the premises over to them by `LAB.subst`
   (`kp.fin.w`, `glam/KINDS_PROOF.bend`).
+- **A fact on every slot, without a quantifier**: a premise over all
+  slots would be a closure, linear, which a probe's induction needs
+  twice a step (the slot read, the rest); a lemma giving the fact at one
+  slot from the fill, called afresh at each slot read, serves instead
+  (`sd.at`, `glam/TABLE_PROOF.bend`).
 - **The state a later law computes, taken as any value within a
   bound**: `tree_keep` takes the keys after a serve as any list within
   the old keys and the crossings' positions that lacks the served key,

@@ -301,18 +301,36 @@ tree's crossings).
           following any port, refuted by a wired witness whose copied
           44 faces an old key. Four lemmas copy ones in files KINDS does
           not import (`cursor-laws.proofs.shared.bases`).
-        - `copied-set.serve.kinds.tree.served` — planned — the keys after
+        - `copied-set.serve.kinds.tree.served` — active — the keys after
           a value's serve meet `tree_keep`'s premises: within the old
           keys and the crossings' positions (`cxs_keys`), the served key
           gone. Away from the source's root the root's principal is a
           crossing (`freeze_tree`'s contract), its far end the served
           key, which the crossings join (`cxs_gone`, its `hasfar`); that
           crossing is made where the template's table misses the served
-          key's base, unlisted, which needs the table sound (a key found
-          was filled; `table_find` and `table_filled` show the converse),
-          an invariant on the view's pairs as `FM.tb.cnt` is. At the
-          source's root the root's principal is the template's root end,
-          and the leave serves the cursor. Sliced on starting. M.
+          key's base, unlisted. At the source's root the root's principal
+          is the template's root end, and the leave serves the cursor. M.
+          Sliced 2026-11-30:
+          - `copied-set.serve.kinds.tree.served.sound` — built 2026-11-30
+            — `table_sound` (glam/TABLE_LAWS.bend): a key not 0 and none
+            of the list filled is not found. Each slot's key stays apart
+            from it across the fill (a put writes the word or leaves the
+            one before), and the probe, never hitting, ends with 0; the
+            fill's lemma is called afresh at each slot the probe reads,
+            no quantifier over slots. Its mutant, the hit test not
+            comparing keys, refuted.
+          - `copied-set.serve.kinds.tree.served.root` — planned — the
+            template's crossings include one at the root's principal,
+            its far end the word there, where that word is no static,
+            not the interface's and its base unlisted: the write phase
+            at the root's port 0 takes the crossing's leaf, the table
+            missing (`table_sound`). S to M.
+          - `copied-set.serve.kinds.tree.served.keys` — planned — the
+            keys after a value's serve (the index's model, `RG.cxs`, and
+            the leave at the source's root) within the old keys and the
+            crossings' positions (`cxs_keys`) and lacking the served key
+            (`cxs_gone` by `.root`, or the leave's removal), so that
+            `tree_keep` applies. S to M.
       - `copied-set.serve.kinds.climb` — planned — a climb done stops at
         a node whose principal faces a key the index finds, so that its
         tree is served as a value's is. S to M.

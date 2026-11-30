@@ -131,3 +131,18 @@ law tpl_out:
   for +hdis: {RG.distinct(seen) == True{} : Bool}
   for +hz0: {RG.has(seen, 0) == False{} : Bool}
   {FM.cs.out(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))), seen) == True{} : Bool}
+
+# LAW: the table sound (copied-set.serve.kinds.tree.served.sound): a key
+# x, not 0 and none of the list filled, is not found: each put writes a
+# listed key or leaves a slot's, so that no slot holds x and the probe,
+# never hitting, ends empty or out of fuel with 0. So that the template's
+# root, facing a key on an unlisted node, makes a crossing.
+# Record: copy-reduced-function-nets
+law table_sound:
+  for +seen: List<&2, U32>
+  for +n: U32
+  for +x: U32
+  for +hx0: {U32.is_eq(x, 0) == False{} : Bool}
+  for +hs: {RG.has(seen, x) == False{} : Bool}
+  for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
+  {Pair.snd(Array<U32>, U32, F.hm.get(F.hm.fill(seen, F.hm.new(n), n), x)) == 0 : U32}

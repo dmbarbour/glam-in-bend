@@ -112,3 +112,17 @@ n = 1
 seen = [32]
 s = []
 j = 0n
+
+=== get_unkeyed table_sound
+the probe's hit test not comparing keys, any slot holding a key a hit, so
+that a lookup of 44, its probe starting at the slot 36 was put in (a
+table of two pairs, 44's and 36's node indices alike in the low bit),
+finds 36's value
+--- freeze.bend
+  hm.at.c(U32.is_eq(key, b), U32.is_eq(key, 0), a, i, mask)
++++
+  hm.at.c(Bool.not(U32.is_eq(key, 0)), U32.is_eq(key, 0), a, i, mask)
+>>> witness table_sound
+seen = [36]
+n = 1
+x = 44
