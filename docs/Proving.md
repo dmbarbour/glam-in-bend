@@ -48,6 +48,17 @@ it alone taught. Add to this file what a new proof teaches.
   function the program itself calls, never a copy of its body: a law
   over a copy proves the copy, and a fault in the program's wiring
   survives it (`heap-laws-align.named`).
+- **Tie a model to the program's own constructor by a law.** A premise
+  over a model of the state (`FM.fin`, finished) may hold of no state
+  the program builds, and every law over it is then vacuous where it
+  matters: `FM.fin` wanted each principal to face an auxiliary port,
+  the loader links the root to the interface's principal, and nine laws
+  premised on a finished parent said nothing of a serve beneath the root
+  for weeks (`interface-principal-root`,
+  `docs/reviews/Interface_2026-11-30.md`). The witnesses hid it, laid out
+  by hand in the model's shape, not the loader's. A closed law over the
+  constructor's output (`loaded_root_fin`, `KN.load` of a small
+  template) costs `{==}`, and a mutant reverting the model fails it.
 - **A law that a function commutes with another does not pin it.**
   `raise_lift_drop` says a drop commutes with raising a level, and an
   unclamped drop commutes too: the mutation that removed the clamp left
@@ -500,6 +511,18 @@ it alone taught. Add to this file what a new proof teaches.
   lemma about `step(h)`'s result plus a match on it would name the heap
   twice. The induction itself can be a lambda calling the lemma on the
   smaller count (`front_loop`, `glam/POSITION_PROOF.bend`).
+- **A lambda's parameter is used once.** A proof a lambda receives
+  (`he => ...` in `SPP.or_cases`) used in two inner lambdas is "consumed
+  more than once", and a lambda's parameter takes no `+`: hand it to a
+  helper lemma whose parameter is `+` (`cd.pin3`, glam/COPIED_PROOF.bend).
+  Likewise a list's tail used both in a type and in the recursion is
+  matched `Con{+c, +r}`.
+- **An induction across lemmas goes down as a function.** With no
+  forward references, a step split over lemmas (`cd.st`, `cd.lm`) cannot
+  call the induction's lemma (`cd.go`) defined after them: `cd.go` passes
+  itself down as `ih`, a lambda of the next node and its premises
+  (`@y:U32 -> {...} -> ...`), which the last lemma applies
+  (`climb_done`).
 - **A mutant's witness must reach the end it breaks.** Moving a read
   every path shares moved the witness off the path it tested, so the
   law held on it. Mutate the read at the end the law is about.

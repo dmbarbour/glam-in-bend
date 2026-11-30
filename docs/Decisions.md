@@ -249,6 +249,9 @@ where the shared lazy state that Bend cannot hold goes.
 - [`cursors-face-finished`](decisions/cursors-face-finished.md): a
   copy's cursors name ports of finished nodes in the source, the
   interface the base case of finished.
+- [`interface-principal-root`](decisions/interface-principal-root.md):
+  the interface's principal faces the net's root; finished accepts a
+  principal facing it, and the frontier climb stops there.
 - [`cursors-indexed`](decisions/cursors-indexed.md): a copy's cursors
   live in a crit-bit tree of the net's own nodes, keyed by position, the
   ring and its order replaced, for performance (no walk grows with the

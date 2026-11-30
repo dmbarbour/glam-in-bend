@@ -192,24 +192,47 @@ type Sv is Type:
   SvBad{s: P.H, h: P.H, +n: U32}
 
 # a climb from a finished node of the source toward the root of its tree,
-# a node whose principal faces a position the index holds
+# a node whose principal faces a position the index holds: done there, or
+# stopped not done, or going on
 type Cl is Type:
-  Cl{s: P.H, h: P.H, +x: U32, done: Bool}
+  Cl{s: P.H, h: P.H, +x: U32, done: Bool, +go: Bool}
+
+# a climb's end done, as the laws read it (climb_done)
+def cl.done(c: Cl) -> Bool:
+  match c:
+    case Cl{s, h, +x, done, +go}:
+      done
+
+# a parent port the climb goes on through: an auxiliary port of a node
+# other than the interface, as positioned demand's climb reads a parent
+# (position.bend's cl.peer). Else the climb stops, not done: at the root,
+# its principal facing the interface, whose position is the root's own
+# cursor's and never a frontier's (interface-principal-root); at a pair or
+# a static, from a start not finished
+def cl.up(+f: U32) -> Bool:
+  Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && U32.is_ne(P.base(f), P.iface()))
 
 def cl.k(m: Maybe<&2, U32>, s: P.H, h: P.H, +x: U32, +f: U32) -> Cl:
   match m:
     case Some{+c}:
-      Cl{s, h, x, True{}}
+      Cl{s, h, x, True{}, False{}}
     case None{}:
-      Cl{s, h, P.base(f), False{}}
+      Cl{s, h, P.base(f), False{}, True{}}
 
 def cl.found(r: P.H & Maybe<&2, U32>, s: P.H, +x: U32, +f: U32) -> Cl:
   (h, m) = r
   cl.k(m, s, h, x, f)
 
+def cl.u(+up: Bool, s: P.H, h: P.H, +x: U32, +f: U32, +situ: U32) -> Cl:
+  match up:
+    case True{}:
+      cl.found(R.rg.find(h, situ, f), s, x, f)
+    case False{}:
+      Cl{s, h, x, False{}, False{}}
+
 def cl.f(r: P.H & U32, h: P.H, +x: U32, +situ: U32) -> Cl:
   (s, +f) = r
-  cl.found(R.rg.find(h, situ, f), s, x, f)
+  cl.u(cl.up(f), s, h, x, f, situ)
 
 def cl.go(g: Nat, c: Cl, +situ: U32) -> Cl:
   match g:
@@ -217,11 +240,11 @@ def cl.go(g: Nat, c: Cl, +situ: U32) -> Cl:
       c
     case 1n+k:
       match c:
-        case Cl{s, h, +x, done}:
-          match done:
-            case True{}:
-              Cl{s, h, x, True{}}
+        case Cl{s, h, +x, done, +go}:
+          match go:
             case False{}:
+              Cl{s, h, x, done, False{}}
+            case True{}:
               cl.go(k, cl.f(P.rd(s, (x + 1 : U32)), h, x, situ), situ)
 
 def sv.pair(r: Mz, +n: U32) -> Sv:
@@ -231,9 +254,10 @@ def sv.pair(r: Mz, +n: U32) -> Sv:
     case MzW{s, h, +m, t}:
       SvWhole{s, h, n, m, t}
 
-# a climb that found no position of the index: corruption, which a
-# well-formed source and index never reach (each tree a copy takes hangs
-# from a node it holds), reported and nothing copied
+# a climb that found no position of the index, or stopped at the root or
+# a port no parent's: corruption, which a well-formed source and index
+# never reach (each tree a copy takes hangs from a node it holds, not from
+# the interface), reported and nothing copied
 # (corruption-reported-when-cheap; docs/reviews/Freeze_2026-11-21.md, B4)
 def sv.climbed.k(+done: Bool, s: P.H, h: P.H, +x: U32, +situ: U32, +k: U32, +nc: U32, +n: U32) -> Sv:
   match done:
@@ -244,7 +268,7 @@ def sv.climbed.k(+done: Bool, s: P.H, h: P.H, +x: U32, +situ: U32, +k: U32, +nc:
 
 def sv.climbed(c: Cl, +situ: U32, +k: U32, +nc: U32, +n: U32) -> Sv:
   match c:
-    case Cl{s, h, +x, done}:
+    case Cl{s, h, +x, done, +go}:
       sv.climbed.k(done, s, h, x, situ, k, nc, n)
 
 # a climb's fuel: the source's nodes, one step a node at most
@@ -252,7 +276,7 @@ def sv.climb.f(r: P.H & P.HS, h: P.H, +situ: U32, +k: U32, +nc: U32, +q: U32, +n
   (s, hs) = r
   match hs:
     case P.HS{+itrs, +errs, +cap}:
-      sv.climbed(cl.go(U32.to_nat((cap + 1 : U32)), Cl{s, h, P.base(q), False{}}, situ), situ, k, nc, n)
+      sv.climbed(cl.go(U32.to_nat((cap + 1 : U32)), Cl{s, h, P.base(q), False{}, True{}}, situ), situ, k, nc, n)
 
 # the frontier's cursor c joined to nc; nc itself, a port facing its own
 # position, which a well-formed source never holds, is corruption,
@@ -381,22 +405,29 @@ def sv1.ok(r: P.H & U32, +n: U32) -> Sv1:
 
 # a climb, as Cl's, in one net
 type Cl1 is Type:
-  Cl1{h: P.H, +x: U32, done: Bool}
+  Cl1{h: P.H, +x: U32, done: Bool, +go: Bool}
 
 def cl1.k(m: Maybe<&2, U32>, h: P.H, +x: U32, +f: U32) -> Cl1:
   match m:
     case Some{+c}:
-      Cl1{h, x, True{}}
+      Cl1{h, x, True{}, False{}}
     case None{}:
-      Cl1{h, P.base(f), False{}}
+      Cl1{h, P.base(f), False{}, True{}}
 
 def cl1.found(r: P.H & Maybe<&2, U32>, +x: U32, +f: U32) -> Cl1:
   (h, m) = r
   cl1.k(m, h, x, f)
 
+def cl1.u(+up: Bool, h: P.H, +x: U32, +f: U32, +situ: U32) -> Cl1:
+  match up:
+    case True{}:
+      cl1.found(R.rg.find(h, situ, f), x, f)
+    case False{}:
+      Cl1{h, x, False{}, False{}}
+
 def cl1.f(r: P.H & U32, +x: U32, +situ: U32) -> Cl1:
   (h, +f) = r
-  cl1.found(R.rg.find(h, situ, f), x, f)
+  cl1.u(cl.up(f), h, x, f, situ)
 
 def cl1.go(g: Nat, c: Cl1, +situ: U32) -> Cl1:
   match g:
@@ -404,11 +435,11 @@ def cl1.go(g: Nat, c: Cl1, +situ: U32) -> Cl1:
       c
     case 1n+k:
       match c:
-        case Cl1{h, +x, done}:
-          match done:
-            case True{}:
-              Cl1{h, x, True{}}
+        case Cl1{h, +x, done, +go}:
+          match go:
             case False{}:
+              Cl1{h, x, done, False{}}
+            case True{}:
               cl1.go(k, cl1.f(P.rd(h, (x + 1 : U32)), x, situ), situ)
 
 def sv1.climbed.k(+done: Bool, h: P.H, +x: U32, +situ: U32, +k: U32, +nc: U32, +n: U32) -> Sv1:
@@ -420,14 +451,14 @@ def sv1.climbed.k(+done: Bool, h: P.H, +x: U32, +situ: U32, +k: U32, +nc: U32, +
 
 def sv1.climbed(c: Cl1, +situ: U32, +k: U32, +nc: U32, +n: U32) -> Sv1:
   match c:
-    case Cl1{h, +x, done}:
+    case Cl1{h, +x, done, +go}:
       sv1.climbed.k(done, h, x, situ, k, nc, n)
 
 def sv1.climb.f(r: P.H & P.HS, +situ: U32, +k: U32, +nc: U32, +q: U32, +n: U32) -> Sv1:
   (h, hs) = r
   match hs:
     case P.HS{+itrs, +errs, +cap}:
-      sv1.climbed(cl1.go(U32.to_nat((cap + 1 : U32)), Cl1{h, P.base(q), False{}}, situ), situ, k, nc, n)
+      sv1.climbed(cl1.go(U32.to_nat((cap + 1 : U32)), Cl1{h, P.base(q), False{}, True{}}, situ), situ, k, nc, n)
 
 # as sv.front.c, on the one-net path
 def sv1.front.c(+same: Bool, h: P.H, +nc: U32, +c: U32, +n: U32) -> Sv1:

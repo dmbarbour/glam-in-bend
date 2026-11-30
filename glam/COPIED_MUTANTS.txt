@@ -70,3 +70,87 @@ vm = []
 dm = 0n
 Lx = []
 Fx = [52]
+
+=== kfree_positive inv_sub inv_del
+no node of S facing a key read as each facing one, so that fewer keys
+lose it (caught by the proofs only: the mutation is the model's, the
+premise's as the conclusion's, so a witness holding the premise unmutated
+cannot show it; every proof reading S2 fails with it, the walk's
+wf2.kf_at first)
+--- freeze_model.bend
+      Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))) && cs.kfree(r, K, V, d)
++++
+      RG.has(K, KMd.word(V, d, (c + 1 : U32))) && cs.kfree(r, K, V, d)
+
+=== delete_adds inv_del
+a delete from the empty index leaving the key it was asked for, so that
+the keys after are not the index's (S empty, the key 33 no port of it)
+--- index_model.bend
+def ix.del(I: Ix, +x: U32, +k: U32) -> Ix:
+  match I:
+    case Ept{}:
+      Ept{}
++++
+def ix.del(I: Ix, +x: U32, +k: U32) -> Ix:
+  match I:
+    case Ept{}:
+      Has{Lf{x, k}}
+>>> witness inv_del
+S = []
+I = IM.Ept{}
+x = 16
+k = 33
+V = []
+d = 2n
+
+=== found_ignored climb_done
+the climb going on past a node whose parent port the index finds, so
+that it never ends done at the key completeness puts there (caught by
+the proof only: a witness needs a host whose words realize an index, as
+the materializer's mutants note; it fails at cd.lm)
+--- materialize.bend
+    case Some{+c}:
+      Cl{s, h, x, True{}, False{}}
++++
+    case Some{+c}:
+      Cl{s, h, P.base(f), False{}, True{}}
+
+=== climb_port1_only climb_done
+the climb going on only through first auxiliary ports, so that a parent
+port 2 stops it short of the key (caught by the proof only, as
+found_ignored; it fails at cd.st)
+--- materialize.bend
+  Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && U32.is_ne(P.base(f), P.iface()))
++++
+  Bool.not(P.is_static(f)) && (U32.is_eq((f .&. 3 : U32), 1) && U32.is_ne(P.base(f), P.iface()))
+
+=== comp_static_off comp_del
+completeness asking a key of a port facing a static, so that a static's
+leave, which takes the served key out, leaves it false (node 32's first
+auxiliary port, 33, facing the static eraser, the index's one leaf)
+--- freeze_model.bend
+  Bool.not(cs.lw(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
++++
+  Bool.not(cs.lw(p, V, d)) || (False{} || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+>>> witness comp_del
+L = [33]
+S = []
+I = IM.Has{IM.Lf{16, 33}}
+s = 40
+dl = 6n
+x = 16
+k = 33
+V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, P.era()))
+d = 6n
+
+=== keys_any_iface_port kif_inv
+the invariant's keys any port of the interface, as the laws' two-port
+layout of it would have them, so that a key at its second port (29) is
+a port of the interface though the interface is none (caught by the
+proof only: the mutation widens the premise, which a witness must hold
+unmutated; the proofs reading the invariant fail on it, KINDS' kp.core
+first)
+--- freeze_model.bend
+  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, Con{P.iface(), ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
++++
+  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))

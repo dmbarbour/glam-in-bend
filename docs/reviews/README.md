@@ -17,6 +17,17 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Interface_2026-11-30.md`](Interface_2026-11-30.md): the interface's
+  representation and the materializer's frontier climb, before
+  `copied-set.serve.kinds.climb`'s law: the laws' "finished" holds of no
+  kernel node but the interface, the climb has no stop at the root, and
+  the options (the interface with an auxiliary port, a finished bit, a
+  stop, key completeness); two reviewers, the agent and Fable; drafted for
+  the maintainer at their request.
+- [`InterfaceFable_2026-11-30.md`](InterfaceFable_2026-11-30.md): the
+  second reviewer's review of the same question, by a Fable sub-agent,
+  kept as written beside `Interface_2026-11-30.md`, which summarizes it.
+
 - [`Direction_2026-11-09.md`](Direction_2026-11-09.md): the direction
   glam-in-bend has taken, the spike against the path to the product, and
   what to do or stop doing to get there; drafted for the maintainer at

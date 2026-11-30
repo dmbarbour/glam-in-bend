@@ -255,7 +255,19 @@ def climb_err.v(v: M.Sv) -> String:
       "whole"
 
 def climb_err(+t: T.Tpl) -> String:
-  climb_err.v(M.sv.climbed(M.Cl{KN.load(t), KN.load(t), 32, False{}}, 0, 0, 0, 0))
+  climb_err.v(M.sv.climbed(M.Cl{KN.load(t), KN.load(t), 32, False{}, False{}}, 0, 0, 0, 0))
+
+# `\x -> \y -> y`, x erased: node 1 (base 36) hangs from the root's
+# body port (34), the root (32) from the interface
+def fn_fn() -> T.Tpl:
+  T.Tpl{[fn(), fn(), era()], [ln(0, 2, 1, 0), ln(0, 1, 2, 0), ln(1, 1, 1, 2)], T.TE{0, 0}, 3}
+
+# A frontier climb from node 1 that reaches the root while the root's own
+# cursor (its position the interface, 28) is still a key, which the
+# materializer's order never reaches: reported, not served as a tree
+# hanging beneath the root (interface-principal-root)
+def climb_root(+t: T.Tpl) -> String:
+  climb_err.v(M.sv.climb.f(P.stats(KN.load(t)), index_one(KN.load(host1(7))), 36, 0, 32, 37, 0))
 
 # A frontier whose index finds the served cursor itself, which only
 # corruption reaches: reported, nothing joined, on the serve's path and on
@@ -288,6 +300,7 @@ def main() -> String:
   report(
     check(climb_err(id_redex()), "bad", "a failed climb") ++
     check(front_self(id_redex()), "bad", "a frontier finding the served cursor") ++
+    check(climb_root(fn_fn()), "bad", "a frontier climb reaching the root's own cursor") ++
     check(front1_self(id_redex()), "bad", "a frontier finding the served cursor, one net") ++
     check(served_as(id_bare(), host1(7)), "whole", "a whole source at its root") ++
     check(served_as(const_redex(), host1(7)), "ok, 1 copied", "a source with a redex at its root") ++

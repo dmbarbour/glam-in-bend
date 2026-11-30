@@ -401,17 +401,128 @@ tree's crossings).
               over KINDS' and INDEX's proofs, so that neither file's
               verdict carries the other. Its mutant, the join keeping its
               key, refuted.
-      - `copied-set.serve.kinds.climb` — planned — a climb done stops at
+      - `copied-set.serve.kinds.climb` — active — a climb done stops at
         a node whose principal faces a key the index finds, so that its
-        tree is served as a value's is. S to M.
+        tree is served as a value's is. S to M. Reviewed 2026-11-30 before its law, at the maintainer's
+        request ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
+        with Fable's): the laws' `FM.fin` holds of no kernel node but the
+        interface (the root's principal faces the interface's port 0,
+        which the model's step refuses), so the laws premised on it say
+        nothing of serves beneath the root; the climb has no stop at the
+        root. Ruled 2026-11-30 (`interface-principal-root`): the
+        interface as built, `FM.fin` to the record, the climb's stop,
+        completeness next. Sliced:
+        - `copied-set.serve.kinds.climb.fin` — built 2026-11-30 — `FM.fin`'s step
+          accepts a principal facing a port of the interface;
+          `loaded_root_fin` (glam/WALK_LAWS.bend) that a net `KN.load`
+          builds has its root and the root's child finished, by
+          computation (false before, `fin_aux_only` its mutant). One
+          proof read the step's body, `ta.p0` (the root cross's key no
+          principal), which now takes the root not the interface. The
+          laws premised on a finished parent keep their text and now
+          speak of kernel heaps: a law change, `Law:` trailers at the
+          merge. The witnesses keep the model's layout (an interface of
+          two ports), which the broadened step still accepts. S.
+          - `copied-set.serve.kinds.climb.fin.loaded` — planned — the
+            witnesses of the laws premised on a finished parent (walk_root,
+            tpl_finished, tpl_keys, tpl_word, tree_keep, tpl_root_cross,
+            tpl_live, fin_kept, serve_keep and their mutants) laid out by
+            the loader (`KN.load` of a small template, as
+            `loaded_root_fin`), not by hand in the model's two-port layout
+            of the interface, so that a model the kernel's heaps miss
+            shows at once. The maintainer, 2026-11-30, from the review's
+            ideas. S to M.
+        - `copied-set.serve.kinds.climb.stop` — built 2026-11-30 — the
+          materializer's climbs (two nets and one) stop, not done, at a
+          parent port not an auxiliary port of a node other than the
+          interface (`M.cl.up`), before asking the index, as positioned
+          demand's climb reads a parent. Before, a frontier climb
+          reaching the root while the root's cursor was a key served the
+          root's tree as a frontier's (test_materialize's `climb_root`,
+          "ok, 2 copied" before, "bad" now). Laws by computation, each
+          with a mutant and witness: `climb_stop`, `climb_stop1` (a step
+          at no parent port stops, the index not asked) and
+          `climb_up_iface` (no port of the interface is a parent's). The
+          whole climb's law (done only at a key, through parents from a
+          finished start) waits for `.complete`, which reasons over the
+          source's heap anyway. The interface test is redundant on kernel
+          heaps (the interface's one port, 28, has port bits 0) and kept
+          for the laws' two-port layout and for option 1 should it come.
+          S.
+        - `copied-set.serve.kinds.climb.complete` — active — key
+          completeness, so that the climb meets a key. A predicate of its
+          own, `FM.cs.comp`, beside `FM.cs.inv`, not within it: the merged
+          laws over `cs.inv` and `inv_sub` keep their meaning (fewer keys
+          keep `cs.inv`, not completeness), and each serve proves the
+          two apart. Sliced:
+          - `copied-set.serve.kinds.climb.complete.law` — built
+            2026-11-30 — each live port (the audit's reading: index in
+            range, port below its kind's arity) of the interface or of S
+            facing a node neither static, in S nor the interface is a key
+            (`FM.cs.comp`); no key a port of the interface (`FM.cs.kif`,
+            the root's cursor served). `climb_done`
+            (glam/COPIED_LAWS.bend): from a live base outside S, no
+            interface, finished within k, the source wired, the host's
+            index on its invariant realizing the keys, the climb with fuel
+            above k ends done. By induction on finished's fuel, passed
+            down as a function (no forward references): each parent an
+            auxiliary port of a live node linking back (the audit,
+            `wired_port`); in S, a key by completeness, which `find_tree`
+            and `look_none` make the find's answer; else on, outside S
+            (else a key); a port of the interface a key by completeness,
+            which `cs.kif` refuses. Proof-only mutants, a realized index
+            in a witness's heap being costly: the found key ignored, the
+            climb through first auxiliary ports only. COPIED now imports
+            materialize.bend: its verdict 124.5 s, from about 48 s, the
+            gate's longest (2026-11-30). M.
+          - `copied-set.serve.kinds.climb.complete.short` — built
+            2026-11-30 — `comp_del` (glam/COPIED_LAWS.bend): a delete
+            keeps completeness where the key it takes out has its port
+            facing a static, a node of S or the interface; each other key
+            stays (`look_del_other`, and a key a lookup finds is a key,
+            `sh.lk`, look_none's converse, in the copied set's proof so
+            that INDEX's verdict is untouched). A frontier's join takes
+            out two keys facing each other, each a port of S or the
+            interface (`cs.sub`); a static's leave one facing a static; a
+            nested cursor and a stop leave the index: the loop composes
+            them (`copied-set.loop`). Mutant with a witness: completeness
+            asking a key of a port facing a static, refuted. S.
+          - `copied-set.serve.kinds.climb.complete.tree` — planned — a
+            tree's serve keeps `cs.comp`: each listed node's port facing
+            no listed node a crossing (the walk's boundary), the crossings
+            joined to old keys facing the tree, the rest keys. L.
+          - `copied-set.serve.kinds.climb.complete.kif` — built
+            2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
+            the interface once the interface itself is none (the keys the
+            interface or ports of S, S aligned and without it). So
+            `climb_done`'s `cs.kif` is the root's cursor served, its key
+            gone (`cxs_gone` at the root's serve) and put back by no
+            crossing, which the loop composes. Proof-only mutant, keys at
+            any port of the interface (a premise widened). S.
+          - `copied-set.serve.kinds.climb.complete.live` — planned — one
+            liveness predicate: `cs.lw` (completeness's, read as the
+            audit reads a port, its index `p >> 2`) and `cs.lp` (the
+            keys', `base(p) >> 2`) say the same (`cd.shb`), kept twice;
+            `cs.lp` defined as `cs.lw`, or the laws over it moved to one,
+            the proofs reading either reworked. Ahead of `.tree`, which
+            reads both. The maintainer, 2026-11-30, from the review's
+            ideas. S.
+          The source's reduction keeping `cs.comp` (S's words kept but at
+          keys) is the kernel's refinement's (`kernel-refine.discharge`).
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any
           listed port facing an unlisted node's port, `tpl_root_cross` its
           instance (the review with Fable, 2026-11-30). S to M.
-      - `copied-set.serve.kinds.short` — planned — the serves that copy
+      - `copied-set.serve.kinds.short` — built 2026-11-30 — the serves that copy
         nothing (a frontier's join, a static, a nested cursor, a stop)
         only remove keys or leave them, keeping S1 to S3. S.
+        `inv_sub` and `inv_del` (glam/COPIED_LAWS.bend): any keys within the old keep the
+        invariant, so an index delete does (`del_keys`); a frontier's join
+        deletes two cursors, a static's leave one, a nested cursor and a
+        stop leave the index. Mutants: a delete from the empty index
+        adding its key, refuted; S2 read positively, caught by the
+        proofs.
   - `copied-set.loop` — planned — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,

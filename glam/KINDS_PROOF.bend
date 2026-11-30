@@ -1975,18 +1975,20 @@ def ta.fk(+k: Nat, +V: List<&2, U32>, +d: Nat, +x: U32, +hfin: {FM.fin(k, V, d, 
       MB.eq_true_of_and_left(FM.fin.aux(KMd.word(V, d, (x + 1 : U32))), FM.fin(j, V, d, P.base(KMd.word(V, d, (x + 1 : U32)))), h1)
 
 # K no principal: it would be its node's base, so the node's principal
-# would face the root's aligned principal, which fin.aux refuses
+# would face the root's aligned principal, which fin.aux refuses but for
+# the interface's, and the root is not the interface
 def ta.p0(+z: Bool, +x: U32, +v: U32, +V: List<&2, U32>, +d: Nat, +hz: {U32.is_eq(P.port(x), 0) == z : Bool}, +hbk: {U32.is_eq(KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32)) == True{} : Bool},
-  +hfa: {FM.fin.aux(KMd.word(V, d, (P.base(x) + 1 : U32))) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}) -> {U32.is_eq(P.port(x), 0) == False{} : Bool}:
+  +hfa: {FM.fin.aux(KMd.word(V, d, (P.base(x) + 1 : U32))) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}) -> {U32.is_eq(P.port(x), 0) == False{} : Bool}:
   match z:
     case True{}:
       +eb = MS.u32_eq_of_is_eq(P.base(x), x, WK.wb.alq(x, hz))
       +h1 = ME.subst(U32, w => {FM.fin.aux(KMd.word(V, d, (w + 1 : U32))) == True{} : Bool}, P.base(x), x, eb, hfa)
       +h2 = ME.subst(U32, w => {FM.fin.aux(w) == True{} : Bool}, KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32), MS.u32_eq_of_is_eq(KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32), hbk), h1)
       +h3 = ME.subst(U32, w => {FM.fin.aux(w) == True{} : Bool}, (v + 0 : U32), v, lv.add0(v), h2)
-      +h4 = MB.eq_true_of_and_right(Bool.not(P.is_static(v)), U32.is_ne((v .&. 3 : U32), 0), h3)
-      +h5 = ME.subst(U32, w => {U32.is_ne(w, 0) == True{} : Bool}, (v .&. 3 : U32), 0, AL.base_lo(v, hvb), h4)
-      Empty.absurd({U32.is_eq(P.port(x), 0) == False{} : Bool}, MB.false_ne_true()(h5))
+      +h4 = MB.eq_true_of_and_right(Bool.not(P.is_static(v)), (U32.is_ne((v .&. 3 : U32), 0) || U32.is_eq(P.base(v), P.iface())), h3)
+      +h5 = ME.subst(U32, w => {(U32.is_ne(w, 0) || U32.is_eq(P.base(v), P.iface())) == True{} : Bool}, (v .&. 3 : U32), 0, AL.base_lo(v, hvb), h4)
+      +h6 = ME.subst(U32, w => {U32.is_eq(w, P.iface()) == True{} : Bool}, P.base(v), v, MS.u32_eq_of_is_eq(P.base(v), v, hvb), h5)
+      Empty.absurd({U32.is_eq(P.port(x), 0) == False{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, U32.is_eq(v, P.iface()), False{}, Equal.sym(Bool, U32.is_eq(v, P.iface()), True{}, h6), hvi)))
     case False{}:
       hz
 
@@ -2371,7 +2373,7 @@ def ta.eaz(+a: Bool, +b1: Bool, +b2: Bool, +h: {(Bool.not(a) || (Bool.not(b1) &&
 
 # the root's parent no eraser
 def ta.era(+t0: LAT.Tree<U32>, +v: U32, +d: Nat, +k: Nat, +cap: U32, +hpo: {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap) == True{} : Bool}, +hqs: {P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))) == False{} : Bool},
-  +hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, +hfin: {FM.fin(k, AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == True{} : Bool}) -> {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}:
+  +hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +hfin: {FM.fin(k, AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == True{} : Bool}) -> {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}:
   +ey = Equal.cong(U32, U32, w => KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (w + 1 : U32)), (v + 0 : U32), v, lv.add0(v))
   +hsty = ME.subst(U32, w => {P.is_static(w) == False{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey), hqs)
   +hwf = WK.wf.port(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap, hsty, hpo)
@@ -2381,7 +2383,7 @@ def ta.era(+t0: LAT.Tree<U32>, +v: U32, +d: Nat, +k: Nat, +cap: U32, +hpo: {WR.p
   +hlvK = ME.subst(U32, w => {(KMd.used_at(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(w)) && U32.is_lt(P.port(w), KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(w)))))) == True{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey, hlv)
   +hlt = MB.eq_true_of_and_right(KMd.used_at(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))), U32.is_lt(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), hlvK)
   +hfa = ta.fk(k, AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), hfin, hqi)
-  +hp0 = ta.p0(U32.is_eq(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), 0), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), v, AD.view(U32, LAT.fromT(U32, t0)), d, {==}, hbkK, hfa, hvb)
+  +hp0 = ta.p0(U32.is_eq(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), 0), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), v, AD.view(U32, LAT.fromT(U32, t0)), d, {==}, hbkK, hfa, hvb, hvi)
   FP.p3e(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), ta.p3(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), hqs), z => (@hl:{U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))) == True{} : Bool} -> @hz:{U32.is_eq(z, 0) == False{} : Bool} -> {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}),
     hl => hz => Empty.absurd({F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}, MB.true_ne_false()(hz)),
     hl => hz => ta.eaz(F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), ta.ea(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), FP.or_l(U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), hl)),
@@ -2496,7 +2498,7 @@ def rt.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U32, 
   +hqLb = WAL.walk_root(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hvi, k, hfin1)
   +hqLc = ME.subst(P.H & P.HS, w => {RG.has(FM.fzr.seen(FM.walk.cap(w, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == False{} : Bool}, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta)), hqLb)
   +hpo = ta.au(t0, ta, v, d, hft, hd32, hwd2, hvb, hvr1, har1)
-  +hqe1 = ta.era(t0, v, d, k, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hpo, hqs1, hqi1, hvb, hfin1)
+  +hqe1 = ta.era(t0, v, d, k, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hpo, hqs1, hqi1, hvb, hvi, hfin1)
   +hq01 = ta.z0(t0, v, d, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hpo, hqs1)
   +hvin = rt.vin(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), t0, ta, v)
   %e : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{_}, a}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{_}, a}, v))), KMd.word(AD.view(U32, _), d, (v + 1 : U32)))) == True{} : Bool}

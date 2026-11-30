@@ -3,6 +3,10 @@
 # kept, keeps what the plan's invariants read of the source. Proved in
 # glam/COPIED_PROOF.bend.
 import Base
+import ./materialize.bend as M
+import ../spike/kmem_grow.bend as KM
+import ../spike/val.bend as V
+import ../spike/krules.bend as KR
 import ../spike/kprim.bend as P
 import ../spike/kmodel.bend as KMd
 import ./freeze_model.bend as FM
@@ -106,3 +110,126 @@ law serve_keep:
   for +Fx: List<&2, U32>
   for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Fx) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+
+# LAW: fewer keys keep the copied set's invariant
+# (copied-set.serve.kinds.short): S unchanged, any keys within the old
+# keep it; so the serves that copy nothing, which only take keys out or
+# leave the index, keep it. A key taken out faces no node of S, and is a
+# port and live as before.
+# Record: cursors-indexed
+law inv_sub:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +K1: List<&2, U32>
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V, d) == True{} : Bool}
+  for +hs: {FM.cs.sub(K1, K) == True{} : Bool}
+  {FM.cs.inv(S, K1, V, d) == True{} : Bool}
+
+# LAW: and an index delete keeps it (copied-set.serve.kinds.short): a
+# frontier's join deletes its two cursors, a static's leave its one; a
+# delete keeps only keys it had (del_keys).
+# Record: cursors-indexed
+law inv_del:
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +x: U32
+  for +k: U32
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, IM.ix.keys(I), V, d) == True{} : Bool}
+  {FM.cs.inv(S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}
+
+# LAW: the frontier's climb meets a key (copied-set.serve.kinds.climb,
+# .complete.law): from a node x of the source, a live base the audit
+# passes, outside S and no interface, finished within k, the climb whose
+# fuel g is above k ends done, its guard (the stop, M.cl.up; a climb out of
+# fuel; sv.climbed's SvBad) never firing, where the host's index, on its
+# invariant, realizes keys complete for S (FM.cs.comp: each live port of
+# the interface or of S facing a node neither static, in S nor the
+# interface, a key) and none a port of the interface (FM.cs.kif: the
+# root's cursor served). Each parent on the way is an auxiliary port of a
+# live node (the audit, finished); the first in S is a key, which the find
+# finds; a port of the interface would be a key, which kif refuses.
+# Premises the serves' to keep (copied-set.serve.kinds.climb.complete
+# .short, .tree, .kif) and the source's reduction
+# (kernel-refine.discharge); the end's key and tree, which the serve then
+# materializes, not claimed.
+# Record: interface-principal-root
+# Record: cursors-face-finished
+# Record: cursors-indexed
+law climb_done:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for +d: Nat
+  for hf: {AD.full(U32, w, d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{w}, a})) == True{} : Bool}
+  for wh: Array<U32>
+  for ah: Array<V.Val>
+  for +dh: Nat
+  for hfh: {AD.full(U32, wh, dh) == True{} : Bool}
+  for +hdh32: {Nat.is_lt(dh, 32n) == True{} : Bool}
+  for +situ: U32
+  for +I: IM.Ix
+  for hr: {IM.ix.real(AD.view(U32, wh), dh, situ, I) == True{} : Bool}
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +S: List<&2, U32>
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
+  for +hki: {FM.cs.kif(IM.ix.keys(I)) == True{} : Bool}
+  for +x: U32
+  for +hxb: {U32.is_eq(P.base(x), x) == True{} : Bool}
+  for hxr: {(U32.is_ge((x >> 2n : U32), P.first()) && U32.is_lt((x >> 2n : U32), KMd.word(AD.view(U32, w), d, P.at_wcap()))) == True{} : Bool}
+  for hpa: {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, x)))) == True{} : Bool}
+  for +hxS: {RG.has(S, x) == False{} : Bool}
+  for +hxi: {U32.is_eq(x, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, w), d, x) == True{} : Bool}
+  for +g: Nat
+  for +hg: {Nat.is_lt(k, g) == True{} : Bool}
+  {M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) == True{} : Bool}
+
+# LAW: a delete keeps key completeness where the key k it takes out has
+# its port facing a static, a node of S or the interface
+# (copied-set.serve.kinds.climb.complete.short): each other key stays
+# (look_del_other; a key the lookup finds is a key), and k needs none. So
+# the serves that copy nothing keep it: a frontier's join takes out the
+# served cursor's key and the frontier's port's, which face each other,
+# each a port of S or the interface (FM.cs.sub); a static's leave takes
+# out the served key, facing a static; a nested cursor and a stop leave
+# the index.
+# Record: cursors-indexed
+law comp_del:
+  for L: List<&2, U32>
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +s: U32
+  for +dl: Nat
+  for +x: U32
+  for +k: U32
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}
+  for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
+  for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()))) == True{} : Bool}
+  for +hc: {FM.cs.comp(L, S, IM.ix.keys(I), V, d) == True{} : Bool}
+  {FM.cs.comp(L, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}
+
+# LAW: under the copied set's invariant, no key is a port of the
+# interface once the interface itself is none
+# (copied-set.serve.kinds.climb.complete.kif): the keys are the interface
+# or ports of S (FM.cs.sub), S aligned and without the interface. So
+# climb_done's FM.cs.kif is the root's cursor served, its key, the
+# interface, gone (cxs_gone at the root's serve) and put back by none.
+# Record: interface-principal-root
+# Record: cursors-indexed
+law kif_inv:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V, d) == True{} : Bool}
+  for +hn: {RG.has(K, P.iface()) == False{} : Bool}
+  {FM.cs.kif(K) == True{} : Bool}
