@@ -117,16 +117,18 @@ law tree_keep:
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
 
 # LAW: the template's root faces its key by a crossing
-# (copied-set.serve.kinds.tree.served.root): under tpl_word's premises,
-# the root's principal facing a word K no static, its node no eraser, not
-# the interface and not 0, unlisted by the walk, and the root a node with
-# a port, the walk met nothing or one of the template's crossings has its
-# far end K: the write phase at the root's port 0 takes the cursor's leaf,
-# its other leaves refuted by the word read (the table missing K's base,
-# table_sound). So that the crossings join the served key (cxs_gone).
+# (copied-set.serve.kinds.tree.served.root, .trim): under tpl_word's
+# premises, the root's principal facing a word K no static whose node is
+# not the interface, and the root a node with a port, the walk met nothing
+# or one of the template's crossings has its far end K: the write phase at
+# the root's port 0 takes the cursor's leaf, its other leaves refuted by
+# the word read. K's node is unlisted (walk_root), so the table misses it
+# (table_sound); no eraser and not 0, by the wiring audit at the root's
+# port 0 and the parent finished. So that the crossings join the served
+# key (cxs_gone). FREEZE_LAWS's tpl_root is the template's root end.
 # Record: copy-reduced-function-nets
 # Record: cursors-indexed
-law tpl_root:
+law tpl_root_cross:
   for h: P.H
   for +v: U32
   for +d: Nat
@@ -145,9 +147,6 @@ law tpl_root:
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
   for hqs: {P.is_static(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == False{} : Bool}
-  for hqe: {F.fz.is_era(KMd.word(AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))))) == False{} : Bool}
   for hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))), P.iface()) == False{} : Bool}
-  for hq0: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))), 0) == False{} : Bool}
-  for hqL: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
   for har: {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))), 0n) == False{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}

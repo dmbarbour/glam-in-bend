@@ -2,7 +2,7 @@ Mutations of the code a serve's kinds follow, each naming the laws of
 glam/KINDS_LAWS.bend it should fail (docs/Proving.md; the gate runs
 scripts/one_law.py --mutants on this file).
 
-=== cursor_far_next_word emits_word tpl_word tpl_root
+=== cursor_far_next_word emits_word tpl_word tpl_root_cross
 a crossing recording the word after the one its port faced, so that its
 far end is not the source's word at its position (node 32, its first
 port facing node 40's; for the template, tpl_keys's wired source, 36's
@@ -31,7 +31,7 @@ v = 36
 d = 6n
 k = 1n
 j = 4n
->>> witness tpl_root
+>>> witness tpl_root_cross
 h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
 v = 36
 d = 6n
@@ -57,7 +57,7 @@ S = [32]
 K = [33, 34]
 K1 = [34]
 
-=== principal_as_root tpl_root
+=== principal_as_root tpl_root_cross
 the write phase taking a node's principal port, wherever it faces, as the
 template's root, so that the root's principal makes no crossing and the
 served key is not joined (tpl_keys's wired source, 36 facing 33)
@@ -65,7 +65,7 @@ served key is not joined (tpl_keys's wired source, 36 facing 33)
   fz.peer.k(fz.is_era(hd), U32.is_eq(P.base(q), P.iface()), FzE{h, map, nodes, eras, ne, ls, root, curs}, k, b, i, p, q)
 +++
   fz.peer.k(fz.is_era(hd), U32.is_eq(P.base(q), P.iface()) || U32.is_eq(p, 0), FzE{h, map, nodes, eras, ne, ls, root, curs}, k, b, i, p, q)
->>> witness tpl_root
+>>> witness tpl_root_cross
 h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
 v = 36
 d = 6n

@@ -24,6 +24,11 @@ import Base
 import ./KINDS_LAWS.bend as Laws
 import ./TABLE_LAWS.bend as TL
 import ./FREEZE_LAWS.bend as FL
+import ./WALK_LAWS.bend as WAL
+import ../spike/WIRED_LAWS.bend as WI
+import ../spike/wired_model.bend as WR
+import ../spike/krules.bend as KR
+import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_u32.bend as WU
 import ./FREEZE_PROOF.bend as FP
 import ../spike/kprim.bend as P
 import ../spike/kmem_grow.bend as KM
@@ -1597,11 +1602,554 @@ def rt.vin(+f: Nat, +t: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +v: U32) -> {(U32.i
       FP.or_r(U32.is_eq(FM.fzr.n(F.fz.reach(g, False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)))}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], (0 + 1 : U32), Con{v, Nil{}}, FP.wk.aux(FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)), v, R.arity(N.kof(P.rk(FP.hw(t, v)))), Nil{})})), 0), RG.has(FM.fzr.seen(F.fz.reach(g, False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)))}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], (0 + 1 : U32), Con{v, Nil{}}, FP.wk.aux(FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)), v, R.arity(N.kof(P.rk(FP.hw(t, v)))), Nil{})})), v),
         WK.wt.mono(g, FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)), ta, [0 : U32^1n], (0 + 1 : U32), Con{v, Nil{}}, FP.wk.aux(FP.wk.cp(FP.wk.ctl(FP.hw(t, v)), t, v, FP.hw(t, v)), v, R.arity(N.kof(P.rk(FP.hw(t, v)))), Nil{}), v, FP.or_l(U32.is_eq(v, v), RG.has(Nil{}, v), FP.u32_refl(v))))
 
+# --- the root's parent by the wiring audit (ta.*; copied-set.serve.kinds.tree.served.trim):
+# the audit at the root's port 0 makes K a live port in range linking the
+# root back; the parent finished makes K no principal (it would face the
+# root's aligned principal), so K's node has two ports at least, no
+# eraser's one; and a word in range has a base other than 0
+
+def ta.live(+lv: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +h: {WR.live(lv, V, d, x, y) == True{} : Bool}) -> {lv == True{} : Bool}:
+  match lv:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({False{} == True{} : Bool}, MB.false_ne_true()(h))
+
+def ta.at(+inside: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +h: {WR.at(inside, V, d, x, y) == True{} : Bool}) -> {(KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) == True{} : Bool}:
+  match inside:
+    case True{}:
+      ta.live((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))), V, d, x, y, h)
+    case False{}:
+      Empty.absurd({(KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) == True{} : Bool}, MB.false_ne_true()(h))
+
+def ta.lk(+st: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +cap: U32, +hst: {st == False{} : Bool}, +h: {WR.lk(st, V, d, x, y, cap) == True{} : Bool}) -> {(KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) == True{} : Bool}:
+  match st:
+    case True{}:
+      Empty.absurd({(KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) == True{} : Bool}, MB.true_ne_false()(hst))
+    case False{}:
+      ta.at((U32.is_ge((y >> 2n : U32), P.first()) && U32.is_lt((y >> 2n : U32), cap)) && U32.is_ne(y, x), V, d, x, y, h)
+
+# a port whose audit passed and whose link is no static links a live port
+def ta.port(+V: List<&2, U32>, +d: Nat, +x: U32, +cap: U32, +hst: {P.is_static(KMd.word(V, d, (x + 1 : U32))) == False{} : Bool}, +h: {WR.port.ok(V, d, x, cap) == True{} : Bool}) ->
+  {(KMd.used_at(V, d, P.base(KMd.word(V, d, (x + 1 : U32)))) && U32.is_lt(P.port(KMd.word(V, d, (x + 1 : U32))), KR.kind_arity(P.rk(KMd.word(V, d, P.base(KMd.word(V, d, (x + 1 : U32)))))))) == True{} : Bool}:
+  ta.lk(P.is_static(KMd.word(V, d, (x + 1 : U32))), V, d, x, KMd.word(V, d, (x + 1 : U32)), cap, hst, h)
+
+# the audit at the root's port 0: the root has a port, so it is checked
+def ta.au(+t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +v: U32, +d: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool},
+  +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool},
+  +hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))) == True{} : Bool}, +har: {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), 0n) == False{} : Bool}) ->
+  {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}:
+  +hge = MB.eq_true_of_and_left(U32.is_ge((v >> 2n : U32), P.first()), U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hvr)
+  +hjc = MB.eq_true_of_and_right(U32.is_ge((v >> 2n : U32), P.first()), U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hvr)
+  +hj = WK.wb.gele((v >> 2n : U32), P.first(), hge)
+  +hn = ME.subst(Nat, w => {Nat.is_eq(w, 0n) == False{} : Bool}, R.arity(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), U32.to_nat(KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), Equal.sym(Nat, U32.to_nat(KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), R.arity(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), WK.wb.ar(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v))), har)
+  +hpa = Equal.trans(Bool, U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), Nat.is_lt(U32.to_nat(0), U32.to_nat(KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v))))), True{}, WL.is_lt_to_nat(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), WU.ne_zero_pos(U32.to_nat(KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), hn))
+  +hpa2 = ME.subst(U32, w => {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, w)))) == True{} : Bool}, v, ((v >> 2n : U32) << 2n : U32), Equal.sym(U32, ((v >> 2n : U32) << 2n : U32), v, WK.wb.sh(v, hvb)), hpa)
+  +hwp = WI.wired_port(LAT.fromT(U32, t0), LAT.fromT(V.Val, ta), d, hft, hd32, hwd, (v >> 2n : U32), 0, hj, hjc, hpa2)
+  ME.subst(U32, w => {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (w + 0 : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, ((v >> 2n : U32) << 2n : U32), v, WK.wb.sh(v, hvb), hwp)
+
+# the parent finished, not the interface: its principal faces an auxiliary port
+def ta.fk(+k: Nat, +V: List<&2, U32>, +d: Nat, +x: U32, +hfin: {FM.fin(k, V, d, x) == True{} : Bool}, +hqi: {U32.is_eq(x, P.iface()) == False{} : Bool}) -> {FM.fin.aux(KMd.word(V, d, (x + 1 : U32))) == True{} : Bool}:
+  match k:
+    case 0n:
+      Empty.absurd({FM.fin.aux(KMd.word(V, d, (x + 1 : U32))) == True{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, U32.is_eq(x, P.iface()), False{}, Equal.sym(Bool, U32.is_eq(x, P.iface()), True{}, hfin), hqi)))
+    case 1n+j:
+      +h1 = ME.subst(Bool, w => {(w || (FM.fin.aux(KMd.word(V, d, (x + 1 : U32))) && FM.fin(j, V, d, P.base(KMd.word(V, d, (x + 1 : U32)))))) == True{} : Bool}, U32.is_eq(x, P.iface()), False{}, hqi, hfin)
+      MB.eq_true_of_and_left(FM.fin.aux(KMd.word(V, d, (x + 1 : U32))), FM.fin(j, V, d, P.base(KMd.word(V, d, (x + 1 : U32)))), h1)
+
+# K no principal: it would be its node's base, so the node's principal
+# would face the root's aligned principal, which fin.aux refuses
+def ta.p0(+z: Bool, +x: U32, +v: U32, +V: List<&2, U32>, +d: Nat, +hz: {U32.is_eq(P.port(x), 0) == z : Bool}, +hbk: {U32.is_eq(KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32)) == True{} : Bool},
+  +hfa: {FM.fin.aux(KMd.word(V, d, (P.base(x) + 1 : U32))) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}) -> {U32.is_eq(P.port(x), 0) == False{} : Bool}:
+  match z:
+    case True{}:
+      +eb = MS.u32_eq_of_is_eq(P.base(x), x, WK.wb.alq(x, hz))
+      +h1 = ME.subst(U32, w => {FM.fin.aux(KMd.word(V, d, (w + 1 : U32))) == True{} : Bool}, P.base(x), x, eb, hfa)
+      +h2 = ME.subst(U32, w => {FM.fin.aux(w) == True{} : Bool}, KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32), MS.u32_eq_of_is_eq(KMd.word(V, d, (x + 1 : U32)), (v + 0 : U32), hbk), h1)
+      +h3 = ME.subst(U32, w => {FM.fin.aux(w) == True{} : Bool}, (v + 0 : U32), v, kp.add0(v), h2)
+      +h4 = MB.eq_true_of_and_right(Bool.not(P.is_static(v)), U32.is_ne((v .&. 3 : U32), 0), h3)
+      +h5 = ME.subst(U32, w => {U32.is_ne(w, 0) == True{} : Bool}, (v .&. 3 : U32), 0, AL.base_lo(v, hvb), h4)
+      Empty.absurd({U32.is_eq(P.port(x), 0) == False{} : Bool}, MB.false_ne_true()(h5))
+    case False{}:
+      hz
+
+# a word no static has its port below 3
+def ta.p3(+x: U32, +hst: {P.is_static(x) == False{} : Bool}) -> {SM.port3(P.port(x)) == True{} : Bool}:
+  match x:
+    case U32{w}:
+      match w:
+        case WCon{b0, w1}:
+          match b0:
+            case True{}:
+              match w1:
+                case WCon{b1, t}:
+                  match b1:
+                    case True{}:
+                      Empty.absurd({SM.port3(P.port(U32{WCon{True{}, WCon{True{}, t}}})) == True{} : Bool}, MB.true_ne_false()(ME.subst(Word(30n), z => {U32.is_eq(U32{WCon{True{}, WCon{True{}, z}}}, 3) == False{} : Bool}, Word.and(30n, t, FP.wk.zeros(30n)), FP.wk.zeros(30n), FP.wk.and_zeros(30n, t), hst)))
+                    case False{}:
+                      %Equal.sym(Word(30n), Word.and(30n, t, FP.wk.zeros(30n)), FP.wk.zeros(30n), FP.wk.and_zeros(30n, t)) : {SM.port3(U32{WCon{True{}, WCon{False{}, _}}}) == True{} : Bool}
+                      {==}
+            case False{}:
+              match w1:
+                case WCon{b1, t}:
+                  match b1:
+                    case True{}:
+                      %Equal.sym(Word(30n), Word.and(30n, t, FP.wk.zeros(30n)), FP.wk.zeros(30n), FP.wk.and_zeros(30n, t)) : {SM.port3(U32{WCon{False{}, WCon{True{}, _}}}) == True{} : Bool}
+                      {==}
+                    case False{}:
+                      %Equal.sym(Word(30n), Word.and(30n, t, FP.wk.zeros(30n)), FP.wk.zeros(30n), FP.wk.and_zeros(30n, t)) : {SM.port3(U32{WCon{False{}, WCon{False{}, _}}}) == True{} : Bool}
+                      {==}
+
+# an eraser's kind has one port: no port 1 or 2 below its arity
+def ta.ea6(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +t: Word(26n)) -> {(Bool.not(F.fz.is_era(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, t}}}}}}})) || (Bool.not(U32.is_lt(1, KR.kind_arity(P.rk(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, t}}}}}}})))) && Bool.not(U32.is_lt(2, KR.kind_arity(P.rk(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, t}}}}}}})))))) == True{} : Bool}:
+  match b0:
+    case True{}:
+      match b1:
+        case True{}:
+          match b2:
+            case True{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+            case False{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+        case False{}:
+          match b2:
+            case True{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+            case False{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+    case False{}:
+      match b1:
+        case True{}:
+          match b2:
+            case True{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+            case False{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+        case False{}:
+          match b2:
+            case True{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+            case False{}:
+              match b3:
+                case True{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                case False{}:
+                  match b4:
+                    case True{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                    case False{}:
+                      match b5:
+                        case True{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{True{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+                        case False{}:
+                          %Equal.sym(Word(26n), Word.and(26n, t, FP.wk.zeros(26n)), FP.wk.zeros(26n), FP.wk.and_zeros(26n, t)) : {(Bool.not(U32.is_eq((U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}} .|. 1 : U32), 7)) || (Bool.not(U32.is_lt(1, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))) && Bool.not(U32.is_lt(2, KR.kind_arity(U32{WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, _}}}}}}}))))) == True{} : Bool}
+                          {==}
+
+def ta.ea(+x: U32) -> {(Bool.not(F.fz.is_era(x)) || (Bool.not(U32.is_lt(1, KR.kind_arity(P.rk(x)))) && Bool.not(U32.is_lt(2, KR.kind_arity(P.rk(x)))))) == True{} : Bool}:
+  match x:
+    case U32{w0}:
+      match w0:
+        case WCon{b0, w1}:
+          match w1:
+            case WCon{b1, w2}:
+              match w2:
+                case WCon{b2, w3}:
+                  match w3:
+                    case WCon{b3, w4}:
+                      match w4:
+                        case WCon{b4, w5}:
+                          match w5:
+                            case WCon{b5, t}:
+                              ta.ea6(b0, b1, b2, b3, b4, b5, t)
+
+def ta.eaz(+a: Bool, +b1: Bool, +b2: Bool, +h: {(Bool.not(a) || (Bool.not(b1) && Bool.not(b2))) == True{} : Bool}, +hb: {(b1 || b2) == True{} : Bool}) -> {a == False{} : Bool}:
+  match a:
+    case True{}:
+      match b1:
+        case True{}:
+          Empty.absurd({True{} == False{} : Bool}, MB.false_ne_true()(h))
+        case False{}:
+          match b2:
+            case True{}:
+              Empty.absurd({True{} == False{} : Bool}, MB.false_ne_true()(h))
+            case False{}:
+              Empty.absurd({True{} == False{} : Bool}, MB.false_ne_true()(hb))
+    case False{}:
+      {==}
+
+# the root's parent no eraser
+def ta.era(+t0: LAT.Tree<U32>, +v: U32, +d: Nat, +k: Nat, +cap: U32, +hpo: {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap) == True{} : Bool}, +hqs: {P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))) == False{} : Bool},
+  +hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, +hfin: {FM.fin(k, AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == True{} : Bool}) -> {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}:
+  +ey = Equal.cong(U32, U32, w => KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (w + 1 : U32)), (v + 0 : U32), v, kp.add0(v))
+  +hsty = ME.subst(U32, w => {P.is_static(w) == False{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey), hqs)
+  +hwf = WK.wf.port(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap, hsty, hpo)
+  +hlv = ta.port(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap, hsty, hpo)
+  +hbk = MB.eq_true_of_and_right((U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), P.first()) && U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), cap)), U32.is_eq(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) + 1 : U32)), (v + 0 : U32)), hwf)
+  +hbkK = ME.subst(U32, w => {U32.is_eq(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (w + 1 : U32)), (v + 0 : U32)) == True{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey, hbk)
+  +hlvK = ME.subst(U32, w => {(KMd.used_at(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(w)) && U32.is_lt(P.port(w), KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(w)))))) == True{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey, hlv)
+  +hlt = MB.eq_true_of_and_right(KMd.used_at(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))), U32.is_lt(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), hlvK)
+  +hfa = ta.fk(k, AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), hfin, hqi)
+  +hp0 = ta.p0(U32.is_eq(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), 0), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), v, AD.view(U32, LAT.fromT(U32, t0)), d, {==}, hbkK, hfa, hvb)
+  FP.p3e(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), ta.p3(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), hqs), z => (@hl:{U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))) == True{} : Bool} -> @hz:{U32.is_eq(z, 0) == False{} : Bool} -> {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}),
+    hl => hz => Empty.absurd({F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))) == False{} : Bool}, MB.true_ne_false()(hz)),
+    hl => hz => ta.eaz(F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), ta.ea(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), FP.or_l(U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), hl)),
+    hl => hz => ta.eaz(F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), ta.ea(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), FP.or_r(U32.is_lt(1, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), U32.is_lt(2, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))))), hl)))(hlt)(hp0)
+
+# a word in range has a base other than 0
+def ta.wd(u: U32) -> Word(32n):
+  match u:
+    case U32{w}:
+      w
+
+def ta.tl(+n: Nat, w: Word(1n+n)) -> Word(n):
+  match w:
+    case WCon{b, t}:
+      t
+
+def ta.b0k(+b0: Bool, +b1: Bool, +hr: {U32.is_ge((U32{WCon{b0, WCon{b1, FP.wk.zeros(30n)}}} >> 2n : U32), P.first()) == True{} : Bool}) -> Empty:
+  match b0:
+    case True{}:
+      match b1:
+        case True{}:
+          MB.false_ne_true()(hr)
+        case False{}:
+          MB.false_ne_true()(hr)
+    case False{}:
+      match b1:
+        case True{}:
+          MB.false_ne_true()(hr)
+        case False{}:
+          MB.false_ne_true()(hr)
+
+def ta.b0(+x: U32, +hb: {U32.is_eq(P.base(x), 0) == True{} : Bool}, +hr: {U32.is_ge((x >> 2n : U32), P.first()) == True{} : Bool}) -> Empty:
+  match x:
+    case U32{w}:
+      match w:
+        case WCon{b0, w1}:
+          match b0:
+            case True{}:
+              match w1:
+                case WCon{b1, t}:
+                  match b1:
+                    case True{}:
+                      +e0 = MS.u32_eq_of_is_eq(P.base(U32{WCon{True{}, WCon{True{}, t}}}), 0, hb)
+                      +e1 = Equal.cong(U32, Word(30n), u => ta.tl(30n, ta.tl(31n, ta.wd(u))), P.base(U32{WCon{True{}, WCon{True{}, t}}}), 0, e0)
+                      +ht = Equal.trans(Word(30n), t, Word.and(30n, t, FP.wk.ones(30n)), FP.wk.zeros(30n), Equal.sym(Word(30n), Word.and(30n, t, FP.wk.ones(30n)), t, WK.wb.and_ones(30n, t)), e1)
+                      ta.b0k(True{}, True{}, ME.subst(Word(30n), z => {U32.is_ge((U32{WCon{True{}, WCon{True{}, z}}} >> 2n : U32), P.first()) == True{} : Bool}, t, FP.wk.zeros(30n), ht, hr))
+                    case False{}:
+                      +e0 = MS.u32_eq_of_is_eq(P.base(U32{WCon{True{}, WCon{False{}, t}}}), 0, hb)
+                      +e1 = Equal.cong(U32, Word(30n), u => ta.tl(30n, ta.tl(31n, ta.wd(u))), P.base(U32{WCon{True{}, WCon{False{}, t}}}), 0, e0)
+                      +ht = Equal.trans(Word(30n), t, Word.and(30n, t, FP.wk.ones(30n)), FP.wk.zeros(30n), Equal.sym(Word(30n), Word.and(30n, t, FP.wk.ones(30n)), t, WK.wb.and_ones(30n, t)), e1)
+                      ta.b0k(True{}, False{}, ME.subst(Word(30n), z => {U32.is_ge((U32{WCon{True{}, WCon{False{}, z}}} >> 2n : U32), P.first()) == True{} : Bool}, t, FP.wk.zeros(30n), ht, hr))
+            case False{}:
+              match w1:
+                case WCon{b1, t}:
+                  match b1:
+                    case True{}:
+                      +e0 = MS.u32_eq_of_is_eq(P.base(U32{WCon{False{}, WCon{True{}, t}}}), 0, hb)
+                      +e1 = Equal.cong(U32, Word(30n), u => ta.tl(30n, ta.tl(31n, ta.wd(u))), P.base(U32{WCon{False{}, WCon{True{}, t}}}), 0, e0)
+                      +ht = Equal.trans(Word(30n), t, Word.and(30n, t, FP.wk.ones(30n)), FP.wk.zeros(30n), Equal.sym(Word(30n), Word.and(30n, t, FP.wk.ones(30n)), t, WK.wb.and_ones(30n, t)), e1)
+                      ta.b0k(False{}, True{}, ME.subst(Word(30n), z => {U32.is_ge((U32{WCon{False{}, WCon{True{}, z}}} >> 2n : U32), P.first()) == True{} : Bool}, t, FP.wk.zeros(30n), ht, hr))
+                    case False{}:
+                      +e0 = MS.u32_eq_of_is_eq(P.base(U32{WCon{False{}, WCon{False{}, t}}}), 0, hb)
+                      +e1 = Equal.cong(U32, Word(30n), u => ta.tl(30n, ta.tl(31n, ta.wd(u))), P.base(U32{WCon{False{}, WCon{False{}, t}}}), 0, e0)
+                      +ht = Equal.trans(Word(30n), t, Word.and(30n, t, FP.wk.ones(30n)), FP.wk.zeros(30n), Equal.sym(Word(30n), Word.and(30n, t, FP.wk.ones(30n)), t, WK.wb.and_ones(30n, t)), e1)
+                      ta.b0k(False{}, False{}, ME.subst(Word(30n), z => {U32.is_ge((U32{WCon{False{}, WCon{False{}, z}}} >> 2n : U32), P.first()) == True{} : Bool}, t, FP.wk.zeros(30n), ht, hr))
+
+def ta.z0.k(+z: Bool, +x: U32, +hz: {U32.is_eq(P.base(x), 0) == z : Bool}, +hr: {U32.is_ge((x >> 2n : U32), P.first()) == True{} : Bool}) -> {U32.is_eq(P.base(x), 0) == False{} : Bool}:
+  match z:
+    case True{}:
+      Empty.absurd({U32.is_eq(P.base(x), 0) == False{} : Bool}, ta.b0(x, hz, hr))
+    case False{}:
+      hz
+
+# the root's parent's base not 0
+def ta.z0(+t0: LAT.Tree<U32>, +v: U32, +d: Nat, +cap: U32, +hpo: {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap) == True{} : Bool}, +hqs: {P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))) == False{} : Bool}) -> {U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), 0) == False{} : Bool}:
+  +ey = Equal.cong(U32, U32, w => KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (w + 1 : U32)), (v + 0 : U32), v, kp.add0(v))
+  +hsty = ME.subst(U32, w => {P.is_static(w) == False{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey), hqs)
+  +hwf = WK.wf.port(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 0 : U32), cap, hsty, hpo)
+  +hge = MB.eq_true_of_and_left(U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), P.first()), U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), cap), MB.eq_true_of_and_left((U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), P.first()) && U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) >> 2n : U32), cap)), U32.is_eq(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)) + 1 : U32)), (v + 0 : U32)), hwf))
+  ta.z0.k(U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), 0), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), {==}, ME.subst(U32, w => {U32.is_ge((w >> 2n : U32), P.first()) == True{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((v + 0 : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)), ey, hge))
+
 def rt.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U32, A, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{A}, a})) == True{} : Bool},
   +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, A), d, P.at_wcap()))) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +k: Nat,
   hfin: {FM.fin(k, AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}, +j: Nat, hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool},
-  hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))) == True{} : Bool}, hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, hqs: {P.is_static(KMd.word(AD.view(U32, A), d, (v + 1 : U32))) == False{} : Bool}, hqe: {F.fz.is_era(KMd.word(AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32))))) == False{} : Bool}, hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, hq0: {U32.is_eq(P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32))), 0) == False{} : Bool},
-  hqL: {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v)), P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == False{} : Bool}, har: {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))), 0n) == False{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) ->
+  hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))) == True{} : Bool}, hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, hqs: {P.is_static(KMd.word(AD.view(U32, A), d, (v + 1 : U32))) == False{} : Bool}, hqi: {U32.is_eq(P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, har: {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))), 0n) == False{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) ->
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{A}, a}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{A}, a}, v))), KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}:
   (+t0, +e) = m
   (+ta, +ea) = ma
@@ -1626,22 +2174,22 @@ def rt.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U32, 
   +hcw1 = LAB.subst(Array<U32>, q => {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, q), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcw)
   +hwa = kw.go(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), t0, LAT.fromT(V.Val, ta), [0 : U32^1n], 0, Nil{}, [v])
   +hqs1 = LAB.subst(Array<U32>, q => {P.is_static(KMd.word(AD.view(U32, q), d, (v + 1 : U32))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hqs)
-  +hqe1 = LAB.subst(Array<U32>, q => {F.fz.is_era(KMd.word(AD.view(U32, q), d, P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32))))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hqe)
   +hqi1 = LAB.subst(Array<U32>, q => {U32.is_eq(P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32))), P.iface()) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hqi)
-  +hq01 = LAB.subst(Array<U32>, q => {U32.is_eq(P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32))), 0) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hq0)
   +har1 = LAB.subst(Array<U32>, q => {Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, q), d, v)))), 0n) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), har)
-  +hqLa = LAB.subst(Array<U32>, q => {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{q}, a}, v)), P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32)))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hqL)
-  +hqLb = LAB.subst(Array<V.Val>, q => {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, q}, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == False{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hqLa)
+  +hqLb = WAL.walk_root(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hvi, k, hfin1)
   +hqLc = ME.subst(P.H & P.HS, w => {RG.has(FM.fzr.seen(FM.walk.cap(w, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == False{} : Bool}, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta)), hqLb)
+  +hpo = ta.au(t0, ta, v, d, hft, hd32, hwd2, hvb, hvr1, har1)
+  +hqe1 = ta.era(t0, v, d, k, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hpo, hqs1, hqi1, hvb, hfin1)
+  +hq01 = ta.z0(t0, v, d, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hpo, hqs1)
   +hvin = rt.vin(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), t0, ta, v)
   %e : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{_}, a}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{_}, a}, v))), KMd.word(AD.view(U32, _), d, (v + 1 : U32)))) == True{} : Bool}
   %ea : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == True{} : Bool}
   %Equal.sym(P.H & P.HS, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta))) : {(U32.is_eq(FM.fzr.n(FM.walk.cap(_, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tree.cap(_, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == True{} : Bool}
   rt.fin(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}), t0, d, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hwa, hft, hd32, h2, hbas, hrng, hcw1, hm, v, FP.not_of(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), hqs1), FP.not_of(F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))))), hqe1), FP.not_of(U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), P.iface()), hqi1), rt.bb(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32))), hvb, FP.not_of(Nat.is_eq(R.arity(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), 0n), har1), hq01, hqLc, hvin)
 
-def Laws.tpl_root(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, hqs, hqe, hqi, hq0, hqL, har):
+def Laws.tpl_root_cross(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, hqs, hqi, har):
   match h:
     case P.H{w, a}:
       match w:
         case KM.MG{A}:
-          rt.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, hqs, hqe, hqi, hq0, hqL, har, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+          rt.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, hqs, hqi, har, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
