@@ -329,3 +329,53 @@ def Laws.serve_keep(h, v, pos, d, hw, hd32, h2, hwd, hvb, hvi, k, hfin, j, hcap,
       match w:
         case KM.MG{A}:
           sj.m(A, a, v, pos, d, hw, hd32, h2, hwd, hvb, hvi, k, hfin, j, hcap, hj, hvk, hcw, S, I, hI, hix, hpk, hpi, hpv, vm, dm, Lx, Fx, hok, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the serves that copy nothing (ss.*; copied-set.serve.kinds.short):
+# a frontier's join and a static's leave only delete keys, a nested cursor
+# and a stop leave the index; fewer keys keep the invariant
+
+# fewer keys face no node of S
+def ss.kf(Y: List<&2, U32>, +K: List<&2, U32>, +K1: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +hk: {FM.cs.kfree(Y, K, V, d) == True{} : Bool}, +hs: {FM.cs.sub(K1, K) == True{} : Bool}) -> {FM.cs.kfree(Y, K1, V, d) == True{} : Bool}:
+  match Y:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      MB.and_eq_true(Bool.not(RG.has(K1, KMd.word(V, d, (c + 1 : U32)))), FM.cs.kfree(r, K1, V, d),
+        WK.wt.not_f(RG.has(K1, KMd.word(V, d, (c + 1 : U32))), KP.kp.nk(K1, K, KMd.word(V, d, (c + 1 : U32)), hs, MB.eq_false_of_not_eq_true(RG.has(K, KMd.word(V, d, (c + 1 : U32))), MB.eq_true_of_and_left(Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))), FM.cs.kfree(r, K, V, d), hk)))),
+        ss.kf(r, K, K1, V, d, MB.eq_true_of_and_right(Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))), FM.cs.kfree(r, K, V, d), hk), hs))
+
+# within within is within
+def ss.tr(A: List<&2, U32>, +B: List<&2, U32>, +C: List<&2, U32>, +hab: {FM.cs.sub(A, B) == True{} : Bool}, +hbc: {FM.cs.sub(B, C) == True{} : Bool}) -> {FM.cs.sub(A, C) == True{} : Bool}:
+  match A:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      MB.and_eq_true(RG.has(C, a), FM.cs.sub(r, C), WK.pk.has_sub(B, C, a, hbc, MB.eq_true_of_and_left(RG.has(B, a), FM.cs.sub(r, B), hab)), ss.tr(r, B, C, MB.eq_true_of_and_right(RG.has(B, a), FM.cs.sub(r, B), hab), hbc))
+
+def ss.sub(+S: List<&2, U32>, +K: List<&2, U32>, +K1: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +hI: {FM.cs.inv(S, K, V, d) == True{} : Bool}, +hs: {FM.cs.sub(K1, K) == True{} : Bool}) -> {FM.cs.inv(S, K1, V, d) == True{} : Bool}:
+  +hcl = MB.eq_true_of_and_left(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K, V, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))))), hI)
+  +hcl_r = MB.eq_true_of_and_right(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K, V, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))))), hI)
+  +hkf = MB.eq_true_of_and_left(FM.cs.kfree(S, K, V, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)))), hcl_r)
+  +hkf_r = MB.eq_true_of_and_right(FM.cs.kfree(S, K, V, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)))), hcl_r)
+  +hKo = MB.eq_true_of_and_left(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), hkf_r)
+  +hKo_r = MB.eq_true_of_and_right(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), hkf_r)
+  +hSb = MB.eq_true_of_and_left(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), hKo_r)
+  +hSb_r = MB.eq_true_of_and_right(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), hKo_r)
+  +hSi = MB.eq_true_of_and_left(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V, d), hSb_r)
+  +hKl = MB.eq_true_of_and_right(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V, d), hSb_r)
+  MB.and_eq_true(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K1, V, d) && (FM.cs.sub(K1, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K1, V, d))))), hcl, MB.and_eq_true(FM.cs.kfree(S, K1, V, d), (FM.cs.sub(K1, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K1, V, d)))), ss.kf(S, K, K1, V, d, hkf, hs), MB.and_eq_true(FM.cs.sub(K1, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K1, V, d))), ss.tr(K1, K, Con{P.iface(), FM.ports(S)}, hs, hKo), MB.and_eq_true(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K1, V, d)), hSb, MB.and_eq_true(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K1, V, d), hSi, KP.lv.sub(K1, K, V, d, hs, hKl))))))
+
+def Laws.inv_sub(S, K, K1, V, d, hI, hs):
+  ss.sub(S, K, K1, V, d, hI, hs)
+
+# a delete's keys were the index's
+def ss.dk(X: List<&2, U32>, +I: IM.Ix, +x: U32, +k: U32, +hX: {FM.cs.sub(X, IM.ix.keys(IM.ix.del(I, x, k))) == True{} : Bool}) -> {FM.cs.sub(X, IM.ix.keys(I)) == True{} : Bool}:
+  match X:
+    case Nil{}:
+      {==}
+    case Con{+z, +r}:
+      MB.and_eq_true(RG.has(IM.ix.keys(I), z), FM.cs.sub(r, IM.ix.keys(I)), XL.del_keys(I, x, k, z, MB.eq_true_of_and_left(RG.has(IM.ix.keys(IM.ix.del(I, x, k)), z), FM.cs.sub(r, IM.ix.keys(IM.ix.del(I, x, k))), hX)),
+        ss.dk(r, I, x, k, MB.eq_true_of_and_right(RG.has(IM.ix.keys(IM.ix.del(I, x, k)), z), FM.cs.sub(r, IM.ix.keys(IM.ix.del(I, x, k))), hX)))
+
+def Laws.inv_del(S, I, x, k, V, d, hI):
+  ss.sub(S, IM.ix.keys(I), IM.ix.keys(IM.ix.del(I, x, k)), V, d, hI, ss.dk(IM.ix.keys(IM.ix.del(I, x, k)), I, x, k, FP.ts.refl(IM.ix.keys(IM.ix.del(I, x, k)))))

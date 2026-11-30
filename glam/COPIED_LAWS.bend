@@ -106,3 +106,33 @@ law serve_keep:
   for +Fx: List<&2, U32>
   for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Fx) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+
+# LAW: fewer keys keep the copied set's invariant
+# (copied-set.serve.kinds.short): S unchanged, any keys within the old
+# keep it; so the serves that copy nothing, which only take keys out or
+# leave the index, keep it. A key taken out faces no node of S, and is a
+# port and live as before.
+# Record: cursors-indexed
+law inv_sub:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +K1: List<&2, U32>
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V, d) == True{} : Bool}
+  for +hs: {FM.cs.sub(K1, K) == True{} : Bool}
+  {FM.cs.inv(S, K1, V, d) == True{} : Bool}
+
+# LAW: and an index delete keeps it (copied-set.serve.kinds.short): a
+# frontier's join deletes its two cursors, a static's leave its one; a
+# delete keeps only keys it had (del_keys).
+# Record: cursors-indexed
+law inv_del:
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +x: U32
+  for +k: U32
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, IM.ix.keys(I), V, d) == True{} : Bool}
+  {FM.cs.inv(S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}

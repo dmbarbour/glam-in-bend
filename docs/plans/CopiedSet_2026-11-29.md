@@ -409,9 +409,15 @@ tree's crossings).
           frontier's auxiliary port, not the root's port 0: a law over any
           listed port facing an unlisted node's port, `tpl_root_cross` its
           instance (the review with Fable, 2026-11-30). S to M.
-      - `copied-set.serve.kinds.short` — planned — the serves that copy
+      - `copied-set.serve.kinds.short` — built 2026-11-30 — the serves that copy
         nothing (a frontier's join, a static, a nested cursor, a stop)
         only remove keys or leave them, keeping S1 to S3. S.
+        `inv_sub` and `inv_del` (glam/COPIED_LAWS.bend): any keys within the old keep the
+        invariant, so an index delete does (`del_keys`); a frontier's join
+        deletes two cursors, a static's leave one, a nested cursor and a
+        stop leave the index. Mutants: a delete from the empty index
+        adding its key, refuted; S2 read positively, caught by the
+        proofs.
   - `copied-set.loop` — planned — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,

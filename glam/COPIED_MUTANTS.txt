@@ -70,3 +70,35 @@ vm = []
 dm = 0n
 Lx = []
 Fx = [52]
+
+=== kfree_positive inv_sub inv_del
+no node of S facing a key read as each facing one, so that fewer keys
+lose it (caught by the proofs only: the mutation is the model's, the
+premise's as the conclusion's, so a witness holding the premise unmutated
+cannot show it; every proof reading S2 fails with it, the walk's
+wf2.kf_at first)
+--- freeze_model.bend
+      Bool.not(RG.has(K, KMd.word(V, d, (c + 1 : U32)))) && cs.kfree(r, K, V, d)
++++
+      RG.has(K, KMd.word(V, d, (c + 1 : U32))) && cs.kfree(r, K, V, d)
+
+=== delete_adds inv_del
+a delete from the empty index leaving the key it was asked for, so that
+the keys after are not the index's (S empty, the key 33 no port of it)
+--- index_model.bend
+def ix.del(I: Ix, +x: U32, +k: U32) -> Ix:
+  match I:
+    case Ept{}:
+      Ept{}
++++
+def ix.del(I: Ix, +x: U32, +k: U32) -> Ix:
+  match I:
+    case Ept{}:
+      Has{Lf{x, k}}
+>>> witness inv_del
+S = []
+I = IM.Ept{}
+x = 16
+k = 33
+V = []
+d = 2n
