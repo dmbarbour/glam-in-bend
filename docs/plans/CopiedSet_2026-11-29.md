@@ -497,14 +497,31 @@ tree's crossings).
               port an auxiliary one, so its node no eraser), each parent
               after no eraser by its auxiliary port below the arity
               (`ta.ea`, `cd.p12`). S.
-            - `copied-set.serve.kinds.climb.complete.tree.walk` — planned
-              — the template's boundary: each listed node's live port
-              facing a node neither static, listed, the interface nor an
-              eraser node is a crossing's position (the write phase's
-              `fz.peer.*`: a static or an eraser node a static, the
-              interface the root's end, a listed node a link, else a
-              crossing). A law over the write phase, beside `tpl_sub`
-              (its converse). M to L.
+            - `copied-set.serve.kinds.climb.complete.tree.walk` — active
+              — the template's boundary: `cs.comp` over the listed nodes'
+              ports, the listed set for S and the crossings' positions for
+              the keys (`tpl_comp`), the converse of `tpl_sub`. No law
+              ties a link the write phase makes to the source's facing
+              ports (`emits_links` names indices, not the source), so the
+              write phase's ladder carries it. Sliced:
+              - `copied-set.serve.kinds.climb.complete.tree.walk.ladder` —
+                planned — an instance of the ladder (`em_T`) whose state
+                lists the ports written so far, each complete
+                (`cs.cp` with the crossings' positions), given each
+                node's per-port condition: a hole adds its port's
+                crossing; a static, an eraser node and the interface need
+                none; a link's peer, the table hitting it, is listed. M
+                to L.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.cond` —
+                planned — each listed node's per-port condition along the
+                walk: a live port's link no static has its node's header
+                as the source holds it (the error count's write apart,
+                `et.fr`) and its node listed or missed by the table
+                (`table_sound`, the node no 0 by the audit). M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.law` —
+                planned — `tpl_comp`, over `F.fz.written` beside
+                `tpl_sub`, and over `F.freeze_tree` for the serve. S to
+                M.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
               — the crossings (`RG.cxs`) keep each key no crossing's far
               end is, and key each crossing's position whose far end is no
