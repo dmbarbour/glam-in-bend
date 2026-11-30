@@ -357,13 +357,16 @@ tree's crossings).
             keys after a value's serve meet `tree_keep`'s premises and
             `tpl_root_cross`'s, from the copied set's invariant, which
             grows by the same ruling. M to L. Sliced 2026-11-30:
-            - `copied-set.serve.kinds.tree.served.keys.tight` — planned
-              — S3 tightened to keys the interface or ports of `S`
+            - `copied-set.serve.kinds.tree.served.keys.tight` — built
+              2026-11-30 — S3 tightened to keys the interface or ports of `S`
               (`ports(Con{iface, S})` admits 29 and 30, where the serve's
               root test, `pos == iface`, and the write phase's,
               `base(q) == iface`, disagree), and the interface in no `S`;
               `tree_keep` keeps both (crossings at listed ports, the
-              walk's list without the interface). S.
+              walk's list without the interface). `FM.cs.inv` holds them;
+              `tree_keep` now takes it as one premise in place of S1 to
+              S3's four, the root facing a key beside it. Its mutant still
+              refuted.
             - `copied-set.serve.kinds.tree.served.keys.live` — planned —
               each key a live port: its node in range, its port below
               its kind's arity, so that the wiring audit at the served
