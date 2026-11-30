@@ -367,14 +367,25 @@ tree's crossings).
               `tree_keep` now takes it as one premise in place of S1 to
               S3's four, the root facing a key beside it. Its mutant still
               refuted.
-            - `copied-set.serve.kinds.tree.served.keys.live` — planned —
+            - `copied-set.serve.kinds.tree.served.keys.live` — built
+              2026-11-30 —
               each key a live port: its node in range, its port below
               its kind's arity, so that the wiring audit at the served
               position gives the root a port. The template's crossings
               sit at listed ports below their kind's arity (the ladder's
               cursor leaf told its port's bound); the old keys' nodes
               keep their kinds across serves (S4 widened to headers, for
-              the loop). M.
+              the loop). `tpl_live` (glam/KINDS_LAWS.bend): the walk met
+              nothing or each crossing of the template sits at a listed
+              node's port below its kind's arity (`FM.cs.lp`, `FM.cs.lv`),
+              a ladder instance (`lv.*`, before `tree_keep`'s proof, which
+              uses it). The ladder's port loop now tells its cursor leaf
+              the port's bound, from the arity it matches and the kind's
+              equation; every instance takes it unused. `FM.cs.inv` holds
+              each key the interface or a live port, `tree_keep` keeping it
+              from the old keys' and the crossings'. Its mutant, the
+              crossing recording the next port, refuted on a two-port
+              root.
             - `copied-set.serve.kinds.tree.served.keys.join` — planned —
               the keys after the crossings within the old keys and the
               crossings' positions (`cxs_keys`), the served key gone

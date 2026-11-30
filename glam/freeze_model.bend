@@ -7,6 +7,7 @@ import ./freeze.bend as F
 import ./splice_model.bend as SM
 import ./splice_copy.bend as S
 import ../spike/kprim.bend as P
+import ../spike/krules.bend as KR
 import ../spike/net.bend as N
 import ../spike/kmodel.bend as KMd
 import ./ring_model.bend as RG
@@ -400,13 +401,28 @@ def cs.sub(K: List<&2, U32>, +Y: List<&2, U32>) -> Bool:
     case Con{+k, r}:
       RG.has(Y, k) && cs.sub(r, Y)
 
+# a key a live port (copied-set.serve.kinds.tree.served.keys.live): its
+# node in range and its port below its kind's arity, a port the wiring
+# audit checks; each key such, or the interface
+def cs.lp(+k: U32, +V: List<&2, U32>, +d: Nat) -> Bool:
+  ((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V, d, P.base(k))))))
+
+def cs.lv(K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      (U32.is_eq(k, P.iface()) || cs.lp(k, V, d)) && cs.lv(r, V, d)
+
 # the copied set's invariant (copied-set.serve.kinds.tree.keep,
 # .served.keys.tight): S1 to S3, S closed, none of its nodes facing a key,
 # the keys the interface or ports of S (not the interface's other ports,
 # where the serve's root test and the write phase's disagree); S aligned,
-# the interface none of it
+# the interface none of it; each key the interface or a live port
+# (.served.keys.live), so that the audit at a served position gives the
+# root a port
 def cs.inv(+S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
-  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, Con{P.iface(), ports(S)}) && (RG.bases(S) && Bool.not(RG.has(S, P.iface())))))
+  cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, Con{P.iface(), ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 
 # the copied set's words kept (copied-set.source): each node of L has its
 # principal's word in V1 as in V0
