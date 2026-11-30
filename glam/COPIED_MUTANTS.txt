@@ -1,8 +1,8 @@
-Mutations of the model the copied set's laws read (glam/freeze_model.bend's
-cs.* and fin), each naming the laws of glam/COPIED_LAWS.bend it should
-fail (docs/Proving.md; the gate runs scripts/one_law.py --mutants on this
-file). Each reads a node's second word for its principal's, where the
-contract keeps the principal's only.
+Mutations of the model and the code the copied set's laws read, each naming
+the laws of glam/COPIED_LAWS.bend it should fail (docs/Proving.md; the gate
+runs scripts/one_law.py --mutants on this file). The model's (freeze_model's
+cs.* and fin) each read a node's second word for its principal's, where the
+contract keeps the principal's only; the code's change a serve.
 
 === closed_off_port closed_kept
 closed read at a node's first auxiliary port, which the contract does not
@@ -45,3 +45,28 @@ V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
 d = 6n
 x = 32
+
+=== join_keeps_key_serve serve_keep
+a crossing joining the cursor at its far end without removing it, so
+that after a value's serve the served key stays, faced by the root just
+copied (tpl_keys's wired source served at 33, its root 36, the index
+holding 33 alone and one free node for the crossing at 37)
+--- ring_model.bend
+    case Some{+y}:
+      IM.ix.del(I, y, far)
++++
+    case Some{+y}:
+      I
+>>> witness serve_keep
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+v = 36
+pos = 33
+d = 6n
+k = 1n
+j = 4n
+S = [32]
+I = IM.Has{IM.Lf{16, 33}}
+vm = []
+dm = 0n
+Lx = []
+Fx = [52]

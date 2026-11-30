@@ -535,7 +535,9 @@ it alone taught. Add to this file what a new proof teaches.
   2026-11-24). A law another file proves is called by its laws file's
   name, its proof file imported beside it for the filling
   (`glam/FREEZE_PROOF.bend` imports `SPLICE_PROOF.bend` to call
-  `SPL.map_depth`).
+  `SPL.map_depth`). A composition of two heavy files' laws goes in a
+  third file importing both proofs, so that neither file's verdict
+  carries the other (`serve_keep`, `glam/COPIED_PROOF.bend`).
 - **A record holding a linear value is never split by a lemma.**
   `MB.eq_true_of_and_left` takes its first Bool as a term, so splitting
   a conjunction over a record holding the heap (`F.FzR`) names the heap

@@ -269,7 +269,7 @@ tree's crossings).
         refuted by witnesses; the invariant unchecked on a side and the
         descent missing caught by their proofs (each a premise's
         mutation, which no witness can show).
-      - `copied-set.serve.kinds.tree` — active — a value's tree keeps
+      - `copied-set.serve.kinds.tree` — built 2026-11-30 — a value's tree keeps
         S1 to S3, `S` grown by the walk's list, at the source's root
         too; the walk's list without 0 (a base in range), as `tpl_out`
         asks. M to L. Sliced 2026-11-30:
@@ -301,7 +301,7 @@ tree's crossings).
           following any port, refuted by a wired witness whose copied
           44 faces an old key. Four lemmas copy ones in files KINDS does
           not import (`cursor-laws.proofs.shared.bases`).
-        - `copied-set.serve.kinds.tree.served` — active — the keys after
+        - `copied-set.serve.kinds.tree.served` — built 2026-11-30 — the keys after
           a value's serve meet `tree_keep`'s premises: within the old
           keys and the crossings' positions (`cxs_keys`), the served key
           gone. Away from the source's root the root's principal is a
@@ -353,7 +353,7 @@ tree's crossings).
             the audit's arity fact the walk's lemmas dropped, an eraser's one
             port and a word in range's nonzero base by their bits. Its
             mutants still refuted.
-          - `copied-set.serve.kinds.tree.served.keys` — planned — the
+          - `copied-set.serve.kinds.tree.served.keys` — built 2026-11-30 — the
             keys after a value's serve meet `tree_keep`'s premises and
             `tpl_root_cross`'s, from the copied set's invariant, which
             grows by the same ruling. M to L. Sliced 2026-11-30:
@@ -386,13 +386,21 @@ tree's crossings).
               from the old keys' and the crossings'. Its mutant, the
               crossing recording the next port, refuted on a two-port
               root.
-            - `copied-set.serve.kinds.tree.served.keys.join` — planned —
+            - `copied-set.serve.kinds.tree.served.keys.join` — built
+              2026-11-30 —
               the keys after the crossings within the old keys and the
               crossings' positions (`cxs_keys`), the served key gone
               (`cxs_gone` by `tpl_root_cross`), its premises from the
               invariant (no static by alignment, not the interface away
               from the source's root, a port by the audit at the
-              position). S to M.
+              position). S to M. `serve_keep` (glam/COPIED_LAWS.bend): a
+              serve away from the source's root at a key whose word is the
+              root, under the invariant, the index's and the crossings'
+              room, keeps the invariant with the keys after the crossings.
+              It lives beside the copied set's other laws across serves,
+              over KINDS' and INDEX's proofs, so that neither file's
+              verdict carries the other. Its mutant, the join keeping its
+              key, refuted.
       - `copied-set.serve.kinds.climb` — planned — a climb done stops at
         a node whose principal faces a key the index finds, so that its
         tree is served as a value's is. S to M.
