@@ -409,8 +409,30 @@ tree's crossings).
         interface (the root's principal faces the interface's port 0,
         which the model's step refuses), so the laws premised on it say
         nothing of serves beneath the root; the climb has no stop at the
-        root. Awaiting the maintainer's ruling on the interface's port,
-        `FM.fin`, the stop and completeness (the review's D1 to D4).
+        root. Ruled 2026-11-30 (`interface-principal-root`): the
+        interface as built, `FM.fin` to the record, the climb's stop,
+        completeness next. Sliced:
+        - `copied-set.serve.kinds.climb.fin` — built 2026-11-30 — `FM.fin`'s step
+          accepts a principal facing a port of the interface;
+          `loaded_root_fin` (glam/WALK_LAWS.bend) that a net `KN.load`
+          builds has its root and the root's child finished, by
+          computation (false before, `fin_aux_only` its mutant). One
+          proof read the step's body, `ta.p0` (the root cross's key no
+          principal), which now takes the root not the interface. The
+          laws premised on a finished parent keep their text and now
+          speak of kernel heaps: a law change, `Law:` trailers at the
+          merge. The witnesses keep the model's layout (an interface of
+          two ports), which the broadened step still accepts. S.
+        - `copied-set.serve.kinds.climb.stop` — planned — the
+          materializer's climb stops at a parent port not an auxiliary
+          port of a node other than the interface; a law that a climb
+          done ends at a node whose principal faces a key, an auxiliary
+          port of a node other than the interface, on the finished chain.
+          S to M.
+        - `copied-set.serve.kinds.climb.complete` — planned — key
+          completeness in the invariant (each port of S facing outside it
+          a key; a key facing a port of S faces a key), `tree_keep` and
+          the short serves restated, so that the climb meets a key. L.
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any

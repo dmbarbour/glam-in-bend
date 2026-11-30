@@ -48,6 +48,17 @@ it alone taught. Add to this file what a new proof teaches.
   function the program itself calls, never a copy of its body: a law
   over a copy proves the copy, and a fault in the program's wiring
   survives it (`heap-laws-align.named`).
+- **Tie a model to the program's own constructor by a law.** A premise
+  over a model of the state (`FM.fin`, finished) may hold of no state
+  the program builds, and every law over it is then vacuous where it
+  matters: `FM.fin` wanted each principal to face an auxiliary port,
+  the loader links the root to the interface's principal, and nine laws
+  premised on a finished parent said nothing of a serve beneath the root
+  for weeks (`interface-principal-root`,
+  `docs/reviews/Interface_2026-11-30.md`). The witnesses hid it, laid out
+  by hand in the model's shape, not the loader's. A closed law over the
+  constructor's output (`loaded_root_fin`, `KN.load` of a small
+  template) costs `{==}`, and a mutant reverting the model fails it.
 - **A law that a function commutes with another does not pin it.**
   `raise_lift_drop` says a drop commutes with raising a level, and an
   unclamped drop commutes too: the mutation that removed the clamp left

@@ -2141,6 +2141,9 @@ def wl.root(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U3
   %Equal.sym(P.H & P.HS, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta))) : {RG.has(FM.fzr.seen(FM.walk.cap(_, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (v + 1 : U32)))) == False{} : Bool}
   hpr3
 
+def Laws.loaded_root_fin():
+  {==}
+
 def Laws.walk_root(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin):
   match h:
     case P.H{w, a}:

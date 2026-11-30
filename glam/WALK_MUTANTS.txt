@@ -103,3 +103,15 @@ k = 1n
 j = 4n
 S = [32, 44]
 K = [33, 46]
+
+=== fin_aux_only loaded_root_fin
+finished wanting every principal to face an auxiliary port, as before
+interface-principal-root, so that the root the loader links to the
+interface's principal is not finished, nor any node beneath it (the law
+closed, its witness itself: a loaded root with a child at its first
+auxiliary port)
+--- freeze_model.bend
+  Bool.not(P.is_static(y)) && (U32.is_ne((y .&. 3 : U32), 0) || U32.is_eq(P.base(y), P.iface()))
++++
+  Bool.not(P.is_static(y)) && U32.is_ne((y .&. 3 : U32), 0)
+>>> witness loaded_root_fin

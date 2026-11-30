@@ -124,6 +124,17 @@ law walk_root:
   for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
   {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == False{} : Bool}
 
+# LAW: the model's finished is the loader's (interface-principal-root): a
+# net the kernel loads, a root with a child at its first auxiliary port,
+# has its root finished (its principal facing the interface's principal,
+# as the loader links it) and its child too. By computation; it ties
+# FM.fin to KN.load, so that the laws premised on it speak of kernel
+# heaps (it failed while fin wanted an auxiliary port of every parent).
+# Record: cursors-face-finished
+# Record: interface-principal-root
+law loaded_root_fin:
+  {(FM.fin(1n, AD.view(U32, RG.words(KN.load(T.Tpl{[T.TN{R.KAp{}, V.PNone{}}, T.TN{R.KAp{}, V.PNone{}}], [T.TL{T.TE{0, 1}, T.TE{1, 0}}], T.TE{0, 0}, 2}))), 9n, P.base(KMd.word(AD.view(U32, RG.words(KN.load(T.Tpl{[T.TN{R.KAp{}, V.PNone{}}, T.TN{R.KAp{}, V.PNone{}}], [T.TL{T.TE{0, 1}, T.TE{1, 0}}], T.TE{0, 0}, 2}))), 9n, (P.iface() + 1 : U32)))) && FM.fin(2n, AD.view(U32, RG.words(KN.load(T.Tpl{[T.TN{R.KAp{}, V.PNone{}}, T.TN{R.KAp{}, V.PNone{}}], [T.TL{T.TE{0, 1}, T.TE{1, 0}}], T.TE{0, 0}, 2}))), 9n, P.base(KMd.word(AD.view(U32, RG.words(KN.load(T.Tpl{[T.TN{R.KAp{}, V.PNone{}}, T.TN{R.KAp{}, V.PNone{}}], [T.TL{T.TE{0, 1}, T.TE{1, 0}}], T.TE{0, 0}, 2}))), 9n, (P.base(KMd.word(AD.view(U32, RG.words(KN.load(T.Tpl{[T.TN{R.KAp{}, V.PNone{}}, T.TN{R.KAp{}, V.PNone{}}], [T.TL{T.TE{0, 1}, T.TE{1, 0}}], T.TE{0, 0}, 2}))), 9n, (P.iface() + 1 : U32))) + 2 : U32))))) == True{} : Bool}
+
 # LAW: the finished tree freeze_tree writes from a finished parent
 # (cursor-laws.materializer.template.walk.root.law): tpl_wired with the
 # root's parent unmet discharged by walk_root: the walk met nothing, or

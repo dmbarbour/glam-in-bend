@@ -363,11 +363,13 @@ def fzr.n(z: F.FzR) -> U32:
     case F.FzR{h, map, +n, seen, s}:
       n
 
-# Finished (cursors-face-finished): x the interface, or its principal
-# facing an auxiliary port of a node finished within k - 1, read in the
-# words' view V (the walk's root's parent, walk_root's premise)
+# Finished (cursors-face-finished, interface-principal-root): x the
+# interface, or its principal facing a port of the interface (the root's,
+# which the kernel links to the interface's principal) or an auxiliary
+# port of a node finished within k - 1, read in the words' view V (the
+# walk's root's parent, walk_root's premise)
 def fin.aux(+y: U32) -> Bool:
-  Bool.not(P.is_static(y)) && U32.is_ne((y .&. 3 : U32), 0)
+  Bool.not(P.is_static(y)) && (U32.is_ne((y .&. 3 : U32), 0) || U32.is_eq(P.base(y), P.iface()))
 
 def fin(+k: Nat, +V: List<&2, U32>, +d: Nat, +x: U32) -> Bool:
   match k:
