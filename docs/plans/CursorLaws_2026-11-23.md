@@ -1127,7 +1127,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
         `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
         range); `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
-        `kp.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
+        `lv.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
         (`SERVE_PROOF`'s and `INDEX_PROOF`'s `has_app_l`, `has_app_r`)
         `kp.bapp` (`LOOP_PROOF`'s `bases_app`) and `rt.xo`
         (`spike/PROOF.bend`'s `emem_left.go`), copied where the
