@@ -423,6 +423,15 @@ tree's crossings).
           speak of kernel heaps: a law change, `Law:` trailers at the
           merge. The witnesses keep the model's layout (an interface of
           two ports), which the broadened step still accepts. S.
+          - `copied-set.serve.kinds.climb.fin.loaded` — planned — the
+            witnesses of the laws premised on a finished parent (walk_root,
+            tpl_finished, tpl_keys, tpl_word, tree_keep, tpl_root_cross,
+            tpl_live, fin_kept, serve_keep and their mutants) laid out by
+            the loader (`KN.load` of a small template, as
+            `loaded_root_fin`), not by hand in the model's two-port layout
+            of the interface, so that a model the kernel's heaps miss
+            shows at once. The maintainer, 2026-11-30, from the review's
+            ideas. S to M.
         - `copied-set.serve.kinds.climb.stop` — built 2026-11-30 — the
           materializer's climbs (two nets and one) stop, not done, at a
           parent port not an auxiliary port of a node other than the
@@ -490,6 +499,14 @@ tree's crossings).
             gone (`cxs_gone` at the root's serve) and put back by no
             crossing, which the loop composes. Proof-only mutant, keys at
             any port of the interface (a premise widened). S.
+          - `copied-set.serve.kinds.climb.complete.live` — planned — one
+            liveness predicate: `cs.lw` (completeness's, read as the
+            audit reads a port, its index `p >> 2`) and `cs.lp` (the
+            keys', `base(p) >> 2`) say the same (`cd.shb`), kept twice;
+            `cs.lp` defined as `cs.lw`, or the laws over it moved to one,
+            the proofs reading either reworked. Ahead of `.tree`, which
+            reads both. The maintainer, 2026-11-30, from the review's
+            ideas. S.
           The source's reduction keeping `cs.comp` (S's words kept but at
           keys) is the kernel's refinement's (`kernel-refine.discharge`).
         - `copied-set.serve.kinds.climb.cross` — planned — the
