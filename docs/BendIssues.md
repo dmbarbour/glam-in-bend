@@ -110,6 +110,54 @@ of 2026-10-26, Bend 2.0.39.
   run loops).
 - **Revisit:** when a later Bend accepts either form.
 
+### Definitions in file order
+
+- **Need:** a proof by induction whose recursive call lies in a helper
+  (the helper splitting a case on a `Bool` and its equation), and a model
+  function recursing through the function that takes its choice
+  (`glam/TABLE_PROOF.bend`, `glam/freeze_model.bend`, 2026-11-29).
+- **Upstream:** [#2147](https://github.com/bendlang/bend/issues/2147),
+  open: no forward references and no mutual recursion. The message for
+  a call to a def written below its caller was fixed to name the order
+  ([#1783](https://github.com/bendlang/bend/issues/1783), closed
+  2026-11-03), after the release pinned here.
+- **Evidence:** Bend 2.0.39: a helper calling the lemma written below it
+  reports "an unfilled law is a dead claim: live code cannot use it",
+  naming the lemma (`ef.get.c` calling `ef.get`, 2026-11-29); the same
+  for a model function and its helper.
+- **Workaround:** the lemma passes its recursive call to the helper as a
+  closure (`ih: @y:{..} -> {..}`, called as `y => lemma(.., y)`); where
+  the call's premises hold before the helper's case split, the lemma
+  makes the call and passes its proof (`st.cond`); a model function
+  takes the next step's answer as an argument of the function choosing
+  (`FM.tb.sel`, beside `FM.tb.has`), computed whether chosen or not
+  (`docs/Proving.md`, Writing proofs).
+- **Revisit:** when #2147 lands, or at the next Bend release adopted.
+
+### Match order across a pattern's binders
+
+- **Need:** an induction on a list and an index into it, the list's
+  shape known only after the index's (`cn.le`: a write at position `s`
+  of a list of pairs, its tail's shape mattering only when `s` is 0 or
+  past the pair).
+- **Upstream:** none found (searched 2026-11-30); the message that names
+  the rule came with [#1226](https://github.com/bendlang/bend/issues/1226),
+  closed. A suggestion to raise later.
+- **Evidence:** Bend 2.0.39: "'r' can't be matched in this position (it
+  is matched after a local statement or after a match on a later binder,
+  it was already matched, or it is a def)", `r` the tail a match on the
+  list bound, matched after the index, a later parameter (2026-11-29);
+  likewise a parameter matched after a later one (`tf.go`'s steps after
+  its fuel), and any match after a statement (`+x = ..` or a rewrite).
+  A word's low bit matched after its tail is opened fails the same way
+  (`docs/Proving.md`).
+- **Workaround:** matches in binder order: the list and its tail before
+  the index, whose cases are then written under each of the tail's
+  (`cn.le`, `cn.odd`); a lemma's parameters ordered as its matches go
+  (`st.cond` takes its fuel before its steps); a helper's case `Bool`s
+  first, matched before any statement.
+- **Revisit:** at the next Bend release adopted.
+
 ### BendTT emission time
 
 - **Need:** a proof file's verdict (`bend X.bend --verdict`) bounds how
@@ -221,6 +269,11 @@ of 2026-10-26, Bend 2.0.39.
   law's syntax is enough to overflow: `to_nat_mul`'s motive written with
   `2n` where the law has `U32.to_nat(2)` overflowed even with 2^32
   abstracted (`mul2_shl.k`, `glam/SPLICE_PROOF.bend`, 2026-11-24).
+  A closed power given to a hub lemma overflows too, though the lemma's
+  statement only carries it: `MN.le_of_lt(x, Nat.pow(2n, 31n), h)`
+  (2026-11-29; the lemma matches on both its `Nat` arguments), so 2^31
+  is kept abstract beside 2^32, entered by `pow_lt` under a
+  substitution (`dl.sz.k`, `glam/TABLE_PROOF.bend`).
 - **Revisit:** when #957 or #1832 lands.
 
 ### Run-time code generation

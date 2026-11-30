@@ -141,7 +141,7 @@ tree's crossings).
       in the listed bases' ports; inside the record's mirror, `tf.k` at
       `[z]` for each position `z` off the ports (`ts.go`). The
       crossing at its node's index refutes it too.
-    - `copied-set.serve.links` — planned — no crossing at a port whose
+    - `copied-set.serve.links` — built 2026-11-29 — no crossing at a port whose
       peer the walk listed, for S2 of the tree's own nodes (a node's
       principal faces its parent's port, linked, never a key). Wants
       the table's lookup after `hm.fill`: each listed base found at its
@@ -155,6 +155,73 @@ tree's crossings).
       put, the table never full (twice the pairs as keys), and the
       probe stopping at its key before an empty slot. L, the table's
       own step, perhaps `cursor-laws.materializer.template.walk.table`.
+      Over the probe's model already built (`pr.go`, `mv`, `put_eq`,
+      `get_eq` in glam/FREEZE_PROOF.bend). Sliced 2026-11-29:
+      - `copied-set.serve.links.cycle` — built 2026-11-29 — the probe's
+        steps `(i + 1) & mask` from a slot `h` reach `(h + t) mod P`
+        after `t`, `P` the pairs, 2^e: `table_cycle`
+        (glam/TABLE_LAWS.bend). Its proof (`cy.*`) gives the mask's
+        value 2^e - 1 and the fuel's 2^e, 2^32 abstract where a word
+        law's premise needs it, and the steps reaching each slot below
+        `P` (`cy.onto`), which the fill needs: a probe meets an empty
+        slot if the table has one. The hub's `mod_add_mod_l`/`_r`
+        reused. Its mutant, the model stepping two slots, refuted.
+      - `copied-set.serve.links.find` — built 2026-11-29 — a lookup finds
+        a key whose slot is `d` steps from its home, `d` below `P`, the
+        slots between occupied by other keys. `table_find`
+        (glam/TABLE_LAWS.bend, proved in glam/TABLE_PROOF.bend over
+        FREEZE_PROOF's probe model): `hm.get` gives the word after the
+        key's, the path `FM.tb.path` on the words' view
+        (glam/freeze_model.bend), each slot's read moved from the array
+        by `FP.wdv`. Its mutant, the probe stepping two slots, refuted by
+        a witness of four pairs.
+      - `copied-set.serve.links.fill` — built 2026-11-29 — `hm.fill` of
+        distinct nonzero bases, no more than `P` and than `v`, into a
+        table full at depth 1 + e with no key, leaves each base found
+        with a nonzero value: `table_filled` (glam/TABLE_LAWS.bend).
+        The invariant a lookup modelled on the view (`FM.tb.has`,
+        glam/freeze_model.bend) for each key put, kept across a put
+        where the probe stops at its key's slot or an empty one; the
+        table never full by its keys' count (`FM.tb.cnt`) below its
+        pairs, an empty pair met by the probe by its cycle; the code's
+        lookup finds what the model finds. No ghost of slots was needed.
+        Its mutants, the probe taking every slot for empty (also
+        `table_find`'s) and the values less one, refuted by witnesses.
+        Its premises left to the composition: the table `hm.new`'s
+        (no key: its view zeros), the bases distinct (the walk lists
+        each once, `walk_once`) and nonzero (left to show), their count
+        within the pairs and `v`.
+      - `copied-set.serve.links.tpl` — built 2026-11-29 — with the table found,
+        the write phase links a port whose peer it listed (no crossing
+        there), so that a tree's own links are no keys (S2). Sliced
+        2026-11-29:
+        - `copied-set.serve.links.tpl.emits` — built 2026-11-29 —
+          `emits_out` (glam/TABLE_LAWS.bend): writing the nodes reached
+          with a table that finds each of L adds crossings only at
+          ports whose peer's base is off L (`FM.cs.out`). Over
+          FREEZE_PROOF's write-phase ladder (`em_T`), whose cursor leaf
+          now gets the lookup's 0 as its link leaf gets the nonzero
+          (the eight instances' cursor leaves given the fact, unused),
+          the table's lookups moved into the model (`FM.tb.all`). Its
+          mutant, a crossing at every port, refuted by a witness.
+        - `copied-set.serve.links.tpl.size` — built 2026-11-29 —
+          `table_size`: the table `hm.new(n)` makes holds at least `n`
+          pairs for `n` at most 2^j, j below 30 (`cb.tab`'s premises),
+          `T.depth_for`'s loop keeping `pw = 2^d` (`dl.go`). 2^31 kept
+          abstract beside 2^32: a hub lemma given it closed overflowed
+          the checker. Its mutant, the loop stopping a step early,
+          refuted.
+        - `copied-set.serve.links.tpl.written` — built 2026-11-29 —
+          `tpl_out`: from a walk's record that met something, its list
+          distinct, without 0 and no longer than its count `n` (at most
+          2^j, j below 30), each of the template's crossings has its
+          far base off the list (`table_filled` over the list, a new
+          table's view of zeros counting no key, `emits_out`, the
+          crossings reversed). Its mutant, the template written with an
+          unfilled table, refuted. Its premises for the serve to give:
+          the list distinct (`walk_once`) and without 0 (left to show,
+          with `copied-set.serve.kinds`), the count's bound (as
+          `tpl_capacity`'s).
     - `copied-set.serve.index` — built 2026-11-29 — the index's keys as
       a list (its leaves'), so that S1 to S3 read over it. `IM.tr.keys`
       and `IM.ix.keys` (glam/index_model.bend); in glam/INDEX_LAWS.bend:

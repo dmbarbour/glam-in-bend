@@ -407,3 +407,85 @@ def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -
       True{}
     case Con{+c, r}:
       U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.same(r, V0, V1, d)
+
+# The table's probe path (copied-set.serve.links): key b found d steps on
+# from slot i, each slot before held by another key, the step (i + 1) &
+# mask; the slot the d steps reach
+def tb.nx(+i: U32, +mask: U32) -> U32:
+  ((i + 1 : U32) .&. mask : U32)
+
+def tb.at(+d: Nat, +mask: U32, +i: U32) -> U32:
+  match d:
+    case 0n:
+      i
+    case 1n+c:
+      tb.at(c, mask, tb.nx(i, mask))
+
+def tb.path(+d: Nat, +V: List<&2, U32>, +dm: Nat, +mask: U32, +b: U32, +i: U32) -> Bool:
+  match d:
+    case 0n:
+      U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)
+    case 1n+c:
+      Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b)) && (Bool.not(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), 0)) && tb.path(c, V, dm, mask, b, tb.nx(i, mask)))
+
+# The table's lookup on its view (copied-set.serve.links.fill): key b
+# found within g slots from slot i, its value nonzero, a slot's choice
+# taken by tb.sel, the next slot's answer beside it; the slots holding a
+# key, their even word nonzero
+def tb.sel(+hit: Bool, +empty: Bool, +ok: Bool, +rest: Bool) -> Bool:
+  match hit:
+    case True{}:
+      ok
+    case False{}:
+      match empty:
+        case True{}:
+          False{}
+        case False{}:
+          rest
+
+def tb.has(+g: Nat, +V: List<&2, U32>, +dm: Nat, +mask: U32, +b: U32, +i: U32) -> Bool:
+  match g:
+    case 0n:
+      False{}
+    case 1n+h:
+      tb.sel(U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), b), U32.is_eq(KMd.word(V, dm, (i << 1n : U32)), 0), Bool.not(U32.is_eq(KMd.word(V, dm, ((i << 1n : U32) + 1 : U32)), 0)), tb.has(h, V, dm, mask, b, tb.nx(i, mask)))
+
+def tb.nz(+z: Bool) -> Nat:
+  match z:
+    case True{}:
+      0n
+    case False{}:
+      1n
+
+def tb.cnt(V: List<&2, U32>) -> Nat:
+  match V:
+    case Nil{}:
+      0n
+    case Con{+k, r}:
+      match r:
+        case Nil{}:
+          tb.nz(U32.is_eq(k, 0))
+        case Con{+w, t}:
+          Nat.add(tb.nz(U32.is_eq(k, 0)), tb.cnt(t))
+
+# each of K found from its home slot, with the probe's fuel
+def tb.all(K: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +mask: U32) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      tb.has(U32.to_nat((mask + 1 : U32)), V, d, mask, k, (F.fz.at(k) .&. mask : U32)) && tb.all(r, V, d, mask)
+
+# A crossing's far end, the word its port held; each crossing's far base
+# off L (copied-set.serve.links.tpl)
+def cs.far(c: RN.FzC) -> U32:
+  match c:
+    case RN.FzC{+at, +src, +neg, +far}:
+      far
+
+def cs.out(C: List<&2, RN.FzC>, +L: List<&2, U32>) -> Bool:
+  match C:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      Bool.not(RG.has(L, P.base(cs.far(c)))) && cs.out(r, L)
