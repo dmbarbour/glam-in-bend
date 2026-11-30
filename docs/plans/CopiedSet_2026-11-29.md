@@ -505,23 +505,35 @@ tree's crossings).
               ports (`emits_links` names indices, not the source), so the
               write phase's ladder carries it. Sliced:
               - `copied-set.serve.kinds.climb.complete.tree.walk.ladder` —
-                planned — an instance of the ladder (`em_T`) whose state
-                lists the ports written so far, each complete
-                (`cs.cp` with the crossings' positions), given each
-                node's per-port condition: a hole adds its port's
-                crossing; a static, an eraser node and the interface need
-                none; a link's peer, the table hitting it, is listed. M
-                to L.
+                built 2026-11-30 — an instance of the ladder (`bd.*`,
+                glam/KINDS_PROOF.bend): its state the ports written,
+                prepended; its invariant `cs.comp` over them, the listed
+                set for S and the crossings' positions for keys; each node's
+                condition its port words and kind the source's, aligned,
+                and each port's condition (`bd.pk`). A hole adds its own
+                position; a static, an eraser node (its kind the tree's)
+                and the interface need none; a link's peer is listed; a
+                port at or past the arity is no live one. M.
               - `copied-set.serve.kinds.climb.complete.tree.walk.cond` —
-                planned — each listed node's per-port condition along the
-                walk: a live port's link no static has its node's header
-                as the source holds it (the error count's write apart,
-                `et.fr`) and its node listed or missed by the table
-                (`table_sound`, the node no 0 by the audit). M.
-              - `copied-set.serve.kinds.climb.complete.tree.walk.law` —
-                planned — `tpl_comp`, over `F.fz.written` beside
-                `tpl_sub`, and over `F.freeze_tree` for the serve. S to
+                built 2026-11-30 — each listed node's condition at the
+                walk's end (`bd.nds0`): `tpl_word`'s port words
+                (`kw.ps`, `kw.offs`), the marked tree's kinds (`lv.rks`,
+                `rt.rk`), a live port's link no static past the header
+                (`wired_port`, so its base no 0) and its node listed or
+                missed by the table (`table_sound` through `get_eq`); kept
+                along the walk past the error count's write (`bd.ndset`).
                 M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.law` —
+                built 2026-11-30 — `tpl_comp` (glam/KINDS_LAWS.bend): under
+                `tpl_word`'s premises, the walk met nothing, or
+                `cs.comp` over the listed nodes' ports, the listed set for
+                S and the crossings' positions for the keys. The model's
+                writes from the code's (`bd.k`), the walk's port order and
+                the template's reversal by membership. Its mutant, the write
+                phase dropping a crossing, refuted by `tpl_word`'s witness.
+                The helpers `climb_done` shared (`bd.shb`, `bd.wlk`,
+                `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
+                copies gone. S to M.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
               — the crossings (`RG.cxs`) keep each key no crossing's far
               end is, and key each crossing's position whose far end is no

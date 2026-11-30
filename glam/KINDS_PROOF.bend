@@ -20,6 +20,16 @@
 #   motive, and at port 0 refutes all leaves but the cursor's (rt_*).
 # - Bits matched in order: a word's low bit before the tail that holds
 #   the next one (rt.bb); a field matched after a later binder is refused.
+# - A ladder instance can carry the ports written so far, prepended, so
+#   that each port's step is a cons (bd.pre_s); the walk's own order is
+#   reached at the end by membership (bd.subp, bd.cl), the template's
+#   reversal likewise (bd.crev).
+# - What the leaves cannot see (the table's soundness, the wiring) enters
+#   the per-node condition, established once at the walk's end where the
+#   law's premises are (bd.pk0, table_sound, wired_port) and carried past
+#   the error count's write (bd.ndset).
+# - A predicate matching two arguments reduces only when both are
+#   constructors: a frame lemma matches both (bd_na).
 import Base
 import ./KINDS_LAWS.bend as Laws
 import ./TABLE_LAWS.bend as TL
@@ -2512,3 +2522,753 @@ def Laws.tpl_root_cross(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, h
       match w:
         case KM.MG{A}:
           rt.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, hqs, hqi, har, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the template's crossings complete for the listed set (bd.*;
+# copied-set.serve.kinds.climb.complete.tree.walk): the ladder's state the
+# ports written so far, each complete with the crossings' positions for
+# keys (FM.cs.comp over the listed set); a hole adds its own position; a
+# static, an eraser node and the interface need none; a link's peer is
+# listed (the node's per-port condition, the table hit); a port at or past
+# the node's arity is no live one
+
+type BX is Data:
+  BX{V: List<&2, U32>, d: Nat, S: List<&2, U32>, Q: List<&2, U32>, b: U32}
+
+# the ports of b below p put before Q, the last first
+def bd.pre.k(+e0: Bool, +e1: Bool, +e2: Bool, +Q: List<&2, U32>, +b: U32) -> List<&2, U32>:
+  match e0:
+    case True{}:
+      Q
+    case False{}:
+      match e1:
+        case True{}:
+          Con{(b + 0 : U32), Q}
+        case False{}:
+          match e2:
+            case True{}:
+              Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}
+            case False{}:
+              Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}
+
+def bd.pre(+Q: List<&2, U32>, +b: U32, +p: U32) -> List<&2, U32>:
+  bd.pre.k(U32.is_eq(p, 0), U32.is_eq(p, 1), U32.is_eq(p, 2), Q, b)
+
+def bx.nx(+x: BX, +p: U32) -> BX:
+  match x:
+    case BX{+V, +d, +S, +Q, +b}:
+      BX{V, d, S, bd.pre(Q, b, p), b}
+
+def bi(+f: FP.Fl, +x: BX) -> Bool:
+  match f:
+    case FP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      match x:
+        case BX{+V, +d, +S, +Q, +b}:
+          FM.cs.comp(Q, S, RG.srcs(curs), V, d)
+
+# port z of node b, if live, links a static or a node whose kind the tree
+# holds as the source does, listed or missed by the table
+def bd.pk(+b: U32, +z: U32, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>) -> Bool:
+  Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b))))) || (P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0))))
+
+# the node's facts: its port words and kind the view's, aligned, each
+# port's condition
+def bd.nd(+b: U32, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>) -> Bool:
+  (FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d) && (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))))
+
+def bc(+tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +x: BX) -> Bool:
+  match x:
+    case BX{+V, +d, +S, +Q, +b0}:
+      (U32.is_eq(b0, b) && (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))))
+
+# the ports of b below p + 1: port p before those below p
+def bd.pre_s(+Q: List<&2, U32>, +b: U32, +p: U32, +hp: {SM.port3(p) == True{} : Bool}) -> {bd.pre(Q, b, (p + 1 : U32)) == Con{(b + p : U32), bd.pre(Q, b, p)} : List<&2, U32>}:
+  FP.p3e(p, hp, z => {bd.pre(Q, b, (z + 1 : U32)) == Con{(b + z : U32), bd.pre(Q, b, z)} : List<&2, U32>}, {==}, {==}, {==})
+
+def bd.orm(+a: Bool, +b: Bool, +c: Bool, +e: Bool, +g: Bool, +X: Bool, +Y: Bool, f: {X == True{} : Bool} -> {Y == True{} : Bool}, +h: {(a || (b || (c || (e || (g || X))))) == True{} : Bool}) -> {(a || (b || (c || (e || (g || Y))))) == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          match c:
+            case True{}:
+              {==}
+            case False{}:
+              match e:
+                case True{}:
+                  {==}
+                case False{}:
+                  match g:
+                    case True{}:
+                      {==}
+                    case False{}:
+                      f(h)
+
+# a key more keeps completeness
+def bd.mono(L: List<&2, U32>, +S: List<&2, U32>, +K: List<&2, U32>, +y: U32, +V: List<&2, U32>, +d: Nat, +h: {FM.cs.comp(L, S, K, V, d) == True{} : Bool}) -> {FM.cs.comp(L, S, Con{y, K}, V, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+z, +r}:
+      MB.and_eq_true(FM.cs.cp(z, S, Con{y, K}, V, d), FM.cs.comp(r, S, Con{y, K}, V, d),
+        bd.orm(Bool.not(FM.cs.lp(z, V, d)), P.is_static(KMd.word(V, d, (z + 1 : U32))), RG.has(S, P.base(KMd.word(V, d, (z + 1 : U32)))), U32.is_eq(P.base(KMd.word(V, d, (z + 1 : U32))), P.iface()), F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (z + 1 : U32))))), RG.has(K, z), RG.has(Con{y, K}, z), hz => SPP.or_r(U32.is_eq(y, z), RG.has(K, z), hz),
+          MB.eq_true_of_and_left(FM.cs.cp(z, S, K, V, d), FM.cs.comp(r, S, K, V, d), h)),
+        bd.mono(r, S, K, y, V, d, MB.eq_true_of_and_right(FM.cs.cp(z, S, K, V, d), FM.cs.comp(r, S, K, V, d), h)))
+
+# a port at or past its node's arity is no live one
+def bd.nlp(+b: U32, +p: U32, +V: List<&2, U32>, +d: Nat, +hb: {U32.is_eq(P.base(b), b) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}, +hl: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == False{} : Bool}) -> {Bool.not(FM.cs.lp((b + p : U32), V, d)) == True{} : Bool}:
+  +h1 = MB.and_false((U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(V, d, P.at_wcap()))))
+  +h2 = ME.subst(Bool, w => {((U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && w) == False{} : Bool}, False{}, U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))), Equal.sym(Bool, U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))), False{}, hl), h1)
+  +h3 = ME.subst(U32, w => {((U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(w, KR.kind_arity(P.rk(KMd.word(V, d, b))))) == False{} : Bool}, p, P.port((b + p : U32)), Equal.sym(U32, P.port((b + p : U32)), p, lv.pp(b, p, hb, hp)), h2)
+  +h4 = ME.subst(U32, w => {((U32.is_ge((w >> 2n : U32), P.first()) && U32.is_lt((w >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(P.port((b + p : U32)), KR.kind_arity(P.rk(KMd.word(V, d, w))))) == False{} : Bool}, b, P.base((b + p : U32)), Equal.sym(U32, P.base((b + p : U32)), b, lv.bp(b, p, hb, hp)), h3)
+  ME.subst(Bool, w => {Bool.not(w) == True{} : Bool}, False{}, FM.cs.lp((b + p : U32), V, d), Equal.sym(Bool, FM.cs.lp((b + p : U32), V, d), False{}, h4), {==})
+
+# the per-port condition at port p, from the three
+def bd.pkp(+b: U32, +p: U32, +hp: {SM.port3(p) == True{} : Bool}, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +h0: {bd.pk(b, 0, tc, tm, dm, V, d, S) == True{} : Bool}, +h1: {bd.pk(b, 1, tc, tm, dm, V, d, S) == True{} : Bool}, +h2: {bd.pk(b, 2, tc, tm, dm, V, d, S) == True{} : Bool}) -> {bd.pk(b, p, tc, tm, dm, V, d, S) == True{} : Bool}:
+  FP.p3e(p, hp, z => {bd.pk(b, z, tc, tm, dm, V, d, S) == True{} : Bool}, h0, h1, h2)
+
+# completeness at b + p from its disjuncts over the port's word q
+def bd.cp(+b: U32, +p: U32, +q: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>, +eq: {q == KMd.word(V, d, ((b + p : U32) + 1 : U32)) : U32}, +h: {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}) -> {FM.cs.cp((b + p : U32), S, K, V, d) == True{} : Bool}:
+  ME.subst(U32, w => {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(w) || (RG.has(S, P.base(w)) || (U32.is_eq(P.base(w), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(w))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}, q, KMd.word(V, d, ((b + p : U32) + 1 : U32)), eq, h)
+
+# a live port: its condition's body
+def bd.live(+b: U32, +p: U32, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +hl: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == True{} : Bool}, +hk: {bd.pk(b, p, tc, tm, dm, V, d, S) == True{} : Bool}) -> {(P.is_static(KMd.word(V, d, ((b + 1 : U32) + p : U32))) || (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))), 0)))) == True{} : Bool}:
+  ME.subst(Bool, w => {(Bool.not(w) || (P.is_static(KMd.word(V, d, ((b + 1 : U32) + p : U32))) || (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))), 0))))) == True{} : Bool}, U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))), True{}, hl, hk)
+
+# by the port's liveness
+def bd.split(+e: Bool, +b: U32, +p: U32, +q: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>, +he: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == e : Bool},
+  fn: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == False{} : Bool} -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}, fy: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == True{} : Bool} -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}) -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}:
+  match e:
+    case True{}:
+      fy(he)
+    case False{}:
+      fn(he)
+
+def bd.era.k(+b: U32, +p: U32, +q: U32, +t0: LAT.Tree<U32>, +tc: LAT.Tree<U32>, +bad: Bool, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>,
+  +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>},
+  +he: {F.fz.is_era(FP.hw(t0, P.base(q))) == True{} : Bool}, +hrk: {U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))) == True{} : Bool}) -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}:
+  +e1 = ME.subst(LAT.Tree<U32>, w => {FP.hw(w, P.base(q)) == FP.hw(tc, P.base(q)) : U32}, FP.et(bad, tc), t0, Equal.sym(LAT.Tree<U32>, t0, FP.et(bad, tc), ht), et.fr(bad, tc, d, P.base(q), hf, hd32, rt.sl(P.base(q), d, h2, rt.bb(q))))
+  +he1 = ME.subst(U32, w => {F.fz.is_era(w) == True{} : Bool}, FP.hw(t0, P.base(q)), FP.hw(tc, P.base(q)), e1, he)
+  +he2 = ME.subst(U32, w => {U32.is_eq((w .|. 1 : U32), 7) == True{} : Bool}, P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q))), MS.u32_eq_of_is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q))), hrk), he1)
+  SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32)))))), SPP.or_r(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))), SPP.or_r(RG.has(S, P.base(q)), (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32)))), SPP.or_r(U32.is_eq(P.base(q), P.iface()), (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))), FP.or_l(F.fz.is_era(KMd.word(V, d, P.base(q))), RG.has(K, (b + p : U32)), he2)))))
+
+# an eraser node at a live port: the view's node an eraser too, its kind
+# the tree's, the error count's write apart
+def bd.era(+b: U32, +p: U32, +q: U32, +t0: LAT.Tree<U32>, +tc: LAT.Tree<U32>, +bad: Bool, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>,
+  +eW: {q == KMd.word(V, d, ((b + 1 : U32) + p : U32)) : U32}, +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>},
+  +he: {F.fz.is_era(FP.hw(t0, P.base(q))) == True{} : Bool}, +hk: {(P.is_static(KMd.word(V, d, ((b + 1 : U32) + p : U32))) || (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + p : U32)))), 0)))) == True{} : Bool}) -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}:
+  +hkq = ME.subst(U32, w => {(P.is_static(w) || (U32.is_eq(P.rk(FP.hw(tc, P.base(w))), P.rk(KMd.word(V, d, P.base(w)))) && (RG.has(S, P.base(w)) || U32.is_eq(FP.mv(tm, dm, P.base(w)), 0)))) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), q, Equal.sym(U32, q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), eW), hk)
+  SPP.or_cases(P.is_static(q), (U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))) && (RG.has(S, P.base(q)) || U32.is_eq(FP.mv(tm, dm, P.base(q)), 0))), (Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))), hkq,
+    hs => SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32)))))), FP.or_l(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))), hs)),
+    hr => bd.era.k(b, p, q, t0, tc, bad, tm, dm, V, d, S, K, hf, hd32, h2, ht, he, MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))), (RG.has(S, P.base(q)) || U32.is_eq(FP.mv(tm, dm, P.base(q)), 0)), hr)))
+
+# a or b, a false: b
+def bd.orf(+a: Bool, +b: Bool, +ha: {a == False{} : Bool}, +h: {(a || b) == True{} : Bool}) -> {b == True{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({b == True{} : Bool}, MB.true_ne_false()(ha))
+    case False{}:
+      h
+
+# a link at a live port: its peer no static and the table hitting it,
+# listed
+def bd.link.k(+b: U32, +p: U32, +q: U32, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>,
+  +hst: {P.is_static(q) == False{} : Bool}, +hu: {U32.is_eq(FP.mv(tm, dm, P.base(q)), 0) == False{} : Bool}, +hk: {(P.is_static(q) || (U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))) && (RG.has(S, P.base(q)) || U32.is_eq(FP.mv(tm, dm, P.base(q)), 0)))) == True{} : Bool}) -> {(Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))))) == True{} : Bool}:
+  +h1 = bd.orf(P.is_static(q), (U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))) && (RG.has(S, P.base(q)) || U32.is_eq(FP.mv(tm, dm, P.base(q)), 0))), hst, hk)
+  +h2 = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, P.base(q))), P.rk(KMd.word(V, d, P.base(q)))), (RG.has(S, P.base(q)) || U32.is_eq(FP.mv(tm, dm, P.base(q)), 0)), h1)
+  +h3 = rt.xo(RG.has(S, P.base(q)), U32.is_eq(FP.mv(tm, dm, P.base(q)), 0), h2, hu)
+  SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32)))))), SPP.or_r(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32))))), FP.or_l(RG.has(S, P.base(q)), (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(K, (b + p : U32)))), h3)))
+
+def bd_era(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: BX, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +h: {bi(FP.Fl{nodes, eras, ne, ls, root, curs}, bx.nx(n0, p)) == True{} : Bool}, +hC: {bc(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +q: U32, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hwhy: {(P.is_static(q) || F.fz.is_era(FP.hw(t0, P.base(q)))) == True{} : Bool}) ->
+  {bi(FP.Fl{nodes, Con{F.fz.era(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}, bx.nx(n0, (p + 1 : U32))) == True{} : Bool}:
+  match n0:
+    case BX{+V, +d, +S, +Q, +b0}:
+      +hb0 = MB.eq_true_of_and_left(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hb0_r = MB.eq_true_of_and_right(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hnd = MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hnd_r = MB.eq_true_of_and_right(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +eb0 = MS.u32_eq_of_is_eq(b0, b, hb0)
+      +hw1 = wh.p(p, hp, b, q, t0, tc, bad, V, d, ht, hf, hd32, hpwb, hpwo)(hq)
+      +eW = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), hw1)
+      +eq = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + p : U32) + 1 : U32)), ME.subst(U32, w => {U32.is_eq(q, w) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), KMd.word(V, d, ((b + p : U32) + 1 : U32)), Equal.sym(U32, KMd.word(V, d, ((b + p : U32) + 1 : U32)), KMd.word(V, d, ((b + 1 : U32) + p : U32)), wh.a(b, q, V, d, p, hp)), hw1))
+      +hpk = bd.pkp(b, p, hp, tc, tm, dm, V, d, S, hk0, hk1, hk2)
+      +hd = SPP.or_cases(P.is_static(q), F.fz.is_era(FP.hw(t0, P.base(q))), (Bool.not(FM.cs.lp((b + p : U32), V, d)) || (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32))))))), hwhy,
+        hs => SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32)))))), FP.or_l(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32))))), hs)),
+        he => bd.split(U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))), b, p, q, V, d, S, RG.srcs(curs), {==},
+          hn => FP.or_l(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32)))))), bd.nlp(b, p, V, d, hbb, hp, hn)),
+          hy => bd.era(b, p, q, t0, tc, bad, tm, dm, V, d, S, RG.srcs(curs), eW, hf, hd32, h2, ht, he, bd.live(b, p, tc, tm, dm, V, d, S, hy, hpk))))
+      +hcp = bd.cp(b, p, q, V, d, S, RG.srcs(curs), eq, hd)
+      +hpre = ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, p), S, RG.srcs(curs), V, d) == True{} : Bool}, b0, b, eb0, h)
+      +hcons = MB.and_eq_true(FM.cs.cp((b + p : U32), S, RG.srcs(curs), V, d), FM.cs.comp(bd.pre(Q, b, p), S, RG.srcs(curs), V, d), hcp, hpre)
+      +hs = ME.subst(List<&2, U32>, w => {FM.cs.comp(w, S, RG.srcs(curs), V, d) == True{} : Bool}, Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre(Q, b, (p + 1 : U32)), Equal.sym(List<&2, U32>, bd.pre(Q, b, (p + 1 : U32)), Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre_s(Q, b, p, hp)), hcons)
+      ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, (p + 1 : U32)), S, RG.srcs(curs), V, d) == True{} : Bool}, b, b0, Equal.sym(U32, b0, b, eb0), hs)
+
+def bd_root(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: BX, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +h: {bi(FP.Fl{nodes, eras, ne, ls, root, curs}, bx.nx(n0, p)) == True{} : Bool}, +hC: {bc(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +q: U32, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hwhy: {U32.is_eq(P.base(q), P.iface()) == True{} : Bool}) ->
+  {bi(FP.Fl{nodes, eras, ne, ls, T.TE{i, p}, curs}, bx.nx(n0, (p + 1 : U32))) == True{} : Bool}:
+  match n0:
+    case BX{+V, +d, +S, +Q, +b0}:
+      +hb0 = MB.eq_true_of_and_left(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hb0_r = MB.eq_true_of_and_right(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hnd = MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hnd_r = MB.eq_true_of_and_right(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +eb0 = MS.u32_eq_of_is_eq(b0, b, hb0)
+      +hw1 = wh.p(p, hp, b, q, t0, tc, bad, V, d, ht, hf, hd32, hpwb, hpwo)(hq)
+      +eW = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), hw1)
+      +eq = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + p : U32) + 1 : U32)), ME.subst(U32, w => {U32.is_eq(q, w) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), KMd.word(V, d, ((b + p : U32) + 1 : U32)), Equal.sym(U32, KMd.word(V, d, ((b + p : U32) + 1 : U32)), KMd.word(V, d, ((b + 1 : U32) + p : U32)), wh.a(b, q, V, d, p, hp)), hw1))
+      +hpk = bd.pkp(b, p, hp, tc, tm, dm, V, d, S, hk0, hk1, hk2)
+      +hcp = bd.cp(b, p, q, V, d, S, RG.srcs(curs), eq, SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32)))))), SPP.or_r(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32))))), SPP.or_r(RG.has(S, P.base(q)), (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32)))), FP.or_l(U32.is_eq(P.base(q), P.iface()), (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32))), hwhy)))))
+      +hpre = ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, p), S, RG.srcs(curs), V, d) == True{} : Bool}, b0, b, eb0, h)
+      +hcons = MB.and_eq_true(FM.cs.cp((b + p : U32), S, RG.srcs(curs), V, d), FM.cs.comp(bd.pre(Q, b, p), S, RG.srcs(curs), V, d), hcp, hpre)
+      +hs = ME.subst(List<&2, U32>, w => {FM.cs.comp(w, S, RG.srcs(curs), V, d) == True{} : Bool}, Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre(Q, b, (p + 1 : U32)), Equal.sym(List<&2, U32>, bd.pre(Q, b, (p + 1 : U32)), Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre_s(Q, b, p, hp)), hcons)
+      ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, (p + 1 : U32)), S, RG.srcs(curs), V, d) == True{} : Bool}, b, b0, Equal.sym(U32, b0, b, eb0), hs)
+
+def bd_hole(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: BX, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +h: {bi(FP.Fl{nodes, eras, ne, ls, root, curs}, bx.nx(n0, p)) == True{} : Bool}, +hC: {bc(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +hu: {U32.is_eq(FP.mv(tm, dm, P.base(q)), 0) == True{} : Bool}, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hpa: {Nat.is_lt(U32.to_nat(p), R.arity(N.kof(P.rk(FP.hw(tc, b))))) == True{} : Bool}) ->
+  {bi(FP.Fl{nodes, Con{F.fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}, bx.nx(n0, (p + 1 : U32))) == True{} : Bool}:
+  match n0:
+    case BX{+V, +d, +S, +Q, +b0}:
+      +hb0 = MB.eq_true_of_and_left(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hb0_r = MB.eq_true_of_and_right(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hnd = MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hnd_r = MB.eq_true_of_and_right(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +eb0 = MS.u32_eq_of_is_eq(b0, b, hb0)
+      +hw1 = wh.p(p, hp, b, q, t0, tc, bad, V, d, ht, hf, hd32, hpwb, hpwo)(hq)
+      +eW = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), hw1)
+      +eq = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + p : U32) + 1 : U32)), ME.subst(U32, w => {U32.is_eq(q, w) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), KMd.word(V, d, ((b + p : U32) + 1 : U32)), Equal.sym(U32, KMd.word(V, d, ((b + p : U32) + 1 : U32)), KMd.word(V, d, ((b + 1 : U32) + p : U32)), wh.a(b, q, V, d, p, hp)), hw1))
+      +hpk = bd.pkp(b, p, hp, tc, tm, dm, V, d, S, hk0, hk1, hk2)
+      +hcp = bd.cp(b, p, q, V, d, S, Con{(b + p : U32), RG.srcs(curs)}, eq, SPP.or_r(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(Con{(b + p : U32), RG.srcs(curs)}, (b + p : U32)))))), SPP.or_r(P.is_static(q), (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(Con{(b + p : U32), RG.srcs(curs)}, (b + p : U32))))), SPP.or_r(RG.has(S, P.base(q)), (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(Con{(b + p : U32), RG.srcs(curs)}, (b + p : U32)))), SPP.or_r(U32.is_eq(P.base(q), P.iface()), (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(Con{(b + p : U32), RG.srcs(curs)}, (b + p : U32))), SPP.or_r(F.fz.is_era(KMd.word(V, d, P.base(q))), RG.has(Con{(b + p : U32), RG.srcs(curs)}, (b + p : U32)), FP.or_l(U32.is_eq((b + p : U32), (b + p : U32)), RG.has(RG.srcs(curs), (b + p : U32)), FP.u32_refl((b + p : U32)))))))))
+      +hpre = ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, p), S, Con{(b + p : U32), RG.srcs(curs)}, V, d) == True{} : Bool}, b0, b, eb0, bd.mono(bd.pre(Q, b0, p), S, RG.srcs(curs), (b + p : U32), V, d, h))
+      +hcons = MB.and_eq_true(FM.cs.cp((b + p : U32), S, Con{(b + p : U32), RG.srcs(curs)}, V, d), FM.cs.comp(bd.pre(Q, b, p), S, Con{(b + p : U32), RG.srcs(curs)}, V, d), hcp, hpre)
+      +hs = ME.subst(List<&2, U32>, w => {FM.cs.comp(w, S, Con{(b + p : U32), RG.srcs(curs)}, V, d) == True{} : Bool}, Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre(Q, b, (p + 1 : U32)), Equal.sym(List<&2, U32>, bd.pre(Q, b, (p + 1 : U32)), Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre_s(Q, b, p, hp)), hcons)
+      ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, (p + 1 : U32)), S, Con{(b + p : U32), RG.srcs(curs)}, V, d) == True{} : Bool}, b, b0, Equal.sym(U32, b0, b, eb0), hs)
+
+def bd_link(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: BX, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +h: {bi(FP.Fl{nodes, eras, ne, ls, root, curs}, bx.nx(n0, p)) == True{} : Bool}, +hC: {bc(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +hst: {P.is_static(q) == False{} : Bool}, +hu: {U32.is_eq(FP.mv(tm, dm, P.base(q)), 0) == False{} : Bool}, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}) ->
+  {bi(FP.Fl{nodes, eras, ne, F.fz.link.k(U32.is_lt(i, (FP.mv(tm, dm, P.base(q)) - 1 : U32)) || (U32.is_eq(i, (FP.mv(tm, dm, P.base(q)) - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), i, p, (FP.mv(tm, dm, P.base(q)) - 1 : U32), (q .&. 3 : U32), ls), root, curs}, bx.nx(n0, (p + 1 : U32))) == True{} : Bool}:
+  match n0:
+    case BX{+V, +d, +S, +Q, +b0}:
+      +hb0 = MB.eq_true_of_and_left(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hb0_r = MB.eq_true_of_and_right(U32.is_eq(b0, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), hC)
+      +hnd = MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hnd_r = MB.eq_true_of_and_right(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb0_r)
+      +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hnd_r)
+      +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), hnd)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+      +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+      +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+      +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+      +eb0 = MS.u32_eq_of_is_eq(b0, b, hb0)
+      +hw1 = wh.p(p, hp, b, q, t0, tc, bad, V, d, ht, hf, hd32, hpwb, hpwo)(hq)
+      +eW = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), hw1)
+      +eq = MS.u32_eq_of_is_eq(q, KMd.word(V, d, ((b + p : U32) + 1 : U32)), ME.subst(U32, w => {U32.is_eq(q, w) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), KMd.word(V, d, ((b + p : U32) + 1 : U32)), Equal.sym(U32, KMd.word(V, d, ((b + p : U32) + 1 : U32)), KMd.word(V, d, ((b + 1 : U32) + p : U32)), wh.a(b, q, V, d, p, hp)), hw1))
+      +hpk = bd.pkp(b, p, hp, tc, tm, dm, V, d, S, hk0, hk1, hk2)
+      +hd = bd.split(U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(V, d, b)))), b, p, q, V, d, S, RG.srcs(curs), {==},
+        hn => FP.or_l(Bool.not(FM.cs.lp((b + p : U32), V, d)), (P.is_static(q) || (RG.has(S, P.base(q)) || (U32.is_eq(P.base(q), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(q))) || RG.has(RG.srcs(curs), (b + p : U32)))))), bd.nlp(b, p, V, d, hbb, hp, hn)),
+        hy => bd.link.k(b, p, q, tc, tm, dm, V, d, S, RG.srcs(curs), hst, hu, ME.subst(U32, w => {(P.is_static(w) || (U32.is_eq(P.rk(FP.hw(tc, P.base(w))), P.rk(KMd.word(V, d, P.base(w)))) && (RG.has(S, P.base(w)) || U32.is_eq(FP.mv(tm, dm, P.base(w)), 0)))) == True{} : Bool}, KMd.word(V, d, ((b + 1 : U32) + p : U32)), q, Equal.sym(U32, q, KMd.word(V, d, ((b + 1 : U32) + p : U32)), eW), bd.live(b, p, tc, tm, dm, V, d, S, hy, hpk))))
+      +hcp = bd.cp(b, p, q, V, d, S, RG.srcs(curs), eq, hd)
+      +hpre = ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, p), S, RG.srcs(curs), V, d) == True{} : Bool}, b0, b, eb0, h)
+      +hcons = MB.and_eq_true(FM.cs.cp((b + p : U32), S, RG.srcs(curs), V, d), FM.cs.comp(bd.pre(Q, b, p), S, RG.srcs(curs), V, d), hcp, hpre)
+      +hs = ME.subst(List<&2, U32>, w => {FM.cs.comp(w, S, RG.srcs(curs), V, d) == True{} : Bool}, Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre(Q, b, (p + 1 : U32)), Equal.sym(List<&2, U32>, bd.pre(Q, b, (p + 1 : U32)), Con{(b + p : U32), bd.pre(Q, b, p)}, bd.pre_s(Q, b, p, hp)), hcons)
+      ME.subst(U32, w => {FM.cs.comp(bd.pre(Q, w, (p + 1 : U32)), S, RG.srcs(curs), V, d) == True{} : Bool}, b, b0, Equal.sym(U32, b0, b, eb0), hs)
+
+def bd_na(+r: FP.NR, +f: FP.Fl, +x: BX, +h: {bi(f, x) == True{} : Bool}) -> {bi(FP.na(r, f), x) == True{} : Bool}:
+  match r:
+    case FP.NR{+t, +n}:
+      match f:
+        case FP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          match x:
+            case BX{+V, +d, +S, +Q, +b}:
+              h
+
+def bd_node(+f: FP.Fl, +n0: BX, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +h: {bi(f, bx.nx(n0, 0)) == True{} : Bool}, +hC: {bc(tc, ta, tm, dm, b, i, n0) == True{} : Bool}) ->
+  {bi(FP.na(FP.nd(N.kof(P.rk(FP.hw(tc, b))), tc, ta, FP.hw(tc, b), b), f), bx.nx(n0, 0)) == True{} : Bool}:
+  bd_na(FP.nd(N.kof(P.rk(FP.hw(tc, b))), tc, ta, FP.hw(tc, b), b), f, bx.nx(n0, 0), h)
+
+# one node written: its ports below its arity complete
+def bd.em(+s: FP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +x: BX, +h: {bi(FP.st.f(s), bx.nx(x, 0)) == True{} : Bool}, +hC: {bc(FP.st.t(s), ta, tm, dm, b, i, x) == True{} : Bool}) ->
+  {bi(FP.st.f(FP.em(s, ta, tm, dm, b, i)), bx.nx(x, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b))))))) == True{} : Bool}:
+  FP.em_T(~BX, ~bx.nx, ~bi, ~bc, ~bd_era, ~bd_root, ~bd_hole, ~bd_link, ~bd_node, s, ta, tm, dm, b, i, x, h, hC)
+
+# a peer's kind kept across the error count's write: the peer a base
+def bd.rket(+w: U32, +bad: Bool, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>,
+  +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +h: {(U32.is_eq(P.rk(FP.hw(tc, P.base(w))), P.rk(KMd.word(V, d, P.base(w)))) && (RG.has(S, P.base(w)) || U32.is_eq(FP.mv(tm, dm, P.base(w)), 0))) == True{} : Bool}) -> {(U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(w))), P.rk(KMd.word(V, d, P.base(w)))) && (RG.has(S, P.base(w)) || U32.is_eq(FP.mv(tm, dm, P.base(w)), 0))) == True{} : Bool}:
+  +e = et.fr(bad, tc, d, P.base(w), hf, hd32, rt.sl(P.base(w), d, h2, rt.bb(w)))
+  ME.subst(U32, y => {(U32.is_eq(P.rk(y), P.rk(KMd.word(V, d, P.base(w)))) && (RG.has(S, P.base(w)) || U32.is_eq(FP.mv(tm, dm, P.base(w)), 0))) == True{} : Bool}, FP.hw(tc, P.base(w)), FP.hw(FP.et(bad, tc), P.base(w)), Equal.sym(U32, FP.hw(FP.et(bad, tc), P.base(w)), FP.hw(tc, P.base(w)), e), h)
+
+def bd.bi_cj(+f: FP.Fl, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +Q: List<&2, U32>, +b: U32) -> {bi(f, BX{V, d, S, Q, b}) == FM.cs.comp(Q, S, RG.srcs(FP.fl.curs(f)), V, d) : Bool}:
+  match f:
+    case FP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      {==}
+
+# the listed nodes' facts in tree t, which the walk keeps
+def bd.nds(L: List<&2, U32>, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+b, r}:
+      bd.nd(b, tc, tm, dm, V, d, S) && bd.nds(r, tc, tm, dm, V, d, S)
+
+def bw(L: List<&2, U32>, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>) -> Bool:
+  bd.nds(L, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))
+
+# the ports written, the last node's first, each node's last first
+def bd.acc(L: List<&2, U32>, +Q: List<&2, U32>) -> List<&2, U32>:
+  match L:
+    case Nil{}:
+      Q
+    case Con{+b, r}:
+      bd.acc(r, Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}})
+
+def bd.hd(+b: U32, +rest: List<&2, U32>, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +Q: List<&2, U32>,
+  +h: {bw(Con{b, rest}, tc, tm, dm, V, d, S) == True{} : Bool}) -> {bc(tc, ta, tm, dm, b, i, BX{V, d, S, Q, b}) == True{} : Bool}:
+  +hn = MB.eq_true_of_and_left(bd.nds(Con{b, rest}, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), h)
+  +hn_r = MB.eq_true_of_and_right(bd.nds(Con{b, rest}, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), h)
+  +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hn_r)
+  +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hn_r)
+  +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+  +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+  +hb = MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), bd.nds(rest, tc, tm, dm, V, d, S), hn)
+  MB.and_eq_true(U32.is_eq(b, b), (bd.nd(b, tc, tm, dm, V, d, S) && (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)))), FP.u32_refl(b), MB.and_eq_true(bd.nd(b, tc, tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, tc), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hb, MB.and_eq_true(AD.full(U32, LAT.fromT(U32, tc), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hf, MB.and_eq_true(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hd32, h2))))
+
+# a port's condition kept across the error count's write
+def bd.pket(+b: U32, +z: U32, +bad: Bool, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>,
+  +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +h: {bd.pk(b, z, tc, tm, dm, V, d, S) == True{} : Bool}) -> {bd.pk(b, z, FP.et(bad, tc), tm, dm, V, d, S) == True{} : Bool}:
+  SPP.or_cases(Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b))))), (P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0)))), bd.pk(b, z, FP.et(bad, tc), tm, dm, V, d, S), h,
+    hn => FP.or_l(Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b))))), (P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0)))), hn),
+    hy => SPP.or_r(Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b))))), (P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0)))), SPP.or_cases(P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))), (U32.is_eq(P.rk(FP.hw(tc, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0))), (P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0)))), hy,
+      hs => FP.or_l(P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))), (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0))), hs),
+      hr => SPP.or_r(P.is_static(KMd.word(V, d, ((b + 1 : U32) + z : U32))), (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(V, d, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))))) && (RG.has(S, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, dm, P.base(KMd.word(V, d, ((b + 1 : U32) + z : U32)))), 0))), bd.rket(KMd.word(V, d, ((b + 1 : U32) + z : U32)), bad, tc, tm, dm, V, d, S, hf, hd32, h2, hr)))))
+
+# a node's facts kept across the error count's write
+def bd.ndet(+b: U32, +bad: Bool, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>,
+  +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +h: {bd.nd(b, tc, tm, dm, V, d, S) == True{} : Bool}) -> {bd.nd(b, FP.et(bad, tc), tm, dm, V, d, S) == True{} : Bool}:
+  +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), h)
+  +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, tc)), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))))), h)
+  +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+  +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))))), hpwb_r)
+  +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+  +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)))), hpwo_r)
+  +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+  +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(tc, b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, tc, tm, dm, V, d, S) && (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S))), hbb_r)
+  +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+  +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, tc, tm, dm, V, d, S), (bd.pk(b, 1, tc, tm, dm, V, d, S) && bd.pk(b, 2, tc, tm, dm, V, d, S)), hrk_r)
+  +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+  +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, tc, tm, dm, V, d, S), bd.pk(b, 2, tc, tm, dm, V, d, S), hk0_r)
+  +e = et.fr(bad, tc, d, b, hf, hd32, rt.sl(b, d, h2, hbb))
+  +hrk2 = ME.subst(U32, w => {U32.is_eq(P.rk(w), P.rk(KMd.word(V, d, b))) == True{} : Bool}, FP.hw(tc, b), FP.hw(FP.et(bad, tc), b), Equal.sym(U32, FP.hw(FP.et(bad, tc), b), FP.hw(tc, b), e), hrk)
+  MB.and_eq_true(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, FP.et(bad, tc))), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.et(bad, tc), tm, dm, V, d, S) && (bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S) && bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S)))))), pw.etb(b, bad, tc, V, d, hf, hd32, hpwo, hpwb), MB.and_eq_true(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.et(bad, tc), tm, dm, V, d, S) && (bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S) && bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S))))), hpwo, MB.and_eq_true(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.et(bad, tc), tm, dm, V, d, S) && (bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S) && bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S)))), hbb, MB.and_eq_true(U32.is_eq(P.rk(FP.hw(FP.et(bad, tc), b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, FP.et(bad, tc), tm, dm, V, d, S) && (bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S) && bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S))), hrk2, MB.and_eq_true(bd.pk(b, 0, FP.et(bad, tc), tm, dm, V, d, S), (bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S) && bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S)), bd.pket(b, 0, bad, tc, tm, dm, V, d, S, hf, hd32, h2, hk0), MB.and_eq_true(bd.pk(b, 1, FP.et(bad, tc), tm, dm, V, d, S), bd.pk(b, 2, FP.et(bad, tc), tm, dm, V, d, S), bd.pket(b, 1, bad, tc, tm, dm, V, d, S, hf, hd32, h2, hk1), bd.pket(b, 2, bad, tc, tm, dm, V, d, S, hf, hd32, h2, hk2)))))))
+
+def bd.ndset(L: List<&2, U32>, +bad: Bool, +tc: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>,
+  +hf: {AD.full(U32, LAT.fromT(U32, tc), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +h: {bd.nds(L, tc, tm, dm, V, d, S) == True{} : Bool}) -> {bd.nds(L, FP.et(bad, tc), tm, dm, V, d, S) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+b, +r}:
+      MB.and_eq_true(bd.nd(b, FP.et(bad, tc), tm, dm, V, d, S), bd.nds(r, FP.et(bad, tc), tm, dm, V, d, S),
+        bd.ndet(b, bad, tc, tm, dm, V, d, S, hf, hd32, h2, MB.eq_true_of_and_left(bd.nd(b, tc, tm, dm, V, d, S), bd.nds(r, tc, tm, dm, V, d, S), h)),
+        bd.ndset(r, bad, tc, tm, dm, V, d, S, hf, hd32, h2, MB.eq_true_of_and_right(bd.nd(b, tc, tm, dm, V, d, S), bd.nds(r, tc, tm, dm, V, d, S), h)))
+
+# the nodes still to write, after one written
+def bd.em2(+b: U32, +rest: List<&2, U32>, +s: FP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>,
+  +h: {bw(Con{b, rest}, FP.st.t(s), tm, dm, V, d, S) == True{} : Bool}) -> {bw(rest, FP.st.t(FP.em(s, ta, tm, dm, b, i)), tm, dm, V, d, S) == True{} : Bool}:
+  +hn = MB.eq_true_of_and_left(bd.nds(Con{b, rest}, FP.st.t(s), tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, FP.st.t(s)), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), h)
+  +hn_r = MB.eq_true_of_and_right(bd.nds(Con{b, rest}, FP.st.t(s), tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, FP.st.t(s)), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), h)
+  +hf = MB.eq_true_of_and_left(AD.full(U32, LAT.fromT(U32, FP.st.t(s)), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hn_r)
+  +hf_r = MB.eq_true_of_and_right(AD.full(U32, LAT.fromT(U32, FP.st.t(s)), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hn_r)
+  +hd32 = MB.eq_true_of_and_left(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+  +h2 = MB.eq_true_of_and_right(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hf_r)
+  +hr = MB.eq_true_of_and_right(bd.nd(b, FP.st.t(s), tm, dm, V, d, S), bd.nds(rest, FP.st.t(s), tm, dm, V, d, S), hn)
+  +et1 = Equal.trans(LAT.Tree<U32>, FP.st.t(FP.em(s, ta, tm, dm, b, i)), FP.nr.t(FP.nd(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b)), FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s)),
+    FP.em_t(s, ta, tm, dm, b, i), FP.nd_t(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b))
+  +res = MB.and_eq_true(bd.nds(rest, FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s)), tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s))), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))),
+    bd.ndset(rest, FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s), tm, dm, V, d, S, hf, hd32, h2, hr), MB.and_eq_true(AD.full(U32, LAT.fromT(U32, FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s))), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), et.full(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s), d, hf), MB.and_eq_true(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hd32, h2)))
+  ME.subst(LAT.Tree<U32>, w => {bw(rest, w, tm, dm, V, d, S) == True{} : Bool}, FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s)), FP.st.t(FP.em(s, ta, tm, dm, b, i)), Equal.sym(LAT.Tree<U32>, FP.st.t(FP.em(s, ta, tm, dm, b, i)), FP.et(FP.nd.bad(N.kof(P.rk(FP.hw(FP.st.t(s), b))), FP.st.t(s), ta, FP.hw(FP.st.t(s), b), b), FP.st.t(s)), et1), res)
+
+# a port past the arity, its kind's arity a
+def bd.nl(+z: U32, +a: Nat, +V: List<&2, U32>, +d: Nat, +b: U32, +hKa: {U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b)))) == a : Nat}, +hz: {Nat.is_lt(U32.to_nat(z), a) == False{} : Bool}) -> {U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == False{} : Bool}:
+  Equal.trans(Bool, U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b)))), Nat.is_lt(U32.to_nat(z), U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b))))), False{}, WL.is_lt_to_nat(z, KR.kind_arity(P.rk(KMd.word(V, d, b)))), ME.subst(Nat, w => {Nat.is_lt(U32.to_nat(z), w) == False{} : Bool}, a, U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b)))), Equal.sym(Nat, U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b)))), a, hKa), hz))
+
+def bd.cpn(+z: U32, +b: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>, +hb: {U32.is_eq(P.base(b), b) == True{} : Bool}, +hz3: {SM.port3(z) == True{} : Bool}, +hl: {U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(V, d, b)))) == False{} : Bool}) -> {FM.cs.cp((b + z : U32), S, K, V, d) == True{} : Bool}:
+  FP.or_l(Bool.not(FM.cs.lp((b + z : U32), V, d)), (P.is_static(KMd.word(V, d, ((b + z : U32) + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, ((b + z : U32) + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, ((b + z : U32) + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, ((b + z : U32) + 1 : U32))))) || RG.has(K, (b + z : U32)))))), bd.nlp(b, z, V, d, hb, hz3, hl))
+
+# a node's ports past its arity added: no live ones
+def bd.fill(+a: Nat, +Q: List<&2, U32>, +b: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +K: List<&2, U32>, +hb: {U32.is_eq(P.base(b), b) == True{} : Bool}, +hKa: {U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b)))) == a : Nat},
+  +h: {FM.cs.comp(bd.pre(Q, b, FP.pd(a)), S, K, V, d) == True{} : Bool}) -> {FM.cs.comp(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, S, K, V, d) == True{} : Bool}:
+  match a:
+    case 0n:
+      MB.and_eq_true(FM.cs.cp((b + 2 : U32), S, K, V, d), FM.cs.comp(Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}, S, K, V, d), bd.cpn(2, b, V, d, S, K, hb, {==}, bd.nl(2, 0n, V, d, b, hKa, {==})), MB.and_eq_true(FM.cs.cp((b + 1 : U32), S, K, V, d), FM.cs.comp(Con{(b + 0 : U32), Q}, S, K, V, d), bd.cpn(1, b, V, d, S, K, hb, {==}, bd.nl(1, 0n, V, d, b, hKa, {==})), MB.and_eq_true(FM.cs.cp((b + 0 : U32), S, K, V, d), FM.cs.comp(Q, S, K, V, d), bd.cpn(0, b, V, d, S, K, hb, {==}, bd.nl(0, 0n, V, d, b, hKa, {==})), h)))
+    case 1n+j:
+      match j:
+        case 0n:
+          MB.and_eq_true(FM.cs.cp((b + 2 : U32), S, K, V, d), FM.cs.comp(Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}, S, K, V, d), bd.cpn(2, b, V, d, S, K, hb, {==}, bd.nl(2, 1n, V, d, b, hKa, {==})), MB.and_eq_true(FM.cs.cp((b + 1 : U32), S, K, V, d), FM.cs.comp(Con{(b + 0 : U32), Q}, S, K, V, d), bd.cpn(1, b, V, d, S, K, hb, {==}, bd.nl(1, 1n, V, d, b, hKa, {==})), h))
+        case 1n+x:
+          match x:
+            case 0n:
+              MB.and_eq_true(FM.cs.cp((b + 2 : U32), S, K, V, d), FM.cs.comp(Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}, S, K, V, d), bd.cpn(2, b, V, d, S, K, hb, {==}, bd.nl(2, 2n, V, d, b, hKa, {==})), h)
+            case 1n+y:
+              h
+
+# the nodes reached, written in turn: the ports written so far complete
+def bd.go(seen: List<&2, U32>, +s: FP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +V: List<&2, U32>, +d: Nat, +S: List<&2, U32>, +Q: List<&2, U32>,
+  +h: {FM.cs.comp(Q, S, RG.srcs(FP.fl.curs(FP.st.f(s))), V, d) == True{} : Bool}, +hI: {bw(seen, FP.st.t(s), tm, dm, V, d, S) == True{} : Bool}) ->
+  {FM.cs.comp(bd.acc(seen, Q), S, RG.srcs(FP.fl.curs(FP.st.f(FP.ems(seen, s, ta, tm, dm, i)))), V, d) == True{} : Bool}:
+  match seen:
+    case Nil{}:
+      h
+    case Con{+b, +rest}:
+      +hC = bd.hd(b, rest, FP.st.t(s), ta, tm, dm, i, V, d, S, Q, hI)
+      +hn = MB.eq_true_of_and_left(bd.nds(Con{b, rest}, FP.st.t(s), tm, dm, V, d, S), (AD.full(U32, LAT.fromT(U32, FP.st.t(s)), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hI)
+      +hnb = MB.eq_true_of_and_left(bd.nd(b, FP.st.t(s), tm, dm, V, d, S), bd.nds(rest, FP.st.t(s), tm, dm, V, d, S), hn)
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, FP.st.t(s))), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)))))), hnb)
+      +hpwb_r = MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, FP.st.t(s))), V, d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)))))), hnb)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S))))), hpwb_r)
+      +hpwo_r = MB.eq_true_of_and_right(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S))))), hpwb_r)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)))), hpwo_r)
+      +hbb_r = MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))) && (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)))), hpwo_r)
+      +hrk = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S))), hbb_r)
+      +hrk_r = MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b))), (bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S) && (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S))), hbb_r)
+      +hk0 = MB.eq_true_of_and_left(bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S), (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)), hrk_r)
+      +hk0_r = MB.eq_true_of_and_right(bd.pk(b, 0, FP.st.t(s), tm, dm, V, d, S), (bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S) && bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S)), hrk_r)
+      +hk1 = MB.eq_true_of_and_left(bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S), bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S), hk0_r)
+      +hk2 = MB.eq_true_of_and_right(bd.pk(b, 1, FP.st.t(s), tm, dm, V, d, S), bd.pk(b, 2, FP.st.t(s), tm, dm, V, d, S), hk0_r)
+      +h0 = Equal.trans(Bool, bi(FP.st.f(s), BX{V, d, S, Q, b}), FM.cs.comp(Q, S, RG.srcs(FP.fl.curs(FP.st.f(s))), V, d), True{}, bd.bi_cj(FP.st.f(s), V, d, S, Q, b), h)
+      +he = bd.em(s, ta, tm, dm, b, i, BX{V, d, S, Q, b}, h0, hC)
+      +hc1 = Equal.trans(Bool, FM.cs.comp(bd.pre(Q, b, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))))), S, RG.srcs(FP.fl.curs(FP.st.f(FP.em(s, ta, tm, dm, b, i)))), V, d), bi(FP.st.f(FP.em(s, ta, tm, dm, b, i)), BX{V, d, S, bd.pre(Q, b, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))))), b}), True{},
+        Equal.sym(Bool, bi(FP.st.f(FP.em(s, ta, tm, dm, b, i)), BX{V, d, S, bd.pre(Q, b, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))))), b}), FM.cs.comp(bd.pre(Q, b, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))))), S, RG.srcs(FP.fl.curs(FP.st.f(FP.em(s, ta, tm, dm, b, i)))), V, d), bd.bi_cj(FP.st.f(FP.em(s, ta, tm, dm, b, i)), V, d, S, bd.pre(Q, b, FP.pd(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))))), b)), he)
+      +hKa = Equal.trans(Nat, U32.to_nat(KR.kind_arity(P.rk(KMd.word(V, d, b)))), R.arity(N.kof(P.rk(KMd.word(V, d, b)))), R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))), WK.wb.ar(KMd.word(V, d, b)),
+        Equal.cong(U32, Nat, w => R.arity(N.kof(w)), P.rk(KMd.word(V, d, b)), P.rk(FP.hw(FP.st.t(s), b)), Equal.sym(U32, P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b)), MS.u32_eq_of_is_eq(P.rk(FP.hw(FP.st.t(s), b)), P.rk(KMd.word(V, d, b)), hrk))))
+      +hc2 = bd.fill(R.arity(N.kof(P.rk(FP.hw(FP.st.t(s), b)))), Q, b, V, d, S, RG.srcs(FP.fl.curs(FP.st.f(FP.em(s, ta, tm, dm, b, i)))), hbb, hKa, hc1)
+      bd.go(rest, FP.em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), V, d, S, Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, hc2, bd.em2(b, rest, s, ta, tm, dm, i, V, d, S, hI))
+
+# --- the walk's facts at its end, and the law (bd.*; .tree.walk.cond, .law)
+
+# a port and its node's base share an index
+def bd.shb(+f: U32) -> {(P.base(f) >> 2n : U32) == (f >> 2n : U32) : U32}:
+  match f:
+    case U32{w}:
+      match w:
+        case WCon{b0, w1}:
+          match w1:
+            case WCon{b1, t}:
+              %Equal.sym(Word(30n), Word.and(30n, t, FP.wk.ones(30n)), t, WK.wb.and_ones(30n, t)) : {(U32{WCon{False{}, WCon{False{}, _}}} >> 2n : U32) == (U32{WCon{b0, WCon{b1, t}}} >> 2n : U32) : U32}
+              {==}
+
+# a port the audit passed past the header: its base no 0
+def bd.nz.k(+e: Bool, +y: U32, +he: {U32.is_eq(P.base(y), 0) == e : Bool}, +h: {U32.is_ge((y >> 2n : U32), P.first()) == True{} : Bool}) -> {e == False{} : Bool}:
+  match e:
+    case True{}:
+      +h1 = ME.subst(U32, w => {U32.is_ge(w, P.first()) == True{} : Bool}, (y >> 2n : U32), (P.base(y) >> 2n : U32), Equal.sym(U32, (P.base(y) >> 2n : U32), (y >> 2n : U32), bd.shb(y)), h)
+      +h2 = ME.subst(U32, w => {U32.is_ge((w >> 2n : U32), P.first()) == True{} : Bool}, P.base(y), 0, MS.u32_eq_of_is_eq(P.base(y), 0, he), h1)
+      Empty.absurd({True{} == False{} : Bool}, MB.false_ne_true()(h2))
+    case False{}:
+      {==}
+
+def bd.nz(+y: U32, +h: {U32.is_ge((y >> 2n : U32), P.first()) == True{} : Bool}) -> {U32.is_eq(P.base(y), 0) == False{} : Bool}:
+  bd.nz.k(U32.is_eq(P.base(y), 0), y, {==}, h)
+
+# the audit's check of a link no static: in range, no self, a live port
+# of its kind, linking back
+def bd.wlive(+u: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +h: {WR.live(u, V, d, x, y) == True{} : Bool}) -> {(u && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x)) == True{} : Bool}:
+  match u:
+    case True{}:
+      h
+    case False{}:
+      Empty.absurd({(False{} && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x)) == True{} : Bool}, MB.false_ne_true()(h))
+
+def bd.wat(+i: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +h: {WR.at(i, V, d, x, y) == True{} : Bool}) ->
+  {(i && ((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x))) == True{} : Bool}:
+  match i:
+    case True{}:
+      bd.wlive((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))), V, d, x, y, h)
+    case False{}:
+      Empty.absurd({(False{} && ((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x))) == True{} : Bool}, MB.false_ne_true()(h))
+
+def bd.wlk(+st: Bool, +V: List<&2, U32>, +d: Nat, +x: U32, +y: U32, +cap: U32, +hst: {st == False{} : Bool}, +h: {WR.lk(st, V, d, x, y, cap) == True{} : Bool}) -> {(((U32.is_ge((y >> 2n : U32), P.first()) && U32.is_lt((y >> 2n : U32), cap)) && U32.is_ne(y, x)) && ((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x))) == True{} : Bool}:
+  match st:
+    case True{}:
+      Empty.absurd({(((U32.is_ge((y >> 2n : U32), P.first()) && U32.is_lt((y >> 2n : U32), cap)) && U32.is_ne(y, x)) && ((KMd.used_at(V, d, P.base(y)) && U32.is_lt(P.port(y), KR.kind_arity(P.rk(KMd.word(V, d, P.base(y)))))) && U32.is_eq(KMd.word(V, d, (y + 1 : U32)), x))) == True{} : Bool}, MB.true_ne_false()(hst))
+    case False{}:
+      bd.wat(((U32.is_ge((y >> 2n : U32), P.first()) && U32.is_lt((y >> 2n : U32), cap)) && U32.is_ne(y, x)), V, d, x, y, h)
+
+# completeness at a listed port
+def bd.cp_at(L: List<&2, U32>, +S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +p: U32, +hc: {FM.cs.comp(L, S, K, V, d) == True{} : Bool}, +hp: {RG.has(L, p) == True{} : Bool}) -> {FM.cs.cp(p, S, K, V, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      Empty.absurd({FM.cs.cp(p, S, K, V, d) == True{} : Bool}, MB.false_ne_true()(hp))
+    case Con{+c, +r}:
+      +hcc = MB.eq_true_of_and_left(FM.cs.cp(c, S, K, V, d), FM.cs.comp(r, S, K, V, d), hc)
+      +hcr = MB.eq_true_of_and_right(FM.cs.cp(c, S, K, V, d), FM.cs.comp(r, S, K, V, d), hc)
+      SPP.or_cases(U32.is_eq(c, p), RG.has(r, p), FM.cs.cp(p, S, K, V, d), hp,
+        he => ME.subst(U32, w => {FM.cs.cp(w, S, K, V, d) == True{} : Bool}, c, p, MS.u32_eq_of_is_eq(c, p, he), hcc),
+        hr => bd.cp_at(r, S, K, V, d, p, hcr, hr))
+
+# the table misses a node not listed, no 0 (table_sound, the map the tree)
+def bd.miss(+x: U32, +seen1: List<&2, U32>, +n1: U32, +tm: LAT.Tree<U32>, +hftm: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n1 << 1n : U32), 0n)) == True{} : Bool}, +em: {LAT.fromT(U32, tm) == F.hm.fill(seen1, F.hm.new(n1), n1) : Array<U32>},
+  +hx0: {U32.is_eq(x, 0) == False{} : Bool}, +hs: {RG.has(seen1, x) == False{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}) -> {U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), x), 0) == True{} : Bool}:
+  +e1 = TL.table_sound(seen1, n1, x, hx0, hs, hm)
+  +e2 = LAB.subst(Array<U32>, q => {Pair.snd(Array<U32>, U32, F.hm.get(q, x)) == 0 : U32}, F.hm.fill(seen1, F.hm.new(n1), n1), LAT.fromT(U32, tm), Equal.sym(Array<U32>, LAT.fromT(U32, tm), F.hm.fill(seen1, F.hm.new(n1), n1), em), e1)
+  +e3 = ME.subst(Array<U32> & U32, w => {Pair.snd(Array<U32>, U32, w) == 0 : U32}, F.hm.get(LAT.fromT(U32, tm), x), (LAT.fromT(U32, tm), FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), x)), FP.get_eq(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), hftm, x), e2)
+  ME.subst(U32, w => {U32.is_eq(w, 0) == True{} : Bool}, 0, FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), x), Equal.sym(U32, FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), x), 0, e3), {==})
+
+# a live port of a listed node, its link no static: its node's kind the
+# marked tree's, listed or missed by the table, its index past the header
+def bd.pk1(+b: U32, +z: U32, +hz3: {SM.port3(z) == True{} : Bool}, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +t1: LAT.Tree<U32>, +seen1: List<&2, U32>, +tm: LAT.Tree<U32>, +n1: U32, +d: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}, +hwt: {LAT.fromT(U32, t1) == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hftm: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n1 << 1n : U32), 0n)) == True{} : Bool}, +em: {LAT.fromT(U32, tm) == F.hm.fill(seen1, F.hm.new(n1), n1) : Array<U32>}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hbb: {U32.is_eq(P.base(b), b) == True{} : Bool}, +hbr: {(U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))) == True{} : Bool},
+  +hl: {U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b)))) == True{} : Bool}, +hns: {P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))) == False{} : Bool}) -> {(U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0))) == True{} : Bool}:
+  +hj0 = WK.wb.gele((b >> 2n : U32), P.first(), MB.eq_true_of_and_left(U32.is_ge((b >> 2n : U32), P.first()), U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hbr))
+  +hjc = MB.eq_true_of_and_right(U32.is_ge((b >> 2n : U32), P.first()), U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hbr)
+  +hpa2 = ME.subst(U32, w => {U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, w)))) == True{} : Bool}, b, ((b >> 2n : U32) << 2n : U32), Equal.sym(U32, ((b >> 2n : U32) << 2n : U32), b, WK.wb.sh(b, hbb)), hl)
+  +hwp = WI.wired_port(LAT.fromT(U32, t0), LAT.fromT(V.Val, ta), d, hft, hd32, hwd, (b >> 2n : U32), z, hj0, hjc, hpa2)
+  +hwp1 = ME.subst(U32, w => {WR.port.ok(AD.view(U32, LAT.fromT(U32, t0)), d, (w + z : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, ((b >> 2n : U32) << 2n : U32), b, WK.wb.sh(b, hbb), hwp)
+  +eW = wh.a(b, 0, AD.view(U32, LAT.fromT(U32, t0)), d, z, hz3)
+  +hns1 = ME.subst(U32, w => {P.is_static(w) == False{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)), eW), hns)
+  +hl1 = bd.wlk(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32))), AD.view(U32, LAT.fromT(U32, t0)), d, (b + z : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hns1, hwp1)
+  +hge = MB.eq_true_of_and_left(U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), P.first()), U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), MB.eq_true_of_and_left((U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), P.first()) && U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), U32.is_ne(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), (b + z : U32)), MB.eq_true_of_and_left(((U32.is_ge((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), P.first()) && U32.is_lt((KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))) && U32.is_ne(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), (b + z : U32))), ((KMd.used_at(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)))) && U32.is_lt(P.port(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32))), KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)))))))) && U32.is_eq(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)) + 1 : U32)), (b + z : U32))), hl1)))
+  +hge1 = ME.subst(U32, w => {U32.is_ge((w >> 2n : U32), P.first()) == True{} : Bool}, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + z : U32) + 1 : U32)), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)), eW, hge)
+  +hx0 = bd.nz(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)), hge1)
+  MB.and_eq_true(U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))), (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0)),
+    rt.rk(t1, t0, seen1, d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), hwt, hft, hd32),
+    SPP.or_cases(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), Bool.not(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0)), MB.or_not_self(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))),
+      hin => FP.or_l(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0), hin),
+      hout => SPP.or_r(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0), bd.miss(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), seen1, n1, tm, hftm, em, hx0, MB.eq_false_of_not_eq_true(RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), hout), hm))))
+
+# a listed node's port condition at the walk's end
+def bd.pk0(+b: U32, +z: U32, +hz3: {SM.port3(z) == True{} : Bool}, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +t1: LAT.Tree<U32>, +seen1: List<&2, U32>, +tm: LAT.Tree<U32>, +n1: U32, +d: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}, +hwt: {LAT.fromT(U32, t1) == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hftm: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n1 << 1n : U32), 0n)) == True{} : Bool}, +em: {LAT.fromT(U32, tm) == F.hm.fill(seen1, F.hm.new(n1), n1) : Array<U32>}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hbb: {U32.is_eq(P.base(b), b) == True{} : Bool}, +hbr: {(U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))) == True{} : Bool}) ->
+  {bd.pk(b, z, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) == True{} : Bool}:
+  SPP.or_cases(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b)))), Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))))), bd.pk(b, z, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), MB.or_not_self(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))))),
+    hl => SPP.or_r(Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))))), (P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0)))), SPP.or_cases(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), Bool.not(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), (P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0)))), MB.or_not_self(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))),
+      hs => FP.or_l(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), (U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0))), hs),
+      hn => SPP.or_r(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), (U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0))), bd.pk1(b, z, hz3, t0, ta, t1, seen1, tm, n1, d, hft, hd32, h2, hwd, hwt, hftm, em, hm, hbb, hbr, hl, MB.eq_false_of_not_eq_true(P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))), hn))))),
+    hn => FP.or_l(Bool.not(U32.is_lt(z, KR.kind_arity(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))))), (P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))) || (U32.is_eq(P.rk(FP.hw(t1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32))))), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))))) && (RG.has(seen1, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))) || U32.is_eq(FP.mv(tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, ((b + 1 : U32) + z : U32)))), 0)))), hn))
+
+# the listed nodes' facts at the walk's end
+def bd.nds0(L: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +t1: LAT.Tree<U32>, +seen1: List<&2, U32>, +tm: LAT.Tree<U32>, +n1: U32, +d: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}, +hwt: {LAT.fromT(U32, t1) == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hftm: {AD.full(U32, LAT.fromT(U32, tm), 1n+T.depth_for(31n, (n1 << 1n : U32), 0n)) == True{} : Bool}, +em: {LAT.fromT(U32, tm) == F.hm.fill(seen1, F.hm.new(n1), n1) : Array<U32>}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hs: {FM.pw.same(L, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}, +ho: {FM.pw.off(L, d) == True{} : Bool}, +hB: {RG.bases(L) == True{} : Bool},
+  +hrk: {lv.rk(L, t1, AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}, +hR: {WK.wt.rng(L, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}) -> {bd.nds(L, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+b, +r}:
+      +hpwb = MB.eq_true_of_and_left(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d), FM.pw.same(r, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d), hs)
+      +hpwo = MB.eq_true_of_and_left(FM.pw.offb(b, d), FM.pw.off(r, d), ho)
+      +hbb = MB.eq_true_of_and_left(U32.is_eq(P.base(b), b), RG.bases(r), hB)
+      +hrkb = MB.eq_true_of_and_left(U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))), lv.rk(r, t1, AD.view(U32, LAT.fromT(U32, t0)), d), hrk)
+      +hbr = MB.eq_true_of_and_left((U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), WK.wt.rng(r, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hR)
+      MB.and_eq_true(bd.nd(b, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), bd.nds(r, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1),
+        MB.and_eq_true(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d), (FM.pw.offb(b, d) && (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))) && (bd.pk(b, 0, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && (bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1)))))), hpwb, MB.and_eq_true(FM.pw.offb(b, d), (U32.is_eq(P.base(b), b) && (U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))) && (bd.pk(b, 0, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && (bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1))))), hpwo, MB.and_eq_true(U32.is_eq(P.base(b), b), (U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))) && (bd.pk(b, 0, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && (bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1)))), hbb, MB.and_eq_true(U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))), (bd.pk(b, 0, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && (bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1))), hrkb, MB.and_eq_true(bd.pk(b, 0, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), (bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1) && bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1)), bd.pk0(b, 0, {==}, t0, ta, t1, seen1, tm, n1, d, hft, hd32, h2, hwd, hwt, hftm, em, hm, hbb, hbr), MB.and_eq_true(bd.pk(b, 1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), bd.pk(b, 2, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), bd.pk0(b, 1, {==}, t0, ta, t1, seen1, tm, n1, d, hft, hd32, h2, hwd, hwt, hftm, em, hm, hbb, hbr), bd.pk0(b, 2, {==}, t0, ta, t1, seen1, tm, n1, d, hft, hd32, h2, hwd, hwt, hftm, em, hm, hbb, hbr))))))),
+        bd.nds0(r, t0, ta, t1, seen1, tm, n1, d, hft, hd32, h2, hwd, hwt, hftm, em, hm, MB.eq_true_of_and_right(FM.pw.b(b, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d), FM.pw.same(r, AD.view(U32, LAT.fromT(U32, t1)), AD.view(U32, LAT.fromT(U32, t0)), d), hs),
+          MB.eq_true_of_and_right(FM.pw.offb(b, d), FM.pw.off(r, d), ho), MB.eq_true_of_and_right(U32.is_eq(P.base(b), b), RG.bases(r), hB),
+          MB.eq_true_of_and_right(U32.is_eq(P.rk(FP.hw(t1, b)), P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, b))), lv.rk(r, t1, AD.view(U32, LAT.fromT(U32, t0)), d), hrk),
+          MB.eq_true_of_and_right((U32.is_ge((b >> 2n : U32), P.first()) && U32.is_lt((b >> 2n : U32), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), WK.wt.rng(r, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), hR)))
+
+# the code's writes as the model's
+def bd.k(+seen: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +hfm: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +d: Nat, +V: List<&2, U32>, +S: List<&2, U32>,
+  +hI: {bw(seen, t0, tm, dm, V, d, S) == True{} : Bool}, +i: U32, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +Q: List<&2, U32>,
+  +hc: {FM.cs.comp(Q, S, RG.srcs(curs), V, d) == True{} : Bool}) -> {FM.cs.comp(bd.acc(seen, Q), S, RG.srcs(FM.curs.of(F.fz.emits(seen, F.FzE{FP.hp(t0, ta), LAT.fromT(U32, tm), nodes, eras, ne, ls, root, curs}, i))), V, d) == True{} : Bool}:
+  %Equal.sym(F.FzE, F.fz.emits(seen, FP.mkS(ta, LAT.fromT(U32, tm), FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}), i), FP.mkS(ta, LAT.fromT(U32, tm), FP.ems(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i)), FP.emsb(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, hfm, i)) : {FM.cs.comp(bd.acc(seen, Q), S, RG.srcs(FM.curs.of(_)), V, d) == True{} : Bool}
+  %Equal.sym(List<&2, RN.FzC>, FM.curs.of(FP.mkS(ta, LAT.fromT(U32, tm), FP.ems(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), FP.fl.curs(FP.st.f(FP.ems(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i))), FP.curs_mkS(FP.ems(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i), ta, tm)) : {FM.cs.comp(bd.acc(seen, Q), S, RG.srcs(_), V, d) == True{} : Bool}
+  bd.go(seen, FP.ST{t0, FP.Fl{nodes, eras, ne, ls, root, curs}}, ta, tm, dm, i, V, d, S, Q, hc, hI)
+
+# a crossing's position kept by the template's reversal
+def bd.revm(+xs: List<&2, RN.FzC>, +acc: List<&2, RN.FzC>, +z: U32, +h: {Bool.or(RG.has(RG.srcs(xs), z), RG.has(RG.srcs(acc), z)) == True{} : Bool}) -> {RG.has(RG.srcs(List.reverse.go(&2, RN.FzC, xs, acc)), z) == True{} : Bool}:
+  match xs:
+    case Nil{}:
+      h
+    case Con{c, +r}:
+      match c:
+        case RN.FzC{+at, +src, +neg, +far}:
+          bd.revm(r, Con{RN.FzC{at, src, neg, far}, acc}, z, rt.sh(U32.is_eq(src, z), RG.has(RG.srcs(r), z), RG.has(RG.srcs(acc), z), h))
+
+def bd.crev(L: List<&2, U32>, +S: List<&2, U32>, +xs: List<&2, RN.FzC>, +V: List<&2, U32>, +d: Nat, +hc: {FM.cs.comp(L, S, RG.srcs(xs), V, d) == True{} : Bool}) -> {FM.cs.comp(L, S, RG.srcs(List.reverse(&2, RN.FzC, xs)), V, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+z, +r}:
+      MB.and_eq_true(FM.cs.cp(z, S, RG.srcs(List.reverse(&2, RN.FzC, xs)), V, d), FM.cs.comp(r, S, RG.srcs(List.reverse(&2, RN.FzC, xs)), V, d),
+        bd.orm(Bool.not(FM.cs.lp(z, V, d)), P.is_static(KMd.word(V, d, (z + 1 : U32))), RG.has(S, P.base(KMd.word(V, d, (z + 1 : U32)))), U32.is_eq(P.base(KMd.word(V, d, (z + 1 : U32))), P.iface()), F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (z + 1 : U32))))),
+          RG.has(RG.srcs(xs), z), RG.has(RG.srcs(List.reverse(&2, RN.FzC, xs)), z), hz => bd.revm(xs, Nil{}, z, FP.or_l(RG.has(RG.srcs(xs), z), RG.has(RG.srcs(Nil{}), z), hz)),
+          MB.eq_true_of_and_left(FM.cs.cp(z, S, RG.srcs(xs), V, d), FM.cs.comp(r, S, RG.srcs(xs), V, d), hc)),
+        bd.crev(r, S, xs, V, d, MB.eq_true_of_and_right(FM.cs.cp(z, S, RG.srcs(xs), V, d), FM.cs.comp(r, S, RG.srcs(xs), V, d), hc)))
+
+# completeness over fewer ports
+def bd.cl(L2: List<&2, U32>, +L1: List<&2, U32>, +S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +hs: {FM.cs.sub(L2, L1) == True{} : Bool}, +hc: {FM.cs.comp(L1, S, K, V, d) == True{} : Bool}) -> {FM.cs.comp(L2, S, K, V, d) == True{} : Bool}:
+  match L2:
+    case Nil{}:
+      {==}
+    case Con{+z, +r}:
+      MB.and_eq_true(FM.cs.cp(z, S, K, V, d), FM.cs.comp(r, S, K, V, d), bd.cp_at(L1, S, K, V, d, z, hc, MB.eq_true_of_and_left(RG.has(L1, z), FM.cs.sub(r, L1), hs)),
+        bd.cl(r, L1, S, K, V, d, MB.eq_true_of_and_right(RG.has(L1, z), FM.cs.sub(r, L1), hs), hc))
+
+# a port of the listed nodes is among the ports written
+def bd.accm(L: List<&2, U32>, +Q: List<&2, U32>, +z: U32, +h: {Bool.or(RG.has(FM.ports(L), z), RG.has(Q, z)) == True{} : Bool}) -> {RG.has(bd.acc(L, Q), z) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      h
+    case Con{+b, +r}:
+      bd.accm(r, Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z, SPP.or_cases(RG.has(FM.ports(Con{b, r}), z), RG.has(Q, z), Bool.or(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z)), h,
+        hp => SPP.or_cases(U32.is_eq((b + 0 : U32), z), (U32.is_eq((b + 1 : U32), z) || (U32.is_eq((b + 2 : U32), z) || RG.has(FM.ports(r), z))), Bool.or(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z)), hp,
+          h0 => SPP.or_r(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z), SPP.or_r(U32.is_eq((b + 2 : U32), z), (U32.is_eq((b + 1 : U32), z) || (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z))), SPP.or_r(U32.is_eq((b + 1 : U32), z), (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z)), FP.or_l(U32.is_eq((b + 0 : U32), z), RG.has(Q, z), h0)))),
+          h12 => SPP.or_cases(U32.is_eq((b + 1 : U32), z), (U32.is_eq((b + 2 : U32), z) || RG.has(FM.ports(r), z)), Bool.or(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z)), h12,
+            h1 => SPP.or_r(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z), SPP.or_r(U32.is_eq((b + 2 : U32), z), (U32.is_eq((b + 1 : U32), z) || (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z))), FP.or_l(U32.is_eq((b + 1 : U32), z), (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z)), h1))),
+            h2r => SPP.or_cases(U32.is_eq((b + 2 : U32), z), RG.has(FM.ports(r), z), Bool.or(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z)), h2r,
+              h2 => SPP.or_r(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z), FP.or_l(U32.is_eq((b + 2 : U32), z), (U32.is_eq((b + 1 : U32), z) || (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z))), h2)),
+              hr => FP.or_l(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z), hr)))),
+        hq => SPP.or_r(RG.has(FM.ports(r), z), RG.has(Con{(b + 2 : U32), Con{(b + 1 : U32), Con{(b + 0 : U32), Q}}}, z), SPP.or_r(U32.is_eq((b + 2 : U32), z), (U32.is_eq((b + 1 : U32), z) || (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z))), SPP.or_r(U32.is_eq((b + 1 : U32), z), (U32.is_eq((b + 0 : U32), z) || RG.has(Q, z)), SPP.or_r(U32.is_eq((b + 0 : U32), z), RG.has(Q, z), hq))))))
+
+def bd.subp(X: List<&2, U32>, +seen: List<&2, U32>, +h: {FM.cs.sub(X, FM.ports(seen)) == True{} : Bool}) -> {FM.cs.sub(X, bd.acc(seen, Nil{})) == True{} : Bool}:
+  match X:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      MB.and_eq_true(RG.has(bd.acc(seen, Nil{}), x), FM.cs.sub(r, bd.acc(seen, Nil{})),
+        bd.accm(seen, Nil{}, x, FP.or_l(RG.has(FM.ports(seen), x), RG.has(Nil{}, x), MB.eq_true_of_and_left(RG.has(FM.ports(seen), x), FM.cs.sub(r, FM.ports(seen)), h))),
+        bd.subp(r, seen, MB.eq_true_of_and_right(RG.has(FM.ports(seen), x), FM.cs.sub(r, FM.ports(seen)), h)))
+
+# the template's crossings complete, from the record the walk leaves
+def bd.fin.w(-A1: Array<U32>, -a1: Array<V.Val>, map1: Array<U32>, +n1: U32, +seen1: List<&2, U32>, s1: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hnz: {U32.is_eq(n1, 0) == False{} : Bool},
+  +hwa: {A1 == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hf0: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hB: {RG.bases(seen1) == True{} : Bool}, +hR: {WK.wt.rng(seen1, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, +hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}, m1: LAT.Mirror(U32, A1), ma1: LAT.Mirror(V.Val, a1), mm: LAT.Mirror(U32, F.hm.fill(seen1, F.hm.new(n1), n1))) ->
+  {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(False{}, False{}, P.H{KM.MG{A1}, a1}, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}:
+  (+t1, +e1) = m1
+  (+ta1, +ea1) = ma1
+  (+tm, +em) = mm
+  +hwt = Equal.trans(Array<U32>, LAT.fromT(U32, t1), A1, LAT.fromT(U32, WK.wa.ap(t0, seen1)), e1, hwa)
+  %e1 : {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(False{}, False{}, P.H{KM.MG{_}, a1}, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}
+  %ea1 : {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(False{}, False{}, P.H{KM.MG{LAT.fromT(U32, t1)}, _}, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}
+  %Equal.sym(List<&2, RN.FzC>, FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tpl(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, F.hm.fill(seen1, F.hm.new(n1), n1), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32)), n1))), List.reverse(&2, RN.FzC, FM.curs.of(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, F.hm.fill(seen1, F.hm.new(n1), n1), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32)))), FP.tf.curs(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, F.hm.fill(seen1, F.hm.new(n1), n1), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32)), n1)) : {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(_), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}
+  +hfm = TP.fl.full(seen1, F.hm.new(n1), n1, T.depth_for(31n, (n1 << 1n : U32), 0n), LA.new_full(U32, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 0), hm, LAT.mirror(U32, F.hm.new(n1)))
+  %em : {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(List.reverse(&2, RN.FzC, FM.curs.of(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, _, Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32))))), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}
+  +hftm = LAP.full_t(U32, F.hm.fill(seen1, F.hm.new(n1), n1), tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), em, hfm)
+  +hw1 = LAB.subst(Array<U32>, q => {AD.full(U32, q, d) == True{} : Bool}, LAT.fromT(U32, WK.wa.ap(t0, seen1)), LAT.fromT(U32, t1), Equal.sym(Array<U32>, LAT.fromT(U32, t1), LAT.fromT(U32, WK.wa.ap(t0, seen1)), hwt), WK.wa.full(t0, seen1, d, hf0))
+  +hs1 = LAB.subst(Array<U32>, q => {FM.pw.same(seen1, AD.view(U32, q), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}, LAT.fromT(U32, WK.wa.ap(t0, seen1)), LAT.fromT(U32, t1), Equal.sym(Array<U32>, LAT.fromT(U32, t1), LAT.fromT(U32, WK.wa.ap(t0, seen1)), hwt), kw.ps(seen1, t0, seen1, d, hf0, hd32, h2, hB, hB))
+  +hrk = lv.rks(seen1, t1, t0, seen1, d, hwt, hf0, hd32)
+  +hn = bd.nds0(seen1, t0, ta, t1, seen1, tm, n1, d, hf0, hd32, h2, hwd, hwt, hftm, em, hm, hs1, kw.offs(seen1, d, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), h2, hd32, hR, hB, hcw), hB, hrk, hR)
+  +hI = MB.and_eq_true(bd.nds(seen1, t1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), AD.view(U32, LAT.fromT(U32, t0)), d, seen1), (AD.full(U32, LAT.fromT(U32, t1), d) && (Nat.is_lt(d, 32n) && Nat.is_le(2n, d))), hn,
+    MB.and_eq_true(AD.full(U32, LAT.fromT(U32, t1), d), (Nat.is_lt(d, 32n) && Nat.is_le(2n, d)), hw1, MB.and_eq_true(Nat.is_lt(d, 32n), Nat.is_le(2n, d), hd32, h2)))
+  +hk = bd.k(seen1, t1, ta1, tm, 1n+T.depth_for(31n, (n1 << 1n : U32), 0n), hftm, d, AD.view(U32, LAT.fromT(U32, t0)), seen1, hI, (n1 - 1 : U32), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}, Nil{}, {==})
+  bd.cl(FM.ports(seen1), bd.acc(seen1, Nil{}), seen1, RG.srcs(List.reverse(&2, RN.FzC, FM.curs.of(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, LAT.fromT(U32, tm), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32))))), AD.view(U32, LAT.fromT(U32, t0)), d, bd.subp(FM.ports(seen1), seen1, FP.ts.refl(FM.ports(seen1))),
+    bd.crev(bd.acc(seen1, Nil{}), seen1, FM.curs.of(F.fz.emits(seen1, F.FzE{P.H{KM.MG{LAT.fromT(U32, t1)}, LAT.fromT(V.Val, ta1)}, LAT.fromT(U32, tm), Nil{}, Nil{}, n1, Nil{}, T.TE{0, 0}, Nil{}}, (n1 - 1 : U32))), AD.view(U32, LAT.fromT(U32, t0)), d, hk))
+
+def bd.fin.h(h1: P.H, map1: Array<U32>, +n1: U32, +seen1: List<&2, U32>, s1: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hnz: {U32.is_eq(n1, 0) == False{} : Bool}, +hwa: {RG.words(h1) == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hf0: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hB: {RG.bases(seen1) == True{} : Bool}, +hR: {WK.wt.rng(seen1, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, +hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}) ->
+  {FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(False{}, False{}, h1, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}:
+  match h1:
+    case P.H{w1, a1}:
+      match w1:
+        case KM.MG{A1}:
+          bd.fin.w(A1, a1, map1, n1, seen1, s1, t0, ta, d, hnz, hwa, hf0, hd32, h2, hB, hR, hcw, hm, hwd, LAT.mirror(U32, A1), LAT.mirror(V.Val, a1), LAT.mirror(U32, F.hm.fill(seen1, F.hm.new(n1), n1)))
+
+def bd.fin.k(+zr: Bool, h1: P.H, map1: Array<U32>, +n1: U32, +seen1: List<&2, U32>, s1: List<&2, U32>, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +he: {U32.is_eq(n1, 0) == zr : Bool}, +hwa: {RG.words(h1) == LAT.fromT(U32, WK.wa.ap(t0, seen1)) : Array<U32>}, +hf0: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, +hB: {RG.bases(seen1) == True{} : Bool}, +hR: {WK.wt.rng(seen1, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, +hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, +hm: {Nat.is_lt(1n+T.depth_for(31n, (n1 << 1n : U32), 0n), 32n) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}) ->
+  {(U32.is_eq(n1, 0) || FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h1, map1, n1, seen1, s1}, False{})))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}:
+  match zr:
+    case True{}:
+      %Equal.sym(Bool, U32.is_eq(n1, 0), True{}, he) : {(_ || FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(_, False{}, h1, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, U32.is_eq(n1, 0), False{}, he) : {(_ || FM.cs.comp(FM.ports(seen1), seen1, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written.k(_, False{}, h1, map1, n1, seen1)))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+      bd.fin.h(h1, map1, n1, seen1, s1, t0, ta, d, he, hwa, hf0, hd32, h2, hB, hR, hcw, hm, hwd)
+
+def bd.fin(z: F.FzR, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, hwa: wa.T(z, t0), +hf0: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool},
+  hB: {RG.bases(FM.fzr.seen(z)) == True{} : Bool}, hR: {WK.wt.rng(FM.fzr.seen(z), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())) == True{} : Bool}, +hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, hm: {Nat.is_lt(1n+T.depth_for(31n, (FM.fzr.n(z) << 1n : U32), 0n), 32n) == True{} : Bool}, +hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)})) == True{} : Bool}) ->
+  {(U32.is_eq(FM.fzr.n(z), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(z)), FM.fzr.seen(z), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(z, False{})))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}:
+  match z:
+    case F.FzR{h1, map1, +n1, seen1, s1}:
+      bd.fin.k(U32.is_eq(n1, 0), h1, map1, n1, seen1, s1, t0, ta, d, {==}, hwa, hf0, hd32, h2, hB, hR, hcw, hm, hwd)
+
+def bd.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U32, A, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{A}, a})) == True{} : Bool},
+  +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, A), d, P.at_wcap()))) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +k: Nat,
+  hfin: {FM.fin(k, AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}, +j: Nat, hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool},
+  hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))) == True{} : Bool}, hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) ->
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{A}, a}, v)), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{A}, a}, v)))), AD.view(U32, A), d)) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  +hft = LAP.full_t(U32, A, t0, d, e, hwf)
+  +hwd1 = LAB.subst(Array<U32>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{q}, a})) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hwd)
+  +hwd2 = LAB.subst(Array<V.Val>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, q})) == True{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hwd1)
+  +hvr1 = LAB.subst(Array<U32>, q => {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, q), d, P.at_wcap()))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvr)
+  +hfin1 = LAB.subst(Array<U32>, q => {FM.fin(k, AD.view(U32, q), d, P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hfin)
+  +hcap1 = LAB.subst(Array<U32>, q => {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, q), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcap)
+  +hvk0 = LAB.subst(Array<U32>, q => {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, q), d, v)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvk)
+  +hpr3 = WK.wr.k(t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hvi, k, hfin1)
+  +hdist = WK.wt.k(0n, t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hpr3)
+  +hbas = WK.wt.k(1n, t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hpr3)
+  +hrng = WK.wt.k(2n, t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hpr3)
+  +hvt = MB.and_eq_true(Nat.is_eq(Nat.mod(U32.to_nat(v), 4n), 0n), FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))) && FM.hdrs.ok(Nil{}, AD.view(U32, LAT.fromT(U32, t0)), d), ME.subst(Nat, w => {Nat.is_eq(w, 0n) == True{} : Bool}, 0n, Nat.mod(U32.to_nat(v), 4n), Equal.sym(Nat, Nat.mod(U32.to_nat(v), 4n), 0n, AL.base_mod4(v, hvb)), {==}), MB.and_eq_true(FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, v)))), FM.hdrs.ok(Nil{}, AD.view(U32, LAT.fromT(U32, t0)), d), hvk0, {==}))
+
+  +hlen = FP.wk.go(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), 2n, t0, LAT.fromT(V.Val, ta), [0 : U32^1n], 0, Nil{}, [v], d, ((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32), hft, hd32, {==}, hvt, {==}, MN.le_refl(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32))))
+  +hl2 = WK.wt.l2(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}), d, hlen)
+  +hc0 = ME.subst(Nat, w => {Nat.is_le(w, Nat.pow(2n, j)) == True{} : Bool}, List.length(&2, U32, FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), U32.to_nat(FM.fzr.n(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), hl2, MN.le_trans(List.length(&2, U32, FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), U32.to_nat(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap())), Nat.pow(2n, j), WK.wp.ph(FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]})), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_wcap()), hdist, hbas, hrng), hcap1))
+  +hm = FP.cb.tab(FM.fzr.n(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]})), j, hc0, hj)
+  +hlL = ME.subst(Nat, w => {Nat.is_le(List.length(&2, U32, FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), w) == True{} : Bool}, List.length(&2, U32, FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), U32.to_nat(FM.fzr.n(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), hl2, MN.le_refl(List.length(&2, U32, FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]})))))
+  +hcw1 = LAB.subst(Array<U32>, q => {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, q), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcw)
+  +hwa = kw.go(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), t0, LAT.fromT(V.Val, ta), [0 : U32^1n], 0, Nil{}, [v])
+  %e : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{_}, a}, v)), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{_}, a}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{_}, a}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{_}, a}, v)))), AD.view(U32, _), d)) == True{} : Bool}
+  %ea : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+  %Equal.sym(P.H & P.HS, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta))) : {(U32.is_eq(FM.fzr.n(FM.walk.cap(_, v)), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(FM.walk.cap(_, v))), FM.fzr.seen(FM.walk.cap(_, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.tree.cap(_, v)))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+  bd.fin(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}), t0, ta, d, hwa, hft, hd32, h2, hbas, hrng, hcw1, hm, hwd2)
+
+def Laws.tpl_comp(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          bd.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
