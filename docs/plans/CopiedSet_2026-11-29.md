@@ -535,22 +535,27 @@ tree's crossings).
                 `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
                 copies gone. S to M.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
-              — the crossings (`RG.cxs`) keep each key no crossing's far
-              end is, and key each crossing's position whose far end is no
-              key and no other crossing's far end. M. In
-              glam/LOOP_LAWS.bend, with `.keep`: a delete keeps another
-              key only with the index laid out apart (`look_del_other`), a
-              put only with its nodes fresh, which the serve's own
-              invariant (`RG.px.ok`) carries through the crossings, and
-              glam/PROOF.bend's `cxl.go` already keeps a lookup through
-              them; LOOP_PROOF imports both, and the loop's invariant is
-              where `copied-set.loop` carries S.
+              — two facts of the crossings (`RG.cxs`), the index laid out
+              apart through them (`RG.px.ok`; glam/PROOF.bend's `cxl.go`
+              keeps a lookup so): a key no crossing looks for at its far
+              end stays a key; and each crossing's position is a key
+              after, unless its far end was a key before, or is another
+              crossing's position, or the position is some crossing's far
+              end. M. In glam/LOOP_LAWS.bend, with `.keep`: LOOP_PROOF
+              imports glam/PROOF.bend and the serve's proofs, and the
+              loop's invariant is where `copied-set.loop` carries S.
             - `copied-set.serve.kinds.climb.complete.tree.keep` — planned
-              — composed: under `cs.inv`, `cs.comp`, a tree's serve keeps
-              `cs.comp` for S grown by the walk's list. A port of S or the
-              interface facing outside after faced outside before, a key
-              no crossing joins; a listed port facing outside is a
-              crossing whose far end is no key. M.
+              — composed: under `cs.inv` and `cs.comp`, a tree's serve
+              keeps `cs.comp` for S grown by the walk's list, the keys
+              after the crossings. A port of S or the interface facing
+              outside after faced outside before: a key, kept unless a
+              crossing joins it, and then it faces that crossing's
+              position (`cs.word`, two-way), a listed port. A listed port
+              facing outside is a crossing's position (`tpl_comp`), a key
+              after unless its far end was a key (a port of S or the
+              interface, `cs.sub`), a crossing's position, or it is a far
+              end, each a port it faces of S, the interface or a listed
+              node. M.
           - `copied-set.serve.kinds.climb.complete.kif` — built
             2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
             the interface once the interface itself is none (the keys the
