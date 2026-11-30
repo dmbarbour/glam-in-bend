@@ -549,3 +549,13 @@ def cxs.ok(cs: List<&2, R.FzC>, +vm: List<&2, U32>, +dm: Nat, +I: IM.Ix, +F: Lis
           (cx.ab(IM.ix.look(I, far), I, src) && cx.room(IM.ix.look(I, far), I, F)) &&
             cxs.ok(r, vm, dm, cx.I(IM.ix.look(I, far), I, pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), src, cx.hd(F), far),
               cx.F1(IM.ix.look(I, far), I, pl.of(List.get(&2, U32, vm, AD.slot(at, dm))), far, cx.tl(IM.ix.look(I, far), I, F)))
+
+# some crossing of cs looks for key k at its far end (copied-set.serve.kinds.gone)
+def hasfar(cs: List<&2, R.FzC>, +k: U32) -> Bool:
+  match cs:
+    case Nil{}:
+      False{}
+    case Con{c, r}:
+      match c:
+        case R.FzC{+at, +src, +neg, +far}:
+          U32.is_eq(far, k) || hasfar(r, k)

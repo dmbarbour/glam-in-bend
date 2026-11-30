@@ -257,9 +257,18 @@ tree's crossings).
         count, `et`); the instances' leaves take them unused. The walk's
         marks keep the port words (`wa.lw`), for the composition. Its
         mutant, the far end the next word, refuted.
-      - `copied-set.serve.kinds.gone` — planned — a key some crossing
-        joins is gone after the crossings, none putting it back (the
-        index's `del` then other keys' puts). S.
+      - `copied-set.serve.kinds.gone` — built 2026-11-30 — a key some
+        crossing joins is gone after the crossings, none putting it
+        back: `cxs_gone` (glam/INDEX_LAWS.bend), on the index's
+        invariant and `RG.cxs.ok`, its key looked for at some crossing's
+        far end (`RG.hasfar`), by three laws of the index's model: its
+        keys distinct on its invariant (`keys_distinct`: a branch's sides
+        part at its bit), a removal taking its key out (`del_gone`), a
+        lookup that misses finding no key (`look_none`, by `look_at`).
+        Mutants: the join keeping its key and the cut keeping its leaf
+        refuted by witnesses; the invariant unchecked on a side and the
+        descent missing caught by their proofs (each a premise's
+        mutation, which no witness can show).
       - `copied-set.serve.kinds.tree` — planned — a value's tree keeps
         S1 to S3, `S` grown by the walk's list, at the source's root
         too; the walk's list without 0 (a base in range), as `tpl_out`
