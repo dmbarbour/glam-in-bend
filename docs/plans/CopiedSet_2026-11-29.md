@@ -401,9 +401,16 @@ tree's crossings).
               over KINDS' and INDEX's proofs, so that neither file's
               verdict carries the other. Its mutant, the join keeping its
               key, refuted.
-      - `copied-set.serve.kinds.climb` — planned — a climb done stops at
+      - `copied-set.serve.kinds.climb` — active — a climb done stops at
         a node whose principal faces a key the index finds, so that its
-        tree is served as a value's is. S to M.
+        tree is served as a value's is. S to M. Reviewed 2026-11-30 before its law, at the maintainer's
+        request ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
+        with Fable's): the laws' `FM.fin` holds of no kernel node but the
+        interface (the root's principal faces the interface's port 0,
+        which the model's step refuses), so the laws premised on it say
+        nothing of serves beneath the root; the climb has no stop at the
+        root. Awaiting the maintainer's ruling on the interface's port,
+        `FM.fin`, the stop and completeness (the review's D1 to D4).
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any
