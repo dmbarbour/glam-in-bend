@@ -2,10 +2,11 @@ Mutations of the code a serve's kinds follow, each naming the laws of
 glam/KINDS_LAWS.bend it should fail (docs/Proving.md; the gate runs
 scripts/one_law.py --mutants on this file).
 
-=== cursor_far_next_word emits_word
+=== cursor_far_next_word emits_word tpl_word
 a crossing recording the word after the one its port faced, so that its
 far end is not the source's word at its position (node 32, its first
-port facing node 40's)
+port facing node 40's; for the template, tpl_keys's wired source, 36's
+crossings facing 33 and 45)
 --- freeze.bend
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
 +++
@@ -24,3 +25,9 @@ ne = 1
 ls = []
 root = T.TE{0, 0}
 curs = []
+>>> witness tpl_word
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+v = 36
+d = 6n
+k = 1n
+j = 4n

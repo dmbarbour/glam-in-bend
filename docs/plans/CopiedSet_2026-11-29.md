@@ -269,10 +269,29 @@ tree's crossings).
         refuted by witnesses; the invariant unchecked on a side and the
         descent missing caught by their proofs (each a premise's
         mutation, which no witness can show).
-      - `copied-set.serve.kinds.tree` — planned — a value's tree keeps
+      - `copied-set.serve.kinds.tree` — active — a value's tree keeps
         S1 to S3, `S` grown by the walk's list, at the source's root
         too; the walk's list without 0 (a base in range), as `tpl_out`
-        asks. M to L.
+        asks. M to L. Sliced 2026-11-30:
+        - `copied-set.serve.kinds.tree.word` — built 2026-11-30 —
+          `tpl_word` (glam/KINDS_LAWS.bend): under `tpl_keys`'s premises
+          on the source and its root, its capacity's nodes within its
+          words (`4 cap <= 2^d`, the heap's shape), the walk met nothing
+          or each crossing of `freeze_tree`'s template has its far end
+          the source's word after its position. The walk's heap is the
+          source's words with its marks (`kw.go`, over `wa.ap`), so a
+          listed base's port words are the source's (`wa.lw`, their
+          slots off a header's mod 4), off the error count's slot (ports
+          1 and 2 by mod 4, port 0 by the base in range: past the header
+          nodes, within the words); then `emits_word`. Its witness
+          `tpl_keys`'s wired source.
+        - `copied-set.serve.kinds.tree.keep` — planned — S1 to S3 after a
+          value's tree: `S` grown by the walk's list, the keys those after
+          the crossings (`cxs_keys`, `cxs_gone` for the served key) or
+          the leave at the source's root; a listed node's parent listed
+          or the served key's node (the walk's own facts), its principal
+          facing its parent's port, no crossing there (`tpl_word`,
+          `tpl_out`, the source wired two-way). M to L.
       - `copied-set.serve.kinds.climb` — planned — a climb done stops at
         a node whose principal faces a key the index finds, so that its
         tree is served as a value's is. S to M.
