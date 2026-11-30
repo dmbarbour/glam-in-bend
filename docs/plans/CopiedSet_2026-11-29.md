@@ -440,10 +440,46 @@ tree's crossings).
           heaps (the interface's one port, 28, has port bits 0) and kept
           for the laws' two-port layout and for option 1 should it come.
           S.
-        - `copied-set.serve.kinds.climb.complete` — planned — key
-          completeness in the invariant (each port of S facing outside it
-          a key; a key facing a port of S faces a key), `tree_keep` and
-          the short serves restated, so that the climb meets a key. L.
+        - `copied-set.serve.kinds.climb.complete` — active — key
+          completeness, so that the climb meets a key. A predicate of its
+          own, `FM.cs.comp`, beside `FM.cs.inv`, not within it: the merged
+          laws over `cs.inv` and `inv_sub` keep their meaning (fewer keys
+          keep `cs.inv`, not completeness), and each serve proves the
+          two apart. Sliced:
+          - `copied-set.serve.kinds.climb.complete.law` — built
+            2026-11-30 — each live port (the audit's reading: index in
+            range, port below its kind's arity) of the interface or of S
+            facing a node neither static, in S nor the interface is a key
+            (`FM.cs.comp`); no key a port of the interface (`FM.cs.kif`,
+            the root's cursor served). `climb_done`
+            (glam/COPIED_LAWS.bend): from a live base outside S, no
+            interface, finished within k, the source wired, the host's
+            index on its invariant realizing the keys, the climb with fuel
+            above k ends done. By induction on finished's fuel, passed
+            down as a function (no forward references): each parent an
+            auxiliary port of a live node linking back (the audit,
+            `wired_port`); in S, a key by completeness, which `find_tree`
+            and `look_none` make the find's answer; else on, outside S
+            (else a key); a port of the interface a key by completeness,
+            which `cs.kif` refuses. Proof-only mutants, a realized index
+            in a witness's heap being costly: the found key ignored, the
+            climb through first auxiliary ports only. COPIED now imports
+            materialize.bend: its verdict 124.5 s, from about 48 s, the
+            gate's longest (2026-11-30). M.
+          - `copied-set.serve.kinds.climb.complete.short` — planned — the
+            serves that copy nothing keep `cs.comp`: a join's two keys
+            face each other, both ports of S; a static's leave its
+            position facing a static. S to M.
+          - `copied-set.serve.kinds.climb.complete.tree` — planned — a
+            tree's serve keeps `cs.comp`: each listed node's port facing
+            no listed node a crossing (the walk's boundary), the crossings
+            joined to old keys facing the tree, the rest keys. L.
+          - `copied-set.serve.kinds.climb.complete.kif` — planned — no key
+            a port of the interface once the root's cursor is served: the
+            root's serve removes its key, no crossing sits at the
+            interface. S.
+          The source's reduction keeping `cs.comp` (S's words kept but at
+          keys) is the kernel's refinement's (`kernel-refine.discharge`).
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any

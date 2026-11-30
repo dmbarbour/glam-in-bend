@@ -102,3 +102,24 @@ x = 16
 k = 33
 V = []
 d = 2n
+
+=== found_ignored climb_done
+the climb going on past a node whose parent port the index finds, so
+that it never ends done at the key completeness puts there (caught by
+the proof only: a witness needs a host whose words realize an index, as
+the materializer's mutants note; it fails at cd.lm)
+--- materialize.bend
+    case Some{+c}:
+      Cl{s, h, x, True{}, False{}}
++++
+    case Some{+c}:
+      Cl{s, h, P.base(f), False{}, True{}}
+
+=== climb_port1_only climb_done
+the climb going on only through first auxiliary ports, so that a parent
+port 2 stops it short of the key (caught by the proof only, as
+found_ignored; it fails at cd.st)
+--- materialize.bend
+  Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && U32.is_ne(P.base(f), P.iface()))
++++
+  Bool.not(P.is_static(f)) && (U32.is_eq((f .&. 3 : U32), 1) && U32.is_ne(P.base(f), P.iface()))

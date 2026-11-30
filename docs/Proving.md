@@ -511,6 +511,18 @@ it alone taught. Add to this file what a new proof teaches.
   lemma about `step(h)`'s result plus a match on it would name the heap
   twice. The induction itself can be a lambda calling the lemma on the
   smaller count (`front_loop`, `glam/POSITION_PROOF.bend`).
+- **A lambda's parameter is used once.** A proof a lambda receives
+  (`he => ...` in `SPP.or_cases`) used in two inner lambdas is "consumed
+  more than once", and a lambda's parameter takes no `+`: hand it to a
+  helper lemma whose parameter is `+` (`cd.pin3`, glam/COPIED_PROOF.bend).
+  Likewise a list's tail used both in a type and in the recursion is
+  matched `Con{+c, +r}`.
+- **An induction across lemmas goes down as a function.** With no
+  forward references, a step split over lemmas (`cd.st`, `cd.lm`) cannot
+  call the induction's lemma (`cd.go`) defined after them: `cd.go` passes
+  itself down as `ih`, a lambda of the next node and its premises
+  (`@y:U32 -> {...} -> ...`), which the last lemma applies
+  (`climb_done`).
 - **A mutant's witness must reach the end it breaks.** Moving a read
   every path shares moved the witness off the path it tested, so the
   law held on it. Mutate the read at the end the law is about.

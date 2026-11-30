@@ -426,6 +426,34 @@ def cs.lv(K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
 def cs.inv(+S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, Con{P.iface(), ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 
+# Key completeness (copied-set.serve.kinds.climb.complete): a live port p,
+# as the wiring's audit reads one (its node's index past the header and
+# within the capacity, its port below its kind's arity), facing a node
+# neither static, in S nor the interface, is a key: the copy holds a
+# cursor at each port where S, or the interface, meets the rest of the
+# net. Apart from cs.inv, which fewer keys keep and completeness does not
+def cs.lw(+p: U32, +V: List<&2, U32>, +d: Nat) -> Bool:
+  (U32.is_ge((p >> 2n : U32), P.first()) && U32.is_lt((p >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(P.port(p), KR.kind_arity(P.rk(KMd.word(V, d, P.base(p)))))
+
+def cs.cp(+p: U32, +S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  Bool.not(cs.lw(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+
+def cs.comp(L: List<&2, U32>, +S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+p, r}:
+      cs.cp(p, S, K, V, d) && cs.comp(r, S, K, V, d)
+
+# no key a port of the interface: the root's cursor served
+# (copied-set.serve.kinds.climb.complete.kif)
+def cs.kif(K: List<&2, U32>) -> Bool:
+  match K:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      U32.is_ne(P.base(k), P.iface()) && cs.kif(r)
+
 # the copied set's words kept (copied-set.source): each node of L has its
 # principal's word in V1 as in V0
 def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:

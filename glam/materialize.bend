@@ -197,6 +197,12 @@ type Sv is Type:
 type Cl is Type:
   Cl{s: P.H, h: P.H, +x: U32, done: Bool, +go: Bool}
 
+# a climb's end done, as the laws read it (climb_done)
+def cl.done(c: Cl) -> Bool:
+  match c:
+    case Cl{s, h, +x, done, +go}:
+      done
+
 # a parent port the climb goes on through: an auxiliary port of a node
 # other than the interface, as positioned demand's climb reads a parent
 # (position.bend's cl.peer). Else the climb stops, not done: at the root,
