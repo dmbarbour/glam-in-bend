@@ -129,9 +129,9 @@ completeness asking a key of a port facing a static, so that a static's
 leave, which takes the served key out, leaves it false (node 32's first
 auxiliary port, 33, facing the static eraser, the index's one leaf)
 --- freeze_model.bend
-  Bool.not(cs.lw(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+  Bool.not(cs.lp(p, V, d)) || (P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
 +++
-  Bool.not(cs.lw(p, V, d)) || (False{} || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
+  Bool.not(cs.lp(p, V, d)) || (False{} || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || RG.has(K, p))))
 >>> witness comp_del
 L = [33]
 S = []

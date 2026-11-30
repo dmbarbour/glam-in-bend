@@ -499,14 +499,12 @@ tree's crossings).
             gone (`cxs_gone` at the root's serve) and put back by no
             crossing, which the loop composes. Proof-only mutant, keys at
             any port of the interface (a premise widened). S.
-          - `copied-set.serve.kinds.climb.complete.live` — planned — one
-            liveness predicate: `cs.lw` (completeness's, read as the
-            audit reads a port, its index `p >> 2`) and `cs.lp` (the
-            keys', `base(p) >> 2`) say the same (`cd.shb`), kept twice;
-            `cs.lp` defined as `cs.lw`, or the laws over it moved to one,
-            the proofs reading either reworked. Ahead of `.tree`, which
-            reads both. The maintainer, 2026-11-30, from the review's
-            ideas. S.
+          - `copied-set.serve.kinds.climb.complete.live` — built
+            2026-11-30 — one liveness predicate: completeness reads
+            `cs.lp`, the keys', its own `cs.lw` (the audit's reading of a
+            port's index, `p >> 2`) gone; `cd.key` carries the audit's
+            range over by `cd.shb` (a port's index its base's). The
+            maintainer, 2026-11-30, from the review's ideas. S.
           The source's reduction keeping `cs.comp` (S's words kept but at
           keys) is the kernel's refinement's (`kernel-refine.discharge`).
         - `copied-set.serve.kinds.climb.cross` — planned — the
