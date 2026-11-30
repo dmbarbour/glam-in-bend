@@ -1,0 +1,26 @@
+Mutations of the code a serve's kinds follow, each naming the laws of
+glam/KINDS_LAWS.bend it should fail (docs/Proving.md; the gate runs
+scripts/one_law.py --mutants on this file).
+
+=== cursor_far_next_word emits_word
+a crossing recording the word after the one its port faced, so that its
+far end is not the source's word at its position (node 32, its first
+port facing node 40's)
+--- freeze.bend
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
++++
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), (q + 1 : U32)}, curs}}
+>>> witness emits_word
+seen = [32]
+h = P.H{KM.MG{Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 40)}, [V.VNum{0} : V.Val^0n]}
+map = F.hm.new(1)
+dm = 1n+T.depth_for(31n, 2, 0n)
+d = 7n
+V = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^7n], 32, 1), 33, 40))
+i = 0
+nodes = []
+eras = []
+ne = 1
+ls = []
+root = T.TE{0, 0}
+curs = []

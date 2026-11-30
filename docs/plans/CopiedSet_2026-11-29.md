@@ -235,9 +235,41 @@ tree's crossings).
       lacks read at the cursor refutes `lacks_keys`; `del_keys` and
       `cxs_keys` read the index before alone in their conclusions, so
       their mutants are caught by their proofs only.
-    - `copied-set.serve.kinds` — planned — each serve kind keeps S1 to
+    - `copied-set.serve.kinds` — active — each serve kind keeps S1 to
       S3: a value's tree; the frontier's climb, its root facing a key (a
       law of `cl.go`); a static and a nested cursor, no copy. M to L.
+      Sliced 2026-11-30, on reading `sv.pd` (glam/materialize.bend) and
+      `SC.serve`: a value's tree grows `S` by the walk's list, its keys
+      those after the crossings (and the served cursor's leave at the
+      source's root); a non-root node of the tree faces its parent's
+      port, a key after the serve only if a crossing sits there, whose
+      far end would be the node itself, listed, which `tpl_out` denies;
+      the root faces the served key, which its own crossing joins (or
+      the leave removes).
+      - `copied-set.serve.kinds.far` — built 2026-11-30 — each crossing
+        records the source's word at its own position plus one, its far
+        end: `emits_word` (glam/KINDS_LAWS.bend, a pair of its own for
+        the kinds' laws), over a view `V` the listed bases' port words
+        agree with (`FM.pw.same`), none at the error count's slot
+        (`FM.pw.off`). The ladder's cursor leaf now gets the tree its
+        port was read from, the node read's error flag and the read
+        (FREEZE_PROOF's `nd_t`: a node's read changes only the error
+        count, `et`); the instances' leaves take them unused. The walk's
+        marks keep the port words (`wa.lw`), for the composition. Its
+        mutant, the far end the next word, refuted.
+      - `copied-set.serve.kinds.gone` — planned — a key some crossing
+        joins is gone after the crossings, none putting it back (the
+        index's `del` then other keys' puts). S.
+      - `copied-set.serve.kinds.tree` — planned — a value's tree keeps
+        S1 to S3, `S` grown by the walk's list, at the source's root
+        too; the walk's list without 0 (a base in range), as `tpl_out`
+        asks. M to L.
+      - `copied-set.serve.kinds.climb` — planned — a climb done stops at
+        a node whose principal faces a key the index finds, so that its
+        tree is served as a value's is. S to M.
+      - `copied-set.serve.kinds.short` — planned — the serves that copy
+        nothing (a frontier's join, a static, a nested cursor, a stop)
+        only remove keys or leave them, keeping S1 to S3. S.
   - `copied-set.loop` — planned — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,

@@ -1,0 +1,43 @@
+# Laws of a serve's kinds and the copied set
+# (docs/plans/CopiedSet_2026-11-29.md, copied-set.serve.kinds): what each
+# kind of serve keeps of S1 to S3. Proved in glam/KINDS_PROOF.bend.
+import Base
+import ../spike/kprim.bend as P
+import ../spike/kmodel.bend as KMd
+import ../spike/tpl.bend as T
+import ./freeze.bend as F
+import ./freeze_model.bend as FM
+import ./ring.bend as RN
+import ./ring_model.bend as RG
+import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+
+# LAW: each crossing records the word it faced (copied-set.serve.kinds.far):
+# writing the nodes reached (F.fz.emits) over a heap whose words are full
+# at depth d, below 32, the listed bases' port words as in a view V and
+# none at the error count's slot, adds crossings whose far end is V's
+# word after the crossing's position: the write phase reads a port's word
+# there, a node's read writing only the error count. Crossings before as
+# much. So that a node of a tree faces none of its crossings (S2).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law emits_word:
+  for +seen: List<&2, U32>
+  for h: P.H
+  for map: Array<U32>
+  for +dm: Nat
+  for hfm: {AD.full(U32, map, dm) == True{} : Bool}
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +V: List<&2, U32>
+  for hs: {FM.pw.same(seen, AD.view(U32, RG.words(h)), V, d) == True{} : Bool}
+  for +ho: {FM.pw.off(seen, d) == True{} : Bool}
+  for +i: U32
+  for +nodes: List<&2, T.TNode>
+  for +eras: List<&2, T.TNode>
+  for +ne: U32
+  for +ls: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +curs: List<&2, RN.FzC>
+  for +hc: {FM.cs.word(curs, V, d) == True{} : Bool}
+  {FM.cs.word(FM.curs.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i)), V, d) == True{} : Bool}

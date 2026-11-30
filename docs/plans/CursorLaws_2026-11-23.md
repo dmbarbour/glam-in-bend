@@ -54,6 +54,20 @@ law first. We can back off if it's impractical."
    nothing waits on it.
 9. `cursor-laws.watch`, throughout.
 
+The arc's end (the maintainer, 2026-11-30, approving the recommended
+timeline): the copied set closed first (`copied-set.serve.kinds`, then
+`copied-set.loop`, which discharges `.loop.shape.keys` and
+`.materializer.template.walk.root`), then the rest of this plan
+(`.alloc.guard`'s law, `.materializer.fresh`, `.index`,
+`.proofs.shared.bases`, `.records.stale`), after which work returns to
+features. The laws stand on their stated wiring premises meanwhile
+(`laws-across-steps-iterative`); `kernel-refine` runs later as an arc of
+its own. Out of this arc: `.alloc.collect` (runtime work, measured, its
+own plan if it grows) and `.frame.adopt` (after it and
+`kernel-refine.rewrite`). The tentative steps (`.alloc.sound`,
+`.proofs.shared.model`, `.proofs.imports.rules`, `.proofs.bridge`) are
+taken only if the gate's times call for them.
+
 Merged: `crossings_look` into `.materializer`; F3 into `.materializer`;
 the measurement (H4) into `.stop`. The premises review's P5 to P11
 (`cells-freeze.sharing.cursors.index.ring.premises.later`) are spread

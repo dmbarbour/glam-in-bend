@@ -660,6 +660,13 @@ it alone taught. Add to this file what a new proof teaches.
   read where their words differ, read at one slot alike (`sl.apart`),
   so that no slot arithmetic is needed to show a probe's other slots
   untouched.
+- **A function that matches a variable does not unfold.** An invariant
+  written as nested matches, the record first and a parameter `x` after
+  (`wi(f, x)`: `match f`, then `match x`), stays folded while `x` is a
+  variable, so that two of its instances differing only in fields it
+  ignores do not convert; read `x` through accessors instead
+  (`kx.V(x)`), so that the record's match alone unfolds
+  (glam/KINDS_PROOF.bend).
 - **Count on the view as a list.** A table's keys counted by a
   recursion over its view's pairs (`FM.tb.cnt`) make a write's effect a
   list induction (`cn.le`, `cn.odd`), the witness of an empty slot a
