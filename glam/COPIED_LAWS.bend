@@ -143,14 +143,15 @@ law inv_del:
 
 # LAW: the frontier's climb meets a key (copied-set.serve.kinds.climb,
 # .complete.law): from a node x of the source, a live base the audit
-# passes, outside S and no interface, finished within k, the climb whose
-# fuel g is above k ends done, its guard (the stop, M.cl.up; a climb out of
-# fuel; sv.climbed's SvBad) never firing, where the host's index, on its
-# invariant, realizes keys complete for S (FM.cs.comp: each live port of
-# the interface or of S facing a node neither static, in S nor the
-# interface, a key) and none a port of the interface (FM.cs.kif: the
-# root's cursor served). Each parent on the way is an auxiliary port of a
-# live node (the audit, finished); the first in S is a key, which the find
+# passes, outside S, no interface and no eraser node, finished within k,
+# the climb whose fuel g is above k ends done, its guard (the stop,
+# M.cl.up; a climb out of fuel; sv.climbed's SvBad) never firing, where
+# the host's index, on its invariant, realizes keys complete for S
+# (FM.cs.comp: each live port of the interface or of S facing a node
+# neither static, in S, the interface nor an eraser node, a key) and none
+# a port of the interface (FM.cs.kif: the root's cursor served). Each
+# parent on the way is an auxiliary port of a live node (the audit,
+# finished), so no eraser's; the first in S is a key, which the find
 # finds; a port of the interface would be a key, which kif refuses.
 # Premises the serves' to keep (copied-set.serve.kinds.climb.complete
 # .short, .tree, .kif) and the source's reduction
@@ -184,6 +185,7 @@ law climb_done:
   for hpa: {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, x)))) == True{} : Bool}
   for +hxS: {RG.has(S, x) == False{} : Bool}
   for +hxi: {U32.is_eq(x, P.iface()) == False{} : Bool}
+  for hxe: {F.fz.is_era(KMd.word(AD.view(U32, w), d, x)) == False{} : Bool}
   for +k: Nat
   for hfin: {FM.fin(k, AD.view(U32, w), d, x) == True{} : Bool}
   for +g: Nat
@@ -191,7 +193,7 @@ law climb_done:
   {M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) == True{} : Bool}
 
 # LAW: a delete keeps key completeness where the key k it takes out has
-# its port facing a static, a node of S or the interface
+# its port facing a static, a node of S, the interface or an eraser node
 # (copied-set.serve.kinds.climb.complete.short): each other key stays
 # (look_del_other; a key the lookup finds is a key), and k needs none. So
 # the serves that copy nothing keep it: a frontier's join takes out the
@@ -213,7 +215,7 @@ law comp_del:
   for +hi: {IM.ix.inv(I) == True{} : Bool}
   for +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}
   for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
-  for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()))) == True{} : Bool}
+  for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()) || F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (k + 1 : U32)))))))) == True{} : Bool}
   for +hc: {FM.cs.comp(L, S, IM.ix.keys(I), V, d) == True{} : Bool}
   {FM.cs.comp(L, S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}
 

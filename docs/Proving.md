@@ -511,6 +511,13 @@ it alone taught. Add to this file what a new proof teaches.
   lemma about `step(h)`'s result plus a match on it would name the heap
   twice. The induction itself can be a lambda calling the lemma on the
   smaller count (`front_loop`, `glam/POSITION_PROOF.bend`).
+- **A fact a ladder's leaves cannot see enters the per-node condition.**
+  The write phase's leaves see one port and the node's own words; that a
+  table hit names a listed node, or that a live port's link is past the
+  header, needs the table's fill and the wiring. Put such facts in the
+  instance's per-node condition, establish them once at the walk's end
+  where the law's premises are, and carry them past the walk's own writes
+  (`tpl_comp`: `bd.pk0` by `table_sound` and `wired_port`, `bd.ndset`).
 - **A lambda's parameter is used once.** A proof a lambda receives
   (`he => ...` in `SPP.or_cases`) used in two inner lambdas is "consumed
   more than once", and a lambda's parameter takes no `+`: hand it to a
@@ -523,6 +530,12 @@ it alone taught. Add to this file what a new proof teaches.
   itself down as `ih`, a lambda of the next node and its premises
   (`@y:U32 -> {...} -> ...`), which the last lemma applies
   (`climb_done`).
+- **A witness reads no word at a large address.** A mutant that skips a
+  test the witness passed unmutated may evaluate what that test guarded:
+  the static eraser's base, `0xFFFFFFFC`, read as a word's slot, became a
+  unary number and the checker ran out of memory, reported as not
+  caught (`comp_static_off`). Give a witness small statics (7), so every
+  path it may take stays cheap.
 - **A mutant's witness must reach the end it breaks.** Moving a read
   every path shares moved the witness off the path it tested, so the
   law held on it. Mutate the read at the end the law is about.

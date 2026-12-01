@@ -487,10 +487,87 @@ tree's crossings).
             nested cursor and a stop leave the index: the loop composes
             them (`copied-set.loop`). Mutant with a witness: completeness
             asking a key of a port facing a static, refuted. S.
-          - `copied-set.serve.kinds.climb.complete.tree` — planned — a
-            tree's serve keeps `cs.comp`: each listed node's port facing
-            no listed node a crossing (the walk's boundary), the crossings
-            joined to old keys facing the tree, the rest keys. L.
+          - `copied-set.serve.kinds.climb.complete.tree` — active — a
+            tree's serve keeps `cs.comp`. Sliced:
+            - `copied-set.serve.kinds.climb.complete.tree.era` — built
+              2026-11-30 — completeness asks no key of a port facing an
+              eraser node, which the write phase writes as its static
+              (`fz.peer.e`), as it asks none of one facing a static.
+              `climb_done` takes its start no eraser node (the frontier's
+              port an auxiliary one, so its node no eraser), each parent
+              after no eraser by its auxiliary port below the arity
+              (`ta.ea`, `cd.p12`). S.
+            - `copied-set.serve.kinds.climb.complete.tree.walk` — active
+              — the template's boundary: `cs.comp` over the listed nodes'
+              ports, the listed set for S and the crossings' positions for
+              the keys (`tpl_comp`), the converse of `tpl_sub`. No law
+              ties a link the write phase makes to the source's facing
+              ports (`emits_links` names indices, not the source), so the
+              write phase's ladder carries it. Sliced:
+              - `copied-set.serve.kinds.climb.complete.tree.walk.ladder` —
+                built 2026-11-30 — an instance of the ladder (`bd.*`,
+                glam/KINDS_PROOF.bend): its state the ports written,
+                prepended; its invariant `cs.comp` over them, the listed
+                set for S and the crossings' positions for keys; each node's
+                condition its port words and kind the source's, aligned,
+                and each port's condition (`bd.pk`). A hole adds its own
+                position; a static, an eraser node (its kind the tree's)
+                and the interface need none; a link's peer is listed; a
+                port at or past the arity is no live one. M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.cond` —
+                built 2026-11-30 — each listed node's condition at the
+                walk's end (`bd.nds0`): `tpl_word`'s port words
+                (`kw.ps`, `kw.offs`), the marked tree's kinds (`lv.rks`,
+                `rt.rk`), a live port's link no static past the header
+                (`wired_port`, so its base no 0) and its node listed or
+                missed by the table (`table_sound` through `get_eq`); kept
+                along the walk past the error count's write (`bd.ndset`).
+                M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.law` —
+                built 2026-11-30 — `tpl_comp` (glam/KINDS_LAWS.bend): under
+                `tpl_word`'s premises, the walk met nothing, or
+                `cs.comp` over the listed nodes' ports, the listed set for
+                S and the crossings' positions for the keys. The model's
+                writes from the code's (`bd.k`), the walk's port order and
+                the template's reversal by membership. Its mutant, the write
+                phase dropping a crossing, refuted by `tpl_word`'s witness.
+                The helpers `climb_done` shared (`bd.shb`, `bd.wlk`,
+                `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
+                copies gone. S to M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.shared` —
+                planned — one per-node condition for the write phase's
+                ladder instances in glam/KINDS_PROOF.bend (`tpl_word`'s
+                `wc`, `tpl_live`'s `lc` and `lvw`, `tpl_comp`'s `bc` and
+                `bw`), established once along the walk: each instance now
+                proves its own facts kept past the error count's write
+                (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
+                lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
+                review of the lines it saves against the verdict's cost,
+                as `cursor-laws.proofs.shared.bases` rules. The
+                maintainer, 2026-12-01, from the summary's ideas. S to
+                M.
+            - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
+              — two facts of the crossings (`RG.cxs`), the index laid out
+              apart through them (`RG.px.ok`; glam/PROOF.bend's `cxl.go`
+              keeps a lookup so): a key no crossing looks for at its far
+              end stays a key; and each crossing's position is a key
+              after, unless its far end was a key before, or is another
+              crossing's position, or the position is some crossing's far
+              end. M. In glam/LOOP_LAWS.bend, with `.keep`: LOOP_PROOF
+              imports glam/PROOF.bend and the serve's proofs, and the
+              loop's invariant is where `copied-set.loop` carries S.
+            - `copied-set.serve.kinds.climb.complete.tree.keep` — planned
+              — composed: under `cs.inv` and `cs.comp`, a tree's serve
+              keeps `cs.comp` for S grown by the walk's list, the keys
+              after the crossings. A port of S or the interface facing
+              outside after faced outside before: a key, kept unless a
+              crossing joins it, and then it faces that crossing's
+              position (`cs.word`, two-way), a listed port. A listed port
+              facing outside is a crossing's position (`tpl_comp`), a key
+              after unless its far end was a key (a port of S or the
+              interface, `cs.sub`), a crossing's position, or it is a far
+              end, each a port it faces of S, the interface or a listed
+              node. M.
           - `copied-set.serve.kinds.climb.complete.kif` — built
             2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
             the interface once the interface itself is none (the keys the
@@ -499,16 +576,21 @@ tree's crossings).
             gone (`cxs_gone` at the root's serve) and put back by no
             crossing, which the loop composes. Proof-only mutant, keys at
             any port of the interface (a premise widened). S.
-          - `copied-set.serve.kinds.climb.complete.live` — planned — one
-            liveness predicate: `cs.lw` (completeness's, read as the
-            audit reads a port, its index `p >> 2`) and `cs.lp` (the
-            keys', `base(p) >> 2`) say the same (`cd.shb`), kept twice;
-            `cs.lp` defined as `cs.lw`, or the laws over it moved to one,
-            the proofs reading either reworked. Ahead of `.tree`, which
-            reads both. The maintainer, 2026-11-30, from the review's
-            ideas. S.
+          - `copied-set.serve.kinds.climb.complete.live` — built
+            2026-11-30 — one liveness predicate: completeness reads
+            `cs.lp`, the keys', its own `cs.lw` (the audit's reading of a
+            port's index, `p >> 2`) gone; `cd.key` carries the audit's
+            range over by `cd.shb` (a port's index its base's). The
+            maintainer, 2026-11-30, from the review's ideas. S.
           The source's reduction keeping `cs.comp` (S's words kept but at
           keys) is the kernel's refinement's (`kernel-refine.discharge`).
+        - `copied-set.serve.kinds.climb.end` — planned — `climb_done`
+          claims the end too: the node x it ends at outside S and
+          finished, its parent port `word(x + 1)` a key the find found,
+          a port of S, so that the frontier's serve materializes x's tree
+          as a value's is served, `serve_keep`'s premises met. For
+          `copied-set.loop`, which composes the frontier's serve. The
+          maintainer, 2026-11-30, from the review's ideas. S to M.
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any
