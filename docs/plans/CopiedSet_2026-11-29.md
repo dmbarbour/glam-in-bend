@@ -534,6 +534,18 @@ tree's crossings).
                 The helpers `climb_done` shared (`bd.shb`, `bd.wlk`,
                 `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
                 copies gone. S to M.
+              - `copied-set.serve.kinds.climb.complete.tree.walk.shared` —
+                planned — one per-node condition for the write phase's
+                ladder instances in glam/KINDS_PROOF.bend (`tpl_word`'s
+                `wc`, `tpl_live`'s `lc` and `lvw`, `tpl_comp`'s `bc` and
+                `bw`), established once along the walk: each instance now
+                proves its own facts kept past the error count's write
+                (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
+                lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
+                review of the lines it saves against the verdict's cost,
+                as `cursor-laws.proofs.shared.bases` rules. The
+                maintainer, 2026-12-01, from the summary's ideas. S to
+                M.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
               — two facts of the crossings (`RG.cxs`), the index laid out
               apart through them (`RG.px.ok`; glam/PROOF.bend's `cxl.go`
