@@ -295,3 +295,12 @@ V = List.set(&2, U32, List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64
 d = 6n
 pos = 33
 v = 36
+
+=== lp_any_port root_faces
+a key's liveness read without its port's bound, so that the audit at
+the served key may not reach its link (caught by the proof only: the
+mutation widens the invariant, a premise)
+--- freeze_model.bend
+  ((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V, d, P.base(k))))))
++++
+  ((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && True{})

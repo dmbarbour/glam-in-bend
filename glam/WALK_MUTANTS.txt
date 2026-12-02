@@ -128,3 +128,16 @@ h = WT.hang()
 v = 36
 d = 9n
 k = 1n
+
+=== push_port_after walk_rng
+the walk pushing the word after a principal it meets, not the node's
+base, so that from the root of WT.chain it lists 37, no base
+--- freeze.bend
+      Con{P.base(q), s}
++++
+      Con{(q + 1 : U32), s}
+>>> witness walk_rng
+h = WT.chain()
+v = 32
+d = 9n
+k = 0n

@@ -253,3 +253,23 @@ law walk_fins:
   for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
   for hva: {FM.fin.aux(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
   {FM.cs.fins(FM.fzr.seen(FM.tree.walk(h, v)), Nat.add(List.length(&2, U32, FM.fzr.seen(FM.tree.walk(h, v))), 1n+k), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+
+# LAW: the walk's nodes aligned and in range (copied-set.loop.compose.next
+# .step): under walk_root's premises, freeze_tree's walk lists bases, each
+# in range below the capacity (the walk's invariant's). So that S, grown
+# by the walk's list, stays so.
+# Record: net-obvious-errors
+law walk_rng:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  {(RG.bases(FM.fzr.seen(FM.tree.walk(h, v))) && FM.cs.rng(FM.fzr.seen(FM.tree.walk(h, v)), AD.view(U32, RG.words(h)), d)) == True{} : Bool}

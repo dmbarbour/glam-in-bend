@@ -850,13 +850,22 @@ tree's crossings).
           Bool tautology once the later view's reads are the earlier's.
           Its mutant, the mark written into a copied control's principal
           word, refuted on `WT.lift` with the list [36]. M.
-        - `copied-set.loop.compose.next.step` — planned — one loop step for
+        - `copied-set.loop.compose.next.step` — active — one loop step for
           a value's serve over the combined invariant (the copied set's
-          invariant, completeness, S finished within its fuel and in range):
-          `value_carry`, `walk_fins` (its root's parent finished by S's,
-          `.next.aux`), the walk's range, `.next.freeze`, then `loop_carry`
-          for freeze's contract and again for positioned demand's, a
-          premise. M to L.
+          invariant, completeness, S finished within its fuel and in
+          range): `value_carry`, `walk_fins` (its root's parent finished
+          by S's, `.next.aux`), the walk's range, `.next.freeze`, then
+          `loop_carry` for freeze's contract and again for positioned
+          demand's, a premise. M to L. Pieces built 2026-12-02, facts the
+          proofs held and no law stated: `root_faces`
+          (glam/COPIED_LAWS.bend, `rf.*`), the root in range and facing
+          the served key back, the audit at the key (`sj.m`'s lines);
+          `walk_rng` (glam/WALK_LAWS.bend, part 8, `wg.*`), the walk's
+          nodes aligned and in range (`wr.k`, `wt.k`), the range in the
+          model's form (`FM.cs.rng`). Mutants: the walk pushing the word
+          after a principal, refuted on `WT.chain` from its root; the
+          keys' liveness without the port's bound, caught by `root_faces`'
+          proof.
         - `copied-set.loop.compose.next.branches` — planned — the root's
           step (`root_carry`), the frontier's (`climb_value`, then the
           value's), the join's and the static's (`comp_del`, `inv_del`), a
