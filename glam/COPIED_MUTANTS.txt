@@ -288,7 +288,7 @@ unmutated)
 +++
       True{} && cs.fins(r, k, V, d)
 
-=== aux_followed_lack keys_lack
+=== aux_followed_lack keys_lack loop_lacks
 the walk following a peer met at any port, so that from 36 it copies 40,
 a node of S, through 36's first auxiliary port, and makes a crossing at
 40's second, 42, a key of the index (WT.chain; S [32, 40], the index's

@@ -760,3 +760,38 @@ law loop_del:
   for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
   for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()) || F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (k + 1 : U32)))))))) == True{} : Bool}
   {FM.cs.loop(S, IM.ix.keys(IM.ix.del(I, x, k)), kf, V, d) == True{} : Bool}
+
+# LAW: a serve's crossings start absent under the loop's facts
+# (copied-set.loop.compose.next.branches): a value's serve at a key no
+# interface whose word is the root, over a wired source, under the loop's
+# facts over S: the walk met nothing or no crossing's position is a key
+# (RG.lacks.all, cxs_start's premise). The root in range facing the key
+# (root_faces), its parent finished (loop_fin_key), keys_lack. This
+# discharges cursor-laws.loop.shape.keys: the index's keys across serves
+# leave each serve's crossings absent.
+# Record: cursors-indexed
+# Record: cursors-face-finished
+law loop_lacks:
+  for h: P.H
+  for +v: U32
+  for +pos: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +kf: Nat
+  for hL: {FM.cs.loop(S, IM.ix.keys(I), kf, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for +hix: {IM.ix.inv(I) == True{} : Bool}
+  for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
+  for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
+  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}

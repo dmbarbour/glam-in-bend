@@ -889,9 +889,12 @@ tree's crossings).
           change); `loop_del`, across a delete whose key's port faces a
           static, S, the interface or an eraser node (a static's leave, a
           join's two). Mutants: `fin_off_port` and `comp_static_off` by
-          witnesses, `fins_any` by the proof. To come: the root's and the
-          frontier's steps, and `.loop.shape.keys`' discharge through
-          `keys_lack`.
+          witnesses, `fins_any` by the proof. `loop_lacks` (`ll.*`): under
+          the loop's facts a value's serve's crossings start absent
+          (`keys_lack`; the root by `root_faces`, its parent by
+          `loop_fin_key`), which discharges `cursor-laws.loop.shape.keys`;
+          `aux_followed_lack` fails its proof. To come: the root's and the
+          frontier's steps.
   - `copied-set.laws` — planned — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
