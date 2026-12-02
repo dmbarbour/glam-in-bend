@@ -81,7 +81,10 @@ to a marker's line must keep the marker matching, or the whole file runs.
 18. `serve.py`: the file assembled.
 19. `gen_scxs.py`: `serve_cxs`, the crossings' two facts over the copy's
     map, `serve_pend`'s arguments to `crossings_pend` (read from `sp.go`'s
-    text) given `crossings_kept` and `crossings_after`.
+    text) given `crossings_kept` and `crossings_after`; `serve_ix`, the
+    index's invariant and layout after the crossings, `crossings_pend`'s
+    conclusion read off at those arguments; `serve_look`, by
+    `crossings_look`.
 
 Then both files:
 

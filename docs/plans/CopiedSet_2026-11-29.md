@@ -801,9 +801,28 @@ tree's crossings).
           two crossings' facts `serve_cxs`'s; five arrays mirrored
           (results/grow/gen_hvalue.py reads both laws' binders).
           Proof-only mutant: a crossing's key put at its far end. M.
-        - `copied-set.loop.compose.host.root` — planned — likewise the
-          root's, `root_keep` with `serve_cxs`'s and `crossings_look`'s
-          facts. M.
+        - `copied-set.loop.compose.host.root` — built 2026-12-02 —
+          `root_carry` (glam/CARRY_LAWS.bend, `rc.*`): `root_keep`'s
+          premises but those the serve gives, and `serve_pend`'s of the
+          host: the crossings' two facts `serve_cxs`'s, the index's
+          invariant and layout after them `serve_ix`'s, the served key found
+          after them `serve_look`'s (glam/SERVE_LAWS.bend, the regen stage
+          extended: `crossings_pend`'s conclusion read off at `serve_pend`'s
+          arguments, the pending invariant's first parts; `crossings_look`).
+          Premise left: no crossing looks for the served key at its far end
+          (`RG.far.off`), which the write phase makes so, the root's port
+          facing the interface written as the template's root, no crossing
+          (`.host.root.far`). Proof-only mutants: a crossing's key at its
+          far end (CARRY, SERVE's `serve_cxs`); the insert dropping the
+          served cursor (`serve_look`); a crossing skipped (`serve_ix`). M.
+        - `copied-set.loop.compose.host.root.far` — planned — freeze's
+          crossings face no interface: each crossing's far end's base is no
+          interface, the write phase making a port facing it the template's
+          root (`fz.peer.k`). A write-phase fact no law states; the ladder's
+          crossing leaf knows it (`tpl_comp`'s `bd.*` reads it). A fourth
+          ladder instance, which `.tree.walk.shared` waits for: taken with
+          it, the shared node condition first. Discharges `root_carry`'s
+          far-end premise. M.
       - `copied-set.loop.compose.next` — planned — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested
