@@ -697,3 +697,66 @@ law root_faces:
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
   for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
   {((U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) && U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)), pos)) == True{} : Bool}
+
+# LAW: a served key's node finished (copied-set.loop.compose.next.branches):
+# under the loop's facts, a key no interface is a port of S (the keys
+# rule), its node finished within S's fuel. So that each cursor of a copy
+# names a port of a finished node, each served root's parent finished
+# (walk_root's premise; cursor-laws.materializer.template.walk.root.cursors).
+# Record: cursors-face-finished
+# Record: cursors-indexed
+law loop_fin_key:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +kf: Nat
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +pos: U32
+  for +hL: {FM.cs.loop(S, K, kf, V, d) == True{} : Bool}
+  for +hpk: {RG.has(K, pos) == True{} : Bool}
+  for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
+  {FM.fin(kf, V, d, P.base(pos)) == True{} : Bool}
+
+# LAW: the loop's facts across the source's contract
+# (copied-set.loop.compose.next.branches): the loop's facts in one view of
+# the source hold in a later view under the contract over S (its
+# principal words, kinds and boundary ports, the capacity not shrinking):
+# a serve that copies nothing, positioned demand's change after it.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+law loop_kept:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +kf: Nat
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hL: {FM.cs.loop(S, K, kf, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}
+  for +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool}
+  for +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
+  for +hb: {FM.cs.bds(FM.ports(Con{P.iface(), S}), S, V0, V1, d) == True{} : Bool}
+  {FM.cs.loop(S, K, kf, V1, d) == True{} : Bool}
+
+# LAW: the loop's facts across a delete (copied-set.loop.compose.next
+# .branches): a key the index finds, its port facing a static, a node of S,
+# the interface or an eraser node, taken out keeps the loop's facts: a
+# static's leave (one key), a frontier's join (two, each facing the
+# other's port of S).
+# Record: cursors-indexed
+law loop_del:
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for +s: U32
+  for +dl: Nat
+  for +x: U32
+  for +k: U32
+  for +kf: Nat
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hL: {FM.cs.loop(S, IM.ix.keys(I), kf, V, d) == True{} : Bool}
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +hl: {IM.ix.lay(I, s, dl) == True{} : Bool}
+  for +hx: {IM.ix.look(I, k) == Some{x} : Maybe<&2, U32>}
+  for +hk: {(P.is_static(KMd.word(V, d, (k + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (k + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (k + 1 : U32))), P.iface()) || F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (k + 1 : U32)))))))) == True{} : Bool}
+  {FM.cs.loop(S, IM.ix.keys(IM.ix.del(I, x, k)), kf, V, d) == True{} : Bool}

@@ -1723,3 +1723,49 @@ def Laws.root_faces(h, v, pos, d, hw, hd32, hwd, hvb, S, I, hI, hpk, hpi, hpv):
       match w:
         case KM.MG{A}:
           rf.m(A, a, v, pos, d, hw, hd32, hwd, hvb, S, I, hI, hpk, hpi, hpv, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the loop's facts across the serves that copy nothing (lb.*;
+# copied-set.loop.compose.next.branches)
+
+def Laws.loop_fin_key(S, K, kf, V, d, pos, hL, hpk, hpi):
+  +l0 = MB.eq_true_of_and_left(FM.cs.inv(S, K, V, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V, d) && (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d))), hL)
+  +lr0 = MB.eq_true_of_and_right(FM.cs.inv(S, K, V, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V, d) && (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d))), hL)
+  +l1 = MB.eq_true_of_and_left(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V, d), (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d)), lr0)
+  +lr1 = MB.eq_true_of_and_right(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V, d), (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d)), lr0)
+  +l2 = MB.eq_true_of_and_left(FM.cs.fins(S, kf, V, d), FM.cs.rng(S, V, d), lr1)
+  +lr2 = MB.eq_true_of_and_right(FM.cs.fins(S, kf, V, d), FM.cs.rng(S, V, d), lr1)
+  +l3 = lr2
+  +i0 = MB.eq_true_of_and_left(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K, V, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))))), l0)
+  +ir0 = MB.eq_true_of_and_right(FM.cs.closed(S, S, V, d), (FM.cs.kfree(S, K, V, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))))), l0)
+  +i1 = MB.eq_true_of_and_left(FM.cs.kfree(S, K, V, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)))), ir0)
+  +ir1 = MB.eq_true_of_and_right(FM.cs.kfree(S, K, V, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)))), ir0)
+  +i2 = MB.eq_true_of_and_left(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), ir1)
+  +ir2 = MB.eq_true_of_and_right(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d))), ir1)
+  +i3 = MB.eq_true_of_and_left(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), ir2)
+  +ir3 = MB.eq_true_of_and_right(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V, d)), ir2)
+  +i4 = MB.eq_true_of_and_left(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V, d), ir3)
+  +ir4 = MB.eq_true_of_and_right(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V, d), ir3)
+  +i5 = ir4
+  +hps = KP.bd.orf(U32.is_eq(P.iface(), pos), RG.has(FM.ports(S), pos), TP.ue.nc(pos, P.iface(), hpi), WK.pk.has_sub(K, Con{P.iface(), FM.ports(S)}, pos, i2, hpk))
+  cv.fat(S, P.base(pos), kf, V, d, l2, KP.kp.pb(S, pos, i3, hps))
+
+def Laws.loop_kept(S, K, kf, V0, V1, d, hL, hs, hk, hw, hb):
+  +l0 = MB.eq_true_of_and_left(FM.cs.inv(S, K, V0, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V0, d) && (FM.cs.fins(S, kf, V0, d) && FM.cs.rng(S, V0, d))), hL)
+  +lr0 = MB.eq_true_of_and_right(FM.cs.inv(S, K, V0, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V0, d) && (FM.cs.fins(S, kf, V0, d) && FM.cs.rng(S, V0, d))), hL)
+  +l1 = MB.eq_true_of_and_left(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V0, d), (FM.cs.fins(S, kf, V0, d) && FM.cs.rng(S, V0, d)), lr0)
+  +lr1 = MB.eq_true_of_and_right(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V0, d), (FM.cs.fins(S, kf, V0, d) && FM.cs.rng(S, V0, d)), lr0)
+  +l2 = MB.eq_true_of_and_left(FM.cs.fins(S, kf, V0, d), FM.cs.rng(S, V0, d), lr1)
+  +lr2 = MB.eq_true_of_and_right(FM.cs.fins(S, kf, V0, d), FM.cs.rng(S, V0, d), lr1)
+  +l3 = lr2
+  +hcl = MB.eq_true_of_and_left(FM.cs.closed(S, S, V0, d), (FM.cs.kfree(S, K, V0, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d))))), l0)
+  MB.and_eq_true(FM.cs.inv(S, K, V1, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V1, d) && (FM.cs.fins(S, kf, V1, d) && FM.cs.rng(S, V1, d))), Laws.inv_kept(S, K, V0, V1, d, l0, hs, hk, hw), MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, V1, d), (FM.cs.fins(S, kf, V1, d) && FM.cs.rng(S, V1, d)), Laws.comp_kept(FM.ports(Con{P.iface(), S}), S, K, V0, V1, d, l1, hb), MB.and_eq_true(FM.cs.fins(S, kf, V1, d), FM.cs.rng(S, V1, d), Laws.fins_kept(S, kf, V0, V1, d, hcl, hs, l2), lc.rm(S, V0, V1, d, l3, hw))))
+
+def Laws.loop_del(S, I, s, dl, x, k, kf, V, d, hL, hi, hl, hx, hk):
+  +l0 = MB.eq_true_of_and_left(FM.cs.inv(S, IM.ix.keys(I), V, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), V, d) && (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d))), hL)
+  +lr0 = MB.eq_true_of_and_right(FM.cs.inv(S, IM.ix.keys(I), V, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), V, d) && (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d))), hL)
+  +l1 = MB.eq_true_of_and_left(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), V, d), (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d)), lr0)
+  +lr1 = MB.eq_true_of_and_right(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), V, d), (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d)), lr0)
+  +l2 = MB.eq_true_of_and_left(FM.cs.fins(S, kf, V, d), FM.cs.rng(S, V, d), lr1)
+  +lr2 = MB.eq_true_of_and_right(FM.cs.fins(S, kf, V, d), FM.cs.rng(S, V, d), lr1)
+  +l3 = lr2
+  MB.and_eq_true(FM.cs.inv(S, IM.ix.keys(IM.ix.del(I, x, k)), V, d), (FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) && (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d))), Laws.inv_del(S, I, x, k, V, d, l0), MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(IM.ix.del(I, x, k)), V, d), (FM.cs.fins(S, kf, V, d) && FM.cs.rng(S, V, d)), Laws.comp_del(FM.ports(Con{P.iface(), S}), S, I, s, dl, x, k, V, d, hi, hl, hx, hk, l1), MB.and_eq_true(FM.cs.fins(S, kf, V, d), FM.cs.rng(S, V, d), l2, l3)))
