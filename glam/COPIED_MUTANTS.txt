@@ -260,3 +260,21 @@ unmutated)
       fin(k, V, d, c) && cs.fins(r, k, V, d)
 +++
       True{} && cs.fins(r, k, V, d)
+
+=== aux_followed_lack keys_lack
+the walk following a peer met at any port, so that from 36 it copies 40,
+a node of S, through 36's first auxiliary port, and makes a crossing at
+40's second, 42, a key of the index (WT.chain; S [32, 40], the index's
+keys 33 and 42, branching at bit 0)
+--- freeze.bend
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
++++
+  Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
+>>> witness keys_lack
+h = WT.chain()
+v = 36
+d = 9n
+k = 1n
+j = 7n
+S = [32, 40]
+I = IM.Has{IM.Br{28, 0n, IM.Lf{12, 42}, IM.Lf{16, 33}}}

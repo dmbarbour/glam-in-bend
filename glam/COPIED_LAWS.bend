@@ -575,3 +575,39 @@ law root_keep:
   for hx1: {IM.ix.look(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == Some{nc} : Maybe<&2, U32>}
   for hkv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)) + 1 : U32)), v) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), nc, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))), AD.view(U32, RG.words(h)), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), nc, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))), AD.view(U32, RG.words(h)), d))) == True{} : Bool}
+
+# LAW: the crossings' positions none of the keys
+# (copied-set.loop.compose.host.lacks): under tpl_keys' premises over the
+# index's keys, on its invariant, the walk met nothing or no crossing's
+# position is a key (RG.lacks.all, cxs_start's premise): tpl_keys, the
+# keys distinct by the index's invariant (keys_distinct), read through
+# lacks_keys. So that a serve's crossings start absent, which discharges
+# cursor-laws.loop.shape.keys with the copied set's invariant.
+# Record: cursors-indexed
+# Record: cursors-face-finished
+law keys_lack:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for hcl: {FM.cs.closed(S, S, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hkf: {FM.cs.kfree(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hk: {RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
+  for +hSb: {RG.bases(S) == True{} : Bool}
+  for +hKo: {FM.cs.sub(IM.ix.keys(I), FM.ports(Con{P.iface(), S})) == True{} : Bool}
+  for +hix: {IM.ix.inv(I) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}

@@ -765,18 +765,61 @@ tree's crossings).
         `comp_del` for the served key, the root the walk's first node (the
         ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
         Proof-only mutant: `far_next_comp`, through the shared core. M.
-      - `copied-set.loop.compose.host` — planned — a file pair of its own
-        (glam/CARRY_LAWS.bend, importing COPIED's and LOOP's proofs, so
-        that neither verdict grows): a value's serve through `materialize`
-        keeps `LM.lx.ok` and the copied set's facts, `value_keep`'s
-        crossings' premises by `crossings_kept` and `crossings_after`,
-        `RG.lacks.all` by `tpl_keys`, the served root's parent finished by
-        S's. M to L.
+      - `copied-set.loop.compose.host` — active — a value's serve through
+        `materialize` keeps `LM.lx.ok` and the copied set's facts,
+        `value_keep`'s crossings' premises by `crossings_kept` and
+        `crossings_after`, `RG.lacks.all` by `tpl_keys`, the served root's
+        parent finished by S's. M to L. Sliced 2026-12-02:
+        - `copied-set.loop.compose.host.cxs` — built 2026-12-02 —
+          `serve_cxs` (glam/SERVE_LAWS.bend; a regen stage,
+          glam/proofgen/gen_scxs.py, after `serve.py`): on `serve_pend`'s
+          premises, over the crossings' model on the map the copy leaves,
+          the crossings' two facts (`RG.kept`, `RG.after`): `copy_pend`,
+          then `crossings_kept` and `crossings_after` with the arguments
+          `serve_pend` gives `crossings_pend` (read from `sp.go`'s text).
+          Proof-only mutant: a crossing's key put at its far end
+          (`put_far_serve`). S.
+        - `copied-set.loop.compose.host.lacks` — built 2026-12-02 —
+          `keys_lack` (glam/COPIED_LAWS.bend, `kl.*`): under `tpl_keys`'
+          premises over the index's keys, on its invariant, the walk met
+          nothing or no crossing's position is a key (`RG.lacks.all`,
+          `cxs_start`'s premise): `tpl_keys`, the keys distinct by
+          `keys_distinct`, read through `lacks_keys`. With the copied
+          set's invariant it discharges `cursor-laws.loop.shape.keys`
+          where the composition meets `cxs_start`. Its mutant, the walk
+          following any peer, refuted on `WT.chain` with S [32, 40] and an
+          index of two leaves, 33 and 42, so that the walk copies 40 and
+          crosses at the key 42. S.
+        - `copied-set.loop.compose.host.value` — built 2026-12-02 — a file
+          pair of its own, glam/CARRY_LAWS.bend and CARRY_PROOF.bend
+          (importing COPIED's and SERVE's proofs). `value_carry`:
+          `value_keep`'s premises but the crossings', and `serve_pend`'s
+          of the host (its arrays and depth renamed), the template
+          freeze's, so that the crossings' model runs on the map the copy
+          leaves: the walk met nothing, or S grown keeps the invariant and
+          is complete with the keys after the crossings. `value_keep`, its
+          two crossings' facts `serve_cxs`'s; five arrays mirrored
+          (results/grow/gen_hvalue.py reads both laws' binders).
+          Proof-only mutant: a crossing's key put at its far end. M.
+        - `copied-set.loop.compose.host.root` — planned — likewise the
+          root's, `root_keep` with `serve_cxs`'s and `crossings_look`'s
+          facts. M.
       - `copied-set.loop.compose.next` — planned — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested
         cursor's leaving the index; `cursor-laws.loop.shape.keys` and
         `.walk.root.cursors` discharged. M.
+  - `copied-set.laws` — planned — a general review of the laws for clean
+    expression and refactoring, before features resume (the maintainer,
+    2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
+    `serve_pend`'s binders side by side): the statements themselves, where
+    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles a
+    law restates from others (`value_carry`, `root_keep`, `freeze_frame`
+    under `tpl_live`'s), predicates for the recurring conjunctions (the
+    tree's premises, the host's), laws superseded by stronger ones
+    (`tree_comp` by `tree_comp_b`), and generated statements' long repeated
+    terms. A review first, its findings for the maintainer, then the changes
+    on a side branch, each law change named at the merge. M to L.
 
 ## Open
 
