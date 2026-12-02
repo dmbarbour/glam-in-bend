@@ -124,7 +124,7 @@ d = 9n
 k = 1n
 j = 7n
 
-=== mark_principal freeze_frame
+=== mark_principal freeze_frame freeze_contract
 the walk's mark on a copied control written into its principal's word,
 not its header, so that freeze changes a copied node's link (a lift at
 36 below the root, its principal word at 37; WT.lift)
@@ -139,3 +139,10 @@ d = 9n
 k = 1n
 j = 7n
 x = 37
+>>> witness freeze_contract
+h = WT.lift()
+v = 36
+d = 9n
+k = 1n
+j = 7n
+L = [36]

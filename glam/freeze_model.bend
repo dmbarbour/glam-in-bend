@@ -489,6 +489,15 @@ def cs.fins(L: List<&2, U32>, +k: Nat, +V: List<&2, U32>, +d: Nat) -> Bool:
     case Con{+c, r}:
       fin(k, V, d, c) && cs.fins(r, k, V, d)
 
+# each node of L in range: its index past the header and below the
+# capacity, as the audit reads one (copied-set.loop.compose.next.freeze)
+def cs.rng(L: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      (U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && cs.rng(r, V, d)
+
 # each node of L its kind in V1 as in V0
 def cs.kinds(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
   match L:

@@ -278,3 +278,29 @@ k = 1n
 j = 7n
 S = [32, 40]
 I = IM.Has{IM.Br{28, 0n, IM.Lf{12, 42}, IM.Lf{16, 33}}}
+
+=== aux_iface_only pos_aux
+finished's step accepting only a port of the interface for a parent's,
+so that a key at a copied node's auxiliary port reads as none (32 below
+the interface, its first auxiliary port, 33, the key the root 36 faces
+and which faces 36)
+--- freeze_model.bend
+  Bool.not(P.is_static(y)) && (U32.is_ne((y .&. 3 : U32), 0) || U32.is_eq(P.base(y), P.iface()))
++++
+  Bool.not(P.is_static(y)) && (False{} || U32.is_eq(P.base(y), P.iface()))
+>>> witness pos_aux
+S = [32]
+K = [33]
+V = List.set(&2, U32, List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 36), 37n, 33)
+d = 6n
+pos = 33
+v = 36
+
+=== lp_any_port root_faces
+a key's liveness read without its port's bound, so that the audit at
+the served key may not reach its link (caught by the proof only: the
+mutation widens the invariant, a premise)
+--- freeze_model.bend
+  ((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V, d, P.base(k))))))
++++
+  ((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && True{})

@@ -611,3 +611,54 @@ law keys_lack:
   for +hix: {IM.ix.inv(I) == True{} : Bool}
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}
+
+# LAW: the served key an auxiliary port (copied-set.loop.compose.next.aux):
+# a key of the copied set's (S closed, none of its nodes facing a key, the
+# keys the interface or ports of S), no interface, whose word is the root
+# v and which v faces back, is an auxiliary port, as finished reads one: a
+# node's principal there would make v its parent, so a node of S facing a
+# key, or the interface. So that walk_fins takes the root's.
+# Record: cursors-face-finished
+# Record: cursors-indexed
+law pos_aux:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +pos: U32
+  for +v: U32
+  for +hcl: {FM.cs.closed(S, S, V, d) == True{} : Bool}
+  for +hkf: {FM.cs.kfree(S, K, V, d) == True{} : Bool}
+  for +hsub: {FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) == True{} : Bool}
+  for +hSb: {RG.bases(S) == True{} : Bool}
+  for +hpk: {RG.has(K, pos) == True{} : Bool}
+  for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
+  for +hpv: {U32.is_eq(KMd.word(V, d, (pos + 1 : U32)), v) == True{} : Bool}
+  for +hvp: {U32.is_eq(KMd.word(V, d, (v + 1 : U32)), pos) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  {FM.fin.aux(pos) == True{} : Bool}
+
+# LAW: the root in range, facing the served key back
+# (copied-set.loop.compose.next.step): a key of the copied set's, a live
+# port by its invariant, no interface, whose word is the root v aligned,
+# over a wired source: v is in range and its principal faces the key (the
+# audit at the key). So that walk_fins and pos_aux take the root's.
+# Record: cursors-indexed
+# Record: net-obvious-errors
+law root_faces:
+  for h: P.H
+  for +v: U32
+  for +pos: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
+  for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
+  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
+  {((U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) && U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)), pos)) == True{} : Bool}

@@ -2830,3 +2830,37 @@ def Laws.walk_fins(h, v, d, hw, hd32, h2, hwd, hvb, hvr, k, hfin, hva):
       match w:
         case KM.MG{A}:
           wl.fins(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, k, hfin, hva, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- part 8: the walk's nodes aligned and in range (copied-set.loop.compose
+# .next.step): the walk's invariant's, the range in the model's form
+
+def wg.rw(L: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +h: {wt.rng(L, KMd.word(V, d, P.at_wcap())) == True{} : Bool}) -> {FM.cs.rng(L, V, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      MB.and_eq_true((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(V, d, P.at_wcap()))), FM.cs.rng(r, V, d), MB.eq_true_of_and_left((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(V, d, P.at_wcap()))), wt.rng(r, KMd.word(V, d, P.at_wcap())), h),
+        wg.rw(r, V, d, MB.eq_true_of_and_right((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(V, d, P.at_wcap()))), wt.rng(r, KMd.word(V, d, P.at_wcap())), h)))
+
+def wg.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hwf: {AD.full(U32, A, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{A}, a})) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, A), d, P.at_wcap()))) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +k: Nat, hfin: {FM.fin(k, AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) -> {(RG.bases(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v))) && FM.cs.rng(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v)), AD.view(U32, A), d)) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  +hft = LAP.full_t(U32, A, t0, d, e, hwf)
+  +hwd1 = LAB.subst(Array<U32>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{q}, a})) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hwd)
+  +hwd2 = LAB.subst(Array<V.Val>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, q})) == True{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hwd1)
+  +hvr1 = LAB.subst(Array<U32>, q => {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, q), d, P.at_wcap()))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvr)
+  +hfin1 = LAB.subst(Array<U32>, q => {FM.fin(k, AD.view(U32, q), d, P.base(KMd.word(AD.view(U32, q), d, (v + 1 : U32)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hfin)
+  +hpr3 = wr.k(t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hvi, k, hfin1)
+  +hbas = wt.k(1n, t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hpr3)
+  +hrng = wt.k(2n, t0, ta, v, d, hft, hd32, h2, hwd2, hvb, hvr1, hpr3)
+  %e : {(RG.bases(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{_}, a}, v))) && FM.cs.rng(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{_}, a}, v)), AD.view(U32, _), d)) == True{} : Bool}
+  %ea : {(RG.bases(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v))) && FM.cs.rng(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+  %Equal.sym(P.H & P.HS, P.stats(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}), (P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, P.HS{FP.hw(t0, P.at_itrs()), FP.hw(t0, P.at_errs()), FP.hw(t0, P.at_wcap())}), FP.wk.stats_eq(t0, LAT.fromT(V.Val, ta))) : {(RG.bases(FM.fzr.seen(FM.walk.cap(_, v))) && FM.cs.rng(FM.fzr.seen(FM.walk.cap(_, v)), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}
+  MB.and_eq_true(RG.bases(FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]}))), FM.cs.rng(FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]})), AD.view(U32, LAT.fromT(U32, t0)), d), hbas, wg.rw(FM.fzr.seen(F.fz.reach(U32.to_nat(((FP.hw(t0, P.at_wcap()) << 2n : U32) + 4 : U32)), False{}, F.FzR{P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, [0 : U32^1n], 0, Nil{}, [v]})), AD.view(U32, LAT.fromT(U32, t0)), d, hrng))
+
+def Laws.walk_rng(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          wg.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
