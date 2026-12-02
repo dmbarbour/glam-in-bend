@@ -51,3 +51,10 @@ def chain_era() -> P.H:
 # chain with an operator node, one auxiliary port, at 36
 def chain_op() -> P.H:
   KN.load(T.Tpl{[fn(), op(), fn(), cur()], [ln(0, 1, 1, 0), ln(0, 2, 2, 0), ln(1, 1, 2, 1), ln(2, 2, 3, 0)], T.TE{0, 0}, 4})
+
+# a spine: the root at 32, its child at 36 below its first auxiliary port,
+# 36's child at 40, a cursor at 44 below 40's first; every second
+# auxiliary port an eraser, so that the root's one port facing outside is
+# its first, completeness holding with one key there
+def spine() -> P.H:
+  KN.load(T.Tpl{[fn(), fn(), fn(), cur(), era(), era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 4, 0), ln(1, 1, 2, 0), ln(1, 2, 5, 0), ln(2, 1, 3, 0), ln(2, 2, 6, 0)], T.TE{0, 0}, 7})

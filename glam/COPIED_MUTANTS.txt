@@ -46,11 +46,13 @@ V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 x = 32
 
-=== join_keeps_key_serve serve_keep
+=== join_keeps_key_serve serve_keep value_keep
 a crossing joining the cursor at its far end without removing it, so
 that after a value's serve the served key stays, faced by the root just
 copied (tpl_keys's wired source served at 33, its root 36, the index
-holding 33 alone and one free node for the crossing at 37)
+holding 33 alone and one free node for the crossing at 37; for
+value_keep, WT.spine, its root's other port erased, so that
+completeness holds before with that one key)
 --- ring_model.bend
     case Some{+y}:
       IM.ix.del(I, y, far)
@@ -59,6 +61,19 @@ holding 33 alone and one free node for the crossing at 37)
       I
 >>> witness serve_keep
 h = WT.chain()
+v = 36
+pos = 33
+d = 9n
+k = 1n
+j = 7n
+S = [32]
+I = IM.Has{IM.Lf{16, 33}}
+vm = []
+dm = 0n
+Lx = []
+Fx = [52]
+>>> witness value_keep
+h = WT.spine()
 v = 36
 pos = 33
 d = 9n

@@ -668,11 +668,19 @@ tree's crossings).
       copied controls' marks), which the contract covers as positioned
       demand's: a law that freeze keeps it, ours to state, waits for
       `copied-set.loop.compose`. S.
-    - `copied-set.loop.value` — planned — a value's serve keeps the
-      invariant and completeness, one law: `serve_keep`, `tree_comp`,
-      the crossings' facts by `crossings_kept` and `crossings_after`,
-      `kif_inv`, their premises met from the invariant where they can be.
-      M.
+    - `copied-set.loop.value` — built 2026-12-02 — `value_keep`
+      (glam/COPIED_LAWS.bend, `vk.*`): on `serve_keep`'s premises,
+      completeness before and the crossings' two facts over the keys after
+      (`RG.kept`, `RG.after`, premises the composition discharges by
+      `crossings_kept` and `crossings_after`, whose proofs glam/PROOF.bend
+      holds, which COPIED does not import), the walk met nothing or S grown
+      by the walk's list keeps the invariant and is complete with the keys
+      after. `serve_keep` and `tree_comp` over the mirrored heap, v's range
+      and parent port, the served key, by the audit there (`sj.m`'s lines,
+      which the generator reads from its text). Its mutant, the join keeping
+      its key (`join_keeps_key_serve`), refuted on a loaded net whose root's
+      other port is erased (`WT.spine`), so that completeness holds before
+      with one key. S.
     - `copied-set.loop.fin` — planned — each node of S finished (S4),
       a fact the loop carries: kept across positioned demand
       (`fin_kept`) and by a serve, the tree's nodes finished below a root
