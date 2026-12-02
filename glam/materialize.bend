@@ -203,6 +203,12 @@ def cl.done(c: Cl) -> Bool:
     case Cl{s, h, +x, done, +go}:
       done
 
+# and the node it stops at (climb_end)
+def cl.x(c: Cl) -> U32:
+  match c:
+    case Cl{s, h, +x, done, +go}:
+      x
+
 # a parent port the climb goes on through: an auxiliary port of a node
 # other than the interface, as positioned demand's climb reads a parent
 # (position.bend's cl.peer). Else the climb stops, not done: at the root,

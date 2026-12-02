@@ -596,13 +596,19 @@ tree's crossings).
             maintainer, 2026-11-30, from the review's ideas. S.
           The source's reduction keeping `cs.comp` (S's words kept but at
           keys) is the kernel's refinement's (`kernel-refine.discharge`).
-        - `copied-set.serve.kinds.climb.end` — planned — `climb_done`
-          claims the end too: the node x it ends at outside S and
-          finished, its parent port `word(x + 1)` a key the find found,
-          a port of S, so that the frontier's serve materializes x's tree
-          as a value's is served, `serve_keep`'s premises met. For
-          `copied-set.loop`, which composes the frontier's serve. The
-          maintainer, 2026-11-30, from the review's ideas. S to M.
+        - `copied-set.serve.kinds.climb.end` — built 2026-12-02 —
+          `climb_end` (glam/COPIED_LAWS.bend): on `climb_done`'s premises
+          the climb ends done at a node X (`M.cl.x`), its parent port a
+          key no port of the interface that faces X back, X outside S and
+          no interface, a base in range and no eraser node: the premises a
+          value's serve takes of its root (`serve_keep`, `tree_comp`).
+          The climb's induction now carries them to the node whose parent
+          port the find finds; `climb_done` its first conjunct, its
+          statement unchanged. Proof-only mutants, among them the climb
+          done at the parent (which `climb_done` survives). That the
+          climb hands the heaps back unchanged, so that the serve
+          materializes X's tree in them, is the loop's to state where it
+          composes the frontier's serve (`copied-set.loop`). S to M.
         - `copied-set.serve.kinds.climb.cross` — planned — the
           frontier's served cursor is joined by the crossing at the
           frontier's auxiliary port, not the root's port 0: a law over any
