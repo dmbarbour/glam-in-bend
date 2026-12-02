@@ -525,6 +525,41 @@ law loop_carry:
   for +hb: {FM.cs.bds(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
   {(FM.cs.inv(List.append(&2, U32, Y, S), K, V1, d) && (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d) && FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d))) == True{} : Bool}
 
+# LAW: one loop step's copied set (copied-set.loop.compose.next.step):
+# the invariant and completeness over Y ++ S in a serve's view, Y finished
+# within the walk's fuel and S within kf, Y ++ S in range, and the
+# contract to freeze's view (freeze_contract) and on to the next serve's
+# (positioned demand's): the loop's facts (FM.cs.loop) over Y ++ S in the
+# next serve's view, within the walk's fuel. loop_carry, then the kept
+# laws, the range under a capacity that does not shrink. Heap-free.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+# Record: cursors-face-finished
+law loop_step:
+  for +Y: List<&2, U32>
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +V2: List<&2, U32>
+  for +d: Nat
+  for +kf: Nat
+  for +m: Nat
+  for +hI: {FM.cs.inv(List.append(&2, U32, Y, S), K, V0, d) == True{} : Bool}
+  for +hc: {FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V0, d) == True{} : Bool}
+  for +hfy: {FM.cs.fins(Y, Nat.add(m, 1n+kf), V0, d) == True{} : Bool}
+  for +hfs: {FM.cs.fins(S, kf, V0, d) == True{} : Bool}
+  for +hr: {FM.cs.rng(List.append(&2, U32, Y, S), V0, d) == True{} : Bool}
+  for +hs1: {FM.cs.same(List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  for +hk1: {FM.cs.kinds(List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  for +hw1: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
+  for +hb1: {FM.cs.bds(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  for +hs2: {FM.cs.same(List.append(&2, U32, Y, S), V1, V2, d) == True{} : Bool}
+  for +hk2: {FM.cs.kinds(List.append(&2, U32, Y, S), V1, V2, d) == True{} : Bool}
+  for +hw2: {U32.is_le(KMd.word(V1, d, P.at_wcap()), KMd.word(V2, d, P.at_wcap())) == True{} : Bool}
+  for +hb2: {FM.cs.bds(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), V1, V2, d) == True{} : Bool}
+  {FM.cs.loop(List.append(&2, U32, Y, S), K, Nat.add(m, 1n+kf), V2, d) == True{} : Bool}
+
 # LAW: the serve at the source's root keeps the invariant and completeness
 # (copied-set.loop.compose.root): under tpl_word's premises, the invariant
 # and completeness before, the served key the root faces found at nc

@@ -498,6 +498,11 @@ def cs.rng(L: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
     case Con{+c, r}:
       (U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && cs.rng(r, V, d)
 
+# the loop's facts over the copied set (copied-set.loop.compose.next.step):
+# its invariant, completeness, its nodes finished within kf and in range
+def cs.loop(+S: List<&2, U32>, +K: List<&2, U32>, +kf: Nat, +V: List<&2, U32>, +d: Nat) -> Bool:
+  cs.inv(S, K, V, d) && (cs.comp(ports(Con{P.iface(), S}), S, K, V, d) && (cs.fins(S, kf, V, d) && cs.rng(S, V, d)))
+
 # each node of L its kind in V1 as in V0
 def cs.kinds(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
   match L:

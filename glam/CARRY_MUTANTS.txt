@@ -5,7 +5,7 @@ wants a host heap on the serve's premises and a source on the copied
 set's, together: the laws compose others' and their mutants are caught by
 the proofs they compose.
 
-=== put_far_carry value_carry root_carry
+=== put_far_carry value_carry root_carry value_step
 a crossing making a cursor keyed at its far end instead of its position,
 so that its position is no key after (caught by the proof only: the
 crossings' laws, which serve_cxs composes, fail on it)
