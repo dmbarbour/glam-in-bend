@@ -609,11 +609,16 @@ tree's crossings).
           climb hands the heaps back unchanged, so that the serve
           materializes X's tree in them, is the loop's to state where it
           composes the frontier's serve (`copied-set.loop`). S to M.
-        - `copied-set.serve.kinds.climb.cross` — planned — the
-          frontier's served cursor is joined by the crossing at the
-          frontier's auxiliary port, not the root's port 0: a law over any
-          listed port facing an unlisted node's port, `tpl_root_cross` its
-          instance (the review with Fable, 2026-11-30). S to M.
+        - `copied-set.serve.kinds.climb.cross` — built 2026-12-02 —
+          `tpl_cross` (glam/KINDS_LAWS.bend): under `tpl_word`'s premises,
+          a listed node's live port y facing a node neither static,
+          listed, the interface nor an eraser node is a crossing's
+          position (`tpl_comp`) whose far end is the word after y
+          (`tpl_word`), so that a crossing looks for y's peer: the
+          frontier's crossing at its auxiliary port joins the served
+          cursor, as the root's at port 0 does (`tpl_root_cross`, its
+          instance). Its mutant, the far end the next word, refuted by
+          `tpl_word`'s witness at port 37. S.
       - `copied-set.serve.kinds.short` — built 2026-11-30 — the serves that copy
         nothing (a frontier's join, a static, a nested cursor, a stop)
         only remove keys or leave them, keeping S1 to S3. S.

@@ -235,3 +235,40 @@ law tpl_ports:
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.sub(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), FM.ports(FM.fzr.seen(FM.tree.walk(h, v))))) == True{} : Bool}
+
+# LAW: a crossing looks for a listed port's peer outside
+# (copied-set.serve.kinds.climb.cross): under tpl_word's premises, the walk
+# met nothing, or a listed node's live port y facing a node neither
+# static, listed, the interface nor an eraser node is a crossing's
+# position (tpl_comp) whose far end is the word after y (tpl_word), so
+# that some crossing looks for y's peer: the frontier's crossing at its
+# auxiliary port joins the served cursor, as the root's at port 0 does
+# (tpl_root_cross, its instance).
+# Record: copy-reduced-function-nets
+# Record: cursors-indexed
+law tpl_cross:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for +y: U32
+  for hy: {RG.has(FM.ports(FM.fzr.seen(FM.tree.walk(h, v))), y) == True{} : Bool}
+  for hyl: {FM.cs.lp(y, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hys: {P.is_static(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32))) == False{} : Bool}
+  for hyS: {RG.has(FM.fzr.seen(FM.tree.walk(h, v)), P.base(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32)))) == False{} : Bool}
+  for hyi: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32))), P.iface()) == False{} : Bool}
+  for hye: {F.fz.is_era(KMd.word(AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32))))) == False{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32)))) == True{} : Bool}
