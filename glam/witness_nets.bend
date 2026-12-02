@@ -1,0 +1,53 @@
+# Nets the mutants' witnesses read (glam/*_MUTANTS.txt), laid out by the
+# loader as the kernel lays a net out (KN.load: the interface one port,
+# facing the root's principal; the nodes from 32 on; an eraser static in
+# the word of the port it faces), not by hand, so that a law's model the
+# kernel's heaps miss shows at once (copied-set.serve.kinds.climb.fin.
+# loaded). Each net loads at depth 9, its capacity 128 nodes. Beside
+# glam/witness.bend, whose heaps the kernel's primitives build without the
+# loader: glam/PROOF.bend imports that one and no loader, which would add
+# to its verdict; the proof files importing this one import the loader
+# already.
+
+import Base
+import ../spike/knet.bend as KN
+import ../spike/kprim.bend as P
+import ../spike/rules.bend as R
+import ../spike/tpl.bend as T
+import ../spike/val.bend as V
+
+def fn() -> T.TNode:
+  T.TN{R.KFn{}, V.PNone{}}
+
+def op() -> T.TNode:
+  T.TN{R.KOp{}, V.PNone{}}
+
+def cur() -> T.TNode:
+  T.TN{R.KCur{}, V.PNone{}}
+
+def era() -> T.TNode:
+  T.TN{R.KEraN{}, V.PNone{}}
+
+# node a's port p linked to node b's port q
+def ln(+a: U32, +p: U32, +b: U32, +q: U32) -> T.TLink:
+  T.TL{T.TE{a, p}, T.TE{b, q}}
+
+# two function nodes, the second below the root's first auxiliary port
+# and facing its second at its own first, its second an eraser: the root
+# at 32, the child at 36
+def pair() -> P.H:
+  KN.load(T.Tpl{[fn(), fn(), era()], [ln(0, 1, 1, 0), ln(0, 2, 1, 1), ln(1, 2, 2, 0)], T.TE{0, 0}, 3})
+
+# three function nodes and a cursor: the root at 32, its children at 36
+# and 40, 36's first auxiliary facing 40's, 36's second an eraser, the
+# cursor at 44 below 40's second
+def chain() -> P.H:
+  KN.load(T.Tpl{[fn(), fn(), fn(), cur(), era()], [ln(0, 1, 1, 0), ln(0, 2, 2, 0), ln(1, 1, 2, 1), ln(2, 2, 3, 0), ln(1, 2, 4, 0)], T.TE{0, 0}, 5})
+
+# chain with an eraser for its cursor
+def chain_era() -> P.H:
+  KN.load(T.Tpl{[fn(), fn(), fn(), era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 2, 0), ln(1, 1, 2, 1), ln(2, 2, 3, 0), ln(1, 2, 4, 0)], T.TE{0, 0}, 5})
+
+# chain with an operator node, one auxiliary port, at 36
+def chain_op() -> P.H:
+  KN.load(T.Tpl{[fn(), op(), fn(), cur()], [ln(0, 1, 1, 0), ln(0, 2, 2, 0), ln(1, 1, 2, 1), ln(2, 2, 3, 0)], T.TE{0, 0}, 4})

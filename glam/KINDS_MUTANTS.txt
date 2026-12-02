@@ -26,40 +26,41 @@ ls = []
 root = T.TE{0, 0}
 curs = []
 >>> witness tpl_word
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 >>> witness tpl_cross
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 y = 37
 >>> witness tpl_root_cross
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 
 === aux_followed_keep tree_keep
 the walk following a peer met at any port, so that from 36, served from a
-key at 32's first auxiliary port, it copies 44 through its first
-auxiliary port, facing 36's, though 44's principal faces 32's second
-auxiliary port, an old key (S [32], K [33, 34], the keys after [34]; wired)
+key at 32's first auxiliary port, it copies 40 through its first
+auxiliary port, facing 36's, though 40's principal faces 32's second
+auxiliary port, an old key (S [32], K [33, 34], the keys after [34];
+WT.chain_era)
 --- freeze.bend
   Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && (all || U32.is_eq((q .&. 3 : U32), 0))
 +++
   Bool.not(P.is_static(q)) && U32.is_ne(P.base(q), P.iface()) && True{}
 >>> witness tree_keep
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, P.era())}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain_era()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 S = [32]
 K = [33, 34]
 K1 = [34]
@@ -73,11 +74,11 @@ served key is not joined (tpl_keys's wired source, 36 facing 33)
 +++
   fz.peer.k(fz.is_era(hd), U32.is_eq(P.base(q), P.iface()) || U32.is_eq(p, 0), FzE{h, map, nodes, eras, ne, ls, root, curs}, k, b, i, p, q)
 >>> witness tpl_root_cross
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 
 === cursor_port_next tpl_live
 a crossing recording the port after its own as its position, so that
@@ -88,26 +89,26 @@ wired source, records port 2, past its kind's arity
 +++
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + (p + 1 : U32) : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
 >>> witness tpl_live
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 9), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain_op()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 
 === crossing_dropped tpl_comp
 the write phase making no crossing where a listed node's port faces a
 node not listed, so that the port has no key (tpl_word's witness: 36's
-first auxiliary port, 37, facing 44's, unlisted)
+first auxiliary port, 37, facing 40's, unlisted)
 --- freeze.bend
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
 +++
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}
 >>> witness tpl_comp
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 
 === crossing_past_ports tpl_ports
 a crossing recording a position past its node's three ports, so that it
@@ -117,8 +118,8 @@ is no port of a listed node (tpl_word's witness: 36's crossings at 39)
 +++
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + 3 : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
 >>> witness tpl_ports
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n

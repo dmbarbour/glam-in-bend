@@ -59,6 +59,11 @@ it alone taught. Add to this file what a new proof teaches.
   by hand in the model's shape, not the loader's. A closed law over the
   constructor's output (`loaded_root_fin`, `KN.load` of a small
   template) costs `{==}`, and a mutant reverting the model fails it.
+  Lay a witness's heap out by the constructor too (`glam/witness_nets.bend`,
+  each net `KN.load` of a small template): a mutant only a hand-laid
+  heap shows is one no state the program builds tells apart, caught by
+  the proof only, its reason written (`iface_followed`, which needed an
+  interface with a second port).
 - **A law that a function commutes with another does not pin it.**
   `raise_lift_drop` says a drop commutes with raising a level, and an
   unclamped drop commutes too: the mutation that removed the clamp left

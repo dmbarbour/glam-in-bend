@@ -14,8 +14,8 @@ keep (32's parent the interface through word 34 before, nothing after)
 >>> witness closed_kept
 L = [32]
 S = []
-V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 
 === kfree_off_port kfree_kept
@@ -26,9 +26,9 @@ key-free read at a node's first auxiliary port (32's word 34 a key after)
       Bool.not(RG.has(K, KMd.word(V, d, (c + 2 : U32)))) && cs.kfree(r, K, V, d)
 >>> witness kfree_kept
 L = [32]
-K = [29]
+K = [28]
 V0 = List.replicate(U32, 64n, 0)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 29)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
 === fin_off_port fin_kept
@@ -41,8 +41,8 @@ word 34 before, its word 34 cleared after)
 >>> witness fin_kept
 k = 1n
 S = [32]
-V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 x = 32
 
@@ -58,12 +58,12 @@ holding 33 alone and one free node for the crossing at 37)
     case Some{+y}:
       I
 >>> witness serve_keep
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
 pos = 33
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
 S = [32]
 I = IM.Has{IM.Lf{16, 33}}
 vm = []
@@ -146,8 +146,8 @@ V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 1
 d = 6n
 
 === keys_any_iface_port kif_inv
-the invariant's keys any port of the interface, as the laws' two-port
-layout of it would have them, so that a key at its second port (29) is
+the invariant's keys any port of the interface, as a two-port layout of
+it would have them, so that a key at its second port (29) is
 a port of the interface though the interface is none (caught by the
 proof only: the mutation widens the premise, which a witness must hold
 unmutated; the proofs reading the invariant fail on it, KINDS' kp.core

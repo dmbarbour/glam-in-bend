@@ -423,15 +423,20 @@ tree's crossings).
           speak of kernel heaps: a law change, `Law:` trailers at the
           merge. The witnesses keep the model's layout (an interface of
           two ports), which the broadened step still accepts. S.
-          - `copied-set.serve.kinds.climb.fin.loaded` — planned — the
-            witnesses of the laws premised on a finished parent (walk_root,
-            tpl_finished, tpl_keys, tpl_word, tree_keep, tpl_root_cross,
-            tpl_live, fin_kept, serve_keep and their mutants) laid out by
-            the loader (`KN.load` of a small template, as
-            `loaded_root_fin`), not by hand in the model's two-port layout
-            of the interface, so that a model the kernel's heaps miss
-            shows at once. The maintainer, 2026-11-30, from the review's
-            ideas. S to M.
+          - `copied-set.serve.kinds.climb.fin.loaded` — built 2026-12-02 —
+            the witnesses of the laws premised on a finished parent, and of
+            the walk's others, read nets the loader lays out
+            (glam/witness_nets.bend: `pair`, `chain`, `chain_era`,
+            `chain_op`, each `KN.load` of a small template, at depth 9), not
+            heaps laid by hand in the model's two-port layout of the
+            interface; each still refutes its mutant. The view witnesses of
+            `closed_kept`, `kfree_kept` and `fin_kept` read the root's
+            parent port at the interface's one port, 28. No loaded net shows
+            `iface_followed` (`walk_root`): the interface's one port faces
+            the root's principal, so that the walk meets the interface only
+            where no node is finished; it is caught by the proof only now,
+            the check kept for the whole net's read back. The maintainer,
+            2026-11-30, from the review's ideas. S.
         - `copied-set.serve.kinds.climb.stop` — built 2026-11-30 — the
           materializer's climbs (two nets and one) stop, not done, at a
           parent port not an auxiliary port of a node other than the

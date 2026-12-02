@@ -22,6 +22,7 @@ import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
 import ../spike/kmodel.bend as KMd
 import ../spike/knet.bend as KN
+import ./witness_nets.bend as WT
 import ../spike/krules.bend as KR
 import ../spike/rules.bend as R
 import ../spike/tpl.bend as T

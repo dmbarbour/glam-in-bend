@@ -57,6 +57,7 @@ import ./WALK_PROOF.bend as WK
 import ./TABLE_PROOF.bend as TP
 import ./proofgen/align/ALIGN.bend as AL
 import ../spike/knet.bend as KN
+import ./witness_nets.bend as WT
 import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
 import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
 import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
