@@ -790,10 +790,17 @@ tree's crossings).
           following any peer, refuted on `WT.chain` with S [32, 40] and an
           index of two leaves, 33 and 42, so that the walk copies 40 and
           crosses at the key 42. S.
-        - `copied-set.loop.compose.host.value` — planned — a file pair of
-          its own (glam/CARRY_LAWS.bend, importing COPIED's and SERVE's
-          proofs): a value's serve keeps the copied set's facts,
-          `value_keep` with `serve_cxs`'s facts, the template freeze's. M.
+        - `copied-set.loop.compose.host.value` — built 2026-12-02 — a file
+          pair of its own, glam/CARRY_LAWS.bend and CARRY_PROOF.bend
+          (importing COPIED's and SERVE's proofs). `value_carry`:
+          `value_keep`'s premises but the crossings', and `serve_pend`'s
+          of the host (its arrays and depth renamed), the template
+          freeze's, so that the crossings' model runs on the map the copy
+          leaves: the walk met nothing, or S grown keeps the invariant and
+          is complete with the keys after the crossings. `value_keep`, its
+          two crossings' facts `serve_cxs`'s; five arrays mirrored
+          (results/grow/gen_hvalue.py reads both laws' binders).
+          Proof-only mutant: a crossing's key put at its far end. M.
         - `copied-set.loop.compose.host.root` — planned — likewise the
           root's, `root_keep` with `serve_cxs`'s and `crossings_look`'s
           facts. M.
