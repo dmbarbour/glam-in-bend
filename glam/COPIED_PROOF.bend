@@ -1563,3 +1563,49 @@ def Laws.root_keep(h, v, d, hwf, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap,
       match w:
         case KM.MG{A}:
           rk.m(A, a, v, d, hwf, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, S, I, hI, hc, hix, nc, hlk, vm, dm, Lx, Fx, hkp, haf, hi1, s, dl, hl1, hx1, hkv, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the crossings' positions none of the keys (kl.*;
+# copied-set.loop.compose.host.lacks)
+
+# disjoint from the keys: absent from the index
+def kl.dl(L: List<&2, U32>, +I: IM.Ix, +h: {FM.disj(L, IM.ix.keys(I)) == True{} : Bool}) -> {RG.lacks.all(L, I) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      MB.and_eq_true(RG.lacks(I, x), RG.lacks.all(r, I), ME.subst(Bool, w => {w == True{} : Bool}, Bool.not(RG.has(IM.ix.keys(I), x)), RG.lacks(I, x), Equal.sym(Bool, RG.lacks(I, x), Bool.not(RG.has(IM.ix.keys(I), x)), XL.lacks_keys(I, x)),
+        MB.eq_true_of_and_left(Bool.not(RG.has(IM.ix.keys(I), x)), FM.disj(r, IM.ix.keys(I)), h)),
+        kl.dl(r, I, MB.eq_true_of_and_right(Bool.not(RG.has(IM.ix.keys(I), x)), FM.disj(r, IM.ix.keys(I)), h)))
+
+def kl.c(+z: Bool, +nb: Bool, +L: List<&2, U32>, +I: IM.Ix, +hz: {nb == z : Bool}, +h: {(nb || FM.disj(L, IM.ix.keys(I))) == True{} : Bool}) -> {(nb || RG.lacks.all(L, I)) == True{} : Bool}:
+  match z:
+    case True{}:
+      %Equal.sym(Bool, nb, True{}, hz) : {(_ || RG.lacks.all(L, I)) == True{} : Bool}
+      {==}
+    case False{}:
+      SPP.or_r(nb, RG.lacks.all(L, I), kl.dl(L, I, KP.bd.orf(nb, FM.disj(L, IM.ix.keys(I)), hz, h)))
+
+def kl.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hw: {AD.full(U32, A, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{A}, a})) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, A), d, P.at_wcap()))) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +k: Nat, hfin: {FM.fin(k, AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}, +j: Nat, hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool}, +S: List<&2, U32>, +I: IM.Ix, hcl: {FM.cs.closed(S, S, AD.view(U32, A), d) == True{} : Bool}, hkf: {FM.cs.kfree(S, IM.ix.keys(I), AD.view(U32, A), d) == True{} : Bool}, hk: {RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, A), d, (v + 1 : U32))) == True{} : Bool}, +hSb: {RG.bases(S) == True{} : Bool}, +hKo: {FM.cs.sub(IM.ix.keys(I), FM.ports(Con{P.iface(), S})) == True{} : Bool}, +hix: {IM.ix.inv(I) == True{} : Bool}, hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))) == True{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) -> {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{A}, a}, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{A}, a}, v)))), I)) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  +hft = LAP.full_t(U32, A, t0, d, e, hw)
+  +hwd1 = LAB.subst(Array<U32>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{q}, a})) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hwd)
+  +hwd2 = LAB.subst(Array<V.Val>, q => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, q})) == True{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hwd1)
+  +hvrx = LAB.subst(Array<U32>, qq => {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, qq), d, P.at_wcap()))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvr)
+  +hfinx = LAB.subst(Array<U32>, qq => {FM.fin(k, AD.view(U32, qq), d, P.base(KMd.word(AD.view(U32, qq), d, (v + 1 : U32)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hfin)
+  +hcapx = LAB.subst(Array<U32>, qq => {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, qq), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcap)
+  +hclx = LAB.subst(Array<U32>, qq => {FM.cs.closed(S, S, AD.view(U32, qq), d) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcl)
+  +hkfx = LAB.subst(Array<U32>, qq => {FM.cs.kfree(S, IM.ix.keys(I), AD.view(U32, qq), d) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hkf)
+  +hkx = LAB.subst(Array<U32>, qq => {RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, qq), d, (v + 1 : U32))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hk)
+  +hvkx = LAB.subst(Array<U32>, qq => {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, qq), d, v)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvk)
+  +r = WAL.tpl_keys(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v, d, hft, hd32, h2, hwd2, hvb, hvrx, hvi, k, hfinx, j, hcapx, hj, S, IM.ix.keys(I), hclx, hkfx, hkx, hSb, hKo, XL.keys_distinct(I, hix), hvkx)
+  %e : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{_}, a}, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{_}, a}, v)))), I)) == True{} : Bool}
+  %ea : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)))), I)) == True{} : Bool}
+  kl.c(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)))), I, {==}, r)
+
+def Laws.keys_lack(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, S, I, hcl, hkf, hk, hSb, hKo, hix, hvk):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          kl.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, S, I, hcl, hkf, hk, hSb, hKo, hix, hvk, LAT.mirror(U32, A), LAT.mirror(V.Val, a))

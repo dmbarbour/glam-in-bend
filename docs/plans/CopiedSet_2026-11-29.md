@@ -779,10 +779,17 @@ tree's crossings).
           `serve_pend` gives `crossings_pend` (read from `sp.go`'s text).
           Proof-only mutant: a crossing's key put at its far end
           (`put_far_serve`). S.
-        - `copied-set.loop.compose.host.lacks` — planned — the crossings'
-          positions none of the keys (`RG.lacks.all`, `cxs_start`'s premise)
-          from the copied set's invariant by `tpl_keys` and the index's
-          `lacks_keys`, which discharges `cursor-laws.loop.shape.keys`. S.
+        - `copied-set.loop.compose.host.lacks` — built 2026-12-02 —
+          `keys_lack` (glam/COPIED_LAWS.bend, `kl.*`): under `tpl_keys`'
+          premises over the index's keys, on its invariant, the walk met
+          nothing or no crossing's position is a key (`RG.lacks.all`,
+          `cxs_start`'s premise): `tpl_keys`, the keys distinct by
+          `keys_distinct`, read through `lacks_keys`. With the copied
+          set's invariant it discharges `cursor-laws.loop.shape.keys`
+          where the composition meets `cxs_start`. Its mutant, the walk
+          following any peer, refuted on `WT.chain` with S [32, 40] and an
+          index of two leaves, 33 and 42, so that the walk copies 40 and
+          crosses at the key 42. S.
         - `copied-set.loop.compose.host.value` — planned — a file pair of
           its own (glam/CARRY_LAWS.bend, importing COPIED's and SERVE's
           proofs): a value's serve keeps the copied set's facts,
