@@ -480,6 +480,15 @@ def cs.bds(L: List<&2, U32>, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2
     case Con{+p, r}:
       cs.bd(p, S, V0, V1, d) && cs.bds(r, S, V0, V1, d)
 
+# each node of L finished within k (S4; copied-set.loop.front, .fin): the
+# copied set's nodes, so that a served key's node is
+def cs.fins(L: List<&2, U32>, +k: Nat, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      fin(k, V, d, c) && cs.fins(r, k, V, d)
+
 # each node of L its kind in V1 as in V0
 def cs.kinds(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
   match L:

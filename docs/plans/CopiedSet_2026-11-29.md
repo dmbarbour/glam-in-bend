@@ -687,12 +687,21 @@ tree's crossings).
       whose parent is (the walk's nodes within their depth past the
       root's parent), so that each served root's parent is finished
       (`walk_root`'s premise). M.
-    - `copied-set.loop.front` — planned — the frontier's serve: a climb
-      done (`climb_end`) meets the value's premises at the node it stops
-      at, its parent a key's node, in S, finished; a cursor of the index
-      at the port reached joined, two keys out (`comp_del`, `inv_del`).
-      With the static's leave (`comp_del`, `inv_del`) and a nested
-      cursor's (the index unchanged). M.
+    - `copied-set.loop.front` — built 2026-12-02 — `climb_value`
+      (glam/COPIED_LAWS.bend, `cv.*`): on `climb_end`'s premises, the
+      invariant and S finished within some fuel (`FM.cs.fins`, which `.fin`
+      keeps), the climb ends done at a node aligned, no interface, its
+      parent port a key no interface facing it back, that key's node
+      finished (a port of S by the keys rule, the key no port of the
+      interface), its kind no eraser's (`FP.wk.era_ok`): `value_keep`'s
+      premises of its root and position. Its proof over the four arrays'
+      mirrors, as `climb_end`'s, the conjuncts' terms naming them; the
+      section is 56 kB, the climb's term in every conjunct. The join and the
+      static's leave need no law of their own: `comp_del` and `inv_del`,
+      each key taken out facing a port of S (a join's two face each other,
+      the reached port a key, so a port of S) or a static; a nested cursor's
+      serve leaves the index. Proof-only mutants: the climb done at the
+      parent; S read as finished whatever it is. S.
     - `copied-set.loop.compose` — planned — threaded through
       `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
       copied set's facts, the crossings' absence (`cxs_start`'s

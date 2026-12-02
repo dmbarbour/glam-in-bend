@@ -399,3 +399,47 @@ law value_keep:
   for hkp: {RG.kept(IM.ix.keys(I), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
   for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(I), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d))) == True{} : Bool}
+
+# LAW: the frontier's climb meets a value's premises
+# (copied-set.loop.front): on climb_end's premises, the copied set's
+# invariant and S finished within kf, the climb ends done at a node X,
+# aligned, no interface, its parent port a key, no port of the interface,
+# facing X back, the key's node finished within kf (a port of S, by the
+# keys rule), X's kind no eraser's: value_keep's premises of its root and
+# position, so that the frontier's tree is served as a value's is.
+# Record: interface-principal-root
+# Record: cursors-indexed
+law climb_value:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for +d: Nat
+  for hf: {AD.full(U32, w, d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{w}, a})) == True{} : Bool}
+  for wh: Array<U32>
+  for ah: Array<V.Val>
+  for +dh: Nat
+  for hfh: {AD.full(U32, wh, dh) == True{} : Bool}
+  for +hdh32: {Nat.is_lt(dh, 32n) == True{} : Bool}
+  for +situ: U32
+  for +I: IM.Ix
+  for hr: {IM.ix.real(AD.view(U32, wh), dh, situ, I) == True{} : Bool}
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +S: List<&2, U32>
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
+  for +hki: {FM.cs.kif(IM.ix.keys(I)) == True{} : Bool}
+  for +x: U32
+  for +hxb: {U32.is_eq(P.base(x), x) == True{} : Bool}
+  for hxr: {(U32.is_ge((x >> 2n : U32), P.first()) && U32.is_lt((x >> 2n : U32), KMd.word(AD.view(U32, w), d, P.at_wcap()))) == True{} : Bool}
+  for hpa: {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, x)))) == True{} : Bool}
+  for +hxS: {RG.has(S, x) == False{} : Bool}
+  for +hxi: {U32.is_eq(x, P.iface()) == False{} : Bool}
+  for hxe: {F.fz.is_era(KMd.word(AD.view(U32, w), d, x)) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, w), d, x) == True{} : Bool}
+  for +g: Nat
+  for +hg: {Nat.is_lt(k, g) == True{} : Bool}
+  for +hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
+  for +kf: Nat
+  for +hfs: {FM.cs.fins(S, kf, AD.view(U32, w), d) == True{} : Bool}
+  {(M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) && (U32.is_eq(P.base(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (U32.is_ne(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)), P.iface()) && (RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32))) && (U32.is_ne(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)), P.iface()) && (U32.is_eq(KMd.word(AD.view(U32, w), d, (KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)) + 1 : U32)), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (FM.fin(kf, AD.view(U32, w), d, P.base(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)))) && FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, w), d, M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))))))))))))) == True{} : Bool}

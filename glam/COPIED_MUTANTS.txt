@@ -190,7 +190,7 @@ holds none mutated; the freeze's proofs fail first, br.v)
 +++
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), (q + 1 : U32)}, curs}}
 
-=== end_at_parent climb_end
+=== end_at_parent climb_end climb_value
 the climb done at the parent of the node whose parent port the index
 finds, so that it ends at a node of S, its parent port no key (caught by
 the proof only, as found_ignored; climb_done holds of it, the climb
@@ -235,3 +235,13 @@ K = [28]
 V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 8))
 V1 = AD.view(U32, Array.set(U32, [0 : U32^6n], 3, 16))
 d = 6n
+
+=== fins_any climb_value
+the copied set read as finished whatever its nodes are, so that a
+frontier's tree hangs from a key whose node is not (caught by the proof
+only: the mutation widens the premise, which a witness must hold
+unmutated)
+--- freeze_model.bend
+      fin(k, V, d, c) && cs.fins(r, k, V, d)
++++
+      True{} && cs.fins(r, k, V, d)
