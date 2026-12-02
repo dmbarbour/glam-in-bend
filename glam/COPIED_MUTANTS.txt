@@ -156,3 +156,14 @@ first)
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, Con{P.iface(), ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 +++
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
+
+=== far_next_comp tree_comp
+a crossing recording the word after the one its port faced, so that a
+key the crossings join is not the port the listed position faces
+(caught by the proof only: the law's premises name the crossings' far
+ends, which the mutation moves, so a witness holding them unmutated
+holds none mutated; the freeze's proofs fail first, br.v)
+--- freeze.bend
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
++++
+      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), (q + 1 : U32)}, curs}}

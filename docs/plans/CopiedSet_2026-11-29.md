@@ -546,28 +546,40 @@ tree's crossings).
                 as `cursor-laws.proofs.shared.bases` rules. The
                 maintainer, 2026-12-01, from the summary's ideas. S to
                 M.
-            - `copied-set.serve.kinds.climb.complete.tree.cxs` — planned
-              — two facts of the crossings (`RG.cxs`), the index laid out
-              apart through them (`RG.px.ok`; glam/PROOF.bend's `cxl.go`
-              keeps a lookup so): a key no crossing looks for at its far
-              end stays a key; and each crossing's position is a key
-              after, unless its far end was a key before, or is another
-              crossing's position, or the position is some crossing's far
-              end. M. In glam/LOOP_LAWS.bend, with `.keep`: LOOP_PROOF
-              imports glam/PROOF.bend and the serve's proofs, and the
-              loop's invariant is where `copied-set.loop` carries S.
-            - `copied-set.serve.kinds.climb.complete.tree.keep` — planned
-              — composed: under `cs.inv` and `cs.comp`, a tree's serve
-              keeps `cs.comp` for S grown by the walk's list, the keys
-              after the crossings. A port of S or the interface facing
-              outside after faced outside before: a key, kept unless a
-              crossing joins it, and then it faces that crossing's
-              position (`cs.word`, two-way), a listed port. A listed port
-              facing outside is a crossing's position (`tpl_comp`), a key
-              after unless its far end was a key (a port of S or the
-              interface, `cs.sub`), a crossing's position, or it is a far
-              end, each a port it faces of S, the interface or a listed
-              node. M.
+            - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
+              2026-12-01 — two laws beside `crossings_look`
+              (glam/LAWS.bend), on its premises (the serve's index
+              invariant `RG.px.ok`, the crossings' `RG.cxs.ok`):
+              `crossings_kept`, each key before a key after but where a
+              crossing looks for it (`RG.kept`); `crossings_after`, each
+              crossing's position a key after but where its far end was a
+              key or a crossing's position, or a later crossing looks for
+              it (`RG.after`). The second is `crossings_look`'s induction
+              (`cxl.go`) with its head's fact replaced (`cxa.go`, derived
+              from its text), the keys at each step within the keys before
+              and the positions (`put_keys`, `del_keys`). Proof-only
+              mutants: a put keyed at the far end, a join removing the
+              crossing's own position. M.
+            - `copied-set.serve.kinds.climb.complete.tree.keep` — built
+              2026-12-02 — `tree_comp` (glam/COPIED_LAWS.bend): under
+              `tpl_word`'s premises, `cs.inv` and `cs.comp` before (K
+              the keys), the crossings' two facts in model form
+              (`RG.kept`, `RG.after`, which `crossings_kept` and
+              `crossings_after` give over the serve's index) and the
+              invariant after (`serve_keep`'s conclusion), the walk met
+              nothing, or S grown by the walk's list is complete with the
+              keys after. A port of S or the interface keeps its key or
+              faces the crossing that joined it, a listed position (the
+              crossing's far end the port, `cs.word`; the source wired two
+              ways, `wired_port`); a listed port facing outside is a
+              crossing's position (`tpl_comp`), a key after unless it faces
+              S, the interface or a listed node (`RG.after`, `cs.sub`,
+              `tpl_ports`). `tpl_ports` (glam/KINDS_LAWS.bend), new: each
+              crossing's position a listed node's port over `freeze_tree`,
+              `tpl_sub` over the walk's record; its mutant, a position past
+              the node's ports, refuted by `tpl_word`'s witness.
+              `tree_comp`'s mutant proof-only (its premises name the far
+              ends a mutant moves). M.
           - `copied-set.serve.kinds.climb.complete.kif` — built
             2026-11-30 — `kif_inv`: under `cs.inv`, no key is a port of
             the interface once the interface itself is none (the keys the

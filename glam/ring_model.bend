@@ -559,3 +559,24 @@ def hasfar(cs: List<&2, R.FzC>, +k: U32) -> Bool:
       match c:
         case R.FzC{+at, +src, +neg, +far}:
           U32.is_eq(far, k) || hasfar(r, k)
+
+# A serve's crossings after them (copied-set.serve.kinds.climb.complete
+# .tree.cxs): each crossing's position a key in K1, but where its far end
+# was a key (K0) or a crossing's position (AS), or a later crossing looks
+# for it at its far end
+def after(C: List<&2, R.FzC>, +K0: List<&2, U32>, +AS: List<&2, U32>, +K1: List<&2, U32>) -> Bool:
+  match C:
+    case Nil{}:
+      True{}
+    case Con{c, +r}:
+      match c:
+        case R.FzC{+at, +src, neg, +far}:
+          (has(K1, src) || (has(K0, far) || (has(AS, far) || hasfar(r, src)))) && after(r, K0, AS, K1)
+
+# and each key of K0 a key in K1 but where a crossing looks for it
+def kept(K0: List<&2, U32>, +C: List<&2, R.FzC>, +K1: List<&2, U32>) -> Bool:
+  match K0:
+    case Nil{}:
+      True{}
+    case Con{+k, r}:
+      (has(K1, k) || hasfar(C, k)) && kept(r, C, K1)

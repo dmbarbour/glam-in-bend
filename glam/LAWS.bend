@@ -236,6 +236,71 @@ law crossings_look:
   for hu: {RG.far.off(cs, k) == True{} : Bool}
   {IM.ix.look(RG.cxs.I(RG.cxs(cs, AD.view(U32, map), dm, I, L, F)), k) == Some{nc} : Maybe<&2, U32>}
 
+# LAW: a copy's crossings leave their positions keys
+# (copied-set.serve.kinds.climb.complete.tree.cxs): on crossings_look's
+# premises, each crossing's position is a key of the index the crossings'
+# model leaves, but where its far end was a key before them or is a
+# crossing's position (the crossing joins the cursor there), or a later
+# crossing looks for it at its far end (and joins it): RG.after. A put's
+# key found after the rest (crossings_look), the keys at each step within
+# the keys before and the positions (put_keys, del_keys). So that a
+# tree's serve keeps key completeness (.tree.keep).
+# Record: cursors-indexed
+# Record: serve-premises-over-index
+law crossings_after:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for map: Array<U32>
+  for +d: Nat
+  for +dm: Nat
+  for +s: U32
+  for +I: IM.Ix
+  for +L: List<&2, U32>
+  for +F: List<&2, U32>
+  for +N: List<&2, U32>
+  for +cs: List<&2, R.FzC>
+  for hf: {AD.full(U32, w, d) == True{} : Bool}
+  for hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hfm: {AD.full(U32, map, dm) == True{} : Bool}
+  for hdm: {Nat.is_lt(dm, 32n) == True{} : Bool}
+  for hN: {RG.layout(N, d) == True{} : Bool}
+  for hB: {RG.bases(N) == True{} : Bool}
+  for hp: {RG.px.ok(AD.view(U32, w), d, s, I, RG.pls(cs, AD.view(U32, map), dm), L, F, N) == True{} : Bool}
+  for hok: {RG.cxs.ok(cs, AD.view(U32, map), dm, I, F) == True{} : Bool}
+  {RG.after(cs, IM.ix.keys(I), RG.srcs(cs), IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, map), dm, I, L, F)))) == True{} : Bool}
+
+# LAW: a copy's crossings keep the keys they do not join
+# (copied-set.serve.kinds.climb.complete.tree.cxs): on crossings_look's
+# premises, each key of the index before them is a key of the index they
+# leave, but where a crossing looks for it at its far end (RG.kept): a key
+# no crossing looks for is found where it was (crossings_look).
+# Record: cursors-indexed
+# Record: serve-premises-over-index
+law crossings_kept:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for map: Array<U32>
+  for +d: Nat
+  for +dm: Nat
+  for +s: U32
+  for +I: IM.Ix
+  for +L: List<&2, U32>
+  for +F: List<&2, U32>
+  for +N: List<&2, U32>
+  for +cs: List<&2, R.FzC>
+  for hf: {AD.full(U32, w, d) == True{} : Bool}
+  for hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hfm: {AD.full(U32, map, dm) == True{} : Bool}
+  for hdm: {Nat.is_lt(dm, 32n) == True{} : Bool}
+  for hN: {RG.layout(N, d) == True{} : Bool}
+  for hB: {RG.bases(N) == True{} : Bool}
+  for hp: {RG.px.ok(AD.view(U32, w), d, s, I, RG.pls(cs, AD.view(U32, map), dm), L, F, N) == True{} : Bool}
+  for hok: {RG.cxs.ok(cs, AD.view(U32, map), dm, I, F) == True{} : Bool}
+  {RG.kept(IM.ix.keys(I), cs, IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, map), dm, I, L, F)))) == True{} : Bool}
+
+
+
+
 # LAW: a copy's crossings (R.crossings, each placeholder found through
 # map), their placeholders the pending ones (RG.pls), keep the pending
 # placeholders' invariant over the index (RG.px.ok) and the words full,
