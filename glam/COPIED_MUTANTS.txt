@@ -31,7 +31,7 @@ V0 = List.replicate(U32, 64n, 0)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
-=== fin_off_port fin_kept fins_kept
+=== fin_off_port fin_kept fins_kept loop_carry
 finished read through a node's first auxiliary port (32 finished through
 word 34 before, its word 34 cleared after)
 --- freeze_model.bend
@@ -51,6 +51,15 @@ S = [32]
 V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
+>>> witness loop_carry
+Y = []
+S = [32]
+K = []
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
+d = 6n
+kf = 1n
+m = 0n
 
 === join_keeps_key_serve serve_keep value_keep
 a crossing joining the cursor at its far end without removing it, so
@@ -185,7 +194,7 @@ first)
 +++
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 
-=== far_next_comp tree_comp
+=== far_next_comp tree_comp tree_comp_b root_keep
 a crossing recording the word after the one its port faced, so that a
 key the crossings join is not the port the listed position faces
 (caught by the proof only: the law's premises name the crossings' far

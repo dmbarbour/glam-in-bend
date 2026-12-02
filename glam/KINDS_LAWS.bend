@@ -272,3 +272,34 @@ law tpl_cross:
   for hyi: {U32.is_eq(P.base(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32))), P.iface()) == False{} : Bool}
   for hye: {F.fz.is_era(KMd.word(AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32))))) == False{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), KMd.word(AD.view(U32, RG.words(h)), d, (y + 1 : U32)))) == True{} : Bool}
+
+# LAW: freeze keeps the source's kinds and its words off the bases' slots
+# (copied-set.loop.compose.freeze): under tpl_live's premises, at any word
+# x off the error count's slot, the source freeze_tree hands back has x's
+# kind as before, and x's word too where x's slot is no base's (mod 4):
+# the walk marks the copied controls' headers, kinds kept, and the write
+# phase counts errors in one header word. So that freeze keeps the copied
+# set's contract (principal and port words, kinds, the capacity), proved
+# where positioned demand's is a premise.
+# Record: copied-nodes-untouched
+# Record: copied-controls-unfused
+law freeze_frame:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for +x: U32
+  for +hne: {Nat.is_eq(AD.slot(P.at_errs(), d), AD.slot(x, d)) == False{} : Bool}
+  {(U32.is_eq(P.rk(KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, x)), P.rk(KMd.word(AD.view(U32, RG.words(h)), d, x))) && (Nat.is_eq(Nat.mod(AD.slot(x, d), 4n), 0n) || U32.is_eq(KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, x), KMd.word(AD.view(U32, RG.words(h)), d, x)))) == True{} : Bool}

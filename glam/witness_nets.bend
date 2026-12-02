@@ -65,3 +65,9 @@ def spine() -> P.H:
 # finished; every other port an eraser
 def hang() -> P.H:
   KN.load(T.Tpl{[fn(), fn(), fn(), era(), era(), era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 3, 0), ln(1, 1, 2, 1), ln(1, 2, 4, 0), ln(2, 0, 5, 0), ln(2, 2, 6, 0)], T.TE{0, 0}, 7})
+
+# a control below the root: the root at 32, a lift at 36 below its first
+# auxiliary port, which a copy marks (copied-controls-unfused); the other
+# ports erasers
+def lift() -> P.H:
+  KN.load(T.Tpl{[fn(), T.TN{R.KLift{}, V.PLift{0, False{}, 0}}, era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 2, 0), ln(1, 1, 3, 0)], T.TE{0, 0}, 4})

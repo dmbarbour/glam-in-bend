@@ -712,13 +712,71 @@ tree's crossings).
       the reached port a key, so a port of S) or a static; a nested cursor's
       serve leaves the index. Proof-only mutants: the climb done at the
       parent; S read as finished whatever it is. S.
-    - `copied-set.loop.compose` — planned — threaded through
-      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
-      copied set's facts, the crossings' absence (`cxs_start`'s
-      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
+    - `copied-set.loop.compose` — active — threaded through `serve_loop`
+      and `serve_next`: each serve keeps `LM.lx.ok` and the copied set's
+      facts, the crossings' absence (`cxs_start`'s `RG.lacks.all`) from
+      the invariant by `tpl_keys`, which discharges
       `cursor-laws.loop.shape.keys`, and each served root's parent
       finished, which discharges
       `cursor-laws.materializer.template.walk.root.cursors`. M to L.
+      Sliced 2026-12-02, in order:
+      - `copied-set.loop.compose.carry` — built 2026-12-02 — `loop_carry`
+        (glam/COPIED_LAWS.bend, `lc.*`), heap-free: S grown by a tree's list
+        Y, the invariant and completeness over Y ++ S in one view, Y
+        finished within the walk's fuel (`walk_fins`'s, m past 1 + kf) and S
+        within kf, carry to a later view under the contract over Y ++ S: the
+        invariant, completeness and Y ++ S finished within the walk's fuel.
+        `inv_kept`, `comp_kept`, `fins_kept`; S's fuel raised a step at a
+        time (`WK.wo.fsm`), so that no sum is rearranged. Its mutant,
+        finished read through the first auxiliary port, refuted by
+        `fin_kept`'s views. S.
+      - `copied-set.loop.compose.freeze` — built 2026-12-02 — `freeze_frame`
+        (glam/KINDS_LAWS.bend, `fr.*`): under `tpl_live`'s premises, at any
+        word x off the error count's slot, the source freeze_tree hands back
+        has x's kind as before, and x's word too where x's slot is no base's
+        (mod 4). The walk's marks (`WK.wa.rk`, `WK.wa.lw`), the write
+        phase's error counts (`FP.em_t`, `FP.nd_t`, `et.fr`) through
+        `FP.ems`, the template's heap its state's tree (`fr.tph`);
+        `tpl_live`'s frame from the walk to the written template, its
+        prelude read from `lv.m`'s text. Pointwise: the error count at word
+        1 shares a principal word's residue mod 4, so that the contract over
+        S's words wants S in range (KINDS' `kw.o0`), which the walk gives
+        (`wt.rng`) and the invariant does not hold; the list's form waits
+        for `.host`, where S's range joins the loop's facts. Its mutant, the
+        mark written into a copied control's principal word, refuted by a
+        lift below the root (`WT.lift`). M.
+      - `copied-set.loop.compose.root` — built 2026-12-02 — the first serve,
+        at the source's root, its key the interface's. Read 2026-12-02: the
+        write phase makes the root's port facing the interface the
+        template's root, no crossing (`fz.peer.k`), and the serve's own
+        leave takes the served key out after the crossings (`serve.bend`'s
+        `rt`, `serve_root_loop`'s `IM.ix.del`). So `tree_keep` serves as it
+        stands; `tree_comp` does not, the old key neither kept nor joined,
+        its invariant after false while the served key stands.
+        `tree_comp_b`: `tree_comp` reading only the invariant after's two
+        parts its proof uses (S grown aligned, without the interface), one
+        core, `tree_comp` its corollary, its statement unchanged.
+        `root_keep` (`rk.*`): under `tpl_word`'s premises, the invariant and
+        completeness before, the served key found before and after the
+        crossings, their two facts, the index's layout after them and the
+        key's port facing the root back, the walk met nothing or S grown
+        keeps the invariant and is complete with the keys after the root's
+        leave: `tree_keep`, `tree_comp_b` with the keys after the crossings,
+        `comp_del` for the served key, the root the walk's first node (the
+        ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
+        Proof-only mutant: `far_next_comp`, through the shared core. M.
+      - `copied-set.loop.compose.host` — planned — a file pair of its own
+        (glam/CARRY_LAWS.bend, importing COPIED's and LOOP's proofs, so
+        that neither verdict grows): a value's serve through `materialize`
+        keeps `LM.lx.ok` and the copied set's facts, `value_keep`'s
+        crossings' premises by `crossings_kept` and `crossings_after`,
+        `RG.lacks.all` by `tpl_keys`, the served root's parent finished by
+        S's. M to L.
+      - `copied-set.loop.compose.next` — planned — across `serve_next` and
+        the serve's other branches: the frontier's by `climb_value`, the
+        join's and the static's by `comp_del` and `inv_del`, a nested
+        cursor's leaving the index; `cursor-laws.loop.shape.keys` and
+        `.walk.root.cursors` discharged. M.
 
 ## Open
 
