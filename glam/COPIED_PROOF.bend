@@ -289,6 +289,36 @@ def ck.inv(+K: List<&2, U32>, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&
 def Laws.inv_kept(S, K, V0, V1, d, hI, hs, hk, hw):
   ck.inv(K, S, V0, V1, d, hI, hs, hk, hw)
 
+# within, one more member: still within
+def ck.subw(L: List<&2, U32>, +M: List<&2, U32>, +x: U32, +h: {FM.cs.sub(L, M) == True{} : Bool}) -> {FM.cs.sub(L, Con{x, M}) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      MB.and_eq_true(RG.has(Con{x, M}, c), FM.cs.sub(r, Con{x, M}), SPP.or_r(U32.is_eq(x, c), RG.has(M, c), MB.eq_true_of_and_left(RG.has(M, c), FM.cs.sub(r, M), h)),
+        ck.subw(r, M, x, MB.eq_true_of_and_right(RG.has(M, c), FM.cs.sub(r, M), h)))
+
+def ck.subr(L: List<&2, U32>) -> {FM.cs.sub(L, L) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      MB.and_eq_true(RG.has(Con{c, r}, c), FM.cs.sub(r, Con{c, r}), FP.or_l(U32.is_eq(c, c), RG.has(r, c), FP.u32_refl(c)), ck.subw(r, r, c, ck.subr(r)))
+
+# each node of L, within S, finished in the later view
+def ck.fk(L: List<&2, U32>, +S: List<&2, U32>, +k: Nat, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hc: {FM.cs.closed(S, S, V0, d) == True{} : Bool}, +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool},
+  +hL: {FM.cs.sub(L, S) == True{} : Bool}, +hf: {FM.cs.fins(L, k, V0, d) == True{} : Bool}) -> {FM.cs.fins(L, k, V1, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      MB.and_eq_true(FM.fin(k, V1, d, c), FM.cs.fins(r, k, V1, d),
+        Laws.fin_kept(k, S, V0, V1, d, c, FP.or_l(RG.has(S, c), U32.is_eq(c, P.iface()), MB.eq_true_of_and_left(RG.has(S, c), FM.cs.sub(r, S), hL)), hc, hs, MB.eq_true_of_and_left(FM.fin(k, V0, d, c), FM.cs.fins(r, k, V0, d), hf)),
+        ck.fk(r, S, k, V0, V1, d, hc, hs, MB.eq_true_of_and_right(RG.has(S, c), FM.cs.sub(r, S), hL), MB.eq_true_of_and_right(FM.fin(k, V0, d, c), FM.cs.fins(r, k, V0, d), hf)))
+
+def Laws.fins_kept(S, k, V0, V1, d, hc, hs, hf):
+  ck.fk(S, S, k, V0, V1, d, hc, hs, ck.subr(S), hf)
+
 # --- a value's serve keeps the copied set (sj.*; copied-set.serve.kinds.tree.served.keys.join):
 # at the served position, a key and a live port, the wiring audit gives the
 # root a port and links its principal back; the template's crossing there

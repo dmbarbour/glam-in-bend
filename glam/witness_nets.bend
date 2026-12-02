@@ -58,3 +58,10 @@ def chain_op() -> P.H:
 # its first, completeness holding with one key there
 def spine() -> P.H:
   KN.load(T.Tpl{[fn(), fn(), fn(), cur(), era(), era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 4, 0), ln(1, 1, 2, 0), ln(1, 2, 5, 0), ln(2, 1, 3, 0), ln(2, 2, 6, 0)], T.TE{0, 0}, 7})
+
+# a node hanging off a tree: the root at 32, its child at 36 below its
+# first auxiliary port, 36's first auxiliary port facing the first of 40,
+# whose principal faces an eraser, so that 40 is no child of 36 and not
+# finished; every other port an eraser
+def hang() -> P.H:
+  KN.load(T.Tpl{[fn(), fn(), fn(), era(), era(), era(), era()], [ln(0, 1, 1, 0), ln(0, 2, 3, 0), ln(1, 1, 2, 1), ln(1, 2, 4, 0), ln(2, 0, 5, 0), ln(2, 2, 6, 0)], T.TE{0, 0}, 7})

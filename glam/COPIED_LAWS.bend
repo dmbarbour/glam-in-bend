@@ -104,6 +104,23 @@ law inv_kept:
   for +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
   {FM.cs.inv(S, K, V1, d) == True{} : Bool}
 
+# LAW: the copied set finished kept (copied-set.loop.fin): each node of a
+# closed S finished within k in one view stays so in a later view keeping
+# S's principal words (fin_kept at each), so that S4 holds across
+# positioned demand.
+# Record: copied-nodes-untouched
+# Record: cursors-face-finished
+law fins_kept:
+  for +S: List<&2, U32>
+  for +k: Nat
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hc: {FM.cs.closed(S, S, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}
+  for +hf: {FM.cs.fins(S, k, V0, d) == True{} : Bool}
+  {FM.cs.fins(S, k, V1, d) == True{} : Bool}
+
 # LAW: a value's serve keeps the copied set's invariant
 # (copied-set.serve.kinds.tree.served.keys.join): a serve away from the
 # source's root at position pos, a key of the index (on its invariant)

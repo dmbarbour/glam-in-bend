@@ -31,7 +31,7 @@ V0 = List.replicate(U32, 64n, 0)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
-=== fin_off_port fin_kept
+=== fin_off_port fin_kept fins_kept
 finished read through a node's first auxiliary port (32 finished through
 word 34 before, its word 34 cleared after)
 --- freeze_model.bend
@@ -45,6 +45,12 @@ V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 x = 32
+>>> witness fins_kept
+k = 1n
+S = [32]
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
+d = 6n
 
 === join_keeps_key_serve serve_keep value_keep
 a crossing joining the cursor at its far end without removing it, so

@@ -681,12 +681,22 @@ tree's crossings).
       its key (`join_keeps_key_serve`), refuted on a loaded net whose root's
       other port is erased (`WT.spine`), so that completeness holds before
       with one key. S.
-    - `copied-set.loop.fin` — planned — each node of S finished (S4),
-      a fact the loop carries: kept across positioned demand
-      (`fin_kept`) and by a serve, the tree's nodes finished below a root
-      whose parent is (the walk's nodes within their depth past the
-      root's parent), so that each served root's parent is finished
-      (`walk_root`'s premise). M.
+    - `copied-set.loop.fin` — built 2026-12-02 — each node of S finished
+      (S4), `FM.cs.fins` over a fuel that grows. `walk_fins`
+      (glam/WALK_LAWS.bend, part 7 of glam/WALK_PROOF.bend, `wo.*`): from a
+      root whose parent is finished within k, its principal facing an
+      auxiliary port, over a wired source, the walk lists nodes each
+      finished within the list's length past 1 + k. A fourth induction over
+      the walk, as `walk_fresh`'s (results/grow/gen_walk8.py on gen_walk5's
+      helpers): the met list ordered, each node the root or its parent met
+      before it and its principal facing that parent's auxiliary port
+      (`fin.aux` of an aligned base's port by its low bits, KINDS' `lv.pp`
+      restated); then by the list, more fuel keeping a node finished.
+      `fins_kept` (glam/COPIED_LAWS.bend): S finished across positioned
+      demand, `fin_kept` at each node. Mutants: the walk following any peer
+      lists a node hanging off the tree by an auxiliary link, its principal
+      facing an eraser (`WT.hang`), refuted; finished read through the first
+      auxiliary port refutes `fins_kept` as `fin_kept`. M.
     - `copied-set.loop.front` — built 2026-12-02 — `climb_value`
       (glam/COPIED_LAWS.bend, `cv.*`): on `climb_end`'s premises, the
       invariant and S finished within some fuel (`FM.cs.fins`, which `.fin`
