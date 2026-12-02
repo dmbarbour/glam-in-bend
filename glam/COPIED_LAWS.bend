@@ -460,3 +460,33 @@ law climb_value:
   for +kf: Nat
   for +hfs: {FM.cs.fins(S, kf, AD.view(U32, w), d) == True{} : Bool}
   {(M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) && (U32.is_eq(P.base(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (U32.is_ne(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)), P.iface()) && (RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32))) && (U32.is_ne(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)), P.iface()) && (U32.is_eq(KMd.word(AD.view(U32, w), d, (KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)) + 1 : U32)), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (FM.fin(kf, AD.view(U32, w), d, P.base(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)))) && FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, w), d, M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))))))))))))) == True{} : Bool}
+
+# LAW: the copied set carried to the next serve (copied-set.loop.compose
+# .carry): S grown by a tree's list Y, the invariant and completeness over
+# Y ++ S in one view of the source, Y finished within the walk's fuel
+# (walk_fins: m past 1 + kf) and S within kf, carry to a later view under
+# the source's contract over Y ++ S (its principal words, kinds and
+# boundary ports, the capacity not shrinking): the invariant, completeness
+# and Y ++ S finished within the walk's fuel there. Heap-free: the serve's
+# laws give its premises, the loop the contract.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+# Record: cursors-face-finished
+law loop_carry:
+  for +Y: List<&2, U32>
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +kf: Nat
+  for +m: Nat
+  for +hI: {FM.cs.inv(List.append(&2, U32, Y, S), K, V0, d) == True{} : Bool}
+  for +hc: {FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V0, d) == True{} : Bool}
+  for +hfy: {FM.cs.fins(Y, Nat.add(m, 1n+kf), V0, d) == True{} : Bool}
+  for +hfs: {FM.cs.fins(S, kf, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  for +hk: {FM.cs.kinds(List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  for +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
+  for +hb: {FM.cs.bds(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), V0, V1, d) == True{} : Bool}
+  {(FM.cs.inv(List.append(&2, U32, Y, S), K, V1, d) && (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d) && FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d))) == True{} : Bool}

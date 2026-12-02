@@ -1376,3 +1376,31 @@ def cv.m(-w: Array<U32>, -a: Array<V.Val>, +d: Nat, hf: {AD.full(U32, w, d) == T
 
 def Laws.climb_value(w, a, d, hf, hd32, hwd, wh, ah, dh, hfh, hdh32, situ, I, hr, hi, S, hc, hki, x, hxb, hxr, hpa, hxS, hxi, hxe, k, hfin, g, hg, hI, kf, hfs):
   cv.m(w, a, d, hf, hd32, hwd, wh, ah, dh, hfh, hdh32, situ, I, hr, hi, S, hc, hki, x, hxb, hxr, hpa, hxS, hxi, hxe, k, hfin, g, hg, hI, kf, hfs, LAT.mirror(U32, w), LAT.mirror(V.Val, a), LAT.mirror(U32, wh), LAT.mirror(V.Val, ah))
+
+# --- the copied set carried to the next serve's view (lc.*;
+# copied-set.loop.compose.carry): S's fuel raised to the tree's, the
+# lists joined, the contract applied
+
+# finished within X, so within m past it
+def lc.up(+m: Nat, +L: List<&2, U32>, +X: Nat, +V: List<&2, U32>, +d: Nat, +h: {FM.cs.fins(L, X, V, d) == True{} : Bool}) -> {FM.cs.fins(L, Nat.add(m, X), V, d) == True{} : Bool}:
+  match m:
+    case 0n:
+      h
+    case 1n+j:
+      WK.wo.fsm(L, Nat.add(j, X), V, d, lc.up(j, L, X, V, d, h))
+
+# two lists finished within F, so their join
+def lc.app(Y: List<&2, U32>, +S: List<&2, U32>, +F: Nat, +V: List<&2, U32>, +d: Nat, +hy: {FM.cs.fins(Y, F, V, d) == True{} : Bool}, +hs: {FM.cs.fins(S, F, V, d) == True{} : Bool}) -> {FM.cs.fins(List.append(&2, U32, Y, S), F, V, d) == True{} : Bool}:
+  match Y:
+    case Nil{}:
+      hs
+    case Con{+c, +r}:
+      MB.and_eq_true(FM.fin(F, V, d, c), FM.cs.fins(List.append(&2, U32, r, S), F, V, d), MB.eq_true_of_and_left(FM.fin(F, V, d, c), FM.cs.fins(r, F, V, d), hy),
+        lc.app(r, S, F, V, d, MB.eq_true_of_and_right(FM.fin(F, V, d, c), FM.cs.fins(r, F, V, d), hy), hs))
+
+def Laws.loop_carry(Y, S, K, V0, V1, d, kf, m, hI, hc, hfy, hfs, hs, hk, hw, hb):
+  +hcl = MB.eq_true_of_and_left(FM.cs.closed(List.append(&2, U32, Y, S), List.append(&2, U32, Y, S), V0, d), (FM.cs.kfree(List.append(&2, U32, Y, S), K, V0, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(List.append(&2, U32, Y, S))}) && (RG.bases(List.append(&2, U32, Y, S)) && (Bool.not(RG.has(List.append(&2, U32, Y, S), P.iface())) && FM.cs.lv(K, V0, d))))), hI)
+  +hf0 = lc.app(Y, S, Nat.add(m, 1n+kf), V0, d, hfy, lc.up(m, S, 1n+kf, V0, d, WK.wo.fsm(S, kf, V0, d, hfs)))
+  MB.and_eq_true(FM.cs.inv(List.append(&2, U32, Y, S), K, V1, d), (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d) && FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d)), Laws.inv_kept(List.append(&2, U32, Y, S), K, V0, V1, d, hI, hs, hk, hw),
+    MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d), FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d), Laws.comp_kept(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V0, V1, d, hc, hb),
+      Laws.fins_kept(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V0, V1, d, hcl, hs, hf0)))

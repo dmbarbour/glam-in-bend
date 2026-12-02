@@ -712,13 +712,45 @@ tree's crossings).
       the reached port a key, so a port of S) or a static; a nested cursor's
       serve leaves the index. Proof-only mutants: the climb done at the
       parent; S read as finished whatever it is. S.
-    - `copied-set.loop.compose` — planned — threaded through
-      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
-      copied set's facts, the crossings' absence (`cxs_start`'s
-      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
+    - `copied-set.loop.compose` — active — threaded through `serve_loop`
+      and `serve_next`: each serve keeps `LM.lx.ok` and the copied set's
+      facts, the crossings' absence (`cxs_start`'s `RG.lacks.all`) from
+      the invariant by `tpl_keys`, which discharges
       `cursor-laws.loop.shape.keys`, and each served root's parent
       finished, which discharges
       `cursor-laws.materializer.template.walk.root.cursors`. M to L.
+      Sliced 2026-12-02, in order:
+      - `copied-set.loop.compose.carry` — built 2026-12-02 — `loop_carry`
+        (glam/COPIED_LAWS.bend, `lc.*`), heap-free: S grown by a tree's list
+        Y, the invariant and completeness over Y ++ S in one view, Y
+        finished within the walk's fuel (`walk_fins`'s, m past 1 + kf) and S
+        within kf, carry to a later view under the contract over Y ++ S: the
+        invariant, completeness and Y ++ S finished within the walk's fuel.
+        `inv_kept`, `comp_kept`, `fins_kept`; S's fuel raised a step at a
+        time (`WK.wo.fsm`), so that no sum is rearranged. Its mutant,
+        finished read through the first auxiliary port, refuted by
+        `fin_kept`'s views. S.
+      - `copied-set.loop.compose.freeze` — planned — freeze's own writes
+        keep the contract: the walk marks the copied controls' headers
+        (their kinds kept) and the write phase counts errors in a header
+        word, so that every kind and every word but the headers and the
+        error count stay. The contract between serves then splits into
+        freeze's, proved, and positioned demand's, a premise. M.
+      - `copied-set.loop.compose.root` — planned — the first serve, at the
+        source's root, its key the interface's: the invariant from S empty
+        to the root's tree (`serve_keep` is away from the root). M.
+      - `copied-set.loop.compose.host` — planned — a file pair of its own
+        (glam/CARRY_LAWS.bend, importing COPIED's and LOOP's proofs, so
+        that neither verdict grows): a value's serve through `materialize`
+        keeps `LM.lx.ok` and the copied set's facts, `value_keep`'s
+        crossings' premises by `crossings_kept` and `crossings_after`,
+        `RG.lacks.all` by `tpl_keys`, the served root's parent finished by
+        S's. M to L.
+      - `copied-set.loop.compose.next` — planned — across `serve_next` and
+        the serve's other branches: the frontier's by `climb_value`, the
+        join's and the static's by `comp_del` and `inv_del`, a nested
+        cursor's leaving the index; `cursor-laws.loop.shape.keys` and
+        `.walk.root.cursors` discharged. M.
 
 ## Open
 
