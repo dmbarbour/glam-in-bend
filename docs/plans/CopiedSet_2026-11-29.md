@@ -765,13 +765,31 @@ tree's crossings).
         `comp_del` for the served key, the root the walk's first node (the
         ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
         Proof-only mutant: `far_next_comp`, through the shared core. M.
-      - `copied-set.loop.compose.host` — planned — a file pair of its own
-        (glam/CARRY_LAWS.bend, importing COPIED's and LOOP's proofs, so
-        that neither verdict grows): a value's serve through `materialize`
-        keeps `LM.lx.ok` and the copied set's facts, `value_keep`'s
-        crossings' premises by `crossings_kept` and `crossings_after`,
-        `RG.lacks.all` by `tpl_keys`, the served root's parent finished by
-        S's. M to L.
+      - `copied-set.loop.compose.host` — active — a value's serve through
+        `materialize` keeps `LM.lx.ok` and the copied set's facts,
+        `value_keep`'s crossings' premises by `crossings_kept` and
+        `crossings_after`, `RG.lacks.all` by `tpl_keys`, the served root's
+        parent finished by S's. M to L. Sliced 2026-12-02:
+        - `copied-set.loop.compose.host.cxs` — built 2026-12-02 —
+          `serve_cxs` (glam/SERVE_LAWS.bend; a regen stage,
+          glam/proofgen/gen_scxs.py, after `serve.py`): on `serve_pend`'s
+          premises, over the crossings' model on the map the copy leaves,
+          the crossings' two facts (`RG.kept`, `RG.after`): `copy_pend`,
+          then `crossings_kept` and `crossings_after` with the arguments
+          `serve_pend` gives `crossings_pend` (read from `sp.go`'s text).
+          Proof-only mutant: a crossing's key put at its far end
+          (`put_far_serve`). S.
+        - `copied-set.loop.compose.host.lacks` — planned — the crossings'
+          positions none of the keys (`RG.lacks.all`, `cxs_start`'s premise)
+          from the copied set's invariant by `tpl_keys` and the index's
+          `lacks_keys`, which discharges `cursor-laws.loop.shape.keys`. S.
+        - `copied-set.loop.compose.host.value` — planned — a file pair of
+          its own (glam/CARRY_LAWS.bend, importing COPIED's and SERVE's
+          proofs): a value's serve keeps the copied set's facts,
+          `value_keep` with `serve_cxs`'s facts, the template freeze's. M.
+        - `copied-set.loop.compose.host.root` — planned — likewise the
+          root's, `root_keep` with `serve_cxs`'s and `crossings_look`'s
+          facts. M.
       - `copied-set.loop.compose.next` — planned — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested

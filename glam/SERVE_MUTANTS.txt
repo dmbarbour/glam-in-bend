@@ -321,3 +321,12 @@ M = Con{8, Con{12, Con{16, Con{28, Nil{}}}}}
 nc = 12
 rn = 0
 rp = 0
+
+=== put_far_serve serve_cxs
+a crossing making a cursor keyed at its far end instead of its position,
+so that its position is no key after (caught by the proof only, as
+glam/MUTANTS.txt's put_far: the crossings' laws' proofs fail on it)
+--- ring_model.bend
+      IM.ix.put(I, x, src, b)
++++
+      IM.ix.put(I, x, far, b)

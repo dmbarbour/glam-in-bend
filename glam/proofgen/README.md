@@ -79,10 +79,13 @@ to a marker's line must keep the marker matching, or the whole file runs.
     over the index (`copy_pend`, `serve_pend`, `serve_keeps`,
     `serve_ring_exact`, `serve_root_keeps`).
 18. `serve.py`: the file assembled.
+19. `gen_scxs.py`: `serve_cxs`, the crossings' two facts over the copy's
+    map, `serve_pend`'s arguments to `crossings_pend` (read from `sp.go`'s
+    text) given `crossings_kept` and `crossings_after`.
 
 Then both files:
 
-19. `cut.py`: each cut to the definitions its laws reach.
+20. `cut.py`: each cut to the definitions its laws reach.
 
 ## Changing a proof
 

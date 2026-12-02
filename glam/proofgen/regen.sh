@@ -60,6 +60,7 @@ CPI_PART=5 run sv/gen_cpi.py
 CPI_PART=6 run sv/gen_cpi.py
 CPI_PART=7 run sv/gen_cpi.py
 run serve.py
+run gen_scxs.py
 # both cut to what their laws reach
 run cut.py
 
