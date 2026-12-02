@@ -790,3 +790,22 @@ N = Con{8, Con{16, Con{20, Con{24, Con{36, Nil{}}}}}}
 cs = Con{R.FzC{0, 11, False{}, 3}, Nil{}}
 k = 9
 nc = 16
+
+=== put_far crossings_after
+a crossing making a cursor keyed at its far end instead of its position,
+so that its position is no key after (caught by the proof only: a
+witness needs an index realized in a heap, as the materializer's mutants
+note; the index's proofs fail on it first, ky.st)
+--- ring_model.bend
+      IM.ix.put(I, x, src, b)
++++
+      IM.ix.put(I, x, far, b)
+
+=== del_src crossings_kept
+a crossing joining a cursor found at its far end but removing the key at
+its own position, so that a key no crossing looks for may go (caught by
+the proof only, as put_far)
+--- ring_model.bend
+      IM.ix.del(I, y, far)
++++
+      IM.ix.del(I, y, src)

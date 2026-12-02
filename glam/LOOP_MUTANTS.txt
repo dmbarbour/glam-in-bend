@@ -3,6 +3,10 @@ R.situate), each naming the laws of glam/LOOP_LAWS.bend it should fail
 (docs/Proving.md; the gate runs scripts/one_law.py --mutants on this
 file). Each is caught by its law's proof failing: a heap with a free list
 and a leaf laid out apart is costly to build as a witness.
+Its laws' proofs import glam/PROOF.bend, which the crossings' laws
+(crossings_after, crossings_kept) grew past the default cap's 1500 MB
+(word1_left killed at 22 s, caught at 4000 MB; 2026-12-02):
+cap: 4000 300
 
 === index_not_empty situate_pend
 the situating node's word 3 written the source's entry, not itself, so

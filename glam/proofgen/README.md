@@ -69,17 +69,20 @@ to a marker's line must keep the marker matching, or the whole file runs.
 14. `gen_lera.py`: `leave_era_pend`.
 15. `gen_compose.py`: each step law's conclusion widened
     (`step-laws-conclude-next-premises`).
+16. `gen_cxa.py`: the crossings' positions and keys after them
+    (`crossings_after`, `crossings_kept`): `crossings_look`'s induction
+    with its head's fact replaced, and that law applied to each key.
 
 `glam/SERVE_PROOF.bend`, from `SERVE_PROOF.bend.in`:
 
-16. `sv/gen_cpi.py`, run for its parts 5, 6 and 7: the copy's sections
+17. `sv/gen_cpi.py`, run for its parts 5, 6 and 7: the copy's sections
     over the index (`copy_pend`, `serve_pend`, `serve_keeps`,
     `serve_ring_exact`, `serve_root_keeps`).
-17. `serve.py`: the file assembled.
+18. `serve.py`: the file assembled.
 
 Then both files:
 
-18. `cut.py`: each cut to the definitions its laws reach.
+19. `cut.py`: each cut to the definitions its laws reach.
 
 ## Changing a proof
 

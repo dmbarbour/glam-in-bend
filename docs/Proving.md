@@ -530,6 +530,12 @@ it alone taught. Add to this file what a new proof teaches.
   itself down as `ih`, a lambda of the next node and its premises
   (`@y:U32 -> {...} -> ...`), which the last lemma applies
   (`climb_done`).
+- **A proof file's growth raises its importers' mutant runs.** A mutant
+  checks the law's proof with the files it imports, so lemmas added to
+  one (glam/PROOF.bend's crossings' laws) can push another file's
+  mutants past the default cap, reported as a crash, "not caught"
+  (LOOP's `word1_left`, caught at 4000 MB). Rerun the mutant with
+  `--cap` before suspecting the proof; raise the file's `cap:` line.
 - **A witness reads no word at a large address.** A mutant that skips a
   test the witness passed unmutated may evaluate what that test guarded:
   the static eraser's base, `0xFFFFFFFC`, read as a word's slot, became a

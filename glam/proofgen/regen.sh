@@ -54,6 +54,7 @@ run gen_jnk.py
 run gen_cxl.py
 run gen_lera.py
 run gen_compose.py
+run gen_cxa.py
 # glam/SERVE_PROOF.bend: the hand-kept part, then the copy's sections
 CPI_PART=5 run sv/gen_cpi.py
 CPI_PART=6 run sv/gen_cpi.py
