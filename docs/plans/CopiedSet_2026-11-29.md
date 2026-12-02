@@ -745,23 +745,26 @@ tree's crossings).
         for `.host`, where S's range joins the loop's facts. Its mutant, the
         mark written into a copied control's principal word, refuted by a
         lift below the root (`WT.lift`). M.
-      - `copied-set.loop.compose.root` — active — the first serve, at the
-        source's root, its key the interface's: the invariant from S empty
-        to the root's tree (`serve_keep` is away from the root). Read
-        2026-12-02: the write phase makes the root's port facing the
-        interface the template's root, no crossing (`fz.peer.k`), and the
-        serve's own leave takes the served key out after the crossings
-        (`serve.bend`'s `rt`, `serve_root_loop`'s `IM.ix.del`). So
-        `tree_keep` serves as it stands (any keys after, drawn from the old
-        and the crossings' positions but the served one); `tree_comp` does
-        not, the old key neither kept nor joined, and its invariant after
-        false while the served key stands. Built: `tree_comp_b`
-        (glam/COPIED_LAWS.bend), `tree_comp` reading only the invariant
-        after's two parts its proof uses, S grown aligned and without the
-        interface; one core (`tc.core`), `tree_comp` its corollary through
-        `tc.inv_b`, its statement unchanged. To come: the root's law,
-        `tree_comp_b` with the keys after the crossings, then `comp_del` for
-        the served key, whose port faces the root, listed. M.
+      - `copied-set.loop.compose.root` — built 2026-12-02 — the first serve,
+        at the source's root, its key the interface's. Read 2026-12-02: the
+        write phase makes the root's port facing the interface the
+        template's root, no crossing (`fz.peer.k`), and the serve's own
+        leave takes the served key out after the crossings (`serve.bend`'s
+        `rt`, `serve_root_loop`'s `IM.ix.del`). So `tree_keep` serves as it
+        stands; `tree_comp` does not, the old key neither kept nor joined,
+        its invariant after false while the served key stands.
+        `tree_comp_b`: `tree_comp` reading only the invariant after's two
+        parts its proof uses (S grown aligned, without the interface), one
+        core, `tree_comp` its corollary, its statement unchanged.
+        `root_keep` (`rk.*`): under `tpl_word`'s premises, the invariant and
+        completeness before, the served key found before and after the
+        crossings, their two facts, the index's layout after them and the
+        key's port facing the root back, the walk met nothing or S grown
+        keeps the invariant and is complete with the keys after the root's
+        leave: `tree_keep`, `tree_comp_b` with the keys after the crossings,
+        `comp_del` for the served key, the root the walk's first node (the
+        ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
+        Proof-only mutant: `far_next_comp`, through the shared core. M.
       - `copied-set.loop.compose.host` — planned — a file pair of its own
         (glam/CARRY_LAWS.bend, importing COPIED's and LOOP's proofs, so
         that neither verdict grows): a value's serve through `materialize`
