@@ -547,10 +547,18 @@ tree's crossings).
                 proves its own facts kept past the error count's write
                 (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
                 lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
-                review of the lines it saves against the verdict's cost,
-                as `cursor-laws.proofs.shared.bases` rules. The
-                maintainer, 2026-12-01, from the summary's ideas. S to
-                M.
+                review of the lines it saves against the verdict's cost, as
+                `cursor-laws.proofs.shared.bases` rules. The maintainer,
+                2026-12-01, from the summary's ideas. S to M. Reviewed
+                2026-12-02: the three instances' own conditions, their kept,
+                head and step lemmas come to about 30 kB of the file's 524
+                kB; a shared node condition (the port words as in V, off the
+                error count's slot, aligned, in range, the source's kind)
+                would take about 10 kB of them, `tpl_comp`'s ports'
+                conditions (`bd.pk`, `bd.pket`) staying its own: about a
+                second of the verdict's 67 s, for three proofs rewritten.
+                Waits for a fourth instance, which would take the shared
+                condition from its start and the three with it.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
               2026-12-01 — two laws beside `crossings_look`
               (glam/LAWS.bend), on its premises (the serve's index
