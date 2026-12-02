@@ -330,3 +330,29 @@ glam/MUTANTS.txt's put_far: the crossings' laws' proofs fail on it)
       IM.ix.put(I, x, src, b)
 +++
       IM.ix.put(I, x, far, b)
+
+=== put_drops_cursor_serve serve_look
+the model's insert putting its new leaf beside the leaf it meets in that
+leaf's place too, so that a crossing making a cursor beside the served
+one drops it from the index (caught by the proof only, as
+glam/MUTANTS.txt's put_drops_cursor, whose witness realizes the index in
+no serve's heap)
+--- index_model.bend
+    case True{}:
+      Br{b, c, cur, Lf{x, k}}
+    case False{}:
+      Br{b, c, Lf{x, k}, cur}
++++
+    case True{}:
+      Br{b, c, Lf{x, k}, Lf{x, k}}
+    case False{}:
+      Br{b, c, Lf{x, k}, Lf{x, k}}
+
+=== crossings_skips_serve serve_ix
+a crossing skipped, its placeholder neither joined nor made a cursor
+(caught by the proof only: crossings_pend, which serve_ix composes,
+fails on it)
+--- ring.bend
+      crossings(rest, crossing(q, c, situ), situ)
++++
+      crossings(rest, q, situ)
