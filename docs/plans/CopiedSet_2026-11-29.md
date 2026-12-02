@@ -836,13 +836,20 @@ tree's crossings).
           parent, so a node of S facing a key (no node of S does) or the
           interface. Its mutant, finished's step taking only the
           interface's ports, refuted on a 64-word view. S.
-        - `copied-set.loop.compose.next.freeze` — planned — `freeze_frame`
-          over a list: S grown, aligned and in range (`FM.cs.rng`), keeps
-          its principal words and kinds across freeze, the capacity too, and
-          the boundary over the ports of S and the interface (`FM.cs.bds`):
-          each word read a port's or a header's, off the error count's slot
-          by `kw.offb` (the interface's at base 28, in range below a
-          capacity past 7). M.
+        - `copied-set.loop.compose.next.freeze` — built 2026-12-02 —
+          `freeze_contract` (glam/KINDS_LAWS.bend, `fc.*`; `FM.cs.rng` in
+          glam/freeze_model.bend): under `freeze_frame`'s premises and the
+          capacity within the words, a list aligned and in range keeps its
+          principal words and kinds across freeze, the capacity too, and
+          the boundary over the ports of the list and the interface.
+          `freeze_frame` at each word the contract reads (each port's,
+          each node's header, each peer's header, the capacity's), off the
+          error count's slot by `kw.offb`, `rt.sl` or the residue mod 4;
+          the interface at 28, in range below a capacity past the root's
+          index (the hub's `lt_of_le_of_lt`); the boundary at each port a
+          Bool tautology once the later view's reads are the earlier's.
+          Its mutant, the mark written into a copied control's principal
+          word, refuted on `WT.lift` with the list [36]. M.
         - `copied-set.loop.compose.next.step` — planned — one loop step for
           a value's serve over the combined invariant (the copied set's
           invariant, completeness, S finished within its fuel and in range):

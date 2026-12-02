@@ -303,3 +303,36 @@ law freeze_frame:
   for +x: U32
   for +hne: {Nat.is_eq(AD.slot(P.at_errs(), d), AD.slot(x, d)) == False{} : Bool}
   {(U32.is_eq(P.rk(KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, x)), P.rk(KMd.word(AD.view(U32, RG.words(h)), d, x))) && (Nat.is_eq(Nat.mod(AD.slot(x, d), 4n), 0n) || U32.is_eq(KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, x), KMd.word(AD.view(U32, RG.words(h)), d, x)))) == True{} : Bool}
+
+# LAW: freeze keeps the copied set's contract over a list
+# (copied-set.loop.compose.next.freeze): under freeze_frame's premises and
+# the capacity within the words, a list L aligned and in range keeps its
+# principal words and kinds across freeze, the capacity too, and the
+# boundary over the ports of L and the interface (FM.cs.bds): each word
+# the contract reads a port's, a header's or the capacity's, off the error
+# count's slot (kw.offb; the interface at 28, in range below a capacity
+# past the root's index). So that loop_carry takes freeze's contract.
+# Record: copied-nodes-untouched
+# Record: copied-controls-unfused
+law freeze_contract:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for +L: List<&2, U32>
+  for +hLb: {RG.bases(L) == True{} : Bool}
+  for hLr: {FM.cs.rng(L, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  {(FM.cs.same(L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d) && (FM.cs.kinds(L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d) && (U32.is_le(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()), KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, P.at_wcap())) && FM.cs.bds(FM.ports(Con{P.iface(), L}), L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d)))) == True{} : Bool}
