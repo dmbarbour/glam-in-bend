@@ -1465,6 +1465,36 @@ def Laws.loop_carry(Y, S, K, V0, V1, d, kf, m, hI, hc, hfy, hfs, hs, hk, hw, hb)
     MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d), FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d), Laws.comp_kept(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V0, V1, d, hc, hb),
       Laws.fins_kept(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V0, V1, d, hcl, hs, hf0)))
 
+# in range below a capacity, so below a larger
+def lc.rm(L: List<&2, U32>, +Va: List<&2, U32>, +Vb: List<&2, U32>, +d: Nat, +h: {FM.cs.rng(L, Va, d) == True{} : Bool}, +hle: {U32.is_le(KMd.word(Va, d, P.at_wcap()), KMd.word(Vb, d, P.at_wcap())) == True{} : Bool}) -> {FM.cs.rng(L, Vb, d) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      +hc = MB.eq_true_of_and_left((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(Va, d, P.at_wcap()))), FM.cs.rng(r, Va, d), h)
+      MB.and_eq_true((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(Vb, d, P.at_wcap()))), FM.cs.rng(r, Vb, d), MB.and_eq_true(U32.is_ge((c >> 2n : U32), P.first()), U32.is_lt((c >> 2n : U32), KMd.word(Vb, d, P.at_wcap())),
+          MB.eq_true_of_and_left(U32.is_ge((c >> 2n : U32), P.first()), U32.is_lt((c >> 2n : U32), KMd.word(Va, d, P.at_wcap())), hc),
+          ck.lt((c >> 2n : U32), KMd.word(Va, d, P.at_wcap()), KMd.word(Vb, d, P.at_wcap()), MB.eq_true_of_and_right(U32.is_ge((c >> 2n : U32), P.first()), U32.is_lt((c >> 2n : U32), KMd.word(Va, d, P.at_wcap())), hc), hle)),
+        lc.rm(r, Va, Vb, d, MB.eq_true_of_and_right((U32.is_ge((c >> 2n : U32), P.first()) && U32.is_lt((c >> 2n : U32), KMd.word(Va, d, P.at_wcap()))), FM.cs.rng(r, Va, d), h), hle))
+
+# at most, at most: at most
+def lc.le(+a: U32, +b: U32, +c: U32, +h1: {U32.is_le(a, b) == True{} : Bool}, +h2: {U32.is_le(b, c) == True{} : Bool}) -> {U32.is_le(a, c) == True{} : Bool}:
+  +n1 = Equal.trans(Bool, Nat.is_le(U32.to_nat(a), U32.to_nat(b)), U32.is_le(a, b), True{}, Equal.sym(Bool, U32.is_le(a, b), Nat.is_le(U32.to_nat(a), U32.to_nat(b)), WL.is_le_to_nat(a, b)), h1)
+  +n2 = Equal.trans(Bool, Nat.is_le(U32.to_nat(b), U32.to_nat(c)), U32.is_le(b, c), True{}, Equal.sym(Bool, U32.is_le(b, c), Nat.is_le(U32.to_nat(b), U32.to_nat(c)), WL.is_le_to_nat(b, c)), h2)
+  Equal.trans(Bool, U32.is_le(a, c), Nat.is_le(U32.to_nat(a), U32.to_nat(c)), True{}, WL.is_le_to_nat(a, c), WL.nat_le_trans(U32.to_nat(a), U32.to_nat(b), U32.to_nat(c), n1, n2))
+
+def Laws.loop_step(Y, S, K, V0, V1, V2, d, kf, m, hI, hc, hfy, hfs, hr, hs1, hk1, hw1, hb1, hs2, hk2, hw2, hb2):
+  +c1 = Laws.loop_carry(Y, S, K, V0, V1, d, kf, m, hI, hc, hfy, hfs, hs1, hk1, hw1, hb1)
+  +hI1 = MB.eq_true_of_and_left(FM.cs.inv(List.append(&2, U32, Y, S), K, V1, d), (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d) && FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d)), c1)
+  +c1r = MB.eq_true_of_and_right(FM.cs.inv(List.append(&2, U32, Y, S), K, V1, d), (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d) && FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d)), c1)
+  +hc1 = MB.eq_true_of_and_left(FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d), FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d), c1r)
+  +hf1 = MB.eq_true_of_and_right(FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, d), FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, d), c1r)
+  +hcl1 = MB.eq_true_of_and_left(FM.cs.closed(List.append(&2, U32, Y, S), List.append(&2, U32, Y, S), V1, d), (FM.cs.kfree(List.append(&2, U32, Y, S), K, V1, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(List.append(&2, U32, Y, S))}) && (RG.bases(List.append(&2, U32, Y, S)) && (Bool.not(RG.has(List.append(&2, U32, Y, S), P.iface())) && FM.cs.lv(K, V1, d))))), hI1)
+  MB.and_eq_true(FM.cs.inv(List.append(&2, U32, Y, S), K, V2, d), (FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V2, d) && (FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V2, d) && FM.cs.rng(List.append(&2, U32, Y, S), V2, d))), Laws.inv_kept(List.append(&2, U32, Y, S), K, V1, V2, d, hI1, hs2, hk2, hw2),
+    MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V2, d), (FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V2, d) && FM.cs.rng(List.append(&2, U32, Y, S), V2, d)), Laws.comp_kept(FM.ports(Con{P.iface(), List.append(&2, U32, Y, S)}), List.append(&2, U32, Y, S), K, V1, V2, d, hc1, hb2),
+      MB.and_eq_true(FM.cs.fins(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V2, d), FM.cs.rng(List.append(&2, U32, Y, S), V2, d), Laws.fins_kept(List.append(&2, U32, Y, S), Nat.add(m, 1n+kf), V1, V2, d, hcl1, hs2, hf1),
+        lc.rm(List.append(&2, U32, Y, S), V0, V2, d, hr, lc.le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap()), KMd.word(V2, d, P.at_wcap()), hw1, hw2)))))
+
 # --- the serve at the source's root keeps the invariant and completeness
 # (rk.*; copied-set.loop.compose.root)
 

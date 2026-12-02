@@ -31,7 +31,7 @@ V0 = List.replicate(U32, 64n, 0)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
-=== fin_off_port fin_kept fins_kept loop_carry
+=== fin_off_port fin_kept fins_kept loop_carry loop_step
 finished read through a node's first auxiliary port (32 finished through
 word 34 before, its word 34 cleared after)
 --- freeze_model.bend
@@ -57,6 +57,16 @@ S = [32]
 K = []
 V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
+d = 6n
+kf = 1n
+m = 0n
+>>> witness loop_step
+Y = []
+S = [32]
+K = []
+V0 = List.set(&2, U32, List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 33n, 28)
+V2 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 33n, 28)
 d = 6n
 kf = 1n
 m = 0n
