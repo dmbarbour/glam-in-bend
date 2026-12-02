@@ -372,6 +372,40 @@ law tree_comp:
   for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K1) == True{} : Bool}
   for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+# LAW: tree_comp with the invariant after read for its two parts the
+# composition uses (copied-set.loop.compose.root): S grown by the walk's
+# list aligned and without the interface, whatever the keys after, so that
+# the serve at the source's root, whose served key the crossings leave and
+# the serve's own leave takes out, may take the keys after the crossings.
+# Record: cursors-indexed
+# Record: copy-reduced-function-nets
+law tree_comp_b:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +K1: List<&2, U32>
+  for hI: {FM.cs.inv(S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hkp: {RG.kept(K, FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K1) == True{} : Bool}
+  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K1) == True{} : Bool}
+  for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (RG.bases(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)) && Bool.not(RG.has(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), P.iface())))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
 
 # LAW: a value's serve keeps the invariant and completeness
 # (copied-set.loop.value): on serve_keep's premises, completeness before

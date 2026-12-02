@@ -194,7 +194,7 @@ first)
 +++
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 
-=== far_next_comp tree_comp
+=== far_next_comp tree_comp tree_comp_b
 a crossing recording the word after the one its port faced, so that a
 key the crossings join is not the port the listed position faces
 (caught by the proof only: the law's premises name the crossings' far
