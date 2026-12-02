@@ -9,9 +9,9 @@ def T(x): return '{' + x + ' == True{} : Bool}'
 def Fq(x): return '{' + x + ' == False{} : Bool}'
 def disj(ds): return ds[0] if len(ds) == 1 else f'({ds[0]} || {disj(ds[1:])})'
 def at(ds, i, pf):
-    inner = pf if i == len(ds) - 1 else f'cxa.orl({ds[i]}, {disj(ds[i+1:])}, {pf})'
+    inner = pf if i == len(ds) - 1 else f'XP.or_t_l({ds[i]}, {disj(ds[i+1:])}, {pf})'
     for j in range(i - 1, -1, -1):
-        inner = f'cxa.orr({ds[j]}, {disj(ds[j+1:])}, {inner})'
+        inner = f'XP.or_t_r({ds[j]}, {disj(ds[j+1:])}, {inner})'
     return inner
 
 MAPV = 'AD.view(U32, LAT.fromT(U32, tm))'
@@ -32,20 +32,6 @@ HELP = f'''
 # was a key (then a key of K0 or a crossing's position) or a later
 # crossing looks for it; the keys at each step within K0 and the
 # positions
-
-def cxa.orl(+a: Bool, +b: Bool, +h: {T("a")}) -> {T("(a || b)")}:
-  match a:
-    case True{{}}:
-      {{==}}
-    case False{{}}:
-      Empty.absurd({T("(False{} || b)")}, MB.false_ne_true()(h))
-
-def cxa.orr(+a: Bool, +b: Bool, +h: {T("b")}) -> {T("(a || b)")}:
-  match a:
-    case True{{}}:
-      {{==}}
-    case False{{}}:
-      h
 
 # a key a lookup finds is a key: the descent ends at a leaf of the tree
 def cxa.hit(+e: Bool, +x: U32, +kk: U32, +k: U32, +y: U32, +he: {{U32.is_eq(kk, k) == e : Bool}}, +h: {{IM.mb.hit(e, x) == Some{{y}} : Maybe<&2, U32>}}) -> {T("RG.has([kk], k)")}:
@@ -85,10 +71,10 @@ def cxa.app(A: List<&2, U32>, +B: List<&2, U32>, +z: U32, +h: {T("RG.has(List.ap
       h
     case Con{{+a, +r}}:
       or_cases(U32.is_eq(a, z), RG.has(List.append(&2, U32, r, B), z), Bool.or((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z)), h,
-        he => cxa.orl((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), cxa.orl(U32.is_eq(a, z), RG.has(r, z), he)),
+        he => XP.or_t_l((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), XP.or_t_l(U32.is_eq(a, z), RG.has(r, z), he)),
         hr => or_cases(RG.has(r, z), RG.has(B, z), Bool.or((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z)), cxa.app(r, B, z, hr),
-          hr2 => cxa.orl((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), cxa.orr(U32.is_eq(a, z), RG.has(r, z), hr2)),
-          hb => cxa.orr((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), hb)))
+          hr2 => XP.or_t_l((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), XP.or_t_r(U32.is_eq(a, z), RG.has(r, z), hr2)),
+          hb => XP.or_t_r((U32.is_eq(a, z) || RG.has(r, z)), RG.has(B, z), hb)))
 
 # the keys after a put, or a removal, within Z
 def cxa.put(Y: List<&2, U32>, +I: IM.Ix, +x: U32, +k: U32, +b: U32, +Zs: List<&2, U32>, +hY: {T("RG.sub(Y, IM.ix.keys(IM.ix.put(I, x, k, b)))")}, +hI: {T("RG.sub(IM.ix.keys(I), Zs)")}, +hk: {T("RG.has(Zs, k)")}) -> {T("RG.sub(Y, Zs)")}:
@@ -131,15 +117,6 @@ def cxa.fo(cs: List<&2, R.FzC>, +z: U32, +h: {Fq("RG.hasfar(cs, z)")}) -> {T("RG
             ME.subst(Bool, w => {T("Bool.not(w)")}, False{{}}, U32.is_eq(far, z), Equal.sym(Bool, U32.is_eq(far, z), False{{}}, XP.gn.fl(U32.is_eq(far, z), RG.hasfar(r, z), h)), {{==}}),
             cxa.fo(r, z, XP.gn.fr(U32.is_eq(far, z), RG.hasfar(r, z), h)))
 
-# a list within itself and more
-def cxa.subl(Y: List<&2, U32>, +B: List<&2, U32>) -> {T("RG.sub(Y, List.append(&2, U32, Y, B))")}:
-  match Y:
-    case Nil{{}}:
-      {{==}}
-    case Con{{+y, +r}}:
-      MB.and_eq_true(RG.has(Con{{y, List.append(&2, U32, r, B)}}, y), RG.sub(r, Con{{y, List.append(&2, U32, r, B)}}),
-        cxa.orl(U32.is_eq(y, y), RG.has(List.append(&2, U32, r, B), y), XP.is_eq_self(y)), sub_cons_r(r, y, List.append(&2, U32, r, B), cxa.subl(r, B)))
-
 # the crossing put and found: its key found after the rest, none looking
 # for it (crossings_look)
 def cxa.put2(+m2: Maybe<&2, U32>, +tw: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +d: Nat, +dm: Nat, +s: U32, +I: IM.Ix, +L: List<&2, U32>, +F: List<&2, U32>, +N: List<&2, U32>, +rest: List<&2, R.FzC>,
@@ -170,7 +147,7 @@ def cxa.hd(+m: Maybe<&2, U32>, +tw: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LA
       +hI1 = XL.put_inv(I, x, src, RG.cx.hd(F), hiv, ha)
       +hkp = ME.subst(Bool, w => {T("w")}, Bool.or(U32.is_eq(src, src), RG.has(IM.ix.keys(I), src)), RG.has(IM.ix.keys({IDX('None{}')}), src),
         Equal.sym(Bool, RG.has(IM.ix.keys({IDX('None{}')}), src), Bool.or(U32.is_eq(src, src), RG.has(IM.ix.keys(I), src)), XL.put_keys(I, x, src, RG.cx.hd(F), src)),
-        cxa.orl(U32.is_eq(src, src), RG.has(IM.ix.keys(I), src), XP.is_eq_self(src)))
+        XP.or_t_l(U32.is_eq(src, src), RG.has(IM.ix.keys(I), src), XP.is_eq_self(src)))
       or_cases(RG.hasfar(rest, src), Bool.not(RG.hasfar(rest, src)), {disj(HD('None{}'))}, MB.or_not_self(RG.hasfar(rest, src)),
         hh => {at(HD('None{}'), 3, 'hh')},
         hn => {at(HD('None{}'), 0, f"cxa.put2(IM.ix.look({IDX('None{}')}, src), tw, ta, tm, d, dm, s, I, L, F, N, rest, x, src, neg, far, hI1, hkp, {{==}}, hC, hokr, hfmt, hd32, hdm, hN, hB, cxa.fo(rest, src, MB.eq_false_of_not_eq_true(RG.hasfar(rest, src), hn)))")})
@@ -218,7 +195,7 @@ def derive(proof):
     mm = rp(mm, '%em : {IM.ix.look(RG.cxs.I(RG.cxs(cs, AD.view(U32, _), dm, I, L, F)), k) == Some{nc} : Maybe<&2, U32>}',
             '%em : {RG.after(cs, IM.ix.keys(I), RG.srcs(cs), IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, _), dm, I, L, F)))) == True{} : Bool}')
     mm = rp(mm, 'cxl.go(cs, ', 'cxa.go(cs, ')
-    mm = rp(mm, 'k, nc, hk, hu, ', 'IM.ix.keys(I), RG.srcs(cs), cxa.subl(IM.ix.keys(I), RG.srcs(cs)), sub_refl(RG.srcs(cs)), ')
+    mm = rp(mm, 'k, nc, hk, hu, ', 'IM.ix.keys(I), RG.srcs(cs), sub_appl(IM.ix.keys(I), RG.srcs(cs)), sub_refl(RG.srcs(cs)), ')
     law_pf = '''
 def Laws.crossings_after(w, a, map, d, dm, s, I, L, F, N, cs, hf, hd32, hfm, hdm, hN, hB, hp, hok):
   cxa.m(w, a, map, d, dm, s, I, L, F, N, cs, hf, hd32, hfm, hdm, hN, hB, hp, hok, LAT.mirror(U32, w), LAT.mirror(V.Val, a), LAT.mirror(U32, map))
@@ -267,8 +244,8 @@ def cxk.go(K: List<&2, U32>, +tw: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.
       +hz = and_l(RG.has(IM.ix.keys(I), z), RG.sub(r, IM.ix.keys(I)), hK)
       MB.and_eq_true((RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z) || RG.hasfar(cs, z)), RG.kept(r, cs, IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F)))),
         or_cases(RG.hasfar(cs, z), Bool.not(RG.hasfar(cs, z)), (RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z) || RG.hasfar(cs, z)), MB.or_not_self(RG.hasfar(cs, z)),
-          hh => cxa.orr(RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z), RG.hasfar(cs, z), hh),
-          hn => cxa.orl(RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z), RG.hasfar(cs, z),
+          hh => XP.or_t_r(RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z), RG.hasfar(cs, z), hh),
+          hn => XP.or_t_l(RG.has(IM.ix.keys(RG.cxs.I(RG.cxs(cs, AD.view(U32, M_), dm, I, L, F))), z), RG.hasfar(cs, z),
             cxk.one(IM.ix.look(I, z), tw, ta, tm, d, dm, s, I, L, F, N, cs, z, hf, hd32, hfm, hdm, hN, hB, hp, hok, hiv, hz, {{==}}, cxa.fo(cs, z, MB.eq_false_of_not_eq_true(RG.hasfar(cs, z), hn))))),
         cxk.go(r, tw, ta, tm, d, dm, s, I, L, F, N, cs, hf, hd32, hfm, hdm, hN, hB, hp, hok, hiv, and_r(RG.has(IM.ix.keys(I), z), RG.sub(r, IM.ix.keys(I)), hK)))
 
