@@ -730,12 +730,21 @@ tree's crossings).
         time (`WK.wo.fsm`), so that no sum is rearranged. Its mutant,
         finished read through the first auxiliary port, refuted by
         `fin_kept`'s views. S.
-      - `copied-set.loop.compose.freeze` — planned — freeze's own writes
-        keep the contract: the walk marks the copied controls' headers
-        (their kinds kept) and the write phase counts errors in a header
-        word, so that every kind and every word but the headers and the
-        error count stay. The contract between serves then splits into
-        freeze's, proved, and positioned demand's, a premise. M.
+      - `copied-set.loop.compose.freeze` — built 2026-12-02 — `freeze_frame`
+        (glam/KINDS_LAWS.bend, `fr.*`): under `tpl_live`'s premises, at any
+        word x off the error count's slot, the source freeze_tree hands back
+        has x's kind as before, and x's word too where x's slot is no base's
+        (mod 4). The walk's marks (`WK.wa.rk`, `WK.wa.lw`), the write
+        phase's error counts (`FP.em_t`, `FP.nd_t`, `et.fr`) through
+        `FP.ems`, the template's heap its state's tree (`fr.tph`);
+        `tpl_live`'s frame from the walk to the written template, its
+        prelude read from `lv.m`'s text. Pointwise: the error count at word
+        1 shares a principal word's residue mod 4, so that the contract over
+        S's words wants S in range (KINDS' `kw.o0`), which the walk gives
+        (`wt.rng`) and the invariant does not hold; the list's form waits
+        for `.host`, where S's range joins the loop's facts. Its mutant, the
+        mark written into a copied control's principal word, refuted by a
+        lift below the root (`WT.lift`). M.
       - `copied-set.loop.compose.root` — planned — the first serve, at the
         source's root, its key the interface's: the invariant from S empty
         to the root's tree (`serve_keep` is away from the root). M.
