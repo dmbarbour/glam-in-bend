@@ -823,11 +823,39 @@ tree's crossings).
           ladder instance, which `.tree.walk.shared` waits for: taken with
           it, the shared node condition first. Discharges `root_carry`'s
           far-end premise. M.
-      - `copied-set.loop.compose.next` — planned — across `serve_next` and
+      - `copied-set.loop.compose.next` — active — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested
         cursor's leaving the index; `cursor-laws.loop.shape.keys` and
-        `.walk.root.cursors` discharged. M.
+        `.walk.root.cursors` discharged. M. Sliced 2026-12-02:
+        - `copied-set.loop.compose.next.aux` — built 2026-12-02 —
+          `pos_aux` (glam/COPIED_LAWS.bend, `pa.*`): a key of the copied
+          set's, no interface, whose word is the root v and which v faces
+          back, is an auxiliary port as finished reads one (`walk_fins`'
+          premise of the root): a node's principal there would make v its
+          parent, so a node of S facing a key (no node of S does) or the
+          interface. Its mutant, finished's step taking only the
+          interface's ports, refuted on a 64-word view. S.
+        - `copied-set.loop.compose.next.freeze` — planned — `freeze_frame`
+          over a list: S grown, aligned and in range (`FM.cs.rng`), keeps
+          its principal words and kinds across freeze, the capacity too, and
+          the boundary over the ports of S and the interface (`FM.cs.bds`):
+          each word read a port's or a header's, off the error count's slot
+          by `kw.offb` (the interface's at base 28, in range below a
+          capacity past 7). M.
+        - `copied-set.loop.compose.next.step` — planned — one loop step for
+          a value's serve over the combined invariant (the copied set's
+          invariant, completeness, S finished within its fuel and in range):
+          `value_carry`, `walk_fins` (its root's parent finished by S's,
+          `.next.aux`), the walk's range, `.next.freeze`, then `loop_carry`
+          for freeze's contract and again for positioned demand's, a
+          premise. M to L.
+        - `copied-set.loop.compose.next.branches` — planned — the root's
+          step (`root_carry`), the frontier's (`climb_value`, then the
+          value's), the join's and the static's (`comp_del`, `inv_del`), a
+          nested cursor's; and the two discharges: `cxs_start`'s absence by
+          `keys_lack` (`cursor-laws.loop.shape.keys`), each served root's
+          parent finished, a node of S (`.walk.root.cursors`). M.
   - `copied-set.laws` — planned — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and

@@ -1609,3 +1609,35 @@ def Laws.keys_lack(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, 
       match w:
         case KM.MG{A}:
           kl.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, S, I, hcl, hkf, hk, hSb, hKo, hix, hvk, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the served key an auxiliary port (pa.*; copied-set.loop.compose.next.aux):
+# a node's principal there would make the root, facing it back, a node of
+# S facing a key or the interface
+
+# an or true, its right false: its left
+def pa.orr(+a: Bool, +b: Bool, +hb: {b == False{} : Bool}, +h: {(a || b) == True{} : Bool}) -> {a == True{} : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({False{} == True{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, b, False{}, Equal.sym(Bool, b, True{}, h), hb)))
+
+def pa.k(+z: Bool, +S: List<&2, U32>, +K: List<&2, U32>, +V: List<&2, U32>, +d: Nat, +pos: U32, +v: U32, +hcl: {FM.cs.closed(S, S, V, d) == True{} : Bool}, +hkf: {FM.cs.kfree(S, K, V, d) == True{} : Bool}, +hsub: {FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) == True{} : Bool}, +hSb: {RG.bases(S) == True{} : Bool}, +hpk: {RG.has(K, pos) == True{} : Bool}, +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}, +hpv: {U32.is_eq(KMd.word(V, d, (pos + 1 : U32)), v) == True{} : Bool}, +hvp: {U32.is_eq(KMd.word(V, d, (v + 1 : U32)), pos) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +hz: {U32.is_eq((pos .&. 3 : U32), 0) == z : Bool}, +hps: {RG.has(FM.ports(S), pos) == True{} : Bool}) -> {(U32.is_ne((pos .&. 3 : U32), 0) || U32.is_eq(P.base(pos), P.iface())) == True{} : Bool}:
+  match z:
+    case False{}:
+      %Equal.sym(Bool, U32.is_eq((pos .&. 3 : U32), 0), False{}, hz) : {(Bool.not(_) || U32.is_eq(P.base(pos), P.iface())) == True{} : Bool}
+      {==}
+    case True{}:
+      +ebp = MS.u32_eq_of_is_eq(P.base(pos), pos, WK.wb.alq(pos, hz))
+      +hpS = ME.subst(U32, w => {RG.has(S, w) == True{} : Bool}, P.base(pos), pos, ebp, KP.kp.pb(S, pos, hSb, hps))
+      +hpar = cl.at(S, S, pos, V, d, hcl, hpS)
+      +epv = MS.u32_eq_of_is_eq(KMd.word(V, d, (pos + 1 : U32)), v, hpv)
+      +ebv = MS.u32_eq_of_is_eq(P.base(v), v, hvb)
+      +hpar2 = ME.subst(U32, w => {(RG.has(S, w) || U32.is_eq(w, P.iface())) == True{} : Bool}, P.base(KMd.word(V, d, (pos + 1 : U32))), v, Equal.trans(U32, P.base(KMd.word(V, d, (pos + 1 : U32))), P.base(v), v, Equal.cong(U32, U32, q => P.base(q), KMd.word(V, d, (pos + 1 : U32)), v, epv), ebv), hpar)
+      +hvS = pa.orr(RG.has(S, v), U32.is_eq(v, P.iface()), hvi, hpar2)
+      Empty.absurd({(U32.is_ne((pos .&. 3 : U32), 0) || U32.is_eq(P.base(pos), P.iface())) == True{} : Bool}, MB.true_ne_false()(Equal.trans(Bool, True{}, RG.has(K, pos), False{}, Equal.sym(Bool, RG.has(K, pos), True{}, hpk),
+        MB.eq_false_of_not_eq_true(RG.has(K, pos), ME.subst(U32, w => {Bool.not(RG.has(K, w)) == True{} : Bool}, KMd.word(V, d, (v + 1 : U32)), pos, MS.u32_eq_of_is_eq(KMd.word(V, d, (v + 1 : U32)), pos, hvp), WK.wf2.kf_at(S, K, v, V, d, hkf, hvS))))))
+
+def Laws.pos_aux(S, K, V, d, pos, v, hcl, hkf, hsub, hSb, hpk, hpi, hpv, hvp, hvb, hvi):
+  +hps = KP.bd.orf(U32.is_eq(P.iface(), pos), RG.has(FM.ports(S), pos), TP.ue.nc(pos, P.iface(), hpi), WK.pk.has_sub(K, Con{P.iface(), FM.ports(S)}, pos, hsub, hpk))
+  MB.and_eq_true(Bool.not(P.is_static(pos)), (U32.is_ne((pos .&. 3 : U32), 0) || U32.is_eq(P.base(pos), P.iface())), WK.wt.not_f(P.is_static(pos), sj.nst(S, pos, hSb, hps)), pa.k(U32.is_eq((pos .&. 3 : U32), 0), S, K, V, d, pos, v, hcl, hkf, hsub, hSb, hpk, hpi, hpv, hvp, hvb, hvi, {==}, hps))
