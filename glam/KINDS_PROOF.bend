@@ -57,6 +57,7 @@ import ./WALK_PROOF.bend as WK
 import ./TABLE_PROOF.bend as TP
 import ./proofgen/align/ALIGN.bend as AL
 import ../spike/knet.bend as KN
+import ./witness_nets.bend as WT
 import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
 import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
 import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
@@ -3339,3 +3340,75 @@ def Laws.tpl_ports(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, 
       match w:
         case KM.MG{A}:
           tp.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- a crossing looks for a listed port's peer outside (tx.*;
+# copied-set.serve.kinds.climb.cross): the port a crossing's position
+# (tpl_comp), its far end the word after it (tpl_word)
+
+def tx.hf(C: List<&2, RN.FzC>, +y: U32, +Vw: List<&2, U32>, +d: Nat, +hw: {FM.cs.word(C, Vw, d) == True{} : Bool}, +hs: {RG.has(RG.srcs(C), y) == True{} : Bool}) -> {RG.hasfar(C, KMd.word(Vw, d, (y + 1 : U32))) == True{} : Bool}:
+  match C:
+    case Nil{}:
+      Empty.absurd({RG.hasfar(Nil{}, KMd.word(Vw, d, (y + 1 : U32))) == True{} : Bool}, MB.false_ne_true()(hs))
+    case Con{c, +r}:
+      match c:
+        case RN.FzC{+at, +src, +neg, +far}:
+          SPP.or_cases(U32.is_eq(src, y), RG.has(RG.srcs(r), y), RG.hasfar(Con{RN.FzC{at, src, neg, far}, r}, KMd.word(Vw, d, (y + 1 : U32))), hs,
+            he => FP.or_l(U32.is_eq(far, KMd.word(Vw, d, (y + 1 : U32))), RG.hasfar(r, KMd.word(Vw, d, (y + 1 : U32))), ME.subst(U32, w => {U32.is_eq(far, KMd.word(Vw, d, (w + 1 : U32))) == True{} : Bool}, src, y, MS.u32_eq_of_is_eq(src, y, he),
+              MB.eq_true_of_and_left(U32.is_eq(far, KMd.word(Vw, d, (src + 1 : U32))), FM.cs.word(r, Vw, d), hw))),
+            hr => SPP.or_r(U32.is_eq(far, KMd.word(Vw, d, (y + 1 : U32))), RG.hasfar(r, KMd.word(Vw, d, (y + 1 : U32))), tx.hf(r, y, Vw, d, MB.eq_true_of_and_right(U32.is_eq(far, KMd.word(Vw, d, (src + 1 : U32))), FM.cs.word(r, Vw, d), hw), hr)))
+
+def tx.cp(+y: U32, +seen: List<&2, U32>, +C: List<&2, RN.FzC>, +Vw: List<&2, U32>, +d: Nat, +hcp: {FM.cs.cp(y, seen, RG.srcs(C), Vw, d) == True{} : Bool},
+  +hyl: {FM.cs.lp(y, Vw, d) == True{} : Bool}, +hys: {P.is_static(KMd.word(Vw, d, (y + 1 : U32))) == False{} : Bool}, +hyS: {RG.has(seen, P.base(KMd.word(Vw, d, (y + 1 : U32)))) == False{} : Bool}, +hyi: {U32.is_eq(P.base(KMd.word(Vw, d, (y + 1 : U32))), P.iface()) == False{} : Bool}, +hye: {F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))) == False{} : Bool}) -> {RG.has(RG.srcs(C), y) == True{} : Bool}:
+  +h0 = bd.orf(Bool.not(FM.cs.lp(y, Vw, d)), (P.is_static(KMd.word(Vw, d, (y + 1 : U32))) || (RG.has(seen, P.base(KMd.word(Vw, d, (y + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(Vw, d, (y + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))) || RG.has(RG.srcs(C), y))))),
+    ME.subst(Bool, w => {Bool.not(w) == False{} : Bool}, True{}, FM.cs.lp(y, Vw, d), Equal.sym(Bool, FM.cs.lp(y, Vw, d), True{}, hyl), {==}), hcp)
+  +h1 = bd.orf(P.is_static(KMd.word(Vw, d, (y + 1 : U32))), (RG.has(seen, P.base(KMd.word(Vw, d, (y + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(Vw, d, (y + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))) || RG.has(RG.srcs(C), y)))), hys, h0)
+  +h2 = bd.orf(RG.has(seen, P.base(KMd.word(Vw, d, (y + 1 : U32)))), (U32.is_eq(P.base(KMd.word(Vw, d, (y + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))) || RG.has(RG.srcs(C), y))), hyS, h1)
+  +h3 = bd.orf(U32.is_eq(P.base(KMd.word(Vw, d, (y + 1 : U32))), P.iface()), (F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))) || RG.has(RG.srcs(C), y)), hyi, h2)
+  bd.orf(F.fz.is_era(KMd.word(Vw, d, P.base(KMd.word(Vw, d, (y + 1 : U32))))), RG.has(RG.srcs(C), y), hye, h3)
+
+def tx.k(+z: Bool, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +v: U32, +d: Nat, +y: U32, +he: {U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0) == z : Bool},
+  +rc: {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0) || FM.cs.comp(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool}, +rw: {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0) || FM.cs.word(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), AD.view(U32, LAT.fromT(U32, t0)), d)) == True{} : Bool},
+  +hy: {RG.has(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), y) == True{} : Bool}, +hyl: {FM.cs.lp(y, AD.view(U32, LAT.fromT(U32, t0)), d) == True{} : Bool}, +hys: {P.is_static(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32))) == False{} : Bool}, +hyS: {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32)))) == False{} : Bool}, +hyi: {U32.is_eq(P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32))), P.iface()) == False{} : Bool}, +hye: {F.fz.is_era(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32))))) == False{} : Bool}) -> {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32)))) == True{} : Bool}:
+  match z:
+    case True{}:
+      %Equal.sym(Bool, U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), True{}, he) : {(_ || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32)))) == True{} : Bool}
+      {==}
+    case False{}:
+      SPP.or_r(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32))),
+        tx.hf(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), y, AD.view(U32, LAT.fromT(U32, t0)), d, bd.orf(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), FM.cs.word(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), AD.view(U32, LAT.fromT(U32, t0)), d), he, rw),
+          tx.cp(y, FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), AD.view(U32, LAT.fromT(U32, t0)), d, bd.cp_at(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)))), AD.view(U32, LAT.fromT(U32, t0)), d, y,
+            bd.orf(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), FM.cs.comp(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)))), AD.view(U32, LAT.fromT(U32, t0)), d), he, rc), hy), hyl, hys, hyS, hyi, hye)))
+
+def tx.m(-A: Array<U32>, -a: Array<V.Val>, +v: U32, +d: Nat, hw: {AD.full(U32, A, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_le(2n, d) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{A}, a})) == True{} : Bool}, +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool},
+  hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, A), d, P.at_wcap()))) == True{} : Bool}, +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}, +k: Nat, hfin: {FM.fin(k, AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (v + 1 : U32)))) == True{} : Bool}, +j: Nat, hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, +hj: {Nat.is_lt(j, 30n) == True{} : Bool}, hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, A), d, v)))) == True{} : Bool}, hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, A), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool},
+  +y: U32, hy: {RG.has(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v))), y) == True{} : Bool}, hyl: {FM.cs.lp(y, AD.view(U32, A), d) == True{} : Bool}, hys: {P.is_static(KMd.word(AD.view(U32, A), d, (y + 1 : U32))) == False{} : Bool}, hyS: {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{A}, a}, v)), P.base(KMd.word(AD.view(U32, A), d, (y + 1 : U32)))) == False{} : Bool}, hyi: {U32.is_eq(P.base(KMd.word(AD.view(U32, A), d, (y + 1 : U32))), P.iface()) == False{} : Bool}, hye: {F.fz.is_era(KMd.word(AD.view(U32, A), d, P.base(KMd.word(AD.view(U32, A), d, (y + 1 : U32))))) == False{} : Bool}, m: LAT.Mirror(U32, A), ma: LAT.Mirror(V.Val, a)) -> {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{A}, a}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{A}, a}, v))), KMd.word(AD.view(U32, A), d, (y + 1 : U32)))) == True{} : Bool}:
+  (+t0, +e) = m
+  (+ta, +ea) = ma
+  +hft = LAP.full_t(U32, A, t0, d, e, hw)
+  +hwdx = LAB.subst(Array<U32>, qq => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{qq}, a})) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hwd)
+  +hvrx = LAB.subst(Array<U32>, qq => {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, qq), d, P.at_wcap()))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvr)
+  +hfinx = LAB.subst(Array<U32>, qq => {FM.fin(k, AD.view(U32, qq), d, P.base(KMd.word(AD.view(U32, qq), d, (v + 1 : U32)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hfin)
+  +hcapx = LAB.subst(Array<U32>, qq => {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, qq), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcap)
+  +hvkx = LAB.subst(Array<U32>, qq => {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, qq), d, v)))) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hvk)
+  +hcwx = LAB.subst(Array<U32>, qq => {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, qq), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hcw)
+  +hyx = LAB.subst(Array<U32>, qq => {RG.has(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{qq}, a}, v))), y) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hy)
+  +hylx = LAB.subst(Array<U32>, qq => {FM.cs.lp(y, AD.view(U32, qq), d) == True{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hyl)
+  +hysx = LAB.subst(Array<U32>, qq => {P.is_static(KMd.word(AD.view(U32, qq), d, (y + 1 : U32))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hys)
+  +hySx = LAB.subst(Array<U32>, qq => {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{qq}, a}, v)), P.base(KMd.word(AD.view(U32, qq), d, (y + 1 : U32)))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hyS)
+  +hyix = LAB.subst(Array<U32>, qq => {U32.is_eq(P.base(KMd.word(AD.view(U32, qq), d, (y + 1 : U32))), P.iface()) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hyi)
+  +hyex = LAB.subst(Array<U32>, qq => {F.fz.is_era(KMd.word(AD.view(U32, qq), d, P.base(KMd.word(AD.view(U32, qq), d, (y + 1 : U32))))) == False{} : Bool}, A, LAT.fromT(U32, t0), Equal.sym(Array<U32>, LAT.fromT(U32, t0), A, e), hye)
+  +hwd1 = LAB.subst(Array<V.Val>, qq => {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{LAT.fromT(U32, t0)}, qq})) == True{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hwdx)
+  +hy1 = LAB.subst(Array<V.Val>, qq => {RG.has(FM.ports(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, qq}, v))), y) == True{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hyx)
+  +hyS1 = LAB.subst(Array<V.Val>, qq => {RG.has(FM.fzr.seen(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, qq}, v)), P.base(KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32)))) == False{} : Bool}, a, LAT.fromT(V.Val, ta), Equal.sym(Array<V.Val>, LAT.fromT(V.Val, ta), a, ea), hySx)
+  +rc = Laws.tpl_comp(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v, d, hft, hd32, h2, hwd1, hvb, hvrx, hvi, k, hfinx, j, hcapx, hj, hvkx, hcwx)
+  +rw = Laws.tpl_word(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v, d, hft, hd32, h2, hwd1, hvb, hvrx, hvi, k, hfinx, j, hcapx, hj, hvkx, hcwx)
+  %e : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{_}, a}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{_}, a}, v))), KMd.word(AD.view(U32, _), d, (y + 1 : U32)))) == True{} : Bool}
+  %ea : {(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v)), 0) || RG.hasfar(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(P.H{KM.MG{LAT.fromT(U32, t0)}, _}, v))), KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, (y + 1 : U32)))) == True{} : Bool}
+  tx.k(U32.is_eq(FM.fzr.n(FM.tree.walk(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), 0), t0, ta, v, d, y, {==}, rc, rw, hy1, hylx, hysx, hyS1, hyix, hyex)
+
+def Laws.tpl_cross(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, y, hy, hyl, hys, hyS, hyi, hye):
+  match h:
+    case P.H{w, a}:
+      match w:
+        case KM.MG{A}:
+          tx.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, y, hy, hyl, hys, hyS, hyi, hye, LAT.mirror(U32, A), LAT.mirror(V.Val, a))

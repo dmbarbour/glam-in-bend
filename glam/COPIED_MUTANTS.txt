@@ -14,8 +14,8 @@ keep (32's parent the interface through word 34 before, nothing after)
 >>> witness closed_kept
 L = [32]
 S = []
-V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 
 === kfree_off_port kfree_kept
@@ -26,12 +26,12 @@ key-free read at a node's first auxiliary port (32's word 34 a key after)
       Bool.not(RG.has(K, KMd.word(V, d, (c + 2 : U32)))) && cs.kfree(r, K, V, d)
 >>> witness kfree_kept
 L = [32]
-K = [29]
+K = [28]
 V0 = List.replicate(U32, 64n, 0)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 29)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
-=== fin_off_port fin_kept
+=== fin_off_port fin_kept fins_kept
 finished read through a node's first auxiliary port (32 finished through
 word 34 before, its word 34 cleared after)
 --- freeze_model.bend
@@ -41,16 +41,24 @@ word 34 before, its word 34 cleared after)
 >>> witness fin_kept
 k = 1n
 S = [32]
-V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29), 34n, 29)
-V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 29)
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
 d = 6n
 x = 32
+>>> witness fins_kept
+k = 1n
+S = [32]
+V0 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 33n, 28)
+d = 6n
 
-=== join_keeps_key_serve serve_keep
+=== join_keeps_key_serve serve_keep value_keep
 a crossing joining the cursor at its far end without removing it, so
 that after a value's serve the served key stays, faced by the root just
 copied (tpl_keys's wired source served at 33, its root 36, the index
-holding 33 alone and one free node for the crossing at 37)
+holding 33 alone and one free node for the crossing at 37; for
+value_keep, WT.spine, its root's other port erased, so that
+completeness holds before with that one key)
 --- ring_model.bend
     case Some{+y}:
       IM.ix.del(I, y, far)
@@ -58,12 +66,25 @@ holding 33 alone and one free node for the crossing at 37)
     case Some{+y}:
       I
 >>> witness serve_keep
-h = P.H{KM.MG{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 9), 29, P.era()), 30, 32), 32, 1), 33, 29), 34, 36), 35, 44), 36, 1), 37, 33), 38, 45), 39, P.era()), 44, 1), 45, 34), 46, 37), 47, 48), 48, 18), 49, 46)}, [V.VUnit{} : V.Val^1n]}
+h = WT.chain()
 v = 36
 pos = 33
-d = 6n
+d = 9n
 k = 1n
-j = 4n
+j = 7n
+S = [32]
+I = IM.Has{IM.Lf{16, 33}}
+vm = []
+dm = 0n
+Lx = []
+Fx = [52]
+>>> witness value_keep
+h = WT.spine()
+v = 36
+pos = 33
+d = 9n
+k = 1n
+j = 7n
 S = [32]
 I = IM.Has{IM.Lf{16, 33}}
 vm = []
@@ -124,7 +145,7 @@ found_ignored; it fails at cd.st)
 +++
   Bool.not(P.is_static(f)) && (U32.is_eq((f .&. 3 : U32), 1) && U32.is_ne(P.base(f), P.iface()))
 
-=== comp_static_off comp_del
+=== comp_static_off comp_del comp_kept
 completeness asking a key of a port facing a static, so that a static's
 leave, which takes the served key out, leaves it false (node 32's first
 auxiliary port, 33, facing a static, 7, the index's one leaf; a static
@@ -144,10 +165,17 @@ x = 16
 k = 33
 V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
 d = 6n
+>>> witness comp_kept
+L = [33]
+S = []
+K = []
+V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 32, 1), 34, 7))
+V1 = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
+d = 6n
 
 === keys_any_iface_port kif_inv
-the invariant's keys any port of the interface, as the laws' two-port
-layout of it would have them, so that a key at its second port (29) is
+the invariant's keys any port of the interface, as a two-port layout of
+it would have them, so that a key at its second port (29) is
 a port of the interface though the interface is none (caught by the
 proof only: the mutation widens the premise, which a witness must hold
 unmutated; the proofs reading the invariant fail on it, KINDS' kp.core
@@ -168,7 +196,7 @@ holds none mutated; the freeze's proofs fail first, br.v)
 +++
       FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), (q + 1 : U32)}, curs}}
 
-=== end_at_parent climb_end
+=== end_at_parent climb_end climb_value
 the climb done at the parent of the node whose parent port the index
 finds, so that it ends at a node of S, its parent port no key (caught by
 the proof only, as found_ignored; climb_done holds of it, the climb
@@ -179,3 +207,47 @@ still done)
 +++
     case Some{+c}:
       Cl{s, h, P.base(f), True{}, False{}}
+
+=== bd_live_only comp_kept
+the source's contract asking only that a port live and facing a node
+outside after was live before, so that a port facing a static before
+and a node outside after, no key, passes (caught by the proof only: the
+mutation widens the premise, which a witness must hold unmutated)
+--- freeze_model.bend
+(F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))) || (cs.lp(p, V0, d) && cs.ob(p, S, V0, d))))))
++++
+(F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))) || cs.lp(p, V0, d)))))
+
+=== kinds_principal inv_kept
+the contract's kinds read at a node's principal word, so that a key's
+node may change its kind and its port pass its arity (caught by the
+proof only, as bd_live_only)
+--- freeze_model.bend
+      U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))) && cs.kinds(r, V0, V1, d)
++++
+      U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.kinds(r, V0, V1, d)
+
+=== iface_key_lp inv_kept
+a key at the interface read as any key, a live port, so that the
+interface's kind, which the contract does not keep (the interface no
+node of S), decides it: the root's kind, 8, before, none after
+--- freeze_model.bend
+      (U32.is_eq(k, P.iface()) || cs.lp(k, V, d)) && cs.lv(r, V, d)
++++
+      (False{} || cs.lp(k, V, d)) && cs.lv(r, V, d)
+>>> witness inv_kept
+S = []
+K = [28]
+V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 8))
+V1 = AD.view(U32, Array.set(U32, [0 : U32^6n], 3, 16))
+d = 6n
+
+=== fins_any climb_value
+the copied set read as finished whatever its nodes are, so that a
+frontier's tree hangs from a key whose node is not (caught by the proof
+only: the mutation widens the premise, which a witness must hold
+unmutated)
+--- freeze_model.bend
+      fin(k, V, d, c) && cs.fins(r, k, V, d)
++++
+      True{} && cs.fins(r, k, V, d)

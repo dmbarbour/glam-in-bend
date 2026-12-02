@@ -460,6 +460,43 @@ def cs.same(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -
     case Con{+c, r}:
       U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.same(r, V0, V1, d)
 
+# The source's contract across positioned demand, widened for completeness
+# and the live keys (copied-set.loop.source; copied-nodes-untouched: a
+# copied node keeps its slot, its kind and its ports, a boundary port's
+# peer alone relinked, to another node outside or, erased, to a static).
+# A port facing a node outside: no static, in S, the interface nor an
+# eraser node, where completeness asks a key (cs.cp)
+def cs.ob(+p: U32, +S: List<&2, U32>, +V: List<&2, U32>, +d: Nat) -> Bool:
+  Bool.not((P.is_static(KMd.word(V, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, (p + 1 : U32))), P.iface()) || F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, (p + 1 : U32)))))))))
+
+# port p live and facing a node outside in V1 only where it was in V0
+def cs.bd(+p: U32, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
+  Bool.not(cs.lp(p, V1, d)) || (P.is_static(KMd.word(V1, d, (p + 1 : U32))) || (RG.has(S, P.base(KMd.word(V1, d, (p + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V1, d, (p + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))) || (cs.lp(p, V0, d) && cs.ob(p, S, V0, d))))))
+
+def cs.bds(L: List<&2, U32>, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+p, r}:
+      cs.bd(p, S, V0, V1, d) && cs.bds(r, S, V0, V1, d)
+
+# each node of L finished within k (S4; copied-set.loop.front, .fin): the
+# copied set's nodes, so that a served key's node is
+def cs.fins(L: List<&2, U32>, +k: Nat, +V: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      fin(k, V, d, c) && cs.fins(r, k, V, d)
+
+# each node of L its kind in V1 as in V0
+def cs.kinds(L: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat) -> Bool:
+  match L:
+    case Nil{}:
+      True{}
+    case Con{+c, r}:
+      U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))) && cs.kinds(r, V0, V1, d)
+
 # The table's probe path (copied-set.serve.links): key b found d steps on
 # from slot i, each slot before held by another key, the step (i + 1) &
 # mask; the slot the d steps reach

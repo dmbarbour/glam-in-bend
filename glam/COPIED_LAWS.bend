@@ -66,6 +66,61 @@ law fin_kept:
   for +hf: {FM.fin(k, V0, d, x) == True{} : Bool}
   {FM.fin(k, V1, d, x) == True{} : Bool}
 
+# LAW: completeness kept (copied-set.loop.source): completeness over L in
+# one view of the source's words holds in a later view where each port of
+# L live and facing a node outside (no static, in S, the interface nor an
+# eraser node) was so before (FM.cs.bds): the source's contract across
+# positioned demand, its boundary ports relinked only to nodes outside or,
+# erased, to statics. The keys are the host's, unchanged by the source.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+law comp_kept:
+  for L: List<&2, U32>
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hc: {FM.cs.comp(L, S, K, V0, d) == True{} : Bool}
+  for +hb: {FM.cs.bds(L, S, V0, V1, d) == True{} : Bool}
+  {FM.cs.comp(L, S, K, V1, d) == True{} : Bool}
+
+# LAW: the invariant kept (copied-set.loop.source): the copied set's
+# invariant in one view holds in a later view keeping S's principal words
+# (closed_kept, kfree_kept) and its nodes' kinds, the capacity not
+# shrinking: each key the interface or a port of S, live before, so live
+# after, its node's kind and range kept.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+law inv_kept:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}
+  for +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool}
+  for +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
+  {FM.cs.inv(S, K, V1, d) == True{} : Bool}
+
+# LAW: the copied set finished kept (copied-set.loop.fin): each node of a
+# closed S finished within k in one view stays so in a later view keeping
+# S's principal words (fin_kept at each), so that S4 holds across
+# positioned demand.
+# Record: copied-nodes-untouched
+# Record: cursors-face-finished
+law fins_kept:
+  for +S: List<&2, U32>
+  for +k: Nat
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hc: {FM.cs.closed(S, S, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}
+  for +hf: {FM.cs.fins(S, k, V0, d) == True{} : Bool}
+  {FM.cs.fins(S, k, V1, d) == True{} : Bool}
+
 # LAW: a value's serve keeps the copied set's invariant
 # (copied-set.serve.kinds.tree.served.keys.join): a serve away from the
 # source's root at position pos, a key of the index (on its invariant)
@@ -317,3 +372,91 @@ law tree_comp:
   for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K1) == True{} : Bool}
   for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+
+# LAW: a value's serve keeps the invariant and completeness
+# (copied-set.loop.value): on serve_keep's premises, completeness before
+# and the crossings' two facts over the keys after (RG.kept, RG.after;
+# crossings_kept and crossings_after give them over the serve's index),
+# the walk met nothing, or S grown by the walk's list keeps the invariant
+# and is complete with the keys after: serve_keep and tree_comp, v's
+# range and parent port, the served key, by the audit there.
+# Record: cursors-indexed
+# Record: copy-reduced-function-nets
+law value_keep:
+  for h: P.H
+  for +v: U32
+  for +pos: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(pos)) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for +S: List<&2, U32>
+  for +I: IM.Ix
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for +hix: {IM.ix.inv(I) == True{} : Bool}
+  for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
+  for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
+  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
+  for +vm: List<&2, U32>
+  for +dm: Nat
+  for +Lx: List<&2, U32>
+  for +Fx: List<&2, U32>
+  for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Fx) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hkp: {RG.kept(IM.ix.keys(I), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(I), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d))) == True{} : Bool}
+
+# LAW: the frontier's climb meets a value's premises
+# (copied-set.loop.front): on climb_end's premises, the copied set's
+# invariant and S finished within kf, the climb ends done at a node X,
+# aligned, no interface, its parent port a key, no port of the interface,
+# facing X back, the key's node finished within kf (a port of S, by the
+# keys rule), X's kind no eraser's: value_keep's premises of its root and
+# position, so that the frontier's tree is served as a value's is.
+# Record: interface-principal-root
+# Record: cursors-indexed
+law climb_value:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for +d: Nat
+  for hf: {AD.full(U32, w, d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{w}, a})) == True{} : Bool}
+  for wh: Array<U32>
+  for ah: Array<V.Val>
+  for +dh: Nat
+  for hfh: {AD.full(U32, wh, dh) == True{} : Bool}
+  for +hdh32: {Nat.is_lt(dh, 32n) == True{} : Bool}
+  for +situ: U32
+  for +I: IM.Ix
+  for hr: {IM.ix.real(AD.view(U32, wh), dh, situ, I) == True{} : Bool}
+  for +hi: {IM.ix.inv(I) == True{} : Bool}
+  for +S: List<&2, U32>
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
+  for +hki: {FM.cs.kif(IM.ix.keys(I)) == True{} : Bool}
+  for +x: U32
+  for +hxb: {U32.is_eq(P.base(x), x) == True{} : Bool}
+  for hxr: {(U32.is_ge((x >> 2n : U32), P.first()) && U32.is_lt((x >> 2n : U32), KMd.word(AD.view(U32, w), d, P.at_wcap()))) == True{} : Bool}
+  for hpa: {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, x)))) == True{} : Bool}
+  for +hxS: {RG.has(S, x) == False{} : Bool}
+  for +hxi: {U32.is_eq(x, P.iface()) == False{} : Bool}
+  for hxe: {F.fz.is_era(KMd.word(AD.view(U32, w), d, x)) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, w), d, x) == True{} : Bool}
+  for +g: Nat
+  for +hg: {Nat.is_lt(k, g) == True{} : Bool}
+  for +hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
+  for +kf: Nat
+  for +hfs: {FM.cs.fins(S, kf, AD.view(U32, w), d) == True{} : Bool}
+  {(M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) && (U32.is_eq(P.base(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (U32.is_ne(M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)), P.iface()) && (RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32))) && (U32.is_ne(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)), P.iface()) && (U32.is_eq(KMd.word(AD.view(U32, w), d, (KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)) + 1 : U32)), M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))) && (FM.fin(kf, AD.view(U32, w), d, P.base(KMd.word(AD.view(U32, w), d, (M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) + 1 : U32)))) && FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, w), d, M.cl.x(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ))))))))))))) == True{} : Bool}

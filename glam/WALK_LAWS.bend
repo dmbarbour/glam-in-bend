@@ -229,3 +229,27 @@ law tpl_keys:
   for +hKd: {RG.distinct(K) == True{} : Bool}
   for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.disj(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K)) == True{} : Bool}
+
+# LAW: the walk's nodes finished (copied-set.loop.fin): freeze_tree's walk
+# from a root v whose parent is finished within k, its principal facing an
+# auxiliary port, over a wired source, lists nodes each finished within
+# the list's length past 1 + k: each the root, or its parent met before it
+# and its principal facing that parent's auxiliary port. So that S, grown
+# by a serve's tree, stays finished (S4), each served root's parent
+# finished (walk_root's premise).
+# Record: cursors-face-finished
+# Record: net-obvious-errors
+law walk_fins:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for hva: {FM.fin.aux(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
+  {FM.cs.fins(FM.fzr.seen(FM.tree.walk(h, v)), Nat.add(List.length(&2, U32, FM.fzr.seen(FM.tree.walk(h, v))), 1n+k), AD.view(U32, RG.words(h)), d) == True{} : Bool}

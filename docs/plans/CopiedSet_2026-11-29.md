@@ -423,15 +423,20 @@ tree's crossings).
           speak of kernel heaps: a law change, `Law:` trailers at the
           merge. The witnesses keep the model's layout (an interface of
           two ports), which the broadened step still accepts. S.
-          - `copied-set.serve.kinds.climb.fin.loaded` — planned — the
-            witnesses of the laws premised on a finished parent (walk_root,
-            tpl_finished, tpl_keys, tpl_word, tree_keep, tpl_root_cross,
-            tpl_live, fin_kept, serve_keep and their mutants) laid out by
-            the loader (`KN.load` of a small template, as
-            `loaded_root_fin`), not by hand in the model's two-port layout
-            of the interface, so that a model the kernel's heaps miss
-            shows at once. The maintainer, 2026-11-30, from the review's
-            ideas. S to M.
+          - `copied-set.serve.kinds.climb.fin.loaded` — built 2026-12-02 —
+            the witnesses of the laws premised on a finished parent, and of
+            the walk's others, read nets the loader lays out
+            (glam/witness_nets.bend: `pair`, `chain`, `chain_era`,
+            `chain_op`, each `KN.load` of a small template, at depth 9), not
+            heaps laid by hand in the model's two-port layout of the
+            interface; each still refutes its mutant. The view witnesses of
+            `closed_kept`, `kfree_kept` and `fin_kept` read the root's
+            parent port at the interface's one port, 28. No loaded net shows
+            `iface_followed` (`walk_root`): the interface's one port faces
+            the root's principal, so that the walk meets the interface only
+            where no node is finished; it is caught by the proof only now,
+            the check kept for the whole net's read back. The maintainer,
+            2026-11-30, from the review's ideas. S.
         - `copied-set.serve.kinds.climb.stop` — built 2026-11-30 — the
           materializer's climbs (two nets and one) stop, not done, at a
           parent port not an auxiliary port of a node other than the
@@ -542,10 +547,18 @@ tree's crossings).
                 proves its own facts kept past the error count's write
                 (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
                 lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
-                review of the lines it saves against the verdict's cost,
-                as `cursor-laws.proofs.shared.bases` rules. The
-                maintainer, 2026-12-01, from the summary's ideas. S to
-                M.
+                review of the lines it saves against the verdict's cost, as
+                `cursor-laws.proofs.shared.bases` rules. The maintainer,
+                2026-12-01, from the summary's ideas. S to M. Reviewed
+                2026-12-02: the three instances' own conditions, their kept,
+                head and step lemmas come to about 30 kB of the file's 524
+                kB; a shared node condition (the port words as in V, off the
+                error count's slot, aligned, in range, the source's kind)
+                would take about 10 kB of them, `tpl_comp`'s ports'
+                conditions (`bd.pk`, `bd.pket`) staying its own: about a
+                second of the verdict's 67 s, for three proofs rewritten.
+                Waits for a fourth instance, which would take the shared
+                condition from its start and the three with it.
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
               2026-12-01 — two laws beside `crossings_look`
               (glam/LAWS.bend), on its premises (the serve's index
@@ -609,11 +622,16 @@ tree's crossings).
           climb hands the heaps back unchanged, so that the serve
           materializes X's tree in them, is the loop's to state where it
           composes the frontier's serve (`copied-set.loop`). S to M.
-        - `copied-set.serve.kinds.climb.cross` — planned — the
-          frontier's served cursor is joined by the crossing at the
-          frontier's auxiliary port, not the root's port 0: a law over any
-          listed port facing an unlisted node's port, `tpl_root_cross` its
-          instance (the review with Fable, 2026-11-30). S to M.
+        - `copied-set.serve.kinds.climb.cross` — built 2026-12-02 —
+          `tpl_cross` (glam/KINDS_LAWS.bend): under `tpl_word`'s premises,
+          a listed node's live port y facing a node neither static,
+          listed, the interface nor an eraser node is a crossing's
+          position (`tpl_comp`) whose far end is the word after y
+          (`tpl_word`), so that a crossing looks for y's peer: the
+          frontier's crossing at its auxiliary port joins the served
+          cursor, as the root's at port 0 does (`tpl_root_cross`, its
+          instance). Its mutant, the far end the next word, refuted by
+          `tpl_word`'s witness at port 37. S.
       - `copied-set.serve.kinds.short` — built 2026-11-30 — the serves that copy
         nothing (a frontier's join, a static, a nested cursor, a stop)
         only remove keys or leave them, keeping S1 to S3. S.
@@ -623,12 +641,84 @@ tree's crossings).
         stop leave the index. Mutants: a delete from the empty index
         adding its key, refuted; S2 read positively, caught by the
         proofs.
-  - `copied-set.loop` — planned — the loop's invariant carries `S`
+  - `copied-set.loop` — active — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,
     kept by a lemma per step, as `cursor-laws.loop.shape` adds its facts.
     Then `cursor-laws.loop.shape.keys` and
     `cursor-laws.materializer.template.walk.root.cursors` discharged. L.
+    Sliced 2026-12-02, in order:
+    - `copied-set.loop.source` — built 2026-12-02 — the source's contract
+      across positioned demand widened for completeness and the live keys
+      (`copied-nodes-untouched`: a copied node keeps its slot, its kind and
+      its ports, a boundary port's peer alone relinked, to another node
+      outside or, erased, to a static): each node of S keeps its kind
+      (`FM.cs.kinds`), the capacity does not shrink, and a live port faces a
+      node outside (no static, S, interface nor eraser node) only where it
+      did (`FM.cs.bd`, over a list, `FM.cs.bds`; the word alone would not
+      do, an eraser's slot reused behind an unchanged word). `comp_kept` and
+      `inv_kept` (glam/COPIED_LAWS.bend, `ck.*`): completeness port by port,
+      a Bool case split; each key the interface or a port of S, its node's
+      kind and range kept. Mutants: completeness asking a key of a port
+      facing a static (`comp_static_off`, its witness a port live only
+      after), and the interface's key read as a live port, its kind not
+      kept, refuted by witnesses; the contract's outside test dropped, and
+      its kinds read at the principal word, caught by the proofs. The
+      source's changes include freeze's own writes (its error count, the
+      copied controls' marks), which the contract covers as positioned
+      demand's: a law that freeze keeps it, ours to state, waits for
+      `copied-set.loop.compose`. S.
+    - `copied-set.loop.value` — built 2026-12-02 — `value_keep`
+      (glam/COPIED_LAWS.bend, `vk.*`): on `serve_keep`'s premises,
+      completeness before and the crossings' two facts over the keys after
+      (`RG.kept`, `RG.after`, premises the composition discharges by
+      `crossings_kept` and `crossings_after`, whose proofs glam/PROOF.bend
+      holds, which COPIED does not import), the walk met nothing or S grown
+      by the walk's list keeps the invariant and is complete with the keys
+      after. `serve_keep` and `tree_comp` over the mirrored heap, v's range
+      and parent port, the served key, by the audit there (`sj.m`'s lines,
+      which the generator reads from its text). Its mutant, the join keeping
+      its key (`join_keeps_key_serve`), refuted on a loaded net whose root's
+      other port is erased (`WT.spine`), so that completeness holds before
+      with one key. S.
+    - `copied-set.loop.fin` — built 2026-12-02 — each node of S finished
+      (S4), `FM.cs.fins` over a fuel that grows. `walk_fins`
+      (glam/WALK_LAWS.bend, part 7 of glam/WALK_PROOF.bend, `wo.*`): from a
+      root whose parent is finished within k, its principal facing an
+      auxiliary port, over a wired source, the walk lists nodes each
+      finished within the list's length past 1 + k. A fourth induction over
+      the walk, as `walk_fresh`'s (results/grow/gen_walk8.py on gen_walk5's
+      helpers): the met list ordered, each node the root or its parent met
+      before it and its principal facing that parent's auxiliary port
+      (`fin.aux` of an aligned base's port by its low bits, KINDS' `lv.pp`
+      restated); then by the list, more fuel keeping a node finished.
+      `fins_kept` (glam/COPIED_LAWS.bend): S finished across positioned
+      demand, `fin_kept` at each node. Mutants: the walk following any peer
+      lists a node hanging off the tree by an auxiliary link, its principal
+      facing an eraser (`WT.hang`), refuted; finished read through the first
+      auxiliary port refutes `fins_kept` as `fin_kept`. M.
+    - `copied-set.loop.front` — built 2026-12-02 — `climb_value`
+      (glam/COPIED_LAWS.bend, `cv.*`): on `climb_end`'s premises, the
+      invariant and S finished within some fuel (`FM.cs.fins`, which `.fin`
+      keeps), the climb ends done at a node aligned, no interface, its
+      parent port a key no interface facing it back, that key's node
+      finished (a port of S by the keys rule, the key no port of the
+      interface), its kind no eraser's (`FP.wk.era_ok`): `value_keep`'s
+      premises of its root and position. Its proof over the four arrays'
+      mirrors, as `climb_end`'s, the conjuncts' terms naming them; the
+      section is 56 kB, the climb's term in every conjunct. The join and the
+      static's leave need no law of their own: `comp_del` and `inv_del`,
+      each key taken out facing a port of S (a join's two face each other,
+      the reached port a key, so a port of S) or a static; a nested cursor's
+      serve leaves the index. Proof-only mutants: the climb done at the
+      parent; S read as finished whatever it is. S.
+    - `copied-set.loop.compose` — planned — threaded through
+      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
+      copied set's facts, the crossings' absence (`cxs_start`'s
+      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
+      `cursor-laws.loop.shape.keys`, and each served root's parent
+      finished, which discharges
+      `cursor-laws.materializer.template.walk.root.cursors`. M to L.
 
 ## Open
 
