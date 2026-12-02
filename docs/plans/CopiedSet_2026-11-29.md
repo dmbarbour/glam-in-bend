@@ -641,12 +641,57 @@ tree's crossings).
         stop leave the index. Mutants: a delete from the empty index
         adding its key, refuted; S2 read positively, caught by the
         proofs.
-  - `copied-set.loop` — planned — the loop's invariant carries `S`
+  - `copied-set.loop` — active — the loop's invariant carries `S`
     (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,
     kept by a lemma per step, as `cursor-laws.loop.shape` adds its facts.
     Then `cursor-laws.loop.shape.keys` and
     `cursor-laws.materializer.template.walk.root.cursors` discharged. L.
+    Sliced 2026-12-02, in order:
+    - `copied-set.loop.source` — built 2026-12-02 — the source's contract
+      across positioned demand widened for completeness and the live keys
+      (`copied-nodes-untouched`: a copied node keeps its slot, its kind and
+      its ports, a boundary port's peer alone relinked, to another node
+      outside or, erased, to a static): each node of S keeps its kind
+      (`FM.cs.kinds`), the capacity does not shrink, and a live port faces a
+      node outside (no static, S, interface nor eraser node) only where it
+      did (`FM.cs.bd`, over a list, `FM.cs.bds`; the word alone would not
+      do, an eraser's slot reused behind an unchanged word). `comp_kept` and
+      `inv_kept` (glam/COPIED_LAWS.bend, `ck.*`): completeness port by port,
+      a Bool case split; each key the interface or a port of S, its node's
+      kind and range kept. Mutants: completeness asking a key of a port
+      facing a static (`comp_static_off`, its witness a port live only
+      after), and the interface's key read as a live port, its kind not
+      kept, refuted by witnesses; the contract's outside test dropped, and
+      its kinds read at the principal word, caught by the proofs. The
+      source's changes include freeze's own writes (its error count, the
+      copied controls' marks), which the contract covers as positioned
+      demand's: a law that freeze keeps it, ours to state, waits for
+      `copied-set.loop.compose`. S.
+    - `copied-set.loop.value` — planned — a value's serve keeps the
+      invariant and completeness, one law: `serve_keep`, `tree_comp`,
+      the crossings' facts by `crossings_kept` and `crossings_after`,
+      `kif_inv`, their premises met from the invariant where they can be.
+      M.
+    - `copied-set.loop.fin` — planned — each node of S finished (S4),
+      a fact the loop carries: kept across positioned demand
+      (`fin_kept`) and by a serve, the tree's nodes finished below a root
+      whose parent is (the walk's nodes within their depth past the
+      root's parent), so that each served root's parent is finished
+      (`walk_root`'s premise). M.
+    - `copied-set.loop.front` — planned — the frontier's serve: a climb
+      done (`climb_end`) meets the value's premises at the node it stops
+      at, its parent a key's node, in S, finished; a cursor of the index
+      at the port reached joined, two keys out (`comp_del`, `inv_del`).
+      With the static's leave (`comp_del`, `inv_del`) and a nested
+      cursor's (the index unchanged). M.
+    - `copied-set.loop.compose` — planned — threaded through
+      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
+      copied set's facts, the crossings' absence (`cxs_start`'s
+      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
+      `cursor-laws.loop.shape.keys`, and each served root's parent
+      finished, which discharges
+      `cursor-laws.materializer.template.walk.root.cursors`. M to L.
 
 ## Open
 

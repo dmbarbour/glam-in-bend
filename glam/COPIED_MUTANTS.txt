@@ -124,7 +124,7 @@ found_ignored; it fails at cd.st)
 +++
   Bool.not(P.is_static(f)) && (U32.is_eq((f .&. 3 : U32), 1) && U32.is_ne(P.base(f), P.iface()))
 
-=== comp_static_off comp_del
+=== comp_static_off comp_del comp_kept
 completeness asking a key of a port facing a static, so that a static's
 leave, which takes the served key out, leaves it false (node 32's first
 auxiliary port, 33, facing a static, 7, the index's one leaf; a static
@@ -143,6 +143,13 @@ dl = 6n
 x = 16
 k = 33
 V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
+d = 6n
+>>> witness comp_kept
+L = [33]
+S = []
+K = []
+V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 32, 1), 34, 7))
+V1 = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
 d = 6n
 
 === keys_any_iface_port kif_inv
@@ -179,3 +186,37 @@ still done)
 +++
     case Some{+c}:
       Cl{s, h, P.base(f), True{}, False{}}
+
+=== bd_live_only comp_kept
+the source's contract asking only that a port live and facing a node
+outside after was live before, so that a port facing a static before
+and a node outside after, no key, passes (caught by the proof only: the
+mutation widens the premise, which a witness must hold unmutated)
+--- freeze_model.bend
+(F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))) || (cs.lp(p, V0, d) && cs.ob(p, S, V0, d))))))
++++
+(F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))) || cs.lp(p, V0, d)))))
+
+=== kinds_principal inv_kept
+the contract's kinds read at a node's principal word, so that a key's
+node may change its kind and its port pass its arity (caught by the
+proof only, as bd_live_only)
+--- freeze_model.bend
+      U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))) && cs.kinds(r, V0, V1, d)
++++
+      U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.kinds(r, V0, V1, d)
+
+=== iface_key_lp inv_kept
+a key at the interface read as any key, a live port, so that the
+interface's kind, which the contract does not keep (the interface no
+node of S), decides it: the root's kind, 8, before, none after
+--- freeze_model.bend
+      (U32.is_eq(k, P.iface()) || cs.lp(k, V, d)) && cs.lv(r, V, d)
++++
+      (False{} || cs.lp(k, V, d)) && cs.lv(r, V, d)
+>>> witness inv_kept
+S = []
+K = [28]
+V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 8))
+V1 = AD.view(U32, Array.set(U32, [0 : U32^6n], 3, 16))
+d = 6n

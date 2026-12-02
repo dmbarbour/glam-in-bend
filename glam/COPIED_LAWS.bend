@@ -66,6 +66,44 @@ law fin_kept:
   for +hf: {FM.fin(k, V0, d, x) == True{} : Bool}
   {FM.fin(k, V1, d, x) == True{} : Bool}
 
+# LAW: completeness kept (copied-set.loop.source): completeness over L in
+# one view of the source's words holds in a later view where each port of
+# L live and facing a node outside (no static, in S, the interface nor an
+# eraser node) was so before (FM.cs.bds): the source's contract across
+# positioned demand, its boundary ports relinked only to nodes outside or,
+# erased, to statics. The keys are the host's, unchanged by the source.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+law comp_kept:
+  for L: List<&2, U32>
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hc: {FM.cs.comp(L, S, K, V0, d) == True{} : Bool}
+  for +hb: {FM.cs.bds(L, S, V0, V1, d) == True{} : Bool}
+  {FM.cs.comp(L, S, K, V1, d) == True{} : Bool}
+
+# LAW: the invariant kept (copied-set.loop.source): the copied set's
+# invariant in one view holds in a later view keeping S's principal words
+# (closed_kept, kfree_kept) and its nodes' kinds, the capacity not
+# shrinking: each key the interface or a port of S, live before, so live
+# after, its node's kind and range kept.
+# Record: copied-nodes-untouched
+# Record: cursors-indexed
+law inv_kept:
+  for +S: List<&2, U32>
+  for +K: List<&2, U32>
+  for +V0: List<&2, U32>
+  for +V1: List<&2, U32>
+  for +d: Nat
+  for +hI: {FM.cs.inv(S, K, V0, d) == True{} : Bool}
+  for +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}
+  for +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool}
+  for +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}
+  {FM.cs.inv(S, K, V1, d) == True{} : Bool}
+
 # LAW: a value's serve keeps the copied set's invariant
 # (copied-set.serve.kinds.tree.served.keys.join): a serve away from the
 # source's root at position pos, a key of the index (on its invariant)

@@ -144,6 +144,151 @@ def Laws.fin_kept(k, S, V0, V1, d, x, hx, hc, hs, hf):
     case 1n+j:
       fk.k(U32.is_eq(x, P.iface()), j, S, V0, V1, d, x, {==}, hx, hc, hs, hf, hp => hfj => Laws.fin_kept(j, S, V0, V1, d, P.base(KMd.word(V0, d, (x + 1 : U32))), hp, hc, hs, hfj))
 
+# --- the copied set across positioned demand (ck.*; copied-set.loop.source):
+# completeness at a port by the contract's case split; a key's liveness
+# by its node's kind and the capacity
+
+# a live port facing a node outside after was so before, a key then
+def ck.end(+a0: Bool, +s0: Bool, +x0: Bool, +i0: Bool, +e0: Bool, +k: Bool, +hb: {(a0 && Bool.not((s0 || (x0 || (i0 || e0))))) == True{} : Bool},
+  +hc: {(Bool.not(a0) || (s0 || (x0 || (i0 || (e0 || k))))) == True{} : Bool}) -> {k == True{} : Bool}:
+  match a0:
+    case False{}:
+      Empty.absurd({k == True{} : Bool}, MB.false_ne_true()(hb))
+    case True{}:
+      match s0:
+        case True{}:
+          Empty.absurd({k == True{} : Bool}, MB.false_ne_true()(hb))
+        case False{}:
+          match x0:
+            case True{}:
+              Empty.absurd({k == True{} : Bool}, MB.false_ne_true()(hb))
+            case False{}:
+              match i0:
+                case True{}:
+                  Empty.absurd({k == True{} : Bool}, MB.false_ne_true()(hb))
+                case False{}:
+                  match e0:
+                    case True{}:
+                      Empty.absurd({k == True{} : Bool}, MB.false_ne_true()(hb))
+                    case False{}:
+                      hc
+
+def ck.step(+a1: Bool, +s1: Bool, +x1: Bool, +i1: Bool, +e1: Bool, +a0: Bool, +s0: Bool, +x0: Bool, +i0: Bool, +e0: Bool, +k: Bool,
+  +hb: {(Bool.not(a1) || (s1 || (x1 || (i1 || (e1 || (a0 && Bool.not((s0 || (x0 || (i0 || e0)))))))))) == True{} : Bool},
+  +hc: {(Bool.not(a0) || (s0 || (x0 || (i0 || (e0 || k))))) == True{} : Bool}) -> {(Bool.not(a1) || (s1 || (x1 || (i1 || (e1 || k))))) == True{} : Bool}:
+  match a1:
+    case False{}:
+      {==}
+    case True{}:
+      match s1:
+        case True{}:
+          {==}
+        case False{}:
+          match x1:
+            case True{}:
+              {==}
+            case False{}:
+              match i1:
+                case True{}:
+                  {==}
+                case False{}:
+                  match e1:
+                    case True{}:
+                      {==}
+                    case False{}:
+                      ck.end(a0, s0, x0, i0, e0, k, hb, hc)
+
+def Laws.comp_kept(L, S, K, V0, V1, d, hc, hb):
+  match L:
+    case Nil{}:
+      {==}
+    case Con{+p, +r}:
+      MB.and_eq_true(FM.cs.cp(p, S, K, V1, d), FM.cs.comp(r, S, K, V1, d),
+        ck.step(FM.cs.lp(p, V1, d), P.is_static(KMd.word(V1, d, (p + 1 : U32))), RG.has(S, P.base(KMd.word(V1, d, (p + 1 : U32)))), U32.is_eq(P.base(KMd.word(V1, d, (p + 1 : U32))), P.iface()), F.fz.is_era(KMd.word(V1, d, P.base(KMd.word(V1, d, (p + 1 : U32))))), FM.cs.lp(p, V0, d), P.is_static(KMd.word(V0, d, (p + 1 : U32))), RG.has(S, P.base(KMd.word(V0, d, (p + 1 : U32)))), U32.is_eq(P.base(KMd.word(V0, d, (p + 1 : U32))), P.iface()), F.fz.is_era(KMd.word(V0, d, P.base(KMd.word(V0, d, (p + 1 : U32))))), RG.has(K, p),
+          MB.eq_true_of_and_left(FM.cs.bd(p, S, V0, V1, d), FM.cs.bds(r, S, V0, V1, d), hb), MB.eq_true_of_and_left(FM.cs.cp(p, S, K, V0, d), FM.cs.comp(r, S, K, V0, d), hc)),
+        Laws.comp_kept(r, S, K, V0, V1, d, MB.eq_true_of_and_right(FM.cs.cp(p, S, K, V0, d), FM.cs.comp(r, S, K, V0, d), hc), MB.eq_true_of_and_right(FM.cs.bd(p, S, V0, V1, d), FM.cs.bds(r, S, V0, V1, d), hb)))
+
+# a member's kind kept
+def ck.kat.k(+z: Bool, +c: U32, +r: List<&2, U32>, +x: U32, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hz: {U32.is_eq(c, x) == z : Bool}, +hc: {U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))) == True{} : Bool},
+  +hx: {(U32.is_eq(c, x) || RG.has(r, x)) == True{} : Bool}, ih: {RG.has(r, x) == True{} : Bool} -> {U32.is_eq(P.rk(KMd.word(V1, d, x)), P.rk(KMd.word(V0, d, x))) == True{} : Bool}) -> {U32.is_eq(P.rk(KMd.word(V1, d, x)), P.rk(KMd.word(V0, d, x))) == True{} : Bool}:
+  match z:
+    case True{}:
+      ME.subst(U32, w => {U32.is_eq(P.rk(KMd.word(V1, d, w)), P.rk(KMd.word(V0, d, w))) == True{} : Bool}, c, x, MS.u32_eq_of_is_eq(c, x, hz), hc)
+    case False{}:
+      ih(ME.subst(Bool, w => {(w || RG.has(r, x)) == True{} : Bool}, U32.is_eq(c, x), False{}, hz, hx))
+
+def ck.kat(+L: List<&2, U32>, +x: U32, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hk: {FM.cs.kinds(L, V0, V1, d) == True{} : Bool}, +hx: {RG.has(L, x) == True{} : Bool}) -> {U32.is_eq(P.rk(KMd.word(V1, d, x)), P.rk(KMd.word(V0, d, x))) == True{} : Bool}:
+  match L:
+    case Nil{}:
+      Empty.absurd({U32.is_eq(P.rk(KMd.word(V1, d, x)), P.rk(KMd.word(V0, d, x))) == True{} : Bool}, MB.false_ne_true()(hx))
+    case Con{+c, +r}:
+      ck.kat.k(U32.is_eq(c, x), c, r, x, V0, V1, d, {==}, MB.eq_true_of_and_left(U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))), FM.cs.kinds(r, V0, V1, d), hk), hx,
+        hr => ck.kat(r, x, V0, V1, d, MB.eq_true_of_and_right(U32.is_eq(P.rk(KMd.word(V1, d, c)), P.rk(KMd.word(V0, d, c))), FM.cs.kinds(r, V0, V1, d), hk), hr))
+
+# below b, b at most c: below c
+def ck.lt(+a: U32, +b: U32, +c: U32, +h1: {U32.is_lt(a, b) == True{} : Bool}, +h2: {U32.is_le(b, c) == True{} : Bool}) -> {U32.is_lt(a, c) == True{} : Bool}:
+  +n1 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), U32.is_lt(a, b), True{}, Equal.sym(Bool, U32.is_lt(a, b), Nat.is_lt(U32.to_nat(a), U32.to_nat(b)), WL.is_lt_to_nat(a, b)), h1)
+  +n2 = Equal.trans(Bool, Nat.is_le(U32.to_nat(b), U32.to_nat(c)), U32.is_le(b, c), True{}, Equal.sym(Bool, U32.is_le(b, c), Nat.is_le(U32.to_nat(b), U32.to_nat(c)), WL.is_le_to_nat(b, c)), h2)
+  Equal.trans(Bool, U32.is_lt(a, c), Nat.is_lt(U32.to_nat(a), U32.to_nat(c)), True{}, WL.is_lt_to_nat(a, c), WL.nat_lt_le_trans(U32.to_nat(a), U32.to_nat(b), U32.to_nat(c), n1, n2))
+
+# a port of S live before, live after: its node's kind kept, its index
+# below the capacity, which does not shrink
+def ck.lp(+k: U32, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hS: {RG.has(S, P.base(k)) == True{} : Bool}, +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool}, +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool},
+  +hl: {((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap()))) && U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V0, d, P.base(k)))))) == True{} : Bool}) -> {((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V1, d, P.at_wcap()))) && U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V1, d, P.base(k)))))) == True{} : Bool}:
+  +hr = MB.eq_true_of_and_left((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap()))), U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V0, d, P.base(k))))), hl)
+  +ha = MB.eq_true_of_and_right((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap()))), U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V0, d, P.base(k))))), hl)
+  +hge = MB.eq_true_of_and_left(U32.is_ge((P.base(k) >> 2n : U32), P.first()), U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap())), hr)
+  +hlt = MB.eq_true_of_and_right(U32.is_ge((P.base(k) >> 2n : U32), P.first()), U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap())), hr)
+  +ek = MS.u32_eq_of_is_eq(P.rk(KMd.word(V1, d, P.base(k))), P.rk(KMd.word(V0, d, P.base(k))), ck.kat(S, P.base(k), V0, V1, d, hk, hS))
+  +ha1 = ME.subst(U32, w => {U32.is_lt(P.port(k), KR.kind_arity(w)) == True{} : Bool}, P.rk(KMd.word(V0, d, P.base(k))), P.rk(KMd.word(V1, d, P.base(k))), Equal.sym(U32, P.rk(KMd.word(V1, d, P.base(k))), P.rk(KMd.word(V0, d, P.base(k))), ek), ha)
+  MB.and_eq_true((U32.is_ge((P.base(k) >> 2n : U32), P.first()) && U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V1, d, P.at_wcap()))), U32.is_lt(P.port(k), KR.kind_arity(P.rk(KMd.word(V1, d, P.base(k))))),
+    MB.and_eq_true(U32.is_ge((P.base(k) >> 2n : U32), P.first()), U32.is_lt((P.base(k) >> 2n : U32), KMd.word(V1, d, P.at_wcap())), hge, ck.lt((P.base(k) >> 2n : U32), KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap()), hlt, hw)), ha1)
+
+# a key the interface or a port of S, live before: so after
+def ck.lk(+z: Bool, +k: U32, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hz: {U32.is_eq(k, P.iface()) == z : Bool}, +hSb: {RG.bases(S) == True{} : Bool},
+  +hin: {RG.has(Con{P.iface(), FM.ports(S)}, k) == True{} : Bool}, +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool}, +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}, +h0: {(U32.is_eq(k, P.iface()) || FM.cs.lp(k, V0, d)) == True{} : Bool}) ->
+  {(U32.is_eq(k, P.iface()) || FM.cs.lp(k, V1, d)) == True{} : Bool}:
+  match z:
+    case True{}:
+      %Equal.sym(Bool, U32.is_eq(k, P.iface()), True{}, hz) : {(_ || FM.cs.lp(k, V1, d)) == True{} : Bool}
+      {==}
+    case False{}:
+      +hp = KP.bd.orf(U32.is_eq(P.iface(), k), RG.has(FM.ports(S), k), TP.ue.nc(k, P.iface(), hz), hin)
+      +hl = KP.bd.orf(U32.is_eq(k, P.iface()), FM.cs.lp(k, V0, d), hz, h0)
+      SPP.or_r(U32.is_eq(k, P.iface()), FM.cs.lp(k, V1, d), ck.lp(k, S, V0, V1, d, KP.kp.pb(S, k, hSb, hp), hk, hw, hl))
+
+def ck.lv(K: List<&2, U32>, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hSb: {RG.bases(S) == True{} : Bool}, +hsub: {FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) == True{} : Bool}, +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool},
+  +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}, +hl: {FM.cs.lv(K, V0, d) == True{} : Bool}) -> {FM.cs.lv(K, V1, d) == True{} : Bool}:
+  match K:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      MB.and_eq_true((U32.is_eq(k, P.iface()) || FM.cs.lp(k, V1, d)), FM.cs.lv(r, V1, d),
+        ck.lk(U32.is_eq(k, P.iface()), k, S, V0, V1, d, {==}, hSb, MB.eq_true_of_and_left(RG.has(Con{P.iface(), FM.ports(S)}, k), FM.cs.sub(r, Con{P.iface(), FM.ports(S)}), hsub), hk, hw,
+          MB.eq_true_of_and_left((U32.is_eq(k, P.iface()) || FM.cs.lp(k, V0, d)), FM.cs.lv(r, V0, d), hl)),
+        ck.lv(r, S, V0, V1, d, hSb, MB.eq_true_of_and_right(RG.has(Con{P.iface(), FM.ports(S)}, k), FM.cs.sub(r, Con{P.iface(), FM.ports(S)}), hsub), hk, hw, MB.eq_true_of_and_right((U32.is_eq(k, P.iface()) || FM.cs.lp(k, V0, d)), FM.cs.lv(r, V0, d), hl)))
+
+def ck.inv(+K: List<&2, U32>, +S: List<&2, U32>, +V0: List<&2, U32>, +V1: List<&2, U32>, +d: Nat, +hI: {(FM.cs.closed(S, S, V0, d) && (FM.cs.kfree(S, K, V0, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d)))))) == True{} : Bool}, +hs: {FM.cs.same(S, V0, V1, d) == True{} : Bool}, +hk: {FM.cs.kinds(S, V0, V1, d) == True{} : Bool},
+  +hw: {U32.is_le(KMd.word(V0, d, P.at_wcap()), KMd.word(V1, d, P.at_wcap())) == True{} : Bool}) -> {(FM.cs.closed(S, S, V1, d) && (FM.cs.kfree(S, K, V1, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V1, d)))))) == True{} : Bool}:
+  +hc = MB.eq_true_of_and_left(FM.cs.closed(S, S, V0, d), (FM.cs.kfree(S, K, V0, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d))))), hI)
+  +h1 = MB.eq_true_of_and_right(FM.cs.closed(S, S, V0, d), (FM.cs.kfree(S, K, V0, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d))))), hI)
+  +hf = MB.eq_true_of_and_left(FM.cs.kfree(S, K, V0, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d)))), h1)
+  +h2 = MB.eq_true_of_and_right(FM.cs.kfree(S, K, V0, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d)))), h1)
+  +hsub = MB.eq_true_of_and_left(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d))), h2)
+  +h3 = MB.eq_true_of_and_right(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d))), h2)
+  +hSb = MB.eq_true_of_and_left(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d)), h3)
+  +h4 = MB.eq_true_of_and_right(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V0, d)), h3)
+  +hni = MB.eq_true_of_and_left(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V0, d), h4)
+  +hl = MB.eq_true_of_and_right(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V0, d), h4)
+  MB.and_eq_true(FM.cs.closed(S, S, V1, d), (FM.cs.kfree(S, K, V1, d) && (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V1, d))))), Laws.closed_kept(S, S, V0, V1, d, hc, hs),
+    MB.and_eq_true(FM.cs.kfree(S, K, V1, d), (FM.cs.sub(K, Con{P.iface(), FM.ports(S)}) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V1, d)))), Laws.kfree_kept(S, K, V0, V1, d, hf, hs),
+      MB.and_eq_true(FM.cs.sub(K, Con{P.iface(), FM.ports(S)}), (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V1, d))), hsub,
+        MB.and_eq_true(RG.bases(S), (Bool.not(RG.has(S, P.iface())) && FM.cs.lv(K, V1, d)), hSb,
+          MB.and_eq_true(Bool.not(RG.has(S, P.iface())), FM.cs.lv(K, V1, d), hni, ck.lv(K, S, V0, V1, d, hSb, hsub, hk, hw, hl))))))
+
+def Laws.inv_kept(S, K, V0, V1, d, hI, hs, hk, hw):
+  ck.inv(K, S, V0, V1, d, hI, hs, hk, hw)
+
 # --- a value's serve keeps the copied set (sj.*; copied-set.serve.kinds.tree.served.keys.join):
 # at the served position, a key and a live port, the wiring audit gives the
 # root a port and links its principal back; the template's crossing there
