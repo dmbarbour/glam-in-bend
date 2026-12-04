@@ -1822,3 +1822,33 @@ def Laws.loop_lacks(h, v, pos, d, hw, hd32, h2, hwd, hvb, hvi, j, hcap, hj, hvk,
       match w:
         case KM.MG{A}:
           ll.m(A, a, v, pos, d, hw, hd32, h2, hwd, hvb, hvi, j, hcap, hj, hvk, S, I, kf, hL, hix, hpk, hpi, hpv, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
+
+# --- the loop's start (ls.*; copied-set.loop.compose.next.branches)
+
+# a port, its key the last alternative: completeness there
+def ls.or5(+a: Bool, +b: Bool, +c: Bool, +e: Bool) -> {(Bool.not(a) || (b || (False{} || (c || (e || True{}))))) == True{} : Bool}:
+  match a:
+    case False{}:
+      {==}
+    case True{}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          match c:
+            case True{}:
+              {==}
+            case False{}:
+              match e:
+                case True{}:
+                  {==}
+                case False{}:
+                  {==}
+
+def Laws.loop_start(V, d, hl1, hl2):
+  +h0 = ls.or5(FM.cs.lp((P.iface() + 0 : U32), V, d), P.is_static(KMd.word(V, d, ((P.iface() + 0 : U32) + 1 : U32))), U32.is_eq(P.base(KMd.word(V, d, ((P.iface() + 0 : U32) + 1 : U32))), P.iface()), F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, ((P.iface() + 0 : U32) + 1 : U32))))))
+  +h1 = ME.subst(Bool, w => {(Bool.not(w) || (P.is_static(KMd.word(V, d, ((P.iface() + 1 : U32) + 1 : U32))) || (RG.has(Nil{}, P.base(KMd.word(V, d, ((P.iface() + 1 : U32) + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, ((P.iface() + 1 : U32) + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, ((P.iface() + 1 : U32) + 1 : U32))))) || RG.has(Con{P.iface(), Nil{}}, (P.iface() + 1 : U32))))))) == True{} : Bool}, False{}, FM.cs.lp((P.iface() + 1 : U32), V, d), Equal.sym(Bool, FM.cs.lp((P.iface() + 1 : U32), V, d), False{}, hl1), {==})
+  +h2 = ME.subst(Bool, w => {(Bool.not(w) || (P.is_static(KMd.word(V, d, ((P.iface() + 2 : U32) + 1 : U32))) || (RG.has(Nil{}, P.base(KMd.word(V, d, ((P.iface() + 2 : U32) + 1 : U32)))) || (U32.is_eq(P.base(KMd.word(V, d, ((P.iface() + 2 : U32) + 1 : U32))), P.iface()) || (F.fz.is_era(KMd.word(V, d, P.base(KMd.word(V, d, ((P.iface() + 2 : U32) + 1 : U32))))) || RG.has(Con{P.iface(), Nil{}}, (P.iface() + 2 : U32))))))) == True{} : Bool}, False{}, FM.cs.lp((P.iface() + 2 : U32), V, d), Equal.sym(Bool, FM.cs.lp((P.iface() + 2 : U32), V, d), False{}, hl2), {==})
+  MB.and_eq_true(FM.cs.inv(Nil{}, Con{P.iface(), Nil{}}, V, d), (FM.cs.comp(FM.ports(Con{P.iface(), Nil{}}), Nil{}, Con{P.iface(), Nil{}}, V, d) && (FM.cs.fins(Nil{}, 0n, V, d) && FM.cs.rng(Nil{}, V, d))), {==},
+    MB.and_eq_true(FM.cs.comp(FM.ports(Con{P.iface(), Nil{}}), Nil{}, Con{P.iface(), Nil{}}, V, d), (FM.cs.fins(Nil{}, 0n, V, d) && FM.cs.rng(Nil{}, V, d)),
+      MB.and_eq_true(FM.cs.cp((P.iface() + 0 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d), (FM.cs.cp((P.iface() + 1 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d) && (FM.cs.cp((P.iface() + 2 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d) && True{})), h0, MB.and_eq_true(FM.cs.cp((P.iface() + 1 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d), (FM.cs.cp((P.iface() + 2 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d) && True{}), h1, MB.and_eq_true(FM.cs.cp((P.iface() + 2 : U32), Nil{}, Con{P.iface(), Nil{}}, V, d), True{}, h2, {==}))), {==}))

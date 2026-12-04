@@ -263,7 +263,7 @@ proof only, as bd_live_only)
 +++
       U32.is_eq(KMd.word(V1, d, (c + 1 : U32)), KMd.word(V0, d, (c + 1 : U32))) && cs.kinds(r, V0, V1, d)
 
-=== iface_key_lp inv_kept
+=== iface_key_lp inv_kept loop_start
 a key at the interface read as any key, a live port, so that the
 interface's kind, which the contract does not keep (the interface no
 node of S), decides it: the root's kind, 8, before, none after
@@ -276,6 +276,9 @@ S = []
 K = [28]
 V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 8))
 V1 = AD.view(U32, Array.set(U32, [0 : U32^6n], 3, 16))
+d = 6n
+>>> witness loop_start
+V = List.replicate(U32, 64n, 0)
 d = 6n
 
 === fins_any climb_value loop_fin_key
