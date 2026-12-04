@@ -2443,7 +2443,14 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `cost-as-low-as-feasible`' "AGENTS.md's 10% rule", which AGENTS.md
       does not hold. Left for the next change to `spike/kprim.bend`: its
       comment "Only raises fuse" above `compose`, which fuses drop runs
-      too.
+      too. The four reviewed with Fable
+      (docs/reviews/Records_2026-12-04.md, the second reviewer's
+      RecordsFable_2026-12-04.md): the check decided and never built, and
+      a records cleanup that cut its "stopgap"; the audit's tie deferred
+      to a step that does not name it; the marks on every copied kind
+      built on controls alone, a gap open for fans and operators; the 10%
+      the agent's own starting point, never AGENTS.md's. Each with a
+      recommendation and a narrow question.
   - `cursor-laws.watch` — planned — throughout: the gate's sections and
     the proofs' check times recorded at each step's commit. A step that
     slows iteration much is followed by one that speeds it (the
