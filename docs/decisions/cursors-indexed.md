@@ -64,6 +64,11 @@ Why the net's nodes, for performance:
   node and a removal frees one.
 - `ring-walks-fueled-by-heap` retires with the walks it fuels;
   `ring-ports-faced-off-positions` is restated for the tree's members.
+- A branch is a live node that no port reaches: nothing links to it
+  through a port, only its parent's word or the situating node's word 3
+  names it. A sweep or a mark that walks the net from its ports, a
+  collector's say, meets no branch, and must reach the tree through the
+  situating node, or it would free them as unreachable.
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.sharing.cursors.index`; `glam/index.bend`,
