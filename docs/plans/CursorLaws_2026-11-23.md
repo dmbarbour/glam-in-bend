@@ -1191,7 +1191,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       bridge from code to
       model reviewed for reuse, its mirror plumbing a template's
       candidate.
-    - `cursor-laws.proofs.gate` — planned — a review of the gate's cost
+    - `cursor-laws.proofs.gate` — active — a review of the gate's cost
       (the maintainer, 2026-12-04: "We'll need to add another gate
       performance review soon, too. Parkinson's law has been heaping on
       the per-gate work."): where a gate's time goes when proof files
@@ -1210,6 +1210,16 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       the gate's times; splitting the large proof files' imports;
       proof-only mutants named at the law whose proof first breaks rather
       than at each law composing it. Taken next, before `.index`. M.
+      Reviewed 2026-12-04 (docs/reviews/Gate_2026-12-04.md, store runs 360
+      to 362): a verdict is mostly BendTT over its imports (Bend's check
+      14 to 35% of it); witnesses on loaded nets 2,370 s of the mutants'
+      3,669 s cold, their heap at depth 7 cutting KINDS' witness control
+      from 115 s to 44 s; 45 proof-only runs, 614 s, failing in imported
+      proofs; Blend's gate and the laws' history check, 40 s on every
+      gate. Proposed in order: keep Blend's pass and main's checked
+      commits; mutants named where they first break; the witness nets at a
+      smaller depth; caps from recorded peaks; and, the maintainer's call,
+      verdicts on a side branch only for files whose own text changed.
 
     What was found before the slicing:
     - Duplicates found by statement, not by name: a development aid

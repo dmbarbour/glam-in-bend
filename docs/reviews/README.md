@@ -17,6 +17,12 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Gate_2026-12-04.md`](Gate_2026-12-04.md): the gate's cost, which has
+  tripled on proof commits in two weeks: where a run's time goes (BendTT
+  over each verdict's imports, witnesses on loaded nets, proof-only
+  mutants re-proving imported failures, sections that never change) and
+  what to trim, in order; the agent alone, drafted for the maintainer at
+  their request (`cursor-laws.proofs.gate`).
 - [`Interface_2026-11-30.md`](Interface_2026-11-30.md): the interface's
   representation and the materializer's frontier climb, before
   `copied-set.serve.kinds.climb`'s law: the laws' "finished" holds of no
