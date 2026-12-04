@@ -4,7 +4,9 @@ far as memory holds them.
 
     python3 -I scripts/verdicts.py VDIR PAR FILE...
 
-For each proof file FILE, `scripts/kept.py verdict FILE` runs, its output
+For each proof file FILE, `scripts/kept.py verdict FILE` runs (`check`
+where it is written `check:FILE`, the submission gate's Bend check of a
+file whose imports alone changed, gate-submission-full), its output
 written to VDIR/NAME.log, its status to NAME.status and its seconds to
 NAME.time, NAME the file's path with `/` as `_`, as check.sh prints them.
 With PAR 0 they run one after another (BendTT not yet built, its build
@@ -58,16 +60,28 @@ def main(args):
         return 2
     vdir, par, files = args[0], args[1] == "1", args[2:]
     os.makedirs(vdir, exist_ok=True)
-    name = {f: f.replace("/", "_") for f in files}
-    peak = {f: load(f"{vdir}/{name[f]}.peak", UNKNOWN_MB) for f in files}
-    last = {f: load(f"{vdir}/{name[f]}.runtime", 1e9) for f in files}
+    kind = {f: "check" if f.startswith("check:") else "verdict" for f in files}
+    path = {f: f.removeprefix("check:") for f in files}
+    name = {f: path[f].replace("/", "_") for f in files}
+    # a check's peak and time are its own, apart from the verdict's
+    seen = {f: name[f] + (".check" if kind[f] == "check" else "") for f in files}
+    # a run's outputs from an earlier gate never stand for this one's: a
+    # file whose run writes none fails in check.sh
+    for f in files:
+        for ext in ("log", "status", "time"):
+            try:
+                os.remove(f"{vdir}/{name[f]}.{ext}")
+            except FileNotFoundError:
+                pass
+    peak = {f: load(f"{vdir}/{seen[f]}.peak", UNKNOWN_MB) for f in files}
+    last = {f: load(f"{vdir}/{seen[f]}.runtime", 1e9) for f in files}
     budget = max(1, avail_mb() - RESERVE_MB)
     queue = sorted(files, key=lambda f: -last[f])
     running = {}  # file -> (process, start)
 
     def start(f):
         cmd = [os.path.join(HERE, "capped.sh"), str(budget), "3000",
-               sys.executable, "-I", os.path.join(HERE, "kept.py"), "verdict", f]
+               sys.executable, "-I", os.path.join(HERE, "kept.py"), kind[f], path[f]]
         env = dict(os.environ, CAPPED_REPORT="1")
         log = open(f"{vdir}/{name[f]}.raw", "w")
         running[f] = (subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env), time.time(), log)
@@ -88,11 +102,11 @@ def main(args):
             w.write(f"{time.time() - t0:.1f}\n")
         # a kept pass ran nothing: the peak and time a run would take stay
         # as known
-        if "(kept:" not in text:
-            with open(f"{vdir}/{name[f]}.runtime", "w") as w:
+        if "(kept:" not in text and not re.search(r"\(0 checked, 1 kept\)", text):
+            with open(f"{vdir}/{seen[f]}.runtime", "w") as w:
                 w.write(f"{time.time() - t0:.1f}\n")
             if m:
-                with open(f"{vdir}/{name[f]}.peak", "w") as w:
+                with open(f"{vdir}/{seen[f]}.peak", "w") as w:
                     w.write(f"{m.group(1)}\n")
 
     while queue or running:

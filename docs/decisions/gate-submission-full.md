@@ -1,0 +1,34 @@
+# A submission gate on side branches, the full gate where work lands on main
+
+`gate-submission-full` · maintainer · rev b2eecfb
+
+**Context.** The gate on a commit that touches proofs grew to 600 to
+1,000 s (docs/reviews/Gate_2026-12-04.md). A proof file's verdict is
+mostly BendTT written for its whole import closure, Bend's own check
+14 to 35% of it, so a change to one widely imported file reruns many
+verdicts whose own text did not change. The laws compose by importing
+each other's proofs, so the closures only grow.
+
+**Decision.** The maintainer (2026-12-04), on the review's proposal:
+"The proposal for point 3 looks good. Full verification at merge or
+commit to main is acceptable for now, and we can opportunistically favor
+more steps in side branches to iterate faster where it aligns with
+feature development." Two gates:
+- the full gate, every check, every proof file verdicted, on main, where
+  a merge's or a commit's tree is checked before it is recorded;
+- the submission gate, on a side branch: the same, but that a proof file
+  whose own text and its laws file's are as at the merge base with main
+  is checked by Bend (`--check-only`) rather than verdicted, a kept
+  verdict on the same inputs standing for the check.
+
+**Consequences.**
+- Between merges, a proof file is verdicted where it changed; one whose
+  imports alone changed is rechecked by Bend's checker, and by the
+  proven kernel only at the merge.
+- Side branches may carry more steps between merges where that speeds
+  iteration on feature work.
+- The rule against weakening a law and the trailers on main are
+  unchanged: both are checked where work lands on main.
+
+**Rule lives in:** `scripts/check.sh`, its header and section proofs;
+`AGENTS.md`, Gate.

@@ -107,8 +107,9 @@ Lessons carried over from the Rust bootstrap:
 - Before declaring a transition done, audit it against every named
   invariant and acceptance criterion: tests are evidence only for what they
   exercise.
-- Run the full gate every time. A check once run only periodically let a
-  regression go unnoticed for weeks.
+- Run the gate every time, the full gate wherever work lands on main
+  (Gate). A check once run only periodically let a regression go
+  unnoticed for weeks.
 - Code needed in several variants is written once as a template (`~`
   parameters) where Bend's templates serve; otherwise it is generated, by
   a Bend program where possible, into files of its own that nobody edits;
@@ -190,7 +191,18 @@ Lessons carried over from the Rust bootstrap:
 
 ## Gate
 
-Run `scripts/check.sh` before every commit. It checks the docs (links,
+Run `scripts/check.sh` before every commit. Two gates
+(`gate-submission-full`): on main, where a merge or a commit lands, the
+full gate, every check below; on a side branch, the submission gate, the
+same but that a proof file whose own text and its laws file's are as at
+the merge base with main is checked by Bend (`--check-only`) rather than
+verdicted, a verdict's cost being BendTT over its imports
+(docs/reviews/Gate_2026-12-04.md). The script picks by the branch;
+`--full` or `--submit` chooses. Side branches may carry more steps
+between merges where that speeds iteration on feature work (the
+maintainer, 2026-12-04).
+
+The gate checks the docs (links,
 decision records and their index, plan and review lists, step names), the
 law history, then runs `bend PROOF.bend --verdict` (the proofs rechecked
 by BendTT's kernel, itself proved in Lean; a pass kept while the file, its
@@ -202,12 +214,13 @@ it while the files it checks are unchanged) and the library of nets
 section and ends with their summary: watch it, a slow gate costing every
 commit. A check whose inputs are unchanged keeps its pass (a verdict, a
 Bend file's typecheck, the library's whole run; `scripts/kept.py`,
-`spike/tools/library.py`), never a failure: 16 s when only Blend or the
-docs change, near 200 s when the spike does, its verdict 57 s and the
-library 96 s (2026-11-05); the longest verdict now the serve's, 94 s,
-`materialize.bend`'s imports 85 s of it (2026-11-24). Blend has its own gate,
+`spike/tools/library.py`), never a failure: 13 s when only the docs
+change; a commit to proofs 600 to 1,000 s under the full gate, the
+longest verdicts CARRY's 122 s and COPIED's 105 s, the mutants 823 s cold
+(2026-12-04, docs/reviews/Gate_2026-12-04.md). Blend has its own gate,
 `blend/check.sh`, which this one runs as a section at the commit the
-submodule has checked out; git leaves Blend's files out of the others.
+submodule has checked out, its pass kept while that commit is clean and
+the tools unchanged; git leaves Blend's files out of the others.
 Report its result as it is: a check skipped or too slow to finish is not
 a pass.
 
@@ -218,8 +231,8 @@ random corpora are for finding them, not the main test.
 The commit-msg hook in `.githooks/` checks `Plan-Step:` and `Law:` trailers
 before a commit is recorded, and the pre-commit hook runs the gate's quick
 checks, a dozen seconds at most (the docs, the law history, the generated
-files, the staged Bend files and the proofs they touch); the full gate
-still runs before every commit. Enable it once per clone with
+files, the staged Bend files and the proofs they touch); the gate still
+runs before every commit. Enable it once per clone with
 `git config core.hooksPath .githooks`.
 
 ## Laws

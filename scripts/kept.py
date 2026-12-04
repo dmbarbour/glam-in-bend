@@ -207,6 +207,11 @@ def main(args):
             status = 1
             continue
         mark = os.path.join(CACHE, key(path, tools, mode))
+        # a check's pass stands where the stronger verdict passed on the
+        # same inputs (the submission gate, gate-submission-full)
+        if mode == "check" and not fresh and os.path.exists(os.path.join(CACHE, key(path, tools, "verdict"))):
+            kept += 1
+            continue
         if not fresh and os.path.exists(mark):
             kept += 1
             if mode == "verdict":
@@ -230,7 +235,10 @@ def main(args):
         else:
             status = 1
     if mode == "check":
-        print(f"bend files: {'ok' if status == 0 else 'failures'} ({ran} checked, {kept} kept)")
+        # a proof file the submission gate checks rather than verdicts
+        # (scripts/check.sh, gate-submission-full)
+        label = "Bend's check, no verdict" if all(p.endswith("PROOF.bend") for p in paths) else "bend files"
+        print(f"{label}: {'ok' if status == 0 else 'failures'} ({ran} checked, {kept} kept)")
     return status
 
 

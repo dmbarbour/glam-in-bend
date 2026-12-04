@@ -10,8 +10,27 @@
 # failure, and names the tree it checked so a stale pass can't pass for new.
 # Each section's time follows it, each proof file's too, and a summary of
 # them ends the run: a gate slow to run is a cost on every commit.
+#
+# Two gates (gate-submission-full): the full gate, every check, on main,
+# where a merge or a commit lands (and on a detached HEAD); the submission
+# gate on a side branch, the same but that a proof file whose own text
+# and its laws file's are the merge base's, rechecked only because an
+# import changed, is checked by Bend (`--check-only`) rather than
+# verdicted. `--full` or `--submit` chooses the gate instead.
+#   scripts/check.sh [--full|--submit]
 set -u
 cd "$(dirname "$0")/.." || exit 1
+
+branch=$(git symbolic-ref --short -q HEAD || true)
+case "${1:-}" in
+  --full) gate=full ;;
+  --submit) gate=submission ;;
+  "") if [ -n "$branch" ] && [ "$branch" != main ] && git rev-parse --verify -q main >/dev/null; then
+        gate=submission; else gate=full; fi ;;
+  *) echo "usage: scripts/check.sh [--full|--submit]" >&2; exit 2 ;;
+esac
+base=""
+[ "$gate" = submission ] && base=$(git merge-base main HEAD)
 
 BEND=${BEND:-$(command -v bend || echo "$HOME/.bend/bin/bend")}
 # no update check: Bend prints a newer release's notice beside its output
@@ -59,6 +78,25 @@ proofs=$(git ls-files --cached --others --exclude-standard -- '*PROOF.bend' ':!b
 for laws in $(git ls-files --cached --others --exclude-standard -- '*LAWS.bend' ':!bench/'); do
   [ -f "${laws%LAWS.bend}PROOF.bend" ] || { echo "$laws has no ${laws%LAWS.bend}PROOF.bend beside it"; status=1; }
 done
+# the submission gate: a proof file verdicted where it or its laws file
+# differs from the merge base with main (or is new), checked where only
+# its imports may
+own_changed() {
+  for g in "$@"; do
+    [ -e "$g" ] || continue
+    git cat-file -e "$base:$g" 2>/dev/null || return 0
+    git diff --quiet "$base" -- "$g" || return 0
+  done
+  return 1
+}
+runs=""
+for f in $proofs; do
+  if [ "$gate" = full ] || own_changed "$f" "${f%PROOF.bend}LAWS.bend"; then
+    runs="$runs $f"
+  else
+    runs="$runs check:$f"
+  fi
+done
 if [ -n "$proofs" ]; then
   # the files' verdicts run at once as far as memory holds them, longest
   # first, each by the peak it last reached (scripts/verdicts.py: up to
@@ -70,10 +108,10 @@ if [ -n "$proofs" ]; then
   mkdir -p "$vdir"
   if ls "$HOME"/.bend/bendtt/*/bendtt >/dev/null 2>&1; then par=1; else par=0; fi
   # shellcheck disable=SC2086
-  BEND=$BEND python3 -I scripts/verdicts.py "$vdir" "$par" $proofs || status=1
+  BEND=$BEND python3 -I scripts/verdicts.py "$vdir" "$par" $runs || status=1
   for f in $proofs; do
     n=$(echo "$f" | tr / _)
-    echo "-- $f"
+    case " $runs " in *" check:$f "*) echo "-- $f (Bend's check: it and its laws file as at the merge base with main)" ;; *) echo "-- $f" ;; esac
     cat "$vdir/$n.log"
     [ "$(cat "$vdir/$n.status")" = 0 ] || status=1
     echo "   ($f: $(cat "$vdir/$n.time") s)"
@@ -138,5 +176,6 @@ changes=$(git status --porcelain | wc -l)
 tree="$(git rev-parse --short HEAD) with $changes changed path(s)"
 # Blend's commit too: a change within it counts as one path here
 [ -e blend/.git ] && tree="$tree, blend at $(git -C blend rev-parse --short HEAD)"
+[ "$gate" = submission ] && tree="$tree; the submission gate"
 if [ "$status" -eq 0 ]; then echo "PASS: $tree"; else echo "FAIL: $tree"; fi
 exit "$status"

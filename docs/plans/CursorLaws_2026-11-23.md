@@ -1191,10 +1191,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       bridge from code to
       model reviewed for reuse, its mirror plumbing a template's
       candidate.
-    - `cursor-laws.proofs.gate` — active — a review of the gate's cost
-      (the maintainer, 2026-12-04: "We'll need to add another gate
-      performance review soon, too. Parkinson's law has been heaping on
-      the per-gate work."): where a gate's time goes when proof files
+    - `cursor-laws.proofs.gate` — built 2026-12-04 — a review of the
+      gate's cost (the maintainer, 2026-12-04: "We'll need to add another
+      gate performance review soon, too. Parkinson's law has been heaping
+      on the per-gate work."): where a gate's time goes when proof files
       change, and what each section buys, before anything is trimmed; its
       findings for the maintainer. Baseline, 2026-12-04 (the tree after
       d07b451 with `room_need`, `tpl_made`, `need_covers`): proofs 309 s
@@ -1241,23 +1241,36 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         MATERIALIZE 3,600 (2,879, from 4,000), three or four runs at once
         where two ran. The mutants cold: 1,376 s to 823 s (store runs 360,
         363). S.
-      - `cursor-laws.proofs.gate.split` — planned — a submission gate and
-        a full-verification gate (the maintainer, 2026-12-04: "I've
-        already been considering some separation of modular submission
-        gates and planned full-verification gates, so 3 in some form seems
-        good."). Proposed form, for the maintainer to settle before it is
-        built, a decision record then: the submission gate, at each commit
-        on a side branch, checks the docs, the laws, the generated code
-        and the Bend files, runs the mutants as now, keeps Blend, the
-        library and the ladder, and verdicts a proof or laws file only
-        where its own text differs from main's, Bend's check
+      - `cursor-laws.proofs.gate.split` — built 2026-12-04 — a submission
+        gate and a full-verification gate (the maintainer, 2026-12-04:
+        "I've already been considering some separation of modular
+        submission gates and planned full-verification gates, so 3 in some
+        form seems good."). Proposed form, for the maintainer to settle
+        before it is built, a decision record then: the submission gate,
+        at each commit on a side branch, checks the docs, the laws, the
+        generated code and the Bend files, runs the mutants as now, keeps
+        Blend, the library and the ladder, and verdicts a proof or laws
+        file only where its own text differs from main's, Bend's check
         (`--check-only`) where only its imports do; the full-verification
         gate, every verdict and every mutant, as `scripts/check.sh` runs
         now, on the merged tree before each merge's commit. AGENTS.md's
         Gate section names both, the maintainer's to change. Later, with
         the pinned Bend's next update (its own step): 2.0.40's
         `bend-cache` (`tools/`, PR #2045) for the submission gate's
-        checks. M.
+        checks. M. Settled and built 2026-12-04 (`gate-submission-full`):
+        the maintainer: "The proposal for point 3 looks good. Full
+        verification at merge or commit to main is acceptable for now, and
+        we can opportunistically favor more steps in side branches to
+        iterate faster where it aligns with feature development."
+        `scripts/check.sh` picks the gate by the branch (`--full`,
+        `--submit`); `scripts/verdicts.py` runs a file as `check:` where
+        its own text is the merge base's, a kept verdict on the same
+        inputs standing for the check (`scripts/kept.py`); a run's outputs
+        from an earlier gate cleared before it, so that none stands for a
+        run that wrote none (a shadowed variable once queued the laws
+        files and showed the proofs' old logs). A clean tree's submission
+        gate 13 s; a broken import fails it. AGENTS.md's Gate section
+        updated at the maintainer's word.
       - `cursor-laws.proofs.gate.upstream` — dropped 2026-12-04, recorded
         — what Bend has or plans for verdicts over imports, read
         (docs/BendIssues.md, BendTT emission time): no BendTT reuse per

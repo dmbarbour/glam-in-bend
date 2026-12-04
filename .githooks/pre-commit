@@ -6,8 +6,9 @@
 # generator (`generated-sources`), and the staged Bend files typechecking,
 # with the proofs where they import a staged file (scripts/check_staged.py).
 # Blend, a submodule, has hooks of its own for its commits.
-# Checks the work tree; never regenerates. The full gate, scripts/check.sh,
-# still runs before every commit: the proofs by the proven kernel, the
+# Checks the work tree; never regenerates. The gate, scripts/check.sh,
+# still runs before every commit: the proofs by the proven kernel (on a
+# side branch those whose own text changed, gate-submission-full), the
 # library. Enable once per clone: git config core.hooksPath .githooks
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # no update check, as the gate has none (scripts/check.sh): Bend's notice

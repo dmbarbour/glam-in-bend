@@ -87,6 +87,10 @@ IO shell.
 - [`laws-files-all-checked`](decisions/laws-files-all-checked.md): a
   commit on main names every law it changes in any laws file
   (`LAWS.bend` or `X_LAWS.bend`), which the law check reads.
+- [`gate-submission-full`](decisions/gate-submission-full.md): the full
+  gate, every proof file verdicted, where work lands on main; a
+  submission gate on side branches, a proof file whose own text is the
+  merge base's checked by Bend rather than verdicted.
 - [`step-laws-conclude-next-premises`](decisions/step-laws-conclude-next-premises.md):
   a step law's conclusion carries what the next step's premises ask,
   so that laws compose as laws.
