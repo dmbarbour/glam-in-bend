@@ -940,13 +940,21 @@ tree's crossings).
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
     `serve_pend`'s binders side by side): the statements themselves, where
-    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles a
-    law restates from others (`value_carry`, `root_keep`, `freeze_frame`
+    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles
+    a law restates from others (`value_carry`, `root_keep`, `freeze_frame`
     under `tpl_live`'s), predicates for the recurring conjunctions (the
     tree's premises, the host's), laws superseded by stronger ones
-    (`tree_comp` by `tree_comp_b`), and generated statements' long repeated
-    terms. A review first, its findings for the maintainer, then the changes
-    on a side branch, each law change named at the merge. M to L.
+    (`tree_comp` by `tree_comp_b`), and generated statements' long
+    repeated terms. Among them, recorded for the refactoring (the
+    maintainer, 2026-12-04): the loop's step laws (`value_step`,
+    `root_step`, `front_step`, generated) restate the binders of the laws
+    they compose, the source cost of keeping each step's law apart;
+    bundled premises, a predicate for the tree's (the source and its root,
+    as `tpl_word` takes them) and one for the host's (`serve_pend`'s),
+    would shorten them most, and `value_carry`, `root_carry` and
+    `climb_value` with them. A review first, its findings for the
+    maintainer, then the changes on a side branch, each law change named
+    at the merge. M to L.
 
 ## Open
 
