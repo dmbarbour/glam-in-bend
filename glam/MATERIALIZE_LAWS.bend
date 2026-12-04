@@ -12,6 +12,7 @@ import ../spike/kmodel.bend as KMd
 import ./position.bend as Q
 import ./position_model.bend as QM
 import ./ring.bend as R
+import ../spike/tpl.bend as T
 import ./index_model.bend as IM
 import ./materialize.bend as M
 import ../spike/grow_model.bend as GM
@@ -253,3 +254,51 @@ law room_serve:
   for +hh: {LM.headed(L, s) == True{} : Bool}
   for +hok: {Pair.snd(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)) == True{} : Bool}
   Sigma<&2, &2, Nat, e2 => Sigma<&2, &2, List<&2, U32>, F2 => Sigma<&2, &2, List<&2, U32>, N2 => {LM.lx.ok(AD.view(U32, KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)))), 2n+e2, s, I, Con{s, LM.tl(L)}, List.append(&2, U32, List.take(&2, U32, F2, k), List.drop(&2, U32, F2, k)), List.append(&2, U32, RG.minus(N2, List.take(&2, U32, F2, k)), List.take(&2, U32, F2, k))) && (GM.shape(KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k))), e2) && (LM.faced.in(L, AD.view(U32, KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)))), 2n+e2) && Nat.is_eq(List.length(&2, U32, List.take(&2, U32, F2, k)), k))) == True{} : Bool}>>>
+
+# LAW: the guard's ask covers the copy (cursor-laws.alloc.guard.need): for
+# a template whose made nodes m are at most its size (tpl_made), mz.need
+# asks at least 1 + m + |cs|, room_need's premise.
+# Record: collect-before-growth
+# Record: serve-spares-last-free
+law need_covers:
+  for +nodes: List<&2, T.TNode>
+  for +links: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +size: U32
+  for +cs: List<&2, R.FzC>
+  for +m: Nat
+  for +hm: {Nat.is_le(m, U32.to_nat(size)) == True{} : Bool}
+  {Nat.is_le(1n+Nat.add(m, List.length(&2, R.FzC, cs)), M.mz.need(T.Tpl{nodes, links, root, size}, cs)) == True{} : Bool}
+
+# LAW: where the guard answers for the room a serve needs
+# (cursor-laws.alloc.guard.need): asked at least 1 + m + |cs| nodes, the
+# copy's m, a node for each crossing and the free list's last, which the
+# serve leaves (mz.need; serve-spares-last-free), the free list splits as
+# serve_ends takes it: at some depth, the copy's nodes ns, m of them, the
+# tracked list ending with them; then F, a node for each crossing
+# (RG.enough, cxs_start's premise); then its last node f, the whole free
+# list still (LM.ends). room_rounds, cover_room, lx_split at m; the list
+# past the copy's nodes split at its last (rn.sn).
+# Record: collect-before-growth
+# Record: serve-spares-last-free
+# Record: laws-across-steps-iterative
+law room_need:
+  for w: Array<U32>
+  for a: Array<V.Val>
+  for +e: Nat
+  for +s: U32
+  for +I: IM.Ix
+  for +L: List<&2, U32>
+  for +F: List<&2, U32>
+  for +N: List<&2, U32>
+  for +k: Nat
+  for +m: Nat
+  for +cs: List<&2, R.FzC>
+  for +hs: {GM.shape(w, e) == True{} : Bool}
+  for +hlx: {LM.lx.ok(AD.view(U32, w), 2n+e, s, I, L, F, N) == True{} : Bool}
+  for +hfi: {LM.faced.in(L, AD.view(U32, w), 2n+e) == True{} : Bool}
+  for +hen: {LM.ends(F, AD.view(U32, w), 2n+e) == True{} : Bool}
+  for +hh: {LM.headed(L, s) == True{} : Bool}
+  for +hok: {Pair.snd(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)) == True{} : Bool}
+  for +hk: {Nat.is_le(1n+Nat.add(m, List.length(&2, R.FzC, cs)), k) == True{} : Bool}
+  Sigma<&2, &2, Nat, e2 => Sigma<&2, &2, List<&2, U32>, ns => Sigma<&2, &2, List<&2, U32>, Fc => Sigma<&2, &2, U32, f => Sigma<&2, &2, List<&2, U32>, N2 => {(LM.lx.ok(AD.view(U32, KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)))), 2n+e2, s, I, Con{s, LM.tl(L)}, List.append(&2, U32, ns, List.append(&2, U32, Fc, Con{f, Nil{}})), List.append(&2, U32, RG.minus(N2, ns), ns)) && (GM.shape(KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k))), e2) && (LM.faced.in(L, AD.view(U32, KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)))), 2n+e2) && (LM.ends(List.append(&2, U32, ns, List.append(&2, U32, Fc, Con{f, Nil{}})), AD.view(U32, KMd.words(Pair.fst(P.H, Bool, M.mz.room(P.H{KM.MG{w}, a}, k)))), 2n+e2) && (Nat.is_eq(List.length(&2, U32, ns), m) && RG.enough(cs, Fc)))))) == True{} : Bool}>>>>>

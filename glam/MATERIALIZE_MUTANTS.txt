@@ -104,6 +104,14 @@ the guard answering after growth without testing the grown free list
 +++
       RmDone{h, True{}}
 
+=== room_grown_unchecked_need room_need
+as room_grown_unchecked_serve, for the split the serve needs (caught by
+its proof only: the law concludes a dependent pair)
+--- materialize.bend
+      RmMore{P.frees(k, h)}
++++
+      RmDone{h, True{}}
+
 === climb_unstopped climb_stop
 the frontier's climb asking the index at every node's principal, as
 before interface-principal-root, so that at the root it takes the
@@ -144,3 +152,19 @@ climb_stop1 read cl.up in their premise, and cannot show it)
   Bool.not(P.is_static(f)) && (U32.is_ne((f .&. 3 : U32), 0) && True{})
 >>> witness climb_up_iface
 f = 29
+
+=== need_no_spare need_covers
+the guard asking room for the template's nodes and the crossings only,
+no node to spare, so that a serve may take the free list's last node
+(serve-spares-last-free; the empty template asks 0)
+--- materialize.bend
+      1n+Nat.add(U32.to_nat(size), List.length(&2, R.FzC, curs))
++++
+      Nat.add(U32.to_nat(size), List.length(&2, R.FzC, curs))
+>>> witness need_covers
+nodes = []
+links = []
+root = T.TE{0, 0}
+size = 0
+cs = []
+m = 0n

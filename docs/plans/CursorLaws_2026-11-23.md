@@ -843,10 +843,14 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       (`cursor-laws.noself`). The frontier's `join` and the eraser's `leave` are call
       sites of laws already (`join_pend`, `leave_era_pend`), their
       premises the materializer's to meet.
-    - `cursor-laws.materializer.fresh` — tentative — the fresh map
-      (`mz.fz.t` makes `[0 : U32^T.depth_for(31n, size, 0n)]` and passes
-      `k` as the offset) under the laws, which wants a law of
-      `T.depth_for`: the map full at a depth below 32.
+    - `cursor-laws.materializer.fresh` — dropped 2026-12-04, covered — the
+      fresh map (`mz.fz.t` makes `[0 : U32^T.depth_for(31n, size, 0n)]`
+      and passes `k` as the offset) under the laws, which wants a law of
+      `T.depth_for`: the map full at a depth below 32. Covered by
+      `map_depth` (glam/SPLICE_LAWS.bend, `.template.depth`), which states
+      mz.fz.t's fresh map below 32, full at its depth and holding the
+      template's indices for a size up to 2^31, the size's bound
+      `tpl_capacity`'s.
   - `cursor-laws.noself` — built 2026-11-24 — its model and the
     frontier's laws, its kernel half moved to `kernel-refine`. As
     planned: a kernel law: no port of a net
@@ -1187,6 +1191,25 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       bridge from code to
       model reviewed for reuse, its mirror plumbing a template's
       candidate.
+    - `cursor-laws.proofs.gate` — planned — a review of the gate's cost
+      (the maintainer, 2026-12-04: "We'll need to add another gate
+      performance review soon, too. Parkinson's law has been heaping on
+      the per-gate work."): where a gate's time goes when proof files
+      change, and what each section buys, before anything is trimmed; its
+      findings for the maintainer. Baseline, 2026-12-04 (the tree after
+      d07b451 with `room_need`, `tpl_made`, `need_covers`): proofs 309 s
+      (CARRY 147 s, COPIED 126, KINDS 73, WALK 66, TABLE 51, FREEZE 43),
+      mutants 471 s, total 828 s; a change to docs alone 50 s. Seen so
+      far: a verdict's cost mostly its imports' (CARRY over KINDS, FREEZE
+      and the walk); a change to FREEZE_PROOF rechecking every file over
+      it, and every mutant run there; proof-only mutants whose failure
+      lies in an imported proof, each run checking the import chain again
+      (CARRY's `put_far_carry`, `root_step`'s run past the default cap,
+      given its own, 2500 MB). Candidates: the tentative
+      `.proofs.shared.model` and `.proofs.imports.rules`, which wait on
+      the gate's times; splitting the large proof files' imports;
+      proof-only mutants named at the law whose proof first breaks rather
+      than at each law composing it. Taken next, before `.index`. M.
 
     What was found before the slicing:
     - Duplicates found by statement, not by name: a development aid
@@ -1879,7 +1902,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       families at n, 2n and 4n (`Cn`'s counters, no new build), and the
       serves with no rewrite since the last: what the guard could cost,
       and how often `serve_next`'s case arises.
-    - `cursor-laws.alloc.guard` — active — measured 2026-11-26, store
+    - `cursor-laws.alloc.guard` — built 2026-12-04 — measured 2026-11-26, store
       run 358 (`results/alloc_guard/`, out of git):
       - The guard, room for the template's size and the crossings made
         before each serve (`P.frees`, `P.grow_more` while short, as
@@ -2123,6 +2146,27 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       (the maintainer, 2026-11-26: "No need for atomic serves as law.
       They are nice as a feature, though, if near free."). Early
       doubling accepted ("Early doubling is okay.").
+      - `cursor-laws.alloc.guard.need` — built 2026-12-04 — the guard's
+        ask meets what a serve takes, the composition's two items left
+        above: `room_need` (glam/MATERIALIZE_LAWS.bend, `rn.*`), where the
+        guard answers for at least 1 + m + |cs| nodes, at some depth the
+        free list splits as `serve_ends` takes it, the copy's m nodes ns,
+        the tracked list ending with them (`lx_split` at m), then F with a
+        node for each crossing (`RG.enough`, `cxs_start`'s premise, which
+        gives `RG.cxs.ok` over F with the positions distinct and absent),
+        then the list's last node f, the whole list still (`LM.ends`);
+        `need_covers`, `mz.need` asks at least 1 + m + |cs| where m is
+        within the template's size; `tpl_made` (glam/FREEZE_LAWS.bend,
+        `tmd.*`), the template freeze writes makes at most its size of
+        nodes (`SM.made`, the nodes read back and the placeholders, within
+        the nodes read back and the eras, `tpl_size`'s count), on
+        `tpl_written`'s premises the count needs. Mutants: the guard
+        answering after growth unchecked (`room_need`'s proof); the size
+        the nodes read back alone, refuted by the counts' witness;
+        `mz.need` without its spare node, refuted on the empty template.
+        With it `.alloc.guard` is built: the guard's laws reach every
+        premise a serve takes of the free list, the kernel's steps between
+        serves keeping coverage left to `kernel-refine`. S to M.
     - `cursor-laws.alloc.nested` — dropped 2026-11-26, known — the
       superlinear instructions are the front end's: a profile at 64
       uses spends 91% in the Bend runtime dropping terms (`span_fade`
