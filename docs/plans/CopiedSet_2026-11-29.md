@@ -873,12 +873,28 @@ tree's crossings).
           `value_step`'s proof; the walk pushing the word after a
           principal refutes `walk_rng`; the keys' liveness without the
           port's bound fails `root_faces`' proof. M to L.
-        - `copied-set.loop.compose.next.branches` — planned — the root's
+        - `copied-set.loop.compose.next.branches` — active — the root's
           step (`root_carry`), the frontier's (`climb_value`, then the
           value's), the join's and the static's (`comp_del`, `inv_del`), a
-          nested cursor's; and the two discharges: `cxs_start`'s absence by
-          `keys_lack` (`cursor-laws.loop.shape.keys`), each served root's
-          parent finished, a node of S (`.walk.root.cursors`). M.
+          nested cursor's; and the two discharges: `cxs_start`'s absence
+          by `keys_lack` (`cursor-laws.loop.shape.keys`), each served
+          root's parent finished, a node of S (`.walk.root.cursors`). M.
+          Built 2026-12-02, heap-free (glam/COPIED_LAWS.bend, `lb.*`):
+          `loop_fin_key`, under the loop's facts a key no interface a port
+          of S, its node finished within S's fuel, which discharges
+          `cursor-laws.materializer.template.walk.root.cursors` (each
+          cursor names a port of a finished node, each served root's
+          parent finished); `loop_kept`, the loop's facts across the
+          source's contract (a nested cursor's serve, positioned demand's
+          change); `loop_del`, across a delete whose key's port faces a
+          static, S, the interface or an eraser node (a static's leave, a
+          join's two). Mutants: `fin_off_port` and `comp_static_off` by
+          witnesses, `fins_any` by the proof. `loop_lacks` (`ll.*`): under
+          the loop's facts a value's serve's crossings start absent
+          (`keys_lack`; the root by `root_faces`, its parent by
+          `loop_fin_key`), which discharges `cursor-laws.loop.shape.keys`;
+          `aux_followed_lack` fails its proof. To come: the root's and the
+          frontier's steps.
   - `copied-set.laws` — planned — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and

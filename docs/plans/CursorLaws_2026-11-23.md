@@ -598,7 +598,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             interface (on one link only, the shifted end landed on a
             node still).
           - `cursor-laws.materializer.template.walk.root.cursors` —
-            planned — the cursors' invariant: each cursor of a copy
+            built 2026-12-02 — the cursors' invariant: each cursor of a copy
             names a port of a finished node (`cursors-face-finished`),
             kept by every serve: a serve's crossings name ports of its
             tree's nodes, finished as children of a finished node (each
@@ -610,6 +610,12 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             parent) and the loop's invariant to carry it, beside
             `.loop.shape.keys`'s copied set. M to L. Planned in
             `copied-set` (S3, S4, discharged at `copied-set.loop`).
+            Discharged in `copied-set`: under the loop's facts
+            (`FM.cs.loop`), a served key no interface is a port of S,
+            its node finished within S's fuel (`loop_fin_key`,
+            glam/COPIED_LAWS.bend), each served root's parent so; S kept
+            finished across serves by `walk_fins`, `fins_kept` and
+            `value_step`.
       - `cursor-laws.materializer.template.compose` — built 2026-11-28
         (`tpl_written`, its slices below) — `SM.tpl.ok`, `SV.copy.ok`, `SV.root.ok` and distinct positions
         for `freeze_tree`'s output, the three composed; the serve's
@@ -1277,7 +1283,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       - `px_sub` and `px_grow` (P11): one serve's conclusion the next
         one's premise, across the heap's growth.
 
-      - `cursor-laws.loop.shape.keys` — planned — the index's keys
+      - `cursor-laws.loop.shape.keys` — built 2026-12-02 — the index's keys
         across serves, `cxs_start`'s absence (`RG.lacks.all`) at each
         serve's start. Argued 2026-11-28 from freeze's finished part, a
         principal tree (`glam/freeze.bend`): a node joins it only through
@@ -1300,6 +1306,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         to a plan of its own, 2026-11-29: `copied-set`
         ([`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md)), the copied
         set carried across serves, the source changing between them.
+        Discharged in `copied-set`: under the loop's facts, a value's
+        serve's crossings start absent from the index (`loop_lacks`,
+        glam/COPIED_LAWS.bend, through `keys_lack`), `cxs_start`'s
+        premise.
 
       Designed 2026-11-25: the laws already merged stay as they are,
       and a wider invariant is laid over them, `RG.px.ok` with the facts

@@ -31,7 +31,7 @@ V0 = List.replicate(U32, 64n, 0)
 V1 = List.set(&2, U32, List.replicate(U32, 64n, 0), 34n, 28)
 d = 6n
 
-=== fin_off_port fin_kept fins_kept loop_carry loop_step
+=== fin_off_port fin_kept fins_kept loop_carry loop_step loop_kept
 finished read through a node's first auxiliary port (32 finished through
 word 34 before, its word 34 cleared after)
 --- freeze_model.bend
@@ -70,6 +70,13 @@ V2 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 3
 d = 6n
 kf = 1n
 m = 0n
+>>> witness loop_kept
+S = [32]
+K = []
+kf = 1n
+V0 = List.set(&2, U32, List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 33n, 28), 34n, 28)
+V1 = List.set(&2, U32, List.set(&2, U32, List.replicate(U32, 64n, 0), 3n, 16), 33n, 28)
+d = 6n
 
 === join_keeps_key_serve serve_keep value_keep
 a crossing joining the cursor at its far end without removing it, so
@@ -164,7 +171,7 @@ found_ignored; it fails at cd.st)
 +++
   Bool.not(P.is_static(f)) && (U32.is_eq((f .&. 3 : U32), 1) && U32.is_ne(P.base(f), P.iface()))
 
-=== comp_static_off comp_del comp_kept
+=== comp_static_off comp_del comp_kept loop_del
 completeness asking a key of a port facing a static, so that a static's
 leave, which takes the served key out, leaves it false (node 32's first
 auxiliary port, 33, facing a static, 7, the index's one leaf; a static
@@ -190,6 +197,16 @@ S = []
 K = []
 V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 32, 1), 34, 7))
 V1 = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 34, 7))
+d = 6n
+>>> witness loop_del
+S = [32]
+I = IM.Has{IM.Lf{16, 33}}
+s = 40
+dl = 6n
+x = 16
+k = 33
+kf = 1n
+V = AD.view(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 32, 1), 33, 28), 34, 7), 35, 32))
 d = 6n
 
 === keys_any_iface_port kif_inv
@@ -261,7 +278,7 @@ V0 = AD.view(U32, Array.set(U32, Array.set(U32, [0 : U32^6n], 3, 16), 28, 8))
 V1 = AD.view(U32, Array.set(U32, [0 : U32^6n], 3, 16))
 d = 6n
 
-=== fins_any climb_value
+=== fins_any climb_value loop_fin_key
 the copied set read as finished whatever its nodes are, so that a
 frontier's tree hangs from a key whose node is not (caught by the proof
 only: the mutation widens the premise, which a witness must hold
@@ -271,7 +288,7 @@ unmutated)
 +++
       True{} && cs.fins(r, k, V, d)
 
-=== aux_followed_lack keys_lack
+=== aux_followed_lack keys_lack loop_lacks
 the walk following a peer met at any port, so that from 36 it copies 40,
 a node of S, through 36's first auxiliary port, and makes a crossing at
 40's second, 42, a key of the index (WT.chain; S [32, 40], the index's
