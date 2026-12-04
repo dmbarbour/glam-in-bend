@@ -547,18 +547,21 @@ tree's crossings).
                 proves its own facts kept past the error count's write
                 (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
                 lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
-                review of the lines it saves against the verdict's cost, as
-                `cursor-laws.proofs.shared.bases` rules. The maintainer,
-                2026-12-01, from the summary's ideas. S to M. Reviewed
-                2026-12-02: the three instances' own conditions, their kept,
-                head and step lemmas come to about 30 kB of the file's 524
-                kB; a shared node condition (the port words as in V, off the
-                error count's slot, aligned, in range, the source's kind)
-                would take about 10 kB of them, `tpl_comp`'s ports'
-                conditions (`bd.pk`, `bd.pket`) staying its own: about a
-                second of the verdict's 67 s, for three proofs rewritten.
-                Waits for a fourth instance, which would take the shared
-                condition from its start and the three with it.
+                review of the lines it saves against the verdict's cost,
+                as `cursor-laws.proofs.shared.bases` rules. The
+                maintainer, 2026-12-01, from the summary's ideas. S to M.
+                Reviewed 2026-12-02: the three instances' own conditions,
+                their kept, head and step lemmas come to about 30 kB of
+                the file's 524 kB; a shared node condition (the port words
+                as in V, off the error count's slot, aligned, in range,
+                the source's kind) would take about 10 kB of them,
+                `tpl_comp`'s ports' conditions (`bd.pk`, `bd.pket`)
+                staying its own: about a second of the verdict's 67 s, for
+                three proofs rewritten. Waits for a fourth instance, which
+                would take the shared condition from its start and the
+                three with it. The fourth, `fi_*` (`.host.root.far`,
+                2026-12-04), reads no heap and wants no node condition;
+                the question goes to the laws' review (`copied-set.laws`).
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
               2026-12-01 — two laws beside `crossings_look`
               (glam/LAWS.bend), on its premises (the serve's index
@@ -815,14 +818,24 @@ tree's crossings).
           (`.host.root.far`). Proof-only mutants: a crossing's key at its
           far end (CARRY, SERVE's `serve_cxs`); the insert dropping the
           served cursor (`serve_look`); a crossing skipped (`serve_ix`). M.
-        - `copied-set.loop.compose.host.root.far` — planned — freeze's
-          crossings face no interface: each crossing's far end's base is no
-          interface, the write phase making a port facing it the template's
-          root (`fz.peer.k`). A write-phase fact no law states; the ladder's
-          crossing leaf knows it (`tpl_comp`'s `bd.*` reads it). A fourth
-          ladder instance, which `.tree.walk.shared` waits for: taken with
-          it, the shared node condition first. Discharges `root_carry`'s
-          far-end premise. M.
+        - `copied-set.loop.compose.host.root.far` — built 2026-12-04 —
+          freeze's crossings face no interface: each crossing's far end's
+          base is no interface, the write phase making a port facing it
+          the template's root (`fz.peer.k`). A write-phase fact no law
+          states; the ladder's crossing leaf knows it (`tpl_comp`'s `bd.*`
+          reads it). A fourth ladder instance, `fi_*`
+          (glam/KINDS_PROOF.bend): `emits_iface`, the write phase adds no
+          crossing whose far end is the interface's port, any heap, the
+          map full; `tpl_iface`, freeze_tree's crossings so where the walk
+          met something, on `tpl_word`'s premises but the capacity's
+          within the words (the count's bound only). The ladder now tells
+          its crossing leaf that the peer's base is no interface (`pk_T`'s
+          `hrn`, `ps_T`'s `or_rnr`, `pv_T` passing it on), every
+          instance's leaf taking the premise. The instance reads no heap,
+          so it wants no node condition: `.tree.walk.shared` still waits.
+          `root_step` loses its far-end premise, its proof splitting on
+          the walk's count (`rs.ors`, `rs.t`). A witness refutes both laws
+          when the root test is dropped (`root_crossing`, WT.pair). M.
       - `copied-set.loop.compose.next` — built 2026-12-04 — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested

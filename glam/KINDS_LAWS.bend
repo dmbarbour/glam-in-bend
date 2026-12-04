@@ -336,3 +336,55 @@ law freeze_contract:
   for +hLb: {RG.bases(L) == True{} : Bool}
   for hLr: {FM.cs.rng(L, AD.view(U32, RG.words(h)), d) == True{} : Bool}
   {(FM.cs.same(L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d) && (FM.cs.kinds(L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d) && (U32.is_le(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()), KMd.word(AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d, P.at_wcap())) && FM.cs.bds(FM.ports(Con{P.iface(), L}), L, AD.view(U32, RG.words(h)), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), d)))) == True{} : Bool}
+
+# LAW: the write phase's crossings face no interface
+# (copied-set.loop.compose.host.root.far): writing the nodes reached
+# (F.fz.emits) adds no crossing whose far end is the interface's port: a
+# port whose peer's base is the interface becomes the template's root
+# (fz.peer.k), the ladder telling its crossing leaf so. Any heap, the map
+# full at its depth. So that no crossing looks for the served key at the
+# source's root (root_carry's RG.far.off).
+# Record: interface-principal-root
+# Record: cursors-indexed
+law emits_iface:
+  for +seen: List<&2, U32>
+  for h: P.H
+  for map: Array<U32>
+  for +dm: Nat
+  for hfm: {AD.full(U32, map, dm) == True{} : Bool}
+  for +i: U32
+  for +nodes: List<&2, T.TNode>
+  for +eras: List<&2, T.TNode>
+  for +ne: U32
+  for +ls: List<&2, T.TLink>
+  for +root: T.TEnd
+  for +curs: List<&2, RN.FzC>
+  for +hc: {RG.far.off(curs, P.iface()) == True{} : Bool}
+  {RG.far.off(FM.curs.of(F.fz.emits(seen, F.FzE{h, map, nodes, eras, ne, ls, root, curs}, i)), P.iface()) == True{} : Bool}
+
+# LAW: the template freeze_tree writes faces no interface
+# (copied-set.loop.compose.host.root.far): under tpl_word's premises but
+# the capacity's within the words, the walk met nothing, or no crossing's
+# far end is the interface's port: emits_iface from the empty record, the
+# walk's count bounding the table's depth, reversed by fz.tpl. Discharges
+# root_carry's far-end premise at the source's root (root_step).
+# Record: interface-principal-root
+# Record: cursors-indexed
+law tpl_iface:
+  for h: P.H
+  for +v: U32
+  for +d: Nat
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
+  for +k: Nat
+  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for +j: Nat
+  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.far.off(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), P.iface())) == True{} : Bool}

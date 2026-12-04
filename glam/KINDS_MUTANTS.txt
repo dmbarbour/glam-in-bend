@@ -146,3 +146,31 @@ d = 9n
 k = 1n
 j = 7n
 L = [36]
+
+=== root_crossing emits_iface tpl_iface
+the write phase's root test dropped, so that a port whose peer's base is
+the interface becomes a crossing whose far end is the interface's port,
+not the template's root (WT.pair's root at 32, its principal facing the
+interface)
+--- freeze.bend
+  fz.peer.k(fz.is_era(hd), U32.is_eq(P.base(q), P.iface()), FzE{h, map, nodes, eras, ne, ls, root, curs}, k, b, i, p, q)
++++
+  fz.peer.k(fz.is_era(hd), False{}, FzE{h, map, nodes, eras, ne, ls, root, curs}, k, b, i, p, q)
+>>> witness emits_iface
+seen = [32]
+h = WT.pair()
+map = F.hm.new(1)
+dm = 1n+T.depth_for(31n, 2, 0n)
+i = 0
+nodes = []
+eras = []
+ne = 0
+ls = []
+root = T.TE{0, 0}
+curs = []
+>>> witness tpl_iface
+h = WT.pair()
+v = 32
+d = 9n
+k = 0n
+j = 7n
