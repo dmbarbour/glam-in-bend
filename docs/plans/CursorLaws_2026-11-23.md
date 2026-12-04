@@ -1129,28 +1129,39 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `bff` are; `or_r` and `or_l` (an or true by its right, and its
         right true where its left is false), as `SPLICE_PROOF`'s `or_r`
         and `ALIGN.bend`'s `ort_r` are.
-      - `cursor-laws.proofs.shared.bases` — planned (the maintainer,
-        2026-11-29) — review, then perhaps take, a shared module of the
-        lemmas on aligned bases and words, beside `ALIGN.bend`:
-        `glam/WALK_PROOF.bend`'s `wb.*` (the low bits off `base(b) ==
-        b`, `b + i` without carry, `wb.adc0`, `wb.and_ones`,
-        `wb.cmp_refl`, `wb.sh`, `wb.alq`, the arity relation `wb.ar`),
-        its pigeonhole (`wp.*`) and ports (`pt.*`), and its Bool helpers
-        (`wt.orff`, `wt.or_r`, `wt.or_l`, already `.basics`'
-        candidates). Against the copies the proofs hold:
-        `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`,
-        `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
-        `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
-        range); `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
+      - `cursor-laws.proofs.shared.bases` — built 2026-12-04, the move not
+        taken (planned by the maintainer, 2026-11-29) — review, then
+        perhaps take, a shared module of the lemmas on aligned bases and
+        words, beside `ALIGN.bend`: `glam/WALK_PROOF.bend`'s `wb.*` (the
+        low bits off `base(b) == b`, `b + i` without carry, `wb.adc0`,
+        `wb.and_ones`, `wb.cmp_refl`, `wb.sh`, `wb.alq`, the arity
+        relation `wb.ar`), its pigeonhole (`wp.*`) and ports (`pt.*`), and
+        its Bool helpers (`wt.orff`, `wt.or_r`, `wt.or_l`, already
+        `.basics`' candidates). Against the copies the proofs hold:
+        `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`, `wk.and_zeros`,
+        `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`, `base_shape`;
+        `LOOP_PROOF`'s `ba.*` (bases apart by slots in range);
+        `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
         `lv.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
         (`SERVE_PROOF`'s and `INDEX_PROOF`'s `has_app_l`, `has_app_r`)
         `kp.bapp` (`LOOP_PROOF`'s `bases_app`) and `rt.xo`
-        (`spike/PROOF.bend`'s `emem_left.go`), copied where the
-        import would cost more than the lines. First a
-        quick review of the sharing's benefits: which proofs would call
-        them, the lines each copy would save, and the verdict's cost of
-        the import, timed alone (`.basics`' rule), then the move where it
-        pays. S to M.
+        (`spike/PROOF.bend`'s `emem_left.go`), copied where the import
+        would cost more than the lines. First a quick review of the
+        sharing's benefits: which proofs would call them, the lines each
+        copy would save, and the verdict's cost of the import, timed alone
+        (`.basics`' rule), then the move where it pays. S to M. Reviewed
+        2026-12-04: the large groups live once already, in
+        glam/WALK_PROOF.bend (`wb.*` 48 kB, `pt.*` 29 kB, `wp.*` 12 kB,
+        the Bool helpers 1 kB), and KINDS and COPIED call them through the
+        imports they have; the copies are about 5 kB in all (FREEZE's `wk`
+        bits 1.2 kB and INDEX's 1.6 kB, the `has_app` pair and `kp.hal`,
+        `kp.har`, `kp.bapp`, `bases_app` 3.7 kB, the `add0` pair and
+        `rt.xo`, `emem_left.go` 1.1 kB), each in a file that imports no
+        file holding the original. A shared module would add an import to
+        each of eight verdicts, and its every change would rerun them all
+        (docs/reviews/Gate_2026-12-04.md, G1), to save those 5 kB;
+        `LOOP_PROOF`'s `ba.*` (20 kB) states bases apart by slots in
+        range, no copy of the walk's alignment lemmas. Kept as they are.
     - `cursor-laws.proofs.imports` — built 2026-11-25, `.rules`
       tentative — what the proofs import
       from the spike cut to what they use, for the verdicts' time and
