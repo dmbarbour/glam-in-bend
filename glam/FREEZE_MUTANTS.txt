@@ -685,3 +685,20 @@ map = [0 : U32^1n]
 n = 1
 seen = [32]
 s = []
+
+=== size_read_only tpl_made
+the template's size the nodes read back alone, its placeholders and
+erasers left out, so that a serve makes more nodes than the size the
+guard asks room for (the counts' node at 32, its three ports facing
+cursors: four nodes made, a size of 1)
+--- freeze.bend
+      (h, Fz{T.Tpl{List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), ls, root, ne}, List.reverse(&2, RN.FzC, curs), n})
++++
+      (h, Fz{T.Tpl{List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), ls, root, n}, List.reverse(&2, RN.FzC, curs), n})
+>>> witness tpl_made
+h = P.H{KM.MG{Array.set(U32, [0 : U32^7n], 32, 1)}, [V.VNum{0} : V.Val^0n]}
+map = [0 : U32^1n]
+n = 1
+seen = [32]
+s = []
+k = 2n

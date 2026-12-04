@@ -3,7 +3,9 @@ the laws of glam/CARRY_LAWS.bend it should fail (docs/Proving.md; the
 gate runs scripts/one_law.py --mutants on this file). A witness here
 wants a host heap on the serve's premises and a source on the copied
 set's, together: the laws compose others' and their mutants are caught by
-the proofs they compose.
+the proofs they compose. root_step's run reaches past the default cap
+(1500 MB, out of memory once FREEZE_PROOF grew, 2026-12-04):
+cap: 2500 300
 
 === put_far_carry value_carry root_carry value_step root_step front_step
 a crossing making a cursor keyed at its far end instead of its position,

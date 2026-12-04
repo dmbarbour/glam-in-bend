@@ -631,3 +631,27 @@ law tpl_sub:
   for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
   for +hd: {RG.distinct(FM.ports(seen)) == True{} : Bool}
   {FM.cs.sub(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))), FM.ports(seen)) == True{} : Bool}
+
+# LAW: the template makes at most its size of nodes
+# (cursor-laws.alloc.guard.need): from a walk's record that met
+# something, the nodes a serve makes of the template freeze writes
+# (SM.made, its nodes but the eraser nodes) are at most its size: the
+# nodes read back, one a listed base, then the eras, the size their count
+# (tpl_size, without wrap). So that the guard's ask, from the size
+# (mz.need), covers the copy's nodes (need_covers). On tpl_written's
+# premises that the count needs.
+# Record: collect-before-growth
+# Record: copy-reduced-function-nets
+law tpl_made:
+  for h: P.H
+  for map: Array<U32>
+  for +n: U32
+  for +seen: List<&2, U32>
+  for +s: List<&2, U32>
+  for +k: Nat
+  for +hz: {U32.is_eq(n, 0) == False{} : Bool}
+  for +hl: {List.length(&2, U32, seen) == U32.to_nat(n) : Nat}
+  for +hb: {Nat.is_le(Nat.mul(4n, U32.to_nat(n)), Nat.pow(2n, k)) == True{} : Bool}
+  for +hk: {Nat.is_lt(k, 32n) == True{} : Bool}
+  for +hm: {Nat.is_lt(1n+T.depth_for(31n, (n << 1n : U32), 0n), 32n) == True{} : Bool}
+  {Nat.is_le(SM.made(FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{})))), U32.to_nat(FM.fz.size(Pair.snd(P.H, F.Fz, F.fz.written(F.FzR{h, map, n, seen, s}, False{}))))) == True{} : Bool}

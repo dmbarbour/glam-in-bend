@@ -616,6 +616,11 @@ it alone taught. Add to this file what a new proof teaches.
   bits first, so it wants `Word.cmp(n, t, t) == EQ` on a stuck tail
   (`wb.cmp_refl`). U32.add has no associativity law; the few
   identities needed compute so.
+- **A returned pair is destructured by a helper.** `(+x, +g) = f(...)`
+  is refused, a match on a computed value: pass the call's result to a
+  helper whose parameter is the pair, and destructure it there
+  (`rn.c0`, `rn.fin`, `glam/MATERIALIZE_PROOF.bend`). Likewise
+  `Nat.is_le(0n, n)` is stuck on an opaque `n`; `MN.zero_le` gives it.
 - **A function premise is linear**: `+ih: {A} -> {B}` is refused ("its
   type must be Data"); pass it once, as a closure (`hr => lemma(r, hr)`,
   `glam/WALK_PROOF.bend`'s `wr.ni_at`). A lemma that would take one
