@@ -644,13 +644,13 @@ tree's crossings).
         stop leave the index. Mutants: a delete from the empty index
         adding its key, refuted; S2 read positively, caught by the
         proofs.
-  - `copied-set.loop` — active — the loop's invariant carries `S`
-    (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
+  - `copied-set.loop` — built 2026-12-04 — the loop's invariant carries
+    `S` (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,
     kept by a lemma per step, as `cursor-laws.loop.shape` adds its facts.
     Then `cursor-laws.loop.shape.keys` and
     `cursor-laws.materializer.template.walk.root.cursors` discharged. L.
-    Sliced 2026-12-02, in order:
+    Its slices built 2026-12-04. Sliced 2026-12-02, in order:
     - `copied-set.loop.source` — built 2026-12-02 — the source's contract
       across positioned demand widened for completeness and the live keys
       (`copied-nodes-untouched`: a copied node keeps its slot, its kind and
@@ -715,14 +715,21 @@ tree's crossings).
       the reached port a key, so a port of S) or a static; a nested cursor's
       serve leaves the index. Proof-only mutants: the climb done at the
       parent; S read as finished whatever it is. S.
-    - `copied-set.loop.compose` — active — threaded through `serve_loop`
-      and `serve_next`: each serve keeps `LM.lx.ok` and the copied set's
-      facts, the crossings' absence (`cxs_start`'s `RG.lacks.all`) from
-      the invariant by `tpl_keys`, which discharges
+    - `copied-set.loop.compose` — built 2026-12-04 — threaded through
+      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
+      copied set's facts, the crossings' absence (`cxs_start`'s
+      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
       `cursor-laws.loop.shape.keys`, and each served root's parent
       finished, which discharges
-      `cursor-laws.materializer.template.walk.root.cursors`. M to L.
-      Sliced 2026-12-02, in order:
+      `cursor-laws.materializer.template.walk.root.cursors`. M to L. Built
+      with `.next` and `.host` (2026-12-04): each serve's law of the
+      copied set (`root_step`, `value_step`, `front_step`, `loop_kept`,
+      `loop_del`) stands beside the host's (`serve_loop`, `serve_next`),
+      their premises shared, conjoined where the loop runs
+      (`kernel-refine`). Premises left to it: positioned demand's contract
+      between serves, the interface's other two ports no live ones
+      (`loop_start`), the frontier's climb on `climb_end`'s premises
+      (`front_step`). Sliced 2026-12-02, in order:
       - `copied-set.loop.compose.carry` — built 2026-12-02 — `loop_carry`
         (glam/COPIED_LAWS.bend, `lc.*`), heap-free: S grown by a tree's list
         Y, the invariant and completeness over Y ++ S in one view, Y
@@ -768,11 +775,13 @@ tree's crossings).
         `comp_del` for the served key, the root the walk's first node (the
         ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
         Proof-only mutant: `far_next_comp`, through the shared core. M.
-      - `copied-set.loop.compose.host` — active — a value's serve through
-        `materialize` keeps `LM.lx.ok` and the copied set's facts,
-        `value_keep`'s crossings' premises by `crossings_kept` and
+      - `copied-set.loop.compose.host` — built 2026-12-04 — a value's
+        serve through `materialize` keeps `LM.lx.ok` and the copied set's
+        facts, `value_keep`'s crossings' premises by `crossings_kept` and
         `crossings_after`, `RG.lacks.all` by `tpl_keys`, the served root's
-        parent finished by S's. M to L. Sliced 2026-12-02:
+        parent finished by S's. M to L. Built with `.root.far`
+        (2026-12-04): the host's serves leave no premise of their own but
+        positioned demand's contract to the next view. Sliced 2026-12-02:
         - `copied-set.loop.compose.host.cxs` — built 2026-12-02 —
           `serve_cxs` (glam/SERVE_LAWS.bend; a regen stage,
           glam/proofgen/gen_scxs.py, after `serve.py`): on `serve_pend`'s
