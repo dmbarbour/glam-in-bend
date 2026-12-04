@@ -233,7 +233,8 @@ law value_step:
 # reading, by computation), positioned demand's contract to the next view
 # a premise: the walk met nothing, or the loop's facts over the root's
 # tree in that view with the keys after the root's leave. root_carry,
-# walk_fins, walk_rng, freeze_contract, loop_step.
+# its far-end premise tpl_iface's where the walk met something, walk_fins,
+# walk_rng, freeze_contract, loop_step.
 # Record: cursors-indexed
 # Record: cursors-face-finished
 # Record: interface-principal-root
@@ -285,7 +286,6 @@ law root_step:
   for ht: {SM.tpl.ok(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), dm) == True{} : Bool}
   for hcp: {SV.copy.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), dm) == True{} : Bool}
   for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), AD.view(U32, SM.map(S.sp.links(FM.fz.links(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), S.sp.nodes(FM.fz.tnodes(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), 0, S.Sp{P.H{KM.MG{wh}, ah}, mh}, by)))), dm, I, F) == True{} : Bool}
-  for hu: {RG.far.off(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
   for +V2: List<&2, U32>
   for hs2: {FM.cs.same(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), Nil{}), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), V2, d) == True{} : Bool}
   for hk2: {FM.cs.kinds(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), Nil{}), AD.view(U32, RG.words(Pair.fst(P.H, F.Fz, F.freeze_tree(h, v)))), V2, d) == True{} : Bool}

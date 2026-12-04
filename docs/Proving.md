@@ -634,6 +634,20 @@ it alone taught. Add to this file what a new proof teaches.
   the motive (`rt_*`, `glam/KINDS_PROOF.bend`). A leaf refutes itself
   only by what it is told: the ladder passes each leaf the word read and
   why its branch was taken.
+- **What the code's flow knows, the ladder tells its leaf.** The
+  write phase tests a peer's base against the interface before it makes
+  a crossing (`fz.peer.k`); no word records that the test failed, so the
+  crossing leaf could not see it until the ladder threaded it: `pk_T`
+  takes `(st || (rt || not(base(q) == iface)))`, `ps_T` gives it by
+  computation (`or_rnr`), `pv_T` passes it on. Every instance's leaf
+  takes the premise, most of them unused (`fi_hole`,
+  `glam/KINDS_PROOF.bend`, 2026-12-04).
+- **A premise wanted only where the walk met something.** A fact the
+  write phase gives as `(n == 0 || f)` feeds a law that takes `f` whole:
+  an eliminator splits the count and hands the rest `f` as a closure
+  (`rs.ors`), the rest a function of the mirrored arrays' trees
+  (`rs.t`), since nothing is matched after the mirrors
+  (`glam/CARRY_PROOF.bend`).
 - **A fact on every slot, without a quantifier**: a premise over all
   slots would be a closure, linear, which a probe's induction needs
   twice a step (the slot read, the rest); a lemma giving the fact at one

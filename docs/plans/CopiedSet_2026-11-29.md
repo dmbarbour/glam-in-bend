@@ -547,18 +547,21 @@ tree's crossings).
                 proves its own facts kept past the error count's write
                 (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
                 lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
-                review of the lines it saves against the verdict's cost, as
-                `cursor-laws.proofs.shared.bases` rules. The maintainer,
-                2026-12-01, from the summary's ideas. S to M. Reviewed
-                2026-12-02: the three instances' own conditions, their kept,
-                head and step lemmas come to about 30 kB of the file's 524
-                kB; a shared node condition (the port words as in V, off the
-                error count's slot, aligned, in range, the source's kind)
-                would take about 10 kB of them, `tpl_comp`'s ports'
-                conditions (`bd.pk`, `bd.pket`) staying its own: about a
-                second of the verdict's 67 s, for three proofs rewritten.
-                Waits for a fourth instance, which would take the shared
-                condition from its start and the three with it.
+                review of the lines it saves against the verdict's cost,
+                as `cursor-laws.proofs.shared.bases` rules. The
+                maintainer, 2026-12-01, from the summary's ideas. S to M.
+                Reviewed 2026-12-02: the three instances' own conditions,
+                their kept, head and step lemmas come to about 30 kB of
+                the file's 524 kB; a shared node condition (the port words
+                as in V, off the error count's slot, aligned, in range,
+                the source's kind) would take about 10 kB of them,
+                `tpl_comp`'s ports' conditions (`bd.pk`, `bd.pket`)
+                staying its own: about a second of the verdict's 67 s, for
+                three proofs rewritten. Waits for a fourth instance, which
+                would take the shared condition from its start and the
+                three with it. The fourth, `fi_*` (`.host.root.far`,
+                2026-12-04), reads no heap and wants no node condition;
+                the question goes to the laws' review (`copied-set.laws`).
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
               2026-12-01 — two laws beside `crossings_look`
               (glam/LAWS.bend), on its premises (the serve's index
@@ -641,13 +644,13 @@ tree's crossings).
         stop leave the index. Mutants: a delete from the empty index
         adding its key, refuted; S2 read positively, caught by the
         proofs.
-  - `copied-set.loop` — active — the loop's invariant carries `S`
-    (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
+  - `copied-set.loop` — built 2026-12-04 — the loop's invariant carries
+    `S` (`RG.px.ok`'s, `glam/LOOP_LAWS.bend`), threaded through
     `serve_loop` and `serve_next` as a fact no step's own law returns,
     kept by a lemma per step, as `cursor-laws.loop.shape` adds its facts.
     Then `cursor-laws.loop.shape.keys` and
     `cursor-laws.materializer.template.walk.root.cursors` discharged. L.
-    Sliced 2026-12-02, in order:
+    Its slices built 2026-12-04. Sliced 2026-12-02, in order:
     - `copied-set.loop.source` — built 2026-12-02 — the source's contract
       across positioned demand widened for completeness and the live keys
       (`copied-nodes-untouched`: a copied node keeps its slot, its kind and
@@ -712,14 +715,21 @@ tree's crossings).
       the reached port a key, so a port of S) or a static; a nested cursor's
       serve leaves the index. Proof-only mutants: the climb done at the
       parent; S read as finished whatever it is. S.
-    - `copied-set.loop.compose` — active — threaded through `serve_loop`
-      and `serve_next`: each serve keeps `LM.lx.ok` and the copied set's
-      facts, the crossings' absence (`cxs_start`'s `RG.lacks.all`) from
-      the invariant by `tpl_keys`, which discharges
+    - `copied-set.loop.compose` — built 2026-12-04 — threaded through
+      `serve_loop` and `serve_next`: each serve keeps `LM.lx.ok` and the
+      copied set's facts, the crossings' absence (`cxs_start`'s
+      `RG.lacks.all`) from the invariant by `tpl_keys`, which discharges
       `cursor-laws.loop.shape.keys`, and each served root's parent
       finished, which discharges
-      `cursor-laws.materializer.template.walk.root.cursors`. M to L.
-      Sliced 2026-12-02, in order:
+      `cursor-laws.materializer.template.walk.root.cursors`. M to L. Built
+      with `.next` and `.host` (2026-12-04): each serve's law of the
+      copied set (`root_step`, `value_step`, `front_step`, `loop_kept`,
+      `loop_del`) stands beside the host's (`serve_loop`, `serve_next`),
+      their premises shared, conjoined where the loop runs
+      (`kernel-refine`). Premises left to it: positioned demand's contract
+      between serves, the interface's other two ports no live ones
+      (`loop_start`), the frontier's climb on `climb_end`'s premises
+      (`front_step`). Sliced 2026-12-02, in order:
       - `copied-set.loop.compose.carry` — built 2026-12-02 — `loop_carry`
         (glam/COPIED_LAWS.bend, `lc.*`), heap-free: S grown by a tree's list
         Y, the invariant and completeness over Y ++ S in one view, Y
@@ -765,11 +775,13 @@ tree's crossings).
         `comp_del` for the served key, the root the walk's first node (the
         ordered list's last, by `wo.ord` and the count's length, `wt.l2`).
         Proof-only mutant: `far_next_comp`, through the shared core. M.
-      - `copied-set.loop.compose.host` — active — a value's serve through
-        `materialize` keeps `LM.lx.ok` and the copied set's facts,
-        `value_keep`'s crossings' premises by `crossings_kept` and
+      - `copied-set.loop.compose.host` — built 2026-12-04 — a value's
+        serve through `materialize` keeps `LM.lx.ok` and the copied set's
+        facts, `value_keep`'s crossings' premises by `crossings_kept` and
         `crossings_after`, `RG.lacks.all` by `tpl_keys`, the served root's
-        parent finished by S's. M to L. Sliced 2026-12-02:
+        parent finished by S's. M to L. Built with `.root.far`
+        (2026-12-04): the host's serves leave no premise of their own but
+        positioned demand's contract to the next view. Sliced 2026-12-02:
         - `copied-set.loop.compose.host.cxs` — built 2026-12-02 —
           `serve_cxs` (glam/SERVE_LAWS.bend; a regen stage,
           glam/proofgen/gen_scxs.py, after `serve.py`): on `serve_pend`'s
@@ -815,14 +827,24 @@ tree's crossings).
           (`.host.root.far`). Proof-only mutants: a crossing's key at its
           far end (CARRY, SERVE's `serve_cxs`); the insert dropping the
           served cursor (`serve_look`); a crossing skipped (`serve_ix`). M.
-        - `copied-set.loop.compose.host.root.far` — planned — freeze's
-          crossings face no interface: each crossing's far end's base is no
-          interface, the write phase making a port facing it the template's
-          root (`fz.peer.k`). A write-phase fact no law states; the ladder's
-          crossing leaf knows it (`tpl_comp`'s `bd.*` reads it). A fourth
-          ladder instance, which `.tree.walk.shared` waits for: taken with
-          it, the shared node condition first. Discharges `root_carry`'s
-          far-end premise. M.
+        - `copied-set.loop.compose.host.root.far` — built 2026-12-04 —
+          freeze's crossings face no interface: each crossing's far end's
+          base is no interface, the write phase making a port facing it
+          the template's root (`fz.peer.k`). A write-phase fact no law
+          states; the ladder's crossing leaf knows it (`tpl_comp`'s `bd.*`
+          reads it). A fourth ladder instance, `fi_*`
+          (glam/KINDS_PROOF.bend): `emits_iface`, the write phase adds no
+          crossing whose far end is the interface's port, any heap, the
+          map full; `tpl_iface`, freeze_tree's crossings so where the walk
+          met something, on `tpl_word`'s premises but the capacity's
+          within the words (the count's bound only). The ladder now tells
+          its crossing leaf that the peer's base is no interface (`pk_T`'s
+          `hrn`, `ps_T`'s `or_rnr`, `pv_T` passing it on), every
+          instance's leaf taking the premise. The instance reads no heap,
+          so it wants no node condition: `.tree.walk.shared` still waits.
+          `root_step` loses its far-end premise, its proof splitting on
+          the walk's count (`rs.ors`, `rs.t`). A witness refutes both laws
+          when the root test is dropped (`root_crossing`, WT.pair). M.
       - `copied-set.loop.compose.next` — built 2026-12-04 — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested
@@ -918,13 +940,21 @@ tree's crossings).
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
     `serve_pend`'s binders side by side): the statements themselves, where
-    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles a
-    law restates from others (`value_carry`, `root_keep`, `freeze_frame`
+    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles
+    a law restates from others (`value_carry`, `root_keep`, `freeze_frame`
     under `tpl_live`'s), predicates for the recurring conjunctions (the
     tree's premises, the host's), laws superseded by stronger ones
-    (`tree_comp` by `tree_comp_b`), and generated statements' long repeated
-    terms. A review first, its findings for the maintainer, then the changes
-    on a side branch, each law change named at the merge. M to L.
+    (`tree_comp` by `tree_comp_b`), and generated statements' long
+    repeated terms. Among them, recorded for the refactoring (the
+    maintainer, 2026-12-04): the loop's step laws (`value_step`,
+    `root_step`, `front_step`, generated) restate the binders of the laws
+    they compose, the source cost of keeping each step's law apart;
+    bundled premises, a predicate for the tree's (the source and its root,
+    as `tpl_word` takes them) and one for the host's (`serve_pend`'s),
+    would shorten them most, and `value_carry`, `root_carry` and
+    `climb_value` with them. A review first, its findings for the
+    maintainer, then the changes on a side branch, each law change named
+    at the merge. M to L.
 
 ## Open
 

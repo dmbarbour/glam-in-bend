@@ -219,7 +219,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `serve_pend`, `crossings_look` and `leave_pend` alone, the copy's
       steps (`cpi.core`) and the port's lemmas (`rpom`, `rpop`) no
       longer internal to them. To try; S to M.
-    - `cursor-laws.materializer.template` — planned — freeze's
+    - `cursor-laws.materializer.template` — built 2026-12-04 — freeze's
       obligations to the serve's laws, as laws of freeze: a
       materialization's template meets `SM.tpl.ok`, `SV.copy.ok` and
       `SV.root.ok`, its crossings at distinct positions (from `.dup`).
@@ -460,7 +460,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         interface (it starts as `T.TE{0, 0}`, which the root's check
         accepts once `n >= 1`). Stated over indices, then over slots at
         the depth `.depth` gives. M to L.
-      - `cursor-laws.materializer.template.walk` — planned — re-scoped
+      - `cursor-laws.materializer.template.walk` — built 2026-12-04 —
+        re-scoped
         2026-11-24 on reading `fz.mark`: the finished part's walk
         (`all` false) never consults the table. It marks each node it
         meets, met once from the port its principal faces
@@ -563,7 +564,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
             valued one high, refuted on the wired heap; the walk
             following any peer leaves its template meeting the four, so
             not its mutant.
-        - `cursor-laws.materializer.template.walk.root` — active — the
+        - `cursor-laws.materializer.template.walk.root` — built
+          2026-12-04 — the
           root's parent not met (`walk_once`'s premise): true of a root
           in the finished part, the interface's principal tree, whose
           parent's chain reaches the interface, never the root. The
@@ -577,6 +579,9 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           leaves from). With the audit through every rewrite
           (`kernel-refine`), the materializer's own premises on the
           source. M to L.
+          Built with its slices (2026-12-04), `.cursors` discharged in
+          `copied-set`; the audit through every rewrite is
+          `kernel-refine`'s.
           Sliced 2026-11-29:
           - `cursor-laws.materializer.template.walk.root.finished` —
             built 2026-11-29 — `walk_root` (glam/WALK_LAWS.bend): over a
