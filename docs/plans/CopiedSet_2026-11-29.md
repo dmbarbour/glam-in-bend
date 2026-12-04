@@ -823,7 +823,7 @@ tree's crossings).
           ladder instance, which `.tree.walk.shared` waits for: taken with
           it, the shared node condition first. Discharges `root_carry`'s
           far-end premise. M.
-      - `copied-set.loop.compose.next` — active — across `serve_next` and
+      - `copied-set.loop.compose.next` — built 2026-12-04 — across `serve_next` and
         the serve's other branches: the frontier's by `climb_value`, the
         join's and the static's by `comp_del` and `inv_del`, a nested
         cursor's leaving the index; `cursor-laws.loop.shape.keys` and
@@ -873,13 +873,14 @@ tree's crossings).
           `value_step`'s proof; the walk pushing the word after a
           principal refutes `walk_rng`; the keys' liveness without the
           port's bound fails `root_faces`' proof. M to L.
-        - `copied-set.loop.compose.next.branches` — active — the root's
-          step (`root_carry`), the frontier's (`climb_value`, then the
-          value's), the join's and the static's (`comp_del`, `inv_del`), a
-          nested cursor's; and the two discharges: `cxs_start`'s absence
-          by `keys_lack` (`cursor-laws.loop.shape.keys`), each served
-          root's parent finished, a node of S (`.walk.root.cursors`). M.
-          Built 2026-12-02, heap-free (glam/COPIED_LAWS.bend, `lb.*`):
+        - `copied-set.loop.compose.next.branches` — built 2026-12-04 — the
+          root's step (`root_carry`), the frontier's (`climb_value`, then
+          the value's), the join's and the static's (`comp_del`,
+          `inv_del`), a nested cursor's; and the two discharges:
+          `cxs_start`'s absence by `keys_lack`
+          (`cursor-laws.loop.shape.keys`), each served root's parent
+          finished, a node of S (`.walk.root.cursors`). M. Built
+          2026-12-02, heap-free (glam/COPIED_LAWS.bend, `lb.*`):
           `loop_fin_key`, under the loop's facts a key no interface a port
           of S, its node finished within S's fuel, which discharges
           `cursor-laws.materializer.template.walk.root.cursors` (each
@@ -901,8 +902,18 @@ tree's crossings).
           finished and its port auxiliary as finished reads one, by
           computation): `root_carry`, `walk_fins`, `walk_rng`,
           `freeze_contract`, `loop_step`; `put_far_carry` fails its proof.
-          To come: the frontier's step, and the loop's start (the loop's
-          facts over S empty, the use's cursor the interface's key).
+          `loop_start` (glam/COPIED_LAWS.bend, `ls.*`): before any serve,
+          S empty and the index's one key the interface's port, the loop's
+          facts hold, the interface's other two ports no live ones (the
+          loader's interface); `iface_key_lp` refutes it by a witness.
+          `front_step` (glam/CARRY_LAWS.bend, `fs.*`): the frontier's
+          climb done at v (`M.cl.x`), its served key v's parent port, then
+          `value_step` at v, `climb_value` giving its premises of v and
+          the key; `put_far_carry` and the climb done at the parent fail
+          its proof. The host's invariant (`LM.lx.ok`, `serve_loop`,
+          `serve_next`) and the copied set's are kept side by side by the
+          same serve, their premises shared: conjoined where the loop
+          runs, the kernel's refinement.
   - `copied-set.laws` — planned — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and

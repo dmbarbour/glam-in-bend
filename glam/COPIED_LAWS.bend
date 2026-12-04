@@ -795,3 +795,17 @@ law loop_lacks:
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
   for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}
+
+# LAW: the loop's start (copied-set.loop.compose.next.branches): before
+# any serve, S empty and the index's one key the interface's port, the
+# use's cursor, the loop's facts hold, the interface's other two ports no
+# live ones (the loader's interface, a root node of one port). So that
+# root_step takes them.
+# Record: cursors-indexed
+# Record: interface-principal-root
+law loop_start:
+  for +V: List<&2, U32>
+  for +d: Nat
+  for +hl1: {FM.cs.lp((P.iface() + 1 : U32), V, d) == False{} : Bool}
+  for +hl2: {FM.cs.lp((P.iface() + 2 : U32), V, d) == False{} : Bool}
+  {FM.cs.loop(Nil{}, Con{P.iface(), Nil{}}, 0n, V, d) == True{} : Bool}
