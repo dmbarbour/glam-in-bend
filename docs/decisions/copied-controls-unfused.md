@@ -1,6 +1,6 @@
 # A control a copy has taken is marked, and fusion refuses it
 
-`copied-controls-unfused` · maintainer · rev bfd30ec
+`copied-controls-unfused` · maintainer · rev 3afb8e1
 
 **Context.** A live template's finished nodes are copied while its
 pending pairs still reduce in the source (`copy-reduced-function-nets`).
@@ -24,16 +24,19 @@ everywhere else.
 
 **Consequences.**
 - The mark is form 1 of the control's header (`P.mark`, `P.marked` in
-  `spike/kprim.bend`), a control's form bits otherwise clear. No reader of
-  a control's header reads them: dispatch reads the kind (`P.rk`);
-  fusion, peeling and freezing read the field and the offset word. A
+  `spike/kprim.bend`), a control's form bits otherwise clear. Only the
+  readers that test the mark read them: dispatch reads the kind
+  (`P.rk`); fusion, peeling and freezing read the field and the offset
+  word. A
   rewrite copies a form only from a node it consumes, and a marked
   control, finished, is in no pair; fusion's result and a copy's nodes
   are written with form 0, so a copy in its host fuses freely.
 - Fusion tests the mark in `P.fuse_test` before composing, where both
   headers are read already (law `marked_unfused`). Freezing a source's
   finished part sets it, one write for each control taken (`fz.copied`
-  in `glam/freeze.bend`); reading a net back whole does not.
+  in `glam/freeze.bend`); reading a net back whole does not. Erasure's
+  events test it too, a marked control's event refused (`ev.ctl_marked`,
+  `ev.at` in `spike/knet.bend`; `copied-nodes-untouched`).
   `glam/test_mark.bend` checks both on the kernel's code.
 - With the mark, finished nodes stay finished under reduction, which
   the cursor laws can then state without an exception for fusion.

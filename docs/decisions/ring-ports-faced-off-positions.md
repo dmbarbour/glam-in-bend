@@ -1,6 +1,6 @@
 # The live nodes face ports whose link words are no live node's key nor home
 
-`ring-ports-faced-off-positions` · maintainer · rev b6c82c8
+`ring-ports-faced-off-positions` · maintainer · rev 3afb8e1
 
 **Context.** A copy's cursors formed a ring linked through word 3,
 and the ring exact with its nodes (`RG.ring.ok`) said of each member
@@ -37,9 +37,8 @@ and the pending placeholders.
   root, so the serve's composition finds by the keys the cursors had,
   not by reading the heap as it changes.
 - The port a leave links in its cursor's place (the copy's root port,
-  or the eraser) is stated faceable too (`leave_pend`'s `port.ok`
-  premise), which its `po.all` premise may imply
-  (`docs/reviews/IndexPremises_2026-11-23.md`, P3).
+  or the eraser) is faceable by `leave_pend`'s `po.all` premise
+  (`port_of_po`; `docs/reviews/IndexPremises_2026-11-23.md`, P3).
 - The situating node's word 1, its static eraser, is not protected: no
   law reads it, and naming it in `port.ok` would single out the
   situating node in every list the faces are stated against. Whether it

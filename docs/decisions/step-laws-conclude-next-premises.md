@@ -1,6 +1,6 @@
 # A step law concludes what the next step's premises ask
 
-`step-laws-conclude-next-premises` · maintainer · rev 2dd4b88
+`step-laws-conclude-next-premises` · maintainer · rev 3afb8e1
 
 **Context.** The serve's laws state each step (a cursor made, a join, a
 crossing, the crossings' fold, a leave, the copy) over the pending
@@ -27,9 +27,9 @@ premises stated once and its mutants unchanged.
   (`serve_pend`: `copy_pend`, then `crossings_pend`), nothing of the
   proof files but the heap's eta and the arrays' mirrors.
 - A new step law states its conclusion so. A fact the next step asks
-  that no law gives is a gap to list beside the law: the served
-  cursor's lookup through the crossings, which the root's laws still
-  take from a proof (`crossings_look`, tentative).
+  that no law gives is a gap to list beside the law, until a law
+  closes it: the served cursor's lookup through the crossings, now
+  `crossings_look`, which the root's laws take.
 
 **Rule lives in:** `glam/LAWS.bend`, `glam/SERVE_LAWS.bend`;
 `docs/Proving.md`, "Laws compose as functions".

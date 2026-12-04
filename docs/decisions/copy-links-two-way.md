@@ -1,6 +1,6 @@
 # A copy's tracked nodes that face one another face one another both ways; a premise
 
-`copy-links-two-way` · maintainer · rev ebf66f0
+`copy-links-two-way` · maintainer · rev 3afb8e1
 
 **Context.** With a copy's cursors in a tree of the net's own nodes
 (`cursors-indexed`), a serve's crossing that joins frees three nodes: the
@@ -15,8 +15,8 @@ sound, nothing the serve tracks may face a node once it is freed.
 In a net, links are two-way. A cursor has one port, so a cursor facing
 another is faced back by it. The join that frees a node relinks the one
 facing it, and after the free nothing faces the node. The laws did not
-assume this. A member's word 1 may be faced (`ring-ports-faced-off-positions`),
-and no law says the facing is mutual.
+assume this. A member's word 1 might be faced (`ring-ports-faced-off-positions`),
+and no law said the facing was mutual.
 
 Two ways were set out:
 - Assume it as a premise of the serve's laws.
@@ -36,9 +36,10 @@ stated, not proved from the kernel's wiring laws."
   it of the cursors before the serve. Their proofs show that the copy's
   fresh holes, each join, each cursor made and the leave keep it.
 - Frees stay where the code has them; no deferral is paid for.
-- It is not derived from the kernel's wiring laws, which are stated over
-  the free-list model in Nat. Whatever calls a serve owes it, as it owes
-  `faces`.
+- It is a premise of the serve's laws, which whatever calls a serve owes,
+  as it owes `faces`; the kernel's wiring law (`wired_port`,
+  `spike/WIRED_LAWS.bend`: links two-way in a heap the audit passes) is
+  where it comes from.
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.sharing.cursors.index` (its step restating the ring's

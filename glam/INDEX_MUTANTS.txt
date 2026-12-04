@@ -3,6 +3,20 @@ Mutations of a copy's index (glam/index.bend) and of its model's lookup
 should fail (docs/Proving.md; the gate runs scripts/one_law.py --mutants
 on this file).
 
+Laws no mutation here names, each with its reason (cursor-laws.index):
+free_full, insert_full and remove_full are structural, a write keeping
+an array full at its depth (the hub's Array.set laws), a mutant of the
+depth artificial; layout_ok restates one model's layout (RG.layout,
+RG.bases) as the other's (IM.nd.ok), a mutation of either a mutation of
+a definition the laws over it use, caught there; chain_kept is a frame
+over P.wr, its premises covering each word KMd.chain reads (each node's
+four words, the head's slot), so that a mutation of the model's reads
+within them leaves it true, and one of P.wr fails the heap's frame laws
+over its callers first (spike/HEAP_LAWS.bend). at_first's mutant,
+at_rightmost, went with it (retired, the ring's find gone): one cursor a
+key (keys_distinct), a key's cursor is on one side, so that the lookup's
+order is no law's to fix.
+
 === scan_31 ne_found
 the scan of two keys' bits stops a bit short, so that keys differing
 only at bit 31 seem alike
@@ -267,14 +281,6 @@ x = 20
 src = 5
 b = 36
 k = 9
-
-=== at_rightmost at_first
-the model's search for a key's cursor taking the rightmost, not the
-leftmost the ring's first match takes
---- index_model.bend
-      mb.or(tr.at(l, k), tr.at(r, k))
-+++
-      mb.or(tr.at(r, k), tr.at(l, k))
 
 === rm_leaks_parent remove_free
 a removal not giving the parent it drops back to the free list: no
@@ -598,3 +604,33 @@ I = IM.Has{IM.Br{28, 1n, IM.Lf{16, 9}, IM.Lf{12, 7}}}
 L = []
 F = []
 z = 7
+
+=== cut_keeps_branch del_sub del_bsub del_flsep
+a removal that keeps x's parent as a branch at the next node's address,
+not its sibling in its place, so that the index after it holds a node
+it did not (two leaves, 32 and 36, under a branch at 40; x 36 at key 1)
+--- index_model.bend
+      l
+    case False{}:
+      Br{b, i, l, cr}
++++
+      Br{(b + 4 : U32), i, l, cr}
+    case False{}:
+      Br{b, i, l, cr}
+>>> witness del_sub
+I = IM.Has{IM.Br{40, 0n, IM.Lf{32, 0}, IM.Lf{36, 1}}}
+x = 36
+k = 1
+N = [40, 32, 36]
+>>> witness del_bsub
+I = IM.Has{IM.Br{40, 0n, IM.Lf{32, 0}, IM.Lf{36, 1}}}
+x = 36
+k = 1
+N = [40]
+>>> witness del_flsep
+I = IM.Has{IM.Br{40, 0n, IM.Lf{32, 0}, IM.Lf{36, 1}}}
+s = 28
+d = 8n
+x = 36
+k = 1
+ns = [44]

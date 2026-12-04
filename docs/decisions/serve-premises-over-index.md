@@ -1,6 +1,6 @@
 # The serve's laws over the index take four premises
 
-`serve-premises-over-index` · maintainer · rev 1317ae6
+`serve-premises-over-index` · maintainer · rev 3afb8e1
 
 **Context.** The serve's laws are restated with a copy's cursors in a
 tree of the net's nodes (`cursors-indexed`). The first, `cursor_pend`,
@@ -15,9 +15,9 @@ needed premises the ring's laws did not state, beyond
    tracked nodes that are not live, off the word 0 of those that are, and
    off the free list's head, which the list's chain reads.
 3. No live node faces itself.
-4. The free list holds the crossings' nodes as well as the copy's. The
-   materializer reserves none, so growth stays unclaimed, as it already
-   is for the splice (`splice-frame-premises`).
+4. The free list holds the crossings' nodes as well as the copy's,
+   which the guard before each serve makes room for (`room_need`,
+   `collect-before-growth`).
 
 **Decision.** The maintainer (2026-11-23): "The added premises seem
 reasonable. We might want to review premises and see what can become

@@ -1129,28 +1129,39 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `bff` are; `or_r` and `or_l` (an or true by its right, and its
         right true where its left is false), as `SPLICE_PROOF`'s `or_r`
         and `ALIGN.bend`'s `ort_r` are.
-      - `cursor-laws.proofs.shared.bases` — planned (the maintainer,
-        2026-11-29) — review, then perhaps take, a shared module of the
-        lemmas on aligned bases and words, beside `ALIGN.bend`:
-        `glam/WALK_PROOF.bend`'s `wb.*` (the low bits off `base(b) ==
-        b`, `b + i` without carry, `wb.adc0`, `wb.and_ones`,
-        `wb.cmp_refl`, `wb.sh`, `wb.alq`, the arity relation `wb.ar`),
-        its pigeonhole (`wp.*`) and ports (`pt.*`), and its Bool helpers
-        (`wt.orff`, `wt.or_r`, `wt.or_l`, already `.basics`'
-        candidates). Against the copies the proofs hold:
-        `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`,
-        `wk.and_zeros`, `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`,
-        `base_shape`; `LOOP_PROOF`'s `ba.*` (bases apart by slots in
-        range); `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
+      - `cursor-laws.proofs.shared.bases` — built 2026-12-04, the move not
+        taken (planned by the maintainer, 2026-11-29) — review, then
+        perhaps take, a shared module of the lemmas on aligned bases and
+        words, beside `ALIGN.bend`: `glam/WALK_PROOF.bend`'s `wb.*` (the
+        low bits off `base(b) == b`, `b + i` without carry, `wb.adc0`,
+        `wb.and_ones`, `wb.cmp_refl`, `wb.sh`, `wb.alq`, the arity
+        relation `wb.ar`), its pigeonhole (`wp.*`) and ports (`pt.*`), and
+        its Bool helpers (`wt.orff`, `wt.or_r`, `wt.or_l`, already
+        `.basics`' candidates). Against the copies the proofs hold:
+        `glam/FREEZE_PROOF.bend`'s `wk.zeros`, `wk.ones`, `wk.and_zeros`,
+        `wk.alb`; `INDEX_PROOF`'s `ones`, `and_ones`, `base_shape`;
+        `LOOP_PROOF`'s `ba.*` (bases apart by slots in range);
+        `GROW_PROOF`'s `base_shl` and its bit lemmas; `KINDS_PROOF`'s
         `lv.add0` (`SERVE_PROOF`'s `u32_add0`), `kp.hal` and `kp.har`
         (`SERVE_PROOF`'s and `INDEX_PROOF`'s `has_app_l`, `has_app_r`)
         `kp.bapp` (`LOOP_PROOF`'s `bases_app`) and `rt.xo`
-        (`spike/PROOF.bend`'s `emem_left.go`), copied where the
-        import would cost more than the lines. First a
-        quick review of the sharing's benefits: which proofs would call
-        them, the lines each copy would save, and the verdict's cost of
-        the import, timed alone (`.basics`' rule), then the move where it
-        pays. S to M.
+        (`spike/PROOF.bend`'s `emem_left.go`), copied where the import
+        would cost more than the lines. First a quick review of the
+        sharing's benefits: which proofs would call them, the lines each
+        copy would save, and the verdict's cost of the import, timed alone
+        (`.basics`' rule), then the move where it pays. S to M. Reviewed
+        2026-12-04: the large groups live once already, in
+        glam/WALK_PROOF.bend (`wb.*` 48 kB, `pt.*` 29 kB, `wp.*` 12 kB,
+        the Bool helpers 1 kB), and KINDS and COPIED call them through the
+        imports they have; the copies are about 5 kB in all (FREEZE's `wk`
+        bits 1.2 kB and INDEX's 1.6 kB, the `has_app` pair and `kp.hal`,
+        `kp.har`, `kp.bapp`, `bases_app` 3.7 kB, the `add0` pair and
+        `rt.xo`, `emem_left.go` 1.1 kB), each in a file that imports no
+        file holding the original. A shared module would add an import to
+        each of eight verdicts, and its every change would rerun them all
+        (docs/reviews/Gate_2026-12-04.md, G1), to save those 5 kB;
+        `LOOP_PROOF`'s `ba.*` (20 kB) states bases apart by slots in
+        range, no copy of the walk's alignment lemmas. Kept as they are.
     - `cursor-laws.proofs.imports` — built 2026-11-25, `.rules`
       tentative — what the proofs import
       from the spike cut to what they use, for the verdicts' time and
@@ -1191,10 +1202,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       bridge from code to
       model reviewed for reuse, its mirror plumbing a template's
       candidate.
-    - `cursor-laws.proofs.gate` — active — a review of the gate's cost
-      (the maintainer, 2026-12-04: "We'll need to add another gate
-      performance review soon, too. Parkinson's law has been heaping on
-      the per-gate work."): where a gate's time goes when proof files
+    - `cursor-laws.proofs.gate` — built 2026-12-04 — a review of the
+      gate's cost (the maintainer, 2026-12-04: "We'll need to add another
+      gate performance review soon, too. Parkinson's law has been heaping
+      on the per-gate work."): where a gate's time goes when proof files
       change, and what each section buys, before anything is trimmed; its
       findings for the maintainer. Baseline, 2026-12-04 (the tree after
       d07b451 with `room_need`, `tpl_made`, `need_covers`): proofs 309 s
@@ -1241,23 +1252,36 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         MATERIALIZE 3,600 (2,879, from 4,000), three or four runs at once
         where two ran. The mutants cold: 1,376 s to 823 s (store runs 360,
         363). S.
-      - `cursor-laws.proofs.gate.split` — planned — a submission gate and
-        a full-verification gate (the maintainer, 2026-12-04: "I've
-        already been considering some separation of modular submission
-        gates and planned full-verification gates, so 3 in some form seems
-        good."). Proposed form, for the maintainer to settle before it is
-        built, a decision record then: the submission gate, at each commit
-        on a side branch, checks the docs, the laws, the generated code
-        and the Bend files, runs the mutants as now, keeps Blend, the
-        library and the ladder, and verdicts a proof or laws file only
-        where its own text differs from main's, Bend's check
+      - `cursor-laws.proofs.gate.split` — built 2026-12-04 — a submission
+        gate and a full-verification gate (the maintainer, 2026-12-04:
+        "I've already been considering some separation of modular
+        submission gates and planned full-verification gates, so 3 in some
+        form seems good."). Proposed form, for the maintainer to settle
+        before it is built, a decision record then: the submission gate,
+        at each commit on a side branch, checks the docs, the laws, the
+        generated code and the Bend files, runs the mutants as now, keeps
+        Blend, the library and the ladder, and verdicts a proof or laws
+        file only where its own text differs from main's, Bend's check
         (`--check-only`) where only its imports do; the full-verification
         gate, every verdict and every mutant, as `scripts/check.sh` runs
         now, on the merged tree before each merge's commit. AGENTS.md's
         Gate section names both, the maintainer's to change. Later, with
         the pinned Bend's next update (its own step): 2.0.40's
         `bend-cache` (`tools/`, PR #2045) for the submission gate's
-        checks. M.
+        checks. M. Settled and built 2026-12-04 (`gate-submission-full`):
+        the maintainer: "The proposal for point 3 looks good. Full
+        verification at merge or commit to main is acceptable for now, and
+        we can opportunistically favor more steps in side branches to
+        iterate faster where it aligns with feature development."
+        `scripts/check.sh` picks the gate by the branch (`--full`,
+        `--submit`); `scripts/verdicts.py` runs a file as `check:` where
+        its own text is the merge base's, a kept verdict on the same
+        inputs standing for the check (`scripts/kept.py`); a run's outputs
+        from an earlier gate cleared before it, so that none stands for a
+        run that wrote none (a shadowed variable once queued the laws
+        files and showed the proofs' old logs). A clean tree's submission
+        gate 13 s; a broken import fails it. AGENTS.md's Gate section
+        updated at the maintainer's word.
       - `cursor-laws.proofs.gate.upstream` — dropped 2026-12-04, recorded
         — what Bend has or plans for verdicts over imports, read
         (docs/BendIssues.md, BendTT emission time): no BendTT reuse per
@@ -2333,19 +2357,49 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       law as its frame over the materializer's structures
       (`cursor-laws.alloc.collect`). Each measured against its
       step-by-step form when built; one found dearer recorded with why.
-  - `cursor-laws.index` — planned — the index's 41 laws by
-    disposition, as `.retire`'s were (H6, H9, H12). M.
-    - Each law gets the downstream proof that uses it, or the reason it
-      stands alone.
-    - Left from H4: the six- and eight-head families measured again (their
-      workload's source is to be found), and a check that `ds.run`'s second
-      caller costs no segment in glam's build (`spike/tools/sharing.py`
-      emits the kernel alone, so it would need extending).
-    - `at_first` and `RG.first` retired with approval.
-    - A mutant, or a stated reason, for each law no mutant names.
-    - The redundant error arm of the insert commented.
+  - `cursor-laws.index` — built 2026-12-04 — the index's laws by
+    disposition, as `.retire`'s were (H6, H9, H12), at the review's
+    proposal (docs/reviews/IndexHolisticFable_2026-11-23.md). 55 laws, 54
+    after `at_first`:
+    - Used by a proof downstream: 44, through glam/PROOF.bend, SERVE,
+      JOIN (by its generators), LOOP, COPIED and MATERIALIZE. Standing
+      alone, each for a reason: `ne_found`, the insert's scan of two
+      unequal keys stops at a bit they differ at, which makes the
+      insert's second refusal unreachable (`ix.put.c`, now commented
+      so); `insert_dup`, the refusal's own statement
+      (`implementation-errors-stop`); `look_member`, the composition's
+      (`kernel-refine`): a join or a leave knows its cursor as a member,
+      where the join's laws take it found at its key; `put_flsep`,
+      `del_flsep` and `del_drop`, the nodes a serve frees apart from the
+      index, for the free list's layout across serves where the loop
+      composes; `free_marks`, the sound free list's
+      (`cursor-laws.alloc.sound`, tentative); `frees_room`, `frees_kept`
+      and `chain_walk`, the guard's own reading of `P.frees`.
+    - `at_first` retired (the maintainer's approval asked at the merge,
+      as the plan asked): the ring's first match, a bridge to the ring's
+      find retired with it, with its proof (`at_first.*`, `fa.k`,
+      `first_app`, `hit_fk`), its model (`RG.first`, `first.k`,
+      `pos.is`, `pos.is.m`) and its mutant (`at_rightmost`, which one
+      cursor a key makes no law's). glam/proofgen/PROOF.bend.in still
+      holds the ring find's lemmas that name `RG.first`, which no stage
+      emits: dead input, left.
+    - Mutants or reasons for the eight no mutant named:
+      `cut_keeps_branch`, the model's removal keeping x's parent at a
+      new address, refuted by witnesses on a two-leaf tree for
+      `del_sub`, `del_bsub` and `del_flsep`; reasons stated in
+      glam/INDEX_MUTANTS.txt for `free_full`, `insert_full` and
+      `remove_full` (structural), `layout_ok` (one model's layout
+      restated as the other's) and `chain_kept` (a frame over `P.wr`,
+      its premises covering each word the chain reads).
     - Branches, which no port reaches, stated in `cursors-indexed`'s
-      consequences for future sweeps.
+      consequences: a sweep or mark from the ports must reach the tree
+      through the situating node.
+    - H4: the six- and eight-head families again
+      (`results/measure/climb/heads.py`, store run 364): 477K and 468K
+      an element at 100 and 400 for six heads, 587K and 576K for eight,
+      the record's figures within 0.2% and linear; so `ds.run`'s second
+      caller costs no measurable instruction, and
+      `spike/tools/sharing.py` is not extended for it. M.
   - `cursor-laws.records` — built 2026-11-25, `.stale` planned — the
     review, retired: all
     74 records read; 35 cleaned of their when by six rules the
@@ -2358,7 +2412,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     history. `wiring-premise-before-refinement` is mostly an ordering
     decision. Its why (the source's wiring as the audit's verdict, one
     owner) stays, and its route and timing move to the plans.
-    - `cursor-laws.records.stale` — planned — the records read again for
+    - `cursor-laws.records.stale` — active — the records read again for
       content that no longer holds, apart from the when (the maintainer,
       2026-11-25). Seen in the cleanup: rings where the index replaced
       them (`self-copies-are-cursors`' "a ring of cursors",
@@ -2367,6 +2421,29 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       Context on peeling and fusion, which `drop-runs-fuse` changed. A
       record whose decision still holds is revised in place, its rev
       moved; one that no longer holds is deleted once nothing cites it.
+      Read 2026-12-04, every record against the code, laws, plans and
+      tools by two agents, each finding checked before an edit: 16 records
+      revised in place, their revs moved (the ring where the index
+      replaced it in `self-copies-are-cursors`, `serve-write-sets-hybrid`,
+      `finished-sources-freeze`, `splice-frame-premises` and
+      `copy-links-two-way`; retired laws and lemmas in
+      `laws-name-link-words` and `step-laws-conclude-next-premises`;
+      `drops-stop-at-index`'s Context; `corruption-reported-when-cheap`
+      with the climb's report; `machine-limits-not-errors`' states and
+      home; `serve-premises-over-index`' guard;
+      `ring-ports-faced-off-positions`' premise;
+      `generated-outputs-checked-in`' tense; `copied-controls-unfused`'
+      and `header-kind-byte`'s readers and forms; `cursors-indexed`'
+      citation of a deleted record). Four ask the maintainer, the decision
+      against what is built: `splice-frame-premises`' check where the
+      compiler's templates enter (`book.tk` checks nothing);
+      `free-mark-internal`, the audit reading the mark's encoding itself
+      (`KN.free_ok`); `copied-nodes-untouched`' marks as a bitmap per
+      source, where a control's header bit is what is built;
+      `cost-as-low-as-feasible`' "AGENTS.md's 10% rule", which AGENTS.md
+      does not hold. Left for the next change to `spike/kprim.bend`: its
+      comment "Only raises fuse" above `compose`, which fuses drop runs
+      too.
   - `cursor-laws.watch` — planned — throughout: the gate's sections and
     the proofs' check times recorded at each step's commit. A step that
     slows iteration much is followed by one that speeds it (the

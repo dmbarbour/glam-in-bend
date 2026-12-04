@@ -237,7 +237,11 @@ def ix.put.p(p: Pl, +c: Nat, +k: U32, +x: U32, +s: U32) -> P.H:
     case Pl{h, +loc, +cur, +go}:
       ix.put.b(P.node(h, ix.hd(c), ix.pick(ix.side(k, c), x, cur)), loc, cur, c, k, x, s)
 
-# the keys' lowest differing bit c, the new branch's; none found an error
+# the keys' lowest differing bit c, the new branch's; none found an error.
+# That arm is never reached: ix.put.n calls this only where the leaf's key
+# differs from k, and the scan of two unequal keys stops at a bit they
+# differ at (glam/INDEX_LAWS.bend, ne_found), so the insert's refusal is
+# ix.put.n's alone; the arm stays a guard, an error rather than a crash
 def ix.put.c(c: Cr, h: P.H, +root: U32, +k: U32, +x: U32, +s: U32) -> P.H:
   match c:
     case Cr{+i, +go}:

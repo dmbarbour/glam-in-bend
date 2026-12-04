@@ -936,7 +936,7 @@ tree's crossings).
           `serve_next`) and the copied set's are kept side by side by the
           same serve, their premises shared: conjoined where the loop
           runs, the kernel's refinement.
-  - `copied-set.laws` — planned — a general review of the laws for clean
+  - `copied-set.laws` — active — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
     `serve_pend`'s binders side by side): the statements themselves, where
@@ -954,7 +954,9 @@ tree's crossings).
     would shorten them most, and `value_carry`, `root_carry` and
     `climb_value` with them. A review first, its findings for the
     maintainer, then the changes on a side branch, each law change named
-    at the merge. M to L.
+    at the merge. M to L. Reviewed 2026-12-04
+    (docs/reviews/Laws_2026-12-04.md): L1 to L6, its order proposed for
+    the maintainer.
 
 ## Open
 

@@ -1,9 +1,9 @@
 # A source's copy of itself is a cursor into itself
 
-`self-copies-are-cursors` · maintainer · rev e84733f
+`self-copies-are-cursors` · maintainer · rev 3afb8e1
 
 **Context.** A live source whose walk needs another live function
-holds a copy of it: a ring of cursors into that function's source,
+holds a copy of it: cursors into that function's source, indexed there,
 served by a frame whose host is the walk. A source needing itself
 spliced its own recipe, since a serve copies from one net into another
 and a frame held two. Each unfolding redid the recipe's work, and a
@@ -16,8 +16,8 @@ recipe." It is the special case that ties the knot, as the Rust bootstrap
 did.
 
 **Consequences.**
-- A source's need on itself puts a ring in the source, served from the
-  same source. The walk that needs it is reentered, so it is released
+- A source's need on itself puts a copy's cursors in the source,
+  served from the same source. The walk that needs it is reentered, so it is released
   first, and the serve runs positioned demand and the copy in one net:
   the finished tree frozen to a template, spliced back where the cursor
   stands.

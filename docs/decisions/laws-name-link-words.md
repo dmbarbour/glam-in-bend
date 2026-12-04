@@ -1,6 +1,6 @@
 # Laws name a port's link word through a model; a static has none
 
-`laws-name-link-words` · maintainer · rev 1d0e08e
+`laws-name-link-words` · maintainer · rev 3afb8e1
 
 **Context.** The frame laws (`link_keeps`, `join_keeps`, `join1_keeps`,
 `leave_keeps`) left out of their guarantees the word after every port
@@ -19,14 +19,14 @@ word `j` not `r`'s link word. The frame laws state their link-word
 premises through it, and the crossings' region (`RG.off.ports`) too.
 
 **Consequences.**
-- The four frame laws are strengthened: a static's `r + 1` is inside
-  their guarantees. Each has a mutation that links a static as a node's
+- The frame laws are strengthened (three now, `join1_keeps` gone with
+  the ring): a static's `r + 1` is inside their guarantees. Each has a mutation that links a static as a node's
   port, refuted at that word, which their earlier premises could not
   refute.
 - `RG.port.ok` is unchanged: it holds of every static by alignment, a
   member being a node's base and the heap's depth at least 2 (the
-  review's Corrections); no law over `ring.ok` changes meaning.
+  review's Corrections).
 - An encoding change touches `KMd.lw.k` and the proof lemmas that
-  unfold it (`lx_keeps`, `link2`), not the laws' text.
+  unfold it (`link2`, the join's and the splice's), not the laws' text.
 
 **Rule lives in:** `spike/kmodel.bend`.

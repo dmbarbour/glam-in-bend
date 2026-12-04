@@ -1,6 +1,6 @@
 # A machine's limit is not a program's failure
 
-`machine-limits-not-errors` · maintainer · rev 413aa83
+`machine-limits-not-errors` · maintainer · rev 3afb8e1
 
 **Context.** Demand stopped as stuck where its path's array, or a
 collecting demand's net, could not grow (`spike/kstrat.bend`). Stuck is
@@ -22,10 +22,12 @@ kind.
 - Demand's walk returns it where its path or its net cannot grow (code
   6, besides out of fuel, 4), which the library and the kernel's reports
   name; the program's outcomes are the others (done, needing a lazy
-  value, stuck, a cycle).
+  value, stuck, a cycle, a variable demanded outside its body, a void
+  demanded).
 - The net still counts a failed growth among its errors (`P.h_err`), with
   the program's; counting it apart, and the eager strategies, which
   count only that error where a rewrite cannot grow the net, is
   `heap-strategies.erasure.load.cycle.oom`.
 
-**Rule lives in:** `spike/kstrat.bend` (Demand: the states of `D`).
+**Rule lives in:** `spike/kdemand.blend` (the states of `D`), generated
+into `spike/kdemand.bend`.

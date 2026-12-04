@@ -17,6 +17,11 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Laws_2026-12-04.md`](Laws_2026-12-04.md): the laws' expression
+  before features return: a few laws carry most of the text, three
+  premise bundles restated law by law, long terms repeated, 140 laws no
+  other proof uses, superseded laws kept; proposals in order, the agent
+  alone, drafted for the maintainer at their request (`copied-set.laws`).
 - [`Gate_2026-12-04.md`](Gate_2026-12-04.md): the gate's cost, which has
   tripled on proof commits in two weeks: where a run's time goes (BendTT
   over each verdict's imports, witnesses on loaded nets, proof-only

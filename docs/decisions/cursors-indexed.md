@@ -1,6 +1,6 @@
 # A copy's cursors live in a crit-bit tree of the net's own nodes; dead cursors kept
 
-`cursors-indexed` · maintainer · rev f76f98e
+`cursors-indexed` · maintainer · rev 3afb8e1
 
 **Context.** A copy's cursors lived in a ring linked through word 3, and
 every serve walked it three ways: lookups by position, the predecessor
@@ -62,8 +62,13 @@ Why the net's nodes, for performance:
   tree; the serve's laws are restated over it, the free list's first
   nodes threaded through a serve's crossings, since an insert takes a
   node and a removal frees one.
-- `ring-walks-fueled-by-heap` retires with the walks it fuels;
+- The record that fueled the ring's walks by the heap retired with them;
   `ring-ports-faced-off-positions` is restated for the tree's members.
+- A branch is a live node that no port reaches: nothing links to it
+  through a port, only its parent's word or the situating node's word 3
+  names it. A sweep or a mark that walks the net from its ports, a
+  collector's say, meets no branch, and must reach the tree through the
+  situating node, or it would free them as unreachable.
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.sharing.cursors.index`; `glam/index.bend`,
