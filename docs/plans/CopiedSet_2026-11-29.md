@@ -893,8 +893,16 @@ tree's crossings).
           the loop's facts a value's serve's crossings start absent
           (`keys_lack`; the root by `root_faces`, its parent by
           `loop_fin_key`), which discharges `cursor-laws.loop.shape.keys`;
-          `aux_followed_lack` fails its proof. To come: the root's and the
-          frontier's steps.
+          `aux_followed_lack` fails its proof. `root_step`
+          (glam/CARRY_LAWS.bend, `rs.*`, 2026-12-04): the loop's step at
+          the source's root, the copied set empty (the root's serve the
+          first, no key a port of the interface after it), its fuel 0, the
+          root's principal facing the interface's port (its parent
+          finished and its port auxiliary as finished reads one, by
+          computation): `root_carry`, `walk_fins`, `walk_rng`,
+          `freeze_contract`, `loop_step`; `put_far_carry` fails its proof.
+          To come: the frontier's step, and the loop's start (the loop's
+          facts over S empty, the use's cursor the interface's key).
   - `copied-set.laws` — planned — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
     2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
