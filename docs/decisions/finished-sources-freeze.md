@@ -1,6 +1,6 @@
 # A wholly finished source's cell reduces to a frozen template
 
-`finished-sources-freeze` · maintainer · rev b6d806f
+`finished-sources-freeze` · maintainer · rev 3afb8e1
 
 **Context.** A function-valued cell keeps its net live as a source, each
 use copying from it (`copy-reduced-function-nets`). A source stays live
@@ -19,7 +19,7 @@ intend for other partial values, or something more specializes. This
 will need more design."
 
 - A source found wholly finished is frozen whole, and its cell's value
-  becomes the template; its later uses are splices, with no ring, no
+  becomes the template; its later uses are splices, with no cursors, no
   positioned demand and no crossings.
 
 **Consequences.**

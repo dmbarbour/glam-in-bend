@@ -1,14 +1,14 @@
 # Generated sources are checked in, with their generators, marked generated
 
-`generated-outputs-checked-in` · maintainer · rev 4713121
+`generated-outputs-checked-in` · maintainer · rev 3afb8e1
 
 **Context.** `generated-sources` has variants written by generators,
 committed beside them and checked current, Python a development tool only.
 The proofs of the serve and the index's merge grew past it. Their text,
 4.3 MB in `glam/PROOF.bend` and `glam/SERVE_PROOF.bend`, lines to 62,811
-characters, is written by Python generators kept under the gitignored
-`results/`, none in git. So a fresh clone can check the proofs but cannot
-change them as they were made (`docs/reviews/IndexHolistic_2026-11-23.md`,
+characters, was written by Python generators kept under the gitignored
+`results/`, none of them in git then, so that a fresh clone could check
+the proofs but not change them as they were made (`docs/reviews/IndexHolistic_2026-11-23.md`,
 F1; the second reviewer's H1).
 
 **Decision.** The maintainer (2026-11-23), asked whether proof files

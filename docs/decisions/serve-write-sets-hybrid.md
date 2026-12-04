@@ -1,6 +1,6 @@
 # A serve's write set: the splice's writes listed, the joins' by region
 
-`serve-write-sets-hybrid` · maintainer · rev 075b251
+`serve-write-sets-hybrid` · maintainer · rev 3afb8e1
 
 **Context.** The law of `cells-freeze.nested.host.serve` must say which
 words of the host a serve may write, so that `.host.path` can show a
@@ -20,15 +20,15 @@ region law refutes.
 recommendation on D3." A serve's writes are stated in two forms by what
 decides them: the splice's writes, fixed by the template and the fresh
 nodes it is given, as an exact list of words; the joins' and the
-cursors', which a walk round the ring decides, by regions. The serve's
+cursors', which the index's descents decide, by regions. The serve's
 own law is stated in regions, which `.host.path` reads.
 
 **Consequences.**
 - The splice gets a frame law over an exact list (its fresh nodes'
   words and the link words its crossings write), composed by appending
-  and with no premise on the ring.
-- The join laws keep their regions; the claims that a walk stopped where
-  it should belong to the ring's laws (`cells-freeze.nested.host.ring.exact`).
+  and with no premise on the index.
+- The join laws keep their regions; the claims that a descent found
+  what it should belong to the index's laws (`find_tree`, `look_at`).
 - A list computed by the code's own reads claims nothing of those reads
   (`docs/Proving.md`, "A specification sharing the decisions"): where a
   list is used, what decides it is listed among the law's missing pieces.

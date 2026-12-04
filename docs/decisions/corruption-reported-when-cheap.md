@@ -1,6 +1,6 @@
 # Corruption is detected and reported where the check costs nothing
 
-`corruption-reported-when-cheap` · maintainer · rev b6c82c8
+`corruption-reported-when-cheap` · maintainer · rev 3afb8e1
 
 **Context.** A walk round a ring that runs out of fuel returned whatever
 node it had reached, and an unlink wrote that node's word 3: a corrupt
@@ -13,7 +13,7 @@ code and letting the frame laws allow the error count's word.
 checks. But where the cost is negligible, detect and return the memory
 corruption error." Correctness is shown by proof, not guarded at run
 time; but where a state that only corruption reaches is detected for
-free, as a walk's fuel running out, the kernel's error is raised.
+free, as a descent's fuel running out, the kernel's error is raised.
 
 **Consequences.**
 - A descent of a copy's index (`glam/index.bend`) raises the kernel's
@@ -23,8 +23,13 @@ free, as a walk's fuel running out, the kernel's error is raised.
 - Laws over steps that descend the index take it real (the pending
   invariant over the index), so that no descent runs out and their frames
   allow no error.
+- The materializer's frontier climb reports one that finds no position
+  of the index, or stops at the root or a port no parent's, the same way
+  (`SvBad`), nothing copied: a well-formed source and index never reach
+  it.
 - A check that costs on the normal path is not added for corruption:
   what the laws prove is not checked again.
 - Once reported, the error stops the run (`implementation-errors-stop`).
 
-**Rule lives in:** `glam/index.bend`, the descents' ends.
+**Rule lives in:** `glam/index.bend`, the descents' ends;
+`glam/materialize.bend`, the climb's end (`SvBad`).

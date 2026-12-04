@@ -1,13 +1,14 @@
 # A drop lowers levels above its index, to the index at the lowest
 
-`drops-stop-at-index` · maintainer · rev 8810386
+`drops-stop-at-index` · maintainer · rev 3afb8e1
 
 **Context.** A control (n, up, by) moves levels above n by `by`, up or
 down. A drop computed `j - by` for a level j above n, so a drop by more
 than one more than its index took a level below zero, and the kernel's
-U32 subtraction wrapped silently. No net met one: lowering emits only
-drops by one, peeling splits raises only, fusion joins raises only, and
-rules copy a control's amount unchanged. But the loader and the splice
+U32 subtraction wrapped silently. No net met one then: lowering emits
+only drops by one, and peeling and fusion took raises only (since
+`drop-runs-fuse` they make drop runs too); rules copy a control's amount
+unchanged. But the loader and the splice
 accept any amount, and the shift law for drops had to assume a bound
 (`raise_lift_down`). The second reviewer of the Levels review found the
 unguarded subtraction (`docs/reviews/LevelsFable_2026-11-12.md`, L8).

@@ -2412,7 +2412,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     history. `wiring-premise-before-refinement` is mostly an ordering
     decision. Its why (the source's wiring as the audit's verdict, one
     owner) stays, and its route and timing move to the plans.
-    - `cursor-laws.records.stale` — planned — the records read again for
+    - `cursor-laws.records.stale` — active — the records read again for
       content that no longer holds, apart from the when (the maintainer,
       2026-11-25). Seen in the cleanup: rings where the index replaced
       them (`self-copies-are-cursors`' "a ring of cursors",
@@ -2421,6 +2421,29 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       Context on peeling and fusion, which `drop-runs-fuse` changed. A
       record whose decision still holds is revised in place, its rev
       moved; one that no longer holds is deleted once nothing cites it.
+      Read 2026-12-04, every record against the code, laws, plans and
+      tools by two agents, each finding checked before an edit: 16 records
+      revised in place, their revs moved (the ring where the index
+      replaced it in `self-copies-are-cursors`, `serve-write-sets-hybrid`,
+      `finished-sources-freeze`, `splice-frame-premises` and
+      `copy-links-two-way`; retired laws and lemmas in
+      `laws-name-link-words` and `step-laws-conclude-next-premises`;
+      `drops-stop-at-index`'s Context; `corruption-reported-when-cheap`
+      with the climb's report; `machine-limits-not-errors`' states and
+      home; `serve-premises-over-index`' guard;
+      `ring-ports-faced-off-positions`' premise;
+      `generated-outputs-checked-in`' tense; `copied-controls-unfused`'
+      and `header-kind-byte`'s readers and forms; `cursors-indexed`'
+      citation of a deleted record). Four ask the maintainer, the decision
+      against what is built: `splice-frame-premises`' check where the
+      compiler's templates enter (`book.tk` checks nothing);
+      `free-mark-internal`, the audit reading the mark's encoding itself
+      (`KN.free_ok`); `copied-nodes-untouched`' marks as a bitmap per
+      source, where a control's header bit is what is built;
+      `cost-as-low-as-feasible`' "AGENTS.md's 10% rule", which AGENTS.md
+      does not hold. Left for the next change to `spike/kprim.bend`: its
+      comment "Only raises fuse" above `compose`, which fuses drop runs
+      too.
   - `cursor-laws.watch` — planned — throughout: the gate's sections and
     the proofs' check times recorded at each step's commit. A step that
     slows iteration much is followed by one that speeds it (the

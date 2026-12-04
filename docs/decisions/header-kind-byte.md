@@ -1,6 +1,6 @@
 # A node's header: a 6-bit kind, two bits of form, a 24-bit field
 
-`header-kind-byte` · maintainer · rev ea752b2
+`header-kind-byte` · maintainer · rev 3afb8e1
 
 **Context.** A node's header word held a 4-bit rule kind, a 4-bit value
 form and a 24-bit field (`spike/kprim.bend`). With all 16 kinds in use,
@@ -17,8 +17,10 @@ but a byte is more than is needed. The slug names the 2026-10-30 choice.
 
 **Consequences.**
 - Of the form's values, data uses all four (a table entry, a number, and
-  a builtin's two immediate forms), functions, applications and fans
-  whether their net was built without levels.
+  a builtin's two immediate forms), and the cursors' kind all four (a
+  cursor 0 or 1, the situating node 2, an index's branch 3); functions,
+  applications and fans whether their net was built without levels;
+  controls form 1 as a copy's mark (`copied-controls-unfused`).
 - A kind that carries no level may use the field for itself: data and
   operators hold a builtin's op and arity there. Lifts and level checks
   must touch only leveled kinds (`spike-operators.levels`).

@@ -1,12 +1,12 @@
 # The splice's frame law: its premises and who discharges them
 
-`splice-frame-premises` · maintainer · rev 8574fe5
+`splice-frame-premises` · maintainer · rev 3afb8e1
 
 **Context.** The splice's frame law (`serve-write-sets-hybrid`: an exact
-list of the words its three passes write) rests on facts the splice
+list of the words its two passes write) rests on facts the splice
 does not make: that the fresh nodes it pops are free, apart and past the
-net's header; that the template's links name nodes and ports in range
-and link every eraser; and which header words a value or an error
+net's header; that the template's links name nodes and ports in range;
+and which header words a value or an error
 writes. Three questions on where each fact comes from, with options,
 pros and cons, and a fault found on the way
 ([`Splice_2026-11-19`](../reviews/Splice_2026-11-19.md), with the second
@@ -21,7 +21,7 @@ record Fable's target for allocation."
 - The allocator's target (the second reviewer's): one prefix law, "the
   free list's first k nodes are distinct, laid out apart, past the
   header, below the capacity, and none live", which discharges the
-  splice's premise, the serve's that the ring's nodes lie past the
+  splice's premise, the serve's that the tracked nodes lie past the
   header, and `.host.path`'s that fresh nodes miss the walk's path,
   together; `FL`, the free list's model in Nat, is the model it refines.
 - The template's premises are one model predicate (`SM.tpl.ok`): each
@@ -31,7 +31,7 @@ record Fable's target for allocation."
   compiler's templates, a check where they enter (`book.tk`).
 - The header's words are an exact named list (the error count and the
   value table's four words, the head beside them), not a class; "the
-  ring's nodes lie past the header" is a premise of the serve's
+  tracked nodes lie past the header" is a premise of the serve's
   composition, not a widening of `layout`.
 
 **Consequences.**
