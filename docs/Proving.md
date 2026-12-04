@@ -865,4 +865,7 @@ it alone taught. Add to this file what a new proof teaches.
   refutes (`has_minus.k`, in the serve's). For a law composed of other
   laws over that model (`serve_ends`), such a catch shows only that
   some proof needs the model as it is; no mutation of the code reaches
-  the law's own proof.
+  the law's own proof. So such a mutant names the law whose own proof first
+  breaks on it, and a law composed over it names it not: its mutants
+  file says where its mutation is caught (docs/reviews/Gate_2026-12-04.md,
+  G4: 45 runs re-proved imported failures, 614 s of Bend cold).

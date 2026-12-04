@@ -27,6 +27,13 @@ Blend's directory), its passes kept under that project's results/kept/:
                                                a count
   python3 -I scripts/kept.py mutants FILE...   each mutants file tried, its
                                                output shown
+  python3 -I scripts/kept.py blend             Blend's own gate (blend/check.sh,
+                                               its log results/blend.log), a
+                                               pass kept for the commit the
+                                               submodule has checked out, clean,
+                                               with Bend, Lean, Node and Python
+                                               unchanged (docs/reviews/
+                                               Gate_2026-12-04.md, G6)
   --fresh after the mode checks every file again, the kept passes ignored
   (passes still kept)
 """
@@ -45,7 +52,7 @@ os.environ["BEND_NO_TELEMETRY"] = "1"
 IMPORT = re.compile(r"^import\s+(\S+)", re.M)
 CACHE = os.path.join("results", "kept")
 FLAGS = {"verdict": "--verdict", "check": "--check-only"}
-MODES = list(FLAGS) + ["mutants"]
+MODES = list(FLAGS) + ["mutants", "blend"]
 # the scripts that try a mutants file, beside this one
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRIES = [os.path.join(HERE, "one_law.py"), os.path.join(HERE, "capped.sh")]
@@ -143,16 +150,56 @@ def key(path, tools, mode):
     return h.hexdigest()
 
 
+def blend_key(tools):
+    """Blend's gate depends on its checkout and the tools it runs: the
+    commit, kept only where the checkout is clean (no file changed or
+    added beside the commit's), Bend and Lean (tools), Node and Python."""
+    git = lambda *a: subprocess.run(["git", "-C", "blend", *a], capture_output=True, text=True)
+    head = git("rev-parse", "HEAD")
+    if head.returncode != 0 or git("status", "--porcelain").stdout.strip():
+        return None, ""
+    h = hashlib.sha256(tools + b"blend\0" + head.stdout.strip().encode())
+    for exe in ("node", "python3"):
+        h.update(subprocess.run([exe, "--version"], capture_output=True).stdout)
+    return h.hexdigest(), head.stdout.strip()[:7]
+
+
+def blend(tools, fresh):
+    if not os.access(os.path.join("blend", "check.sh"), os.X_OK):
+        print("blend/ is not checked out: git submodule update --init blend")
+        return 1
+    k, head = blend_key(tools)
+    mark = os.path.join(CACHE, k) if k else None
+    if mark and not fresh and os.path.exists(mark):
+        print(f"blend: PASS (kept: {head} clean, the tools unchanged)")
+        return 0
+    with open(os.path.join("results", "blend.log"), "w") as log:
+        run = subprocess.run([os.path.join("blend", "check.sh")], stdout=log, stderr=subprocess.STDOUT,
+                             env=dict(os.environ, BEND=bend_exe()))
+    lines = open(os.path.join("results", "blend.log")).read().splitlines()
+    if run.returncode == 0:
+        print("\n".join(l for l in lines if re.match(r"^blend( times|: )", l)))
+        if mark:
+            with open(mark, "w") as f:
+                f.write(f"blend {head}\n")
+        return 0
+    print("\n".join(l for l in lines if not l.endswith(": matches blend")))
+    return 1
+
+
 def main(args):
     mode = args[0] if args else ""
     fresh = len(args) > 1 and args[1] == "--fresh"
     paths = args[2:] if fresh else args[1:]
-    if mode not in MODES or not paths:
-        print("usage: python3 -I scripts/kept.py verdict|check|mutants [--fresh] FILE...", file=sys.stderr)
+    if mode not in MODES or not (paths or mode == "blend"):
+        print("usage: python3 -I scripts/kept.py verdict|check|mutants [--fresh] FILE...\n"
+              "       python3 -I scripts/kept.py blend [--fresh]", file=sys.stderr)
         return 2
     bend = bend_exe()
     tools = tool_key(bend)
     os.makedirs(CACHE, exist_ok=True)
+    if mode == "blend":
+        return blend(tools, fresh)
     status, kept, ran = 0, 0, 0
     for path in paths:
         if mode == "mutants" and not os.path.isfile(beside(path)):

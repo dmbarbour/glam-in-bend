@@ -101,16 +101,9 @@ BEND=$BEND scripts/check_generated.sh || status=1
 section blend
 # Blend's own gate: its docs, laws, proofs, mutants, generated samples,
 # samples and Bend files (blend/check.sh), at the commit the submodule
-# has checked out
-if [ ! -x blend/check.sh ]; then
-  echo "blend/ is not checked out: git submodule update --init blend"
-  status=1
-elif BEND=$BEND blend/check.sh > results/blend.log 2>&1; then
-  grep -E '^blend( times|: )' results/blend.log
-else
-  grep -v ': matches blend$' results/blend.log
-  status=1
-fi
+# has checked out, a pass kept for that commit clean and the tools
+# unchanged (scripts/kept.py blend)
+BEND=$BEND python3 -I scripts/kept.py blend || status=1
 
 section library
 # every net of spike/library.txt through every strategy, its checks

@@ -2,7 +2,18 @@ Mutations of the model and the code the copied set's laws read, each naming
 the laws of glam/COPIED_LAWS.bend it should fail (docs/Proving.md; the gate
 runs scripts/one_law.py --mutants on this file). The model's (freeze_model's
 cs.* and fin) each read a node's second word for its principal's, where the
-contract keeps the principal's only; the code's change a serve.
+contract keeps the principal's only; the code's change a serve. The
+largest run 1402 MB cold, 1762 MB in the gate, near the default cap; this
+one a quarter above the larger (2026-12-04,
+docs/reviews/Gate_2026-12-04.md, G5):
+cap: 2500 300
+
+Named where they first break (docs/reviews/Gate_2026-12-04.md, G4):
+tree_comp, tree_comp_b and root_keep, on a crossing recording the word
+after its port's, fail at FREEZE_PROOF's br.v, the same mutation KINDS'
+cursor_far_next_word refutes by witnesses; climb_value composes
+climb_end and walk_fins, caught by end_at_parent (at climb_end) and
+fins_any (at loop_fin_key).
 
 === closed_off_port closed_kept
 closed read at a node's first auxiliary port, which the contract does not
@@ -95,9 +106,9 @@ completeness holds before with that one key)
 h = WT.chain()
 v = 36
 pos = 33
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 S = [32]
 I = IM.Has{IM.Lf{16, 33}}
 vm = []
@@ -108,9 +119,9 @@ Fx = [52]
 h = WT.spine()
 v = 36
 pos = 33
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 S = [32]
 I = IM.Has{IM.Lf{16, 33}}
 vm = []
@@ -118,7 +129,7 @@ dm = 0n
 Lx = []
 Fx = [52]
 
-=== kfree_positive inv_sub inv_del
+=== kfree_positive inv_sub
 no node of S facing a key read as each facing one, so that fewer keys
 lose it (caught by the proofs only: the mutation is the model's, the
 premise's as the conclusion's, so a witness holding the premise unmutated
@@ -221,18 +232,7 @@ first)
 +++
   cs.closed(S, S, V, d) && (cs.kfree(S, K, V, d) && (cs.sub(K, ports(Con{P.iface(), S})) && (RG.bases(S) && (Bool.not(RG.has(S, P.iface())) && cs.lv(K, V, d)))))
 
-=== far_next_comp tree_comp tree_comp_b root_keep
-a crossing recording the word after the one its port faced, so that a
-key the crossings join is not the port the listed position faces
-(caught by the proof only: the law's premises name the crossings' far
-ends, which the mutation moves, so a witness holding them unmutated
-holds none mutated; the freeze's proofs fail first, br.v)
---- freeze.bend
-      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
-+++
-      FzE{h, map, nodes, Con{fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), fz.neg(R.port_pol(k, U32.to_nat(p))), (q + 1 : U32)}, curs}}
-
-=== end_at_parent climb_end climb_value
+=== end_at_parent climb_end
 the climb done at the parent of the node whose parent port the index
 finds, so that it ends at a node of S, its parent port no key (caught by
 the proof only, as found_ignored; climb_done holds of it, the climb
@@ -281,7 +281,7 @@ d = 6n
 V = List.replicate(U32, 64n, 0)
 d = 6n
 
-=== fins_any climb_value loop_fin_key
+=== fins_any loop_fin_key
 the copied set read as finished whatever its nodes are, so that a
 frontier's tree hangs from a key whose node is not (caught by the proof
 only: the mutation widens the premise, which a witness must hold
@@ -303,9 +303,9 @@ keys 33 and 42, branching at bit 0)
 >>> witness keys_lack
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 S = [32, 40]
 I = IM.Has{IM.Br{28, 0n, IM.Lf{12, 42}, IM.Lf{16, 33}}}
 

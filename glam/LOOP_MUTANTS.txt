@@ -5,8 +5,19 @@ file). Each is caught by its law's proof failing: a heap with a free list
 and a leaf laid out apart is costly to build as a witness.
 Its laws' proofs import glam/PROOF.bend, which the crossings' laws
 (crossings_after, crossings_kept) grew past the default cap's 1500 MB
-(word1_left killed at 22 s, caught at 4000 MB; 2026-12-02):
-cap: 4000 300
+(word1_left killed at 22 s, caught at 4000 MB; 2026-12-02); the largest
+run 1965 MB cold, the cap a quarter above (2026-12-04,
+docs/reviews/Gate_2026-12-04.md, G5):
+cap: 2500 300
+
+Named where they first break (docs/reviews/Gate_2026-12-04.md, G4):
+serve_loop, cxs_head, serve_next, serve_root_loop and serve_root_next
+fail at PROOF.bend's cxp.k on cursor_relisted (named at cxs_distinct),
+and serve_next, serve_root_next and serve_ends at SERVE_PROOF's
+has_minus.k on minus_keeps (named at lx_split); grow_next on
+faced_unranged and kept_word0 (named at lx_up); grow_loop,
+grow_shape_loop, grow_serve_ready and grow_keep at GROW_PROOF's gm.tr,
+spike/GROW_MUTANTS' link_shift1, capacity_kept and last_unlinked.
 
 === index_not_empty situate_pend
 the situating node's word 3 written the source's entry, not itself, so
@@ -24,7 +35,7 @@ eraser written there
 +++
   (P.wr(P.wr(h, (s + 2 : U32), k), (s + 3 : U32), s), s)
 
-=== cursor_relisted cxs_distinct serve_loop cxs_head serve_next serve_root_loop serve_root_next
+=== cursor_relisted cxs_distinct
 a cursor made listed again among the live nodes, where it already is
 --- ring_model.bend
       without(without(L, x), y)
@@ -43,7 +54,7 @@ that a sub-list of the tracked nodes need not inherit it
 +++
       po.n(r, L, d, n) || po.all(r, L, d, t)
 
-=== minus_keeps lx_split serve_next serve_root_next serve_ends
+=== minus_keeps lx_split
 a list minus another keeping the members it should take out, so that the
 next serve's tracked list lists the copy's nodes twice
 --- ring_model.bend
@@ -57,7 +68,6 @@ def minus.k(+b: Bool, +x: U32, r: List<&2, U32>) -> List<&2, U32>:
     case True{}:
       Con{x, r}
 
-
 === range_doubled bases_apart
 the range admitting nodes below twice the words' count, whose words alias
 in the slots of the nodes below it (caught by its proof only: an instance
@@ -67,7 +77,7 @@ it breaks fails the range unmutated, so no witness can show it)
 +++
   Nat.is_lt(Nat.add(U32.to_nat(n), 3n), Nat.pow(2n, Nat.add(d, 1n)))
 
-=== faced_unranged lx_up grow_next
+=== faced_unranged lx_up
 a faced port's link word asked in range no more, so that a live node
 faced back, a slot equality at d, need not be one at 1n+d (caught by its
 proof only: an instance it breaks fails the premise unmutated)
@@ -76,7 +86,7 @@ proof only: an instance it breaks fails the premise unmutated)
 +++
       True{}
 
-=== kept_word0 lx_up grow_next
+=== kept_word0 lx_up
 a node's first word alone asked to read alike across the doubling, so
 that the port a live node faces (its word 1) may change (caught by its
 proof only, as faced_unranged)
@@ -84,46 +94,6 @@ proof only, as faced_unranged)
       kept.w(n, v, d, v2) && (kept.w((n + 1 : U32), v, d, v2) && (kept.w((n + 2 : U32), v, d, v2) && (kept.w((n + 3 : U32), v, d, v2) && kept(t, v, d, v2))))
 +++
       kept.w(n, v, d, v2) && kept(t, v, d, v2)
-
-=== link_shift1 grow_loop
-the last new node's link written at its index shifted one place, not
-two, so that growth writes an old word a tracked node may hold (caught
-by its proof only: a witness would need the wider invariant's whole
-state; the growth laws' own witnesses show the fault, glam/GROWN_MUTANTS.txt
-and spike/GROW_MUTANTS.txt)
---- ../spike/kprim.bend
-  free(wr(h, (((wcap - 1 : U32) << 2n : U32) + 1 : U32), fh0), n)
-+++
-  free(wr(h, (((wcap - 1 : U32) << 1n : U32) + 1 : U32), fh0), n)
-
-=== capacity_kept grow_shape_loop
-the grown capacity word written as the old capacity, so that the grown
-heap's shape fails (caught by its proof only: a witness would need the
-wider invariant's whole state; shape_grow's witness shows the fault,
-spike/GROW_MUTANTS.txt)
---- ../spike/kprim.bend
-        at_fh(), (wcap0 + 2 : U32)), at_wcap(), wcap), a}, (wcap0 << 2n : U32))
-+++
-        at_fh(), (wcap0 + 2 : U32)), at_wcap(), wcap0), a}, (wcap0 << 2n : U32))
-
-=== capacity_kept_ready grow_serve_ready
-the grown capacity word written as the old capacity, so that the grown
-heap's shape fails (caught by its proof only: a witness would need the
-wider invariant's whole state; shape_grow's witness shows the fault)
---- ../spike/kprim.bend
-        at_fh(), (wcap0 + 2 : U32)), at_wcap(), wcap), a}, (wcap0 << 2n : U32))
-+++
-        at_fh(), (wcap0 + 2 : U32)), at_wcap(), wcap0), a}, (wcap0 << 2n : U32))
-
-=== last_unlinked_loop grow_keep
-the last fresh node linked to no node, not the old head, so that the old
-free prefix falls off the grown list (caught by its proof only: a
-witness would need the wider invariant's whole state;
-grown_chain_keep's witness shows the fault)
---- ../spike/kprim.bend
-  free(wr(h, (((wcap - 1 : U32) << 2n : U32) + 1 : U32), fh0), n)
-+++
-  free(wr(h, (((wcap - 1 : U32) << 2n : U32) + 1 : U32), 0), n)
 
 === situate_spills situate_ends
 situate's last write one node on, onto the next node's link word, so

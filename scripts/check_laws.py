@@ -29,6 +29,7 @@ that project's alone:
                                                       trailers (commit-msg hook)
 """
 
+import hashlib
 import pathlib
 import re
 import subprocess
@@ -159,16 +160,35 @@ def check_named(where, names, message):
             fail(where, f"law `{name}` changed without a `Law: {name}` trailer")
 
 
+# main's commits checked once: a commit and its parent never change, so a
+# commit that passed under these rules (this file, by its contents) passes
+# again; its hash is kept in results/kept/laws_history/ (out of git), a
+# failure never (docs/reviews/Gate_2026-12-04.md, G6)
+KEPT = pathlib.Path("results", "kept", "laws_history")
+
+
 def check_history():
     if git("rev-parse", "--verify", "-q", "main").returncode != 0:
         return
+    mark = KEPT / hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()
+    seen = set(mark.read_text().split()) if mark.exists() else set()
+    passed = []
     log = git("log", "--first-parent", "--format=%H", "main", "--", ":(glob)**/*LAWS.bend", ":(glob)**/*.blend")
     for commit in log.stdout.split():
+        if commit in seen:
+            continue
+        before = len(errors)
         parent = commit + "^1"
         has_parent = git("rev-parse", "--verify", "-q", parent).returncode == 0
         names = changed(tree_laws(parent if has_parent else None), tree_laws(commit))
         message = git("log", "-1", "--format=%B", commit).stdout
         check_named(commit[:7], names, message)
+        if len(errors) == before:
+            passed.append(commit)
+    if passed:
+        KEPT.mkdir(parents=True, exist_ok=True)
+        with open(mark, "a") as f:
+            f.write("".join(c + "\n" for c in passed))
 
 
 # where records are: here, and in each project directly within, but a

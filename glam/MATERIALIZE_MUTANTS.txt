@@ -3,8 +3,14 @@ laws of glam/MATERIALIZE_LAWS.bend it should fail (docs/Proving.md; the
 gate runs scripts/one_law.py --mutants on this file). None has a
 witness, a realized index in a heap being costly to build: each is
 caught by its law's proof failing on it. Its laws' proofs reach the
-loop's (room_rounds), more than the default cap holds:
-cap: 4000 300
+loop's (room_rounds), more than the default cap holds: the largest run
+2879 MB cold, the cap a quarter above (2026-12-04,
+docs/reviews/Gate_2026-12-04.md, G5):
+cap: 3600 300
+
+Named where it first breaks (docs/reviews/Gate_2026-12-04.md, G4):
+room_serve and room_need compose room_rounds and fail at its rr.lZ on
+the guard's growth unchecked (room_grown_unchecked, at room_rounds).
 
 === find_at_pos front_joins
 the frontier's cursor sought at the served position, not at the port
@@ -91,22 +97,6 @@ the guard answering after growth without testing the grown free list,
 so that a request past one growth is answered on a heap that cannot
 hold it (caught by its proof only: the law concludes a dependent pair,
 which no witness refutes by evaluation)
---- materialize.bend
-      RmMore{P.frees(k, h)}
-+++
-      RmDone{h, True{}}
-
-=== room_grown_unchecked_serve room_serve
-the guard answering after growth without testing the grown free list
-(caught by its proof only: the law concludes a dependent pair)
---- materialize.bend
-      RmMore{P.frees(k, h)}
-+++
-      RmDone{h, True{}}
-
-=== room_grown_unchecked_need room_need
-as room_grown_unchecked_serve, for the split the serve needs (caught by
-its proof only: the law concludes a dependent pair)
 --- materialize.bend
       RmMore{P.frees(k, h)}
 +++

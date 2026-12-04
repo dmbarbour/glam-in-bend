@@ -11,6 +11,11 @@
 # exact and frame laws: two cursors in the index, 16 (key 9) and the
 # served 12 (key 7) under the branch 28 (WB.ix_pair).
 
+Named where it first breaks (docs/reviews/Gate_2026-12-04.md, G4):
+serve_cxs composes crossings_kept and crossings_after and fails at
+INDEX_PROOF's ky.st on a crossing keyed at its far end
+(glam/MUTANTS.txt's put_far, at crossings_after).
+
 === hole_unlinked copy_pend serve_pend
 a link writing its first end's link word alone: the hole, the link's
 second end, keeps in its word 1 what the free list's pop left there,
@@ -321,15 +326,6 @@ M = Con{8, Con{12, Con{16, Con{28, Nil{}}}}}
 nc = 12
 rn = 0
 rp = 0
-
-=== put_far_serve serve_cxs
-a crossing making a cursor keyed at its far end instead of its position,
-so that its position is no key after (caught by the proof only, as
-glam/MUTANTS.txt's put_far: the crossings' laws' proofs fail on it)
---- ring_model.bend
-      IM.ix.put(I, x, src, b)
-+++
-      IM.ix.put(I, x, far, b)
 
 === put_drops_cursor_serve serve_look
 the model's insert putting its new leaf beside the leaf it meets in that

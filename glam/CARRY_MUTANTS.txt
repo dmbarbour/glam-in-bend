@@ -3,27 +3,13 @@ the laws of glam/CARRY_LAWS.bend it should fail (docs/Proving.md; the
 gate runs scripts/one_law.py --mutants on this file). A witness here
 wants a host heap on the serve's premises and a source on the copied
 set's, together: the laws compose others' and their mutants are caught by
-the proofs they compose. root_step's run reaches past the default cap
-(1500 MB, out of memory once FREEZE_PROOF grew, 2026-12-04):
-cap: 2500 300
+the proofs they compose.
 
-=== put_far_carry value_carry root_carry value_step root_step front_step
-a crossing making a cursor keyed at its far end instead of its position,
-so that its position is no key after (caught by the proof only: the
-crossings' laws, which serve_cxs composes, fail on it)
---- ring_model.bend
-      IM.ix.put(I, x, src, b)
-+++
-      IM.ix.put(I, x, far, b)
-
-=== end_at_parent_carry front_step
-the frontier's climb done at the parent of the node whose parent port
-the index finds, so that the node it hands the serve has no key for its
-parent port (caught by the proof only, as COPIED's end_at_parent: the
-climb's laws, which front_step composes, fail on it)
---- materialize.bend
-    case Some{+c}:
-      Cl{s, h, x, True{}, False{}}
-+++
-    case Some{+c}:
-      Cl{s, h, P.base(f), True{}, False{}}
+No mutation here (docs/reviews/Gate_2026-12-04.md, G4: a proof-only
+mutant named where it first breaks): value_carry, root_carry,
+value_step, root_step and front_step compose others' laws, and a
+mutation of what they follow fails there first, each run of theirs
+re-proving it (store run 360): a crossing keyed at its far end at
+INDEX_PROOF's ky.st (glam/MUTANTS.txt's put_far, at crossings_after);
+the frontier's climb done at the parent at COPIED_PROOF's cd.lm
+(COPIED's end_at_parent, at climb_end).
