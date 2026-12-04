@@ -1220,6 +1220,50 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       commits; mutants named where they first break; the witness nets at a
       smaller depth; caps from recorded peaks; and, the maintainer's call,
       verdicts on a side branch only for files whose own text changed.
+      - `cursor-laws.proofs.gate.trim` — built 2026-12-04 — the review's
+        G6, G4, G3 and G5, which lose no checking (the maintainer,
+        2026-12-04, agreeing to the review's points 1 and 2): Blend's gate
+        kept for the commit the submodule has checked out, clean, with
+        Bend, Lean, Node and Python unchanged (`scripts/kept.py blend`, 27
+        s to 0.1 s); main's commits kept by the laws check once passed
+        under its rules (`scripts/check_laws.py`, 11 s to 0.1 s);
+        proof-only mutants named only where they first break, each law
+        left with none given its reason in its mutants file (CARRY's two
+        mutants, SERVE's `put_far_serve`, MATERIALIZE's two, LOOP's five
+        and three trimmed, COPIED's `far_next_comp` and three trimmed,
+        GROWN's `last_unlinked_ends`); the witness nets loaded at depth 6
+        (`WT.load_at`, the kernel's first heap at 16 nodes), every
+        mutation still caught, cold KINDS 181 to 64 s, WALK 200 to 49 s,
+        COPIED 307 to 152 s; one_law reporting each file's largest run
+        against its cap (`CAPPED_REPORT`), the caps set a quarter above
+        the peaks: COPIED 2,500 MB (its largest 1,402 cold and 1,762 in
+        the gate, near the default), LOOP 2,500 (1,965, from 4,000),
+        MATERIALIZE 3,600 (2,879, from 4,000), three or four runs at once
+        where two ran. The mutants cold: 1,376 s to 823 s (store runs 360,
+        363). S.
+      - `cursor-laws.proofs.gate.split` — planned — a submission gate and
+        a full-verification gate (the maintainer, 2026-12-04: "I've
+        already been considering some separation of modular submission
+        gates and planned full-verification gates, so 3 in some form seems
+        good."). Proposed form, for the maintainer to settle before it is
+        built, a decision record then: the submission gate, at each commit
+        on a side branch, checks the docs, the laws, the generated code
+        and the Bend files, runs the mutants as now, keeps Blend, the
+        library and the ladder, and verdicts a proof or laws file only
+        where its own text differs from main's, Bend's check
+        (`--check-only`) where only its imports do; the full-verification
+        gate, every verdict and every mutant, as `scripts/check.sh` runs
+        now, on the merged tree before each merge's commit. AGENTS.md's
+        Gate section names both, the maintainer's to change. Later, with
+        the pinned Bend's next update (its own step): 2.0.40's
+        `bend-cache` (`tools/`, PR #2045) for the submission gate's
+        checks. M.
+      - `cursor-laws.proofs.gate.upstream` — dropped 2026-12-04, recorded
+        — what Bend has or plans for verdicts over imports, read
+        (docs/BendIssues.md, BendTT emission time): no BendTT reuse per
+        module upstream, the project keeping caches outside Bend
+        (`bend-cache`, check-only); not a glam task before the verdicts
+        are a major bottleneck (the maintainer, 2026-12-04).
 
     What was found before the slicing:
     - Duplicates found by statement, not by name: a development aid

@@ -162,7 +162,34 @@ of 2026-10-26, Bend 2.0.39.
 
 - **Need:** a proof file's verdict (`bend X.bend --verdict`) bounds how
   fast the gate can be; the gate's longest are the kernel's importers'.
-- **Upstream:** none known; to raise when the maintainer asks.
+  Each verdict writes BendTT for its whole import closure again, so a law
+  proved once is re-emitted by every file composing it: Bend's own check
+  is 14 to 35% of a verdict (docs/reviews/Gate_2026-12-04.md, G2).
+- **Upstream:** none asks for BendTT emitted once per module, or a verdict
+  over its imports' kept verdicts (searched 2026-12-04). Bend stores
+  nothing between runs by policy; caches live outside it:
+  - [#2045](https://github.com/bendlang/bend/pull/2045), merged, in
+    2.0.40 (we pin 2.0.39): `tools/bend-cache`, `--check-only` with a
+    proof cache, a definition skipped where nothing its check read has
+    changed. For Bend's check, not the verdict; a submission gate's
+    check could use it.
+    [#2274](https://github.com/bendlang/bend/issues/2274), open: a
+    malformed trace map changes its verdict.
+  - [#1846](https://github.com/bendlang/bend/pull/1846) (`--trust`,
+    files a caller vouches for, skipped) closed for #2045: a key on a
+    file's text and its imports passed wrongly, a fill being seen
+    through load order rather than imports.
+  - [#1010](https://github.com/bendlang/bend/pull/1010), closed:
+    checking resumed over a checked parent book for external incremental
+    compilation, declined to keep the core small.
+  - [#1818](https://github.com/bendlang/bend/pull/1818), draft:
+    completed BendTT conversions memoized in the kernel's recheck, with
+    regressions found in review.
+  - [#2038](https://github.com/bendlang/bend/issues/2038), open:
+    compiler memory at application scale, separate compilation
+    discussed. Not a glam task before the verdicts are a major
+    bottleneck (the maintainer, 2026-12-04); to raise when the
+    maintainer asks.
 - **Evidence:** a file importing `spike/kernel.bend` alone: Bend's own
   check 3.8 s, writing its BendTT (`-o x.bendtt`) 68 s at 2.2 GB peak,
   the recheck the rest of a 71 s verdict (Bend 2.0.39, 2026-11-25). The

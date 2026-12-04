@@ -15,11 +15,11 @@ second 36's first auxiliary, the source wired: WT.pair)
 >>> witness walk_once
 h = WT.pair()
 v = 32
-d = 9n
+d = 6n
 >>> witness walk_count
 h = WT.pair()
 v = 32
-d = 9n
+d = 6n
 
 === table_one_high_wired tpl_wired
 the finished part's table valued one past the nodes it lists, so that the
@@ -34,8 +34,8 @@ function nodes of aux_followed, the source wired)
 >>> witness tpl_wired
 h = WT.pair()
 v = 32
-d = 9n
-j = 7n
+d = 6n
+j = 4n
 
 === iface_followed walk_root
 the walk following a peer that is the interface, so that it would meet
@@ -65,9 +65,9 @@ principal faces, its principal static; wired)
 >>> witness tpl_finished
 h = WT.pair()
 v = 32
-d = 9n
+d = 6n
 k = 0n
-j = 7n
+j = 4n
 
 === aux_followed_fresh walk_fresh
 the walk following a peer met at any port, so that from 36, served from a
@@ -81,7 +81,7 @@ closed by the interface, its principal facing no key)
 >>> witness walk_fresh
 h = WT.pair()
 v = 36
-d = 9n
+d = 6n
 S = [32]
 K = [33]
 
@@ -97,9 +97,9 @@ cursor at 44, a key (S [32, 40], K [33, 42]; WT.chain)
 >>> witness tpl_keys
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 S = [32, 40]
 K = [33, 42]
 
@@ -126,7 +126,7 @@ faces an eraser and 40 is not finished (WT.hang)
 >>> witness walk_fins
 h = WT.hang()
 v = 36
-d = 9n
+d = 6n
 k = 1n
 
 === push_port_after walk_rng
@@ -139,5 +139,5 @@ base, so that from the root of WT.chain it lists 37, no base
 >>> witness walk_rng
 h = WT.chain()
 v = 32
-d = 9n
+d = 6n
 k = 0n

@@ -28,22 +28,22 @@ curs = []
 >>> witness tpl_word
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 >>> witness tpl_cross
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 y = 37
 >>> witness tpl_root_cross
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 
 === aux_followed_keep tree_keep
 the walk following a peer met at any port, so that from 36, served from a
@@ -58,9 +58,9 @@ WT.chain_era)
 >>> witness tree_keep
 h = WT.chain_era()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 S = [32]
 K = [33, 34]
 K1 = [34]
@@ -76,9 +76,9 @@ served key is not joined (tpl_keys's wired source, 36 facing 33)
 >>> witness tpl_root_cross
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 
 === cursor_port_next tpl_live
 a crossing recording the port after its own as its position, so that
@@ -91,9 +91,9 @@ wired source, records port 2, past its kind's arity
 >>> witness tpl_live
 h = WT.chain_op()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 
 === crossing_dropped tpl_comp
 the write phase making no crossing where a listed node's port faces a
@@ -106,9 +106,9 @@ first auxiliary port, 37, facing 40's, unlisted)
 >>> witness tpl_comp
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 
 === crossing_past_ports tpl_ports
 a crossing recording a position past its node's three ports, so that it
@@ -120,9 +120,9 @@ is no port of a listed node (tpl_word's witness: 36's crossings at 39)
 >>> witness tpl_ports
 h = WT.chain()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 
 === mark_principal freeze_frame freeze_contract
 the walk's mark on a copied control written into its principal's word,
@@ -135,16 +135,16 @@ not its header, so that freeze changes a copied node's link (a lift at
 >>> witness freeze_frame
 h = WT.lift()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 x = 37
 >>> witness freeze_contract
 h = WT.lift()
 v = 36
-d = 9n
+d = 6n
 k = 1n
-j = 7n
+j = 4n
 L = [36]
 
 === root_crossing emits_iface tpl_iface
@@ -171,6 +171,6 @@ curs = []
 >>> witness tpl_iface
 h = WT.pair()
 v = 32
-d = 9n
+d = 6n
 k = 0n
-j = 7n
+j = 4n

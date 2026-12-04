@@ -360,8 +360,14 @@ def check(path, cap, dest=None, want=None):
     capped = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capped.sh")
     run = subprocess.run([capped, cap[0], cap[1], os.environ.get("BEND", "bend"),
                           os.path.basename(path)],
-                         cwd=os.path.dirname(path), capture_output=True, text=True)
+                         cwd=os.path.dirname(path), capture_output=True, text=True,
+                         env=dict(os.environ, CAPPED_REPORT="1"))
     lines = (run.stdout + run.stderr).splitlines()
+    # the run's peak, as scripts/capped.sh reports it, for the file's
+    # largest (docs/reviews/Gate_2026-12-04.md, G5)
+    peak = [int(m.group(1)) for m in (re.match(r"capped\.sh: peak (\d+) MB", l) for l in lines) if m]
+    check.peaks.extend(peak)
+    lines = [l for l in lines if not l.startswith("capped.sh: peak")]
     if run.returncode == 0 and any(l.startswith("ALL PROOFS CHECK") for l in lines):
         res = "pass", ""
     elif any(l.startswith("SOME PROOFS FAIL") for l in lines):
@@ -378,6 +384,7 @@ def check(path, cap, dest=None, want=None):
             f.write(f"{res[0]} {res[1]}")
     return res
 check.kept = 0
+check.peaks = []
 
 
 def beside(muts):
@@ -538,7 +545,10 @@ def main(args):
         at += len(rs)
         print("\n".join(l for l in lines if l), flush=True)
         status |= bad
-    print(f"one_law: {len(runs)} runs, {check.kept} kept", flush=True)
+    big = max(check.peaks, default=0)
+    near = " (near its cap: raise the mutants file's `cap:`)" if big > 0.8 * int(cap[0]) else ""
+    print(f"one_law: {len(runs)} runs, {check.kept} kept"
+          + (f", the largest run {big} MB of its cap {cap[0]} MB{near}" if big else ""), flush=True)
     return status
 
 
