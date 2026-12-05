@@ -9,7 +9,7 @@
 # or a splice makes counted as one. A `loss` is known not to share until
 # its step is built; it fails the check once it shares, until its mark
 # is removed.
-cells-freeze.templates samples/sharing/closed_work.g loss f
+cells-freeze.templates.lift samples/sharing/closed_work.g shares f
 cells-freeze.cells samples/sharing/partial_in_cell.g shares use
 cells-splice.templates samples/sharing/partial_in_net.g shares g id
 cells-data.root samples/sharing/data_in_cell.g shares f
