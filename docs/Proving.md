@@ -273,8 +273,8 @@ it alone taught. Add to this file what a new proof teaches.
   equation back (lawful-arrays' `Mirror`, `mirror`, `fromT`), rewrite
   the goal onto the tree's array with that equation, and name
   `fromT(t)` as often as needed; the law's def passes the array to the
-  erased parameter and to `mirror` (`rd_wr_same.go` in
-  `spike/PROOF.bend`). An erased array named in a proof's terms without
+  erased parameter and to `mirror` (`rd_wr_same.go`, retired with its
+  law, `git show 428b847:spike/PROOF.bend`). An erased array named in a proof's terms without
   its mirror fails with an error naming the definition and nothing more
   (`cr_map` in `glam/SERVE_PROOF.bend`, 2026-11-20).
 - **Lessons learned on the ring's proofs keep their names.** The

@@ -16,20 +16,6 @@ import ./kmem_grow.bend as KM
 import ./kmodel.bend as KMd
 import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
 
-# LAW: allocating conserves a page's slots: live, recycled and fresh slots
-# still sum to the page's capacity.
-# Record: store-pages
-law alloc_conserves:
-  for +m: S.Meta
-  {S.meta_count(S.got_meta(S.meta_alloc(m))) == S.meta_count(m) : Nat}
-
-# LAW: freeing conserves them too, a double free included.
-# Record: store-pages
-law free_conserves:
-  for +m: S.Meta
-  for +s: U32
-  {S.meta_count(S.meta_free(m, s)) == S.meta_count(m) : Nat}
-
 # LAW: every interaction rule links a positive port to a negative one, so
 # reduction keeps a polarized net polarized.
 law rules_polarized:
@@ -37,15 +23,6 @@ law rules_polarized:
   for +b: R.NodeKind
   for +s: Bool
   {R.polarized(a, b, R.rule(a, b, s)) == True{} : Bool}
-
-# LAW: every interaction rule links each external peer and each new port
-# exactly once, so reduction keeps every live port wired exactly once
-# (rules_keep_wired, below, proves that of a model of the net).
-law rules_linear:
-  for +a: R.NodeKind
-  for +b: R.NodeKind
-  for +s: Bool
-  {R.linear(a, b, R.rule(a, b, s)) == True{} : Bool}
 
 # LAW: a builtin applied to its last argument by V.builtin_last, which
 # matches the collected arguments where they lie, computes what V.builtin
@@ -384,41 +361,6 @@ law marked_unfused:
 # them (lawful-arrays' new_full, set_full); a word index reaches slot i
 # mod 2^d, itself below the capacity (slot_small).
 
-# LAW: reading word i after writing v there gives v, for every heap.
-# Record: net-nodes-double
-# Record: hub-laws-reused
-law rd_wr_same:
-  for w: Array<U32>
-  for a: Array<V.Val>
-  for +i: U32
-  for +v: U32
-  {Pair.snd(P.H, U32, P.rd(P.wr(P.H{KM.MG{w}, a}, i, v), i)) == v : U32}
-
-# LAW: writing word i leaves word j as it was, j another slot of the
-# heap's words, a perfect tree of depth d below 32.
-# Record: net-nodes-double
-# Record: hub-laws-reused
-law rd_wr_other:
-  for w: Array<U32>
-  for a: Array<V.Val>
-  for +d: Nat
-  for +i: U32
-  for +j: U32
-  for +v: U32
-  for hf: {AD.full(U32, w, d) == True{} : Bool}
-  for hd: {Nat.is_lt(d, 32n) == True{} : Bool}
-  for hij: {Nat.is_eq(AD.slot(i, d), AD.slot(j, d)) == False{} : Bool}
-  {Pair.snd(P.H, U32, P.rd(P.wr(P.H{KM.MG{w}, a}, i, v), j)) == Pair.snd(P.H, U32, P.rd(P.H{KM.MG{w}, a}, j)) : U32}
-
-# LAW: a read hands the heap back as it was.
-# Record: net-nodes-double
-# Record: hub-laws-reused
-law rd_kept:
-  for w: Array<U32>
-  for a: Array<V.Val>
-  for +i: U32
-  {Pair.fst(P.H, U32, P.rd(P.H{KM.MG{w}, a}, i)) == P.H{KM.MG{w}, a} : P.H}
-
 # LAW: taking a slot keeps the net's free list exact. In the free-list
 # model (freelist.bend, the kernel's nodes and links in Nat), FL.ok says
 # the links from the head spell a list holding every free slot and no
@@ -452,8 +394,8 @@ law free_list_takes_free:
   {FL.is_free(FL.get(s, i)) == True{} : Bool}
 
 # LAW: every interaction rule links exactly the ends it must, none twice:
-# its links' ends, listed, repeat none, and are the ends rules_linear
-# expects (R.exact), the form the net's wiring law takes.
+# its links' ends, listed, repeat none, and are the ends its pair and
+# new nodes expect (R.exact), the form the net's wiring law takes.
 # Record: net-nodes-double
 law rules_exact:
   for +a: R.NodeKind
@@ -578,12 +520,16 @@ law rewrite_placed_wired:
   for hlen: {List.length(&2, Nat, ss) == List.length(&2, R.Spec, xs) : Nat}
   {W.wired(W.rp_kinds(ks, a, b, ss, xs), W.ends(W.rp_links(es, c, ss, ls2))) == True{} : Bool}
 
-# LAW: the kernel's placement (kplace.bend: the pair's two slots, then the
+# LAW: the model's placement (kplace.bend: the pair's two slots, then the
 # free list's heads) meets rewrite_placed_wired's conditions, its slots
 # distinct, each the pair's own or free, one for each new node, when the
 # free list is exact, agrees with the kinds on which slots are free
 # (KP.in_step) and holds enough, and the pair's nodes are distinct and
-# live.
+# live. The model's, not the kernel's: kplace.bend places an eraser as a
+# node where the kernel makes it static, and keeps no reserve
+# (heap-laws-align.statics; docs/reviews/LawsUtility_2026-12-05.md, U5),
+# so this law and the five after it, kernel_ in name, are of the model
+# kernel-refine.align would restate.
 # Record: net-nodes-double
 law kernel_slots_ok:
   for +s: List<&2, FL.Slot>
@@ -619,7 +565,7 @@ law kernel_free_ok:
   for hlb: {W.is_free_kind(W.kind_at(ks, b)) == False{} : Bool}
   {FL.ok(KP.kfree(a, b, k, FL.FL{s, fh, l})) == True{} : Bool}
 
-# LAW: so a rewrite with the kernel's placement keeps a wired net wired.
+# LAW: so a rewrite with the model's placement keeps a wired net wired.
 # Record: net-nodes-double
 law kernel_rewrite_wired:
   for +ks: List<&2, R.NodeKind>
@@ -676,7 +622,7 @@ law rules_kinds_live:
   for +s: Bool
   {KP.rule_live(R.rule(a, b, s)) == True{} : Bool}
 
-# LAW: so every step of the rule table at the kernel's placement leaves
+# LAW: so every step of the rule table at the model's placement leaves
 # the free list and the kinds agreeing, given only the state's own
 # conditions: an exact free list holding enough, kinds in step with it,
 # the pair's nodes distinct and live.
@@ -696,59 +642,6 @@ law kernel_rules_in_step:
   for hlb: {W.is_free_kind(W.kind_at(ks, b)) == False{} : Bool}
   for hen: {KP.step_has(R.rule(W.kind_at(ks, a), W.kind_at(ks, b), t), l) == True{} : Bool}
   {KP.in_step(KP.slots_of(KP.step_free(a, b, R.rule(W.kind_at(ks, a), W.kind_at(ks, b), t), FL.FL{s, fh, l})), KP.step_kinds(ks, a, b, R.rule(W.kind_at(ks, a), W.kind_at(ks, b), t), FL.FL{s, fh, l})) == True{} : Bool}
-
-# LAW: growing the storage keeps the free list exact: n free slots
-# appended, each linking the next, the last the old head, the first now
-# the head (kplace.bend's grow, as kprim.bend's grow.done and thread do
-# with the old head none).
-# Record: net-nodes-double
-law free_list_grow:
-  for +s: List<&2, FL.Slot>
-  for +fh: Nat
-  for +l: List<&2, Nat>
-  for +n: Nat
-  for hf: {FL.ok(FL.FL{s, fh, l}) == True{} : Bool}
-  {FL.ok(KP.grow(FL.FL{s, fh, l}, n)) == True{} : Bool}
-
-# LAW: and keeps the free list and the kinds agreeing, the kinds grown by
-# as many free nodes.
-# Record: net-nodes-double
-law grow_in_step:
-  for +s: List<&2, FL.Slot>
-  for +fh: Nat
-  for +l: List<&2, Nat>
-  for +ks: List<&2, R.NodeKind>
-  for +n: Nat
-  for hs: {KP.in_step(s, ks) == True{} : Bool}
-  {KP.in_step(KP.slots_of(KP.grow(FL.FL{s, fh, l}, n)), KP.grow_kinds(ks, n)) == True{} : Bool}
-
-# LAW: growing changes no node's kind: past the end every node is free
-# already.
-# Record: net-nodes-double
-law grow_kind_at:
-  for +ks: List<&2, R.NodeKind>
-  for +n: Nat
-  for +i: Nat
-  {W.kind_at(KP.grow_kinds(ks, n), i) == W.kind_at(ks, i) : R.NodeKind}
-
-# LAW: so a wired net stays wired.
-# Record: net-nodes-double
-law grow_wired:
-  for +ks: List<&2, R.NodeKind>
-  for +n: Nat
-  for +xs: List<&2, W.Pt>
-  for hw: {W.wired(ks, xs) == True{} : Bool}
-  {W.wired(KP.grow_kinds(ks, n), xs) == True{} : Bool}
-
-# LAW: and the free list then holds at least the n slots grown, what the
-# kernel's placement needs (KP.has).
-# Record: net-nodes-double
-law grow_has:
-  for +s: List<&2, FL.Slot>
-  for +fh: Nat
-  for +l: List<&2, Nat>
-  for +n: Nat
-  {KP.has(n, KP.ghost(KP.grow(FL.FL{s, fh, l}, n))) == True{} : Bool}
 
 # LAW: a linear fan, a copy or merge one of whose sides an eraser met,
 # rewrites exactly where its full fan does: its rules are the full fan's
@@ -806,16 +699,6 @@ law events_kinds_live:
   for +b: R.NodeKind
   for +p: Nat
   {KP.rule_live(R.event(a, b, p)) == True{} : Bool}
-
-# LAW: a copy or merge an event makes linear is the kind whose derived
-# rules have erased the side the event erased, so that it annihilates its
-# duals position for position.
-# Record: net-nodes-double
-law events_side:
-  for +a: R.NodeKind
-  for +b: R.NodeKind
-  for +p: Nat
-  {R.ev_side(a, b, p) == True{} : Bool}
 
 # LAW: an event that makes its node an eraser erased the node's last
 # auxiliary port. Demand's walk reached each node on its path through an
@@ -1059,8 +942,9 @@ law linear_as_components:
 # operator whose result is erased becomes an eraser of its input, which
 # differs from the operator only against a function, where the operator
 # is stuck: an operator's input is data, so no well-typed net meets that
-# (R.fz.typed; `cells-freeze.deadop`). It implies events_side: a linear
-# fan keeping the wrong side fails it.
+# (R.fz.typed; `cells-freeze.deadop`). It implies what events_side
+# stated, retired for it (2026-12-05): a linear fan keeping the wrong side
+# fails it.
 # Record: net-nodes-double
 law events_as_components:
   for +a: R.NodeKind
@@ -1160,7 +1044,8 @@ law events_keep_wired_in:
   for hw: {W.wired(ks, W.fends_in(W.Foc{ks, a, b, es, c}, p)) == True{} : Bool}
   {W.keeps_wired(ks, a, b, es, c, R.event(W.kind_at(ks, a), W.kind_at(ks, b), q), p) == True{} : Bool}
 
-# LAW: and at the kernel's placement, the node's own slot first, an event
+# LAW: and at the model's placement (kernel_slots_ok's note), the node's
+# own slot first, an event
 # leaves the free list and the kinds agreeing, given an exact free list,
 # kinds in step with it, and the node and the eraser distinct and live.
 # Record: net-nodes-double
@@ -1187,18 +1072,12 @@ law kernel_events_in_step:
 # step it waits for. A draft is no law; stating one is a law change like
 # any other. The drafts name functions that do not exist yet.
 #
-# Growth in the kernel's order (heap-strategies.net.wiring.grow). The
-# kernel grows inside alloc, when the list runs out partway through a
-# rewrite's allocations, by its old size (kprim.bend's alloc.k); the
-# laws above grow apart from a rewrite. KP.galloc(g, f), alloc growing f
-# by g first if its list is empty, and KP.gkslots, KP.gkfree and
-# KP.gkinds, the placement through it:
-#
-#   law kernel_galloc_ok:   FL.ok(f) and g at least 1 give
-#                           FL.ok(KP.galloc(g, f)) and the slot taken free
-#   law kernel_grow_in_step: kernel_in_step through KP.galloc, with no
-#                           KP.has hypothesis
-#   law kernel_grow_wired:  kernel_rewrite_wired likewise
+# Growth: the Nat model's growth laws (free_list_grow, grow_in_step,
+# grow_kind_at, grow_wired, grow_has) were retired 2026-12-05, the laws
+# over the kernel's own growth (spike/GROW_LAWS.bend) superseding them
+# (docs/reviews/LawsUtility_2026-12-05.md, U5); growth inside alloc, in
+# the kernel's order, is kernel-refine.align's to state if its
+# refinement needs it.
 #
 # The kernel refining the models (spike-refinement). KA, an abstraction
 # reading a kernel net H back as the models: KA.fl(h), its free list
