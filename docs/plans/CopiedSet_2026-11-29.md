@@ -976,7 +976,12 @@ tree's crossings).
     array's view is read only after the mirror. `root_step` builds it in
     one call (`KP.so.mk`). To take it through the other laws that state
     these premises, each proof's entry is rewritten so, and each call
-    builds the bundle.
+    builds the bundle. L5, 2026-12-05: `tree_comp` retired,
+    `tree_comp_b` the stronger; its one caller, `value_keep`'s proof
+    (`vk.m`), reads the invariant after for the two parts `tree_comp_b`
+    asks (`rk.wk`, moved before it), and `tree_comp_b`'s comment states
+    the law whole; with it its two helpers (`tc.m`, `tc.k`). The
+    retirement named at the merge.
 
 ## Open
 

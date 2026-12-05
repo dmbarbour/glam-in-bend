@@ -252,7 +252,7 @@ law climb_done:
 # ends done at a node X, its parent port a key no port of the interface
 # that faces X back, X outside S and no interface, a base in range and no
 # eraser node: the premises a value's serve takes of its root (serve_keep,
-# tree_comp), the key the position. The climb's induction carries them to
+# tree_comp_b), the key the position. The climb's induction carries them to
 # the node whose parent port the find finds.
 # Record: interface-principal-root
 # Record: cursors-indexed
@@ -337,46 +337,17 @@ law kif_inv:
 # premises, the copied set's invariant and completeness before (K the
 # keys), the crossings' two facts (RG.kept, RG.after; crossings_kept and
 # crossings_after give them over the serve's index) and the invariant
-# after (serve_keep's conclusion), the walk met nothing, or S grown by the
-# walk's list is complete with the keys after (K1). A port of S or the
-# interface keeps its key or faces the crossing that joined it, a listed
-# position (the source wired two ways); a listed port facing outside is
-# a crossing's position (tpl_comp, tpl_ports), a key after unless it
-# faces S, the interface or a listed node.
-# Record: cursors-indexed
-# Record: copy-reduced-function-nets
-law tree_comp:
-  for h: P.H
-  for +v: U32
-  for +d: Nat
-  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
-  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
-  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
-  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
-  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
-  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
-  for +k: Nat
-  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
-  for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
-  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
-  for +S: List<&2, U32>
-  for +K: List<&2, U32>
-  for +K1: List<&2, U32>
-  for hI: {FM.cs.inv(S, K, FM.src.view(h), d) == True{} : Bool}
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, FM.src.view(h), d) == True{} : Bool}
-  for hkp: {RG.kept(K, FM.tree.curs(h, v), K1) == True{} : Bool}
-  for haf: {RG.after(FM.tree.curs(h, v), K, RG.srcs(FM.tree.curs(h, v)), K1) == True{} : Bool}
-  for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, FM.src.view(h), d)) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, FM.src.view(h), d)) == True{} : Bool}
-# LAW: tree_comp with the invariant after read for its two parts the
-# composition uses (copied-set.loop.compose.root): S grown by the walk's
-# list aligned and without the interface, whatever the keys after, so that
-# the serve at the source's root, whose served key the crossings leave and
-# the serve's own leave takes out, may take the keys after the crossings.
+# after (serve_keep's conclusion), the walk met nothing, or S grown by
+# the walk's list is complete with the keys after (K1). A port of S or
+# the interface keeps its key or faces the crossing that joined it, a
+# listed position (the source wired two ways); a listed port facing
+# outside is a crossing's position (tpl_comp, tpl_ports), a key after
+# unless it faces S, the interface or a listed node; the invariant after
+# read for its two parts the composition uses: S grown by the walk's
+# list aligned and without the interface, whatever the keys after, so
+# that the serve at the source's root, whose served key the crossings
+# leave and the serve's own leave takes out, may take the keys after the
+# crossings (copied-set.loop.compose.root).
 # Record: cursors-indexed
 # Record: copy-reduced-function-nets
 law tree_comp_b:
@@ -412,7 +383,7 @@ law tree_comp_b:
 # and the crossings' two facts over the keys after (RG.kept, RG.after;
 # crossings_kept and crossings_after give them over the serve's index),
 # the walk met nothing, or S grown by the walk's list keeps the invariant
-# and is complete with the keys after: serve_keep and tree_comp, v's
+# and is complete with the keys after: serve_keep and tree_comp_b, v's
 # range and parent port, the served key, by the audit there.
 # Record: cursors-indexed
 # Record: copy-reduced-function-nets
