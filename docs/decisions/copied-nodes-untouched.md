@@ -1,6 +1,6 @@
 # In a source, nodes copied into a host are left alone: no events, no fusion, no collection
 
-`copied-nodes-untouched` · maintainer · rev f5b5927
+`copied-nodes-untouched` · maintainer · rev 17fb649
 
 **Context.** A live template's copies take a source's finished nodes and
 key their cursors by the source's positions: a node a copy took and one
@@ -46,17 +46,20 @@ a source:
   no cursor names their ports. Events, fusion and collection keep their
   gains there.
 - Every node a copy takes carries a mark that its source's events,
-  fusion and collector read at the node. A control's is form 1 of its
-  header (`copied-controls-unfused`), read where fusion and events
-  already hold the header. The other kinds' form bits are in use
-  (`header-kind-byte`), so their mark is a bit apart from the header,
-  its layout the plan's (`.growth.marks`; a bitmap per source, at the
-  words' tail or in pages, the shape proposed).
-- Until the other kinds carry it, an eraser event in a source can still
-  rewrite a copied fan or operator; that gap is the step's to close.
+  fusion and collector read at the node: a bit of its header that its
+  kind leaves unused, read where the header is held. A control's is form
+  1 (`copied-controls-unfused`); a fan's the form's second bit, fans
+  using the first alone (whether their net has levels); an operator's
+  the field's top bit, its op and need below it. Functions, applications
+  and data make no event and fuse with nothing, so theirs come with the
+  collector, the one reader they would have, in bits as free (the form's
+  second for functions and applications, the field's top for data). The
+  layout is the agent's, measured before it was built (`.growth.marks`;
+  a bitmap per source, the shape first proposed, needed for no kind).
 - The garbage the collector keeps is bounded by what copies took, and
   goes with the source.
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.sharing.cursors.growth.marks`; `spike/kprim.bend`
-(`P.mark`) and `spike/knet.bend` (`ev.ctl_marked`) for controls.
+(`P.cmark`, `P.cmarked`; `P.mark` for controls), `spike/knet.bend`
+(`ev.at`), `glam/freeze.bend` (`fz.copied`).

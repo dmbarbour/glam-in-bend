@@ -687,12 +687,12 @@ def wa.lw1(+c: Bool, +T: LAT.Tree<U32>, +b: U32, +d: Nat, +x: U32, +hf: {AD.full
   +hx: {Nat.is_eq(Nat.mod(AD.slot(x, d), 4n), 0n) == False{} : Bool}) -> {KMd.word(AD.view(U32, LAT.fromT(U32, FP.wk.cp(c, T, b, FP.hw(T, b)))), d, x) == KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x) : U32}:
   match c:
     case True{}:
-      %LAI.set_tree_eq(U32, T, b, P.mark(FP.hw(T, b))) : {KMd.word(AD.view(U32, _), d, x) == KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x) : U32}
-      %Equal.sym(List<&2, U32>, AD.view(U32, Array.set(U32, LAT.fromT(U32, T), b, P.mark(FP.hw(T, b)))), List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.mark(FP.hw(T, b))), LA.set_view(U32, LAT.fromT(U32, T), d, b, P.mark(FP.hw(T, b)), hf, hd32)) : {KMd.word(_, d, x) == KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x) : U32}
+      %LAI.set_tree_eq(U32, T, b, P.cmark(FP.hw(T, b))) : {KMd.word(AD.view(U32, _), d, x) == KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x) : U32}
+      %Equal.sym(List<&2, U32>, AD.view(U32, Array.set(U32, LAT.fromT(U32, T), b, P.cmark(FP.hw(T, b)))), List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.cmark(FP.hw(T, b))), LA.set_view(U32, LAT.fromT(U32, T), d, b, P.cmark(FP.hw(T, b)), hf, hd32)) : {KMd.word(_, d, x) == KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x) : U32}
       +hzb = Equal.trans(Nat, Nat.mod(AD.slot(b, d), 4n), Nat.mod(U32.to_nat(b), 4n), 0n, AL.slot_mod4(b, d, h2), AL.base_mod4(b, hb))
       +hne = MB.eq_false_of_not_eq_true(Nat.is_eq(AD.slot(b, d), AD.slot(x, d)), AL.ne_mod4(AD.slot(b, d), AD.slot(x, d), 0n, Nat.mod(AD.slot(x, d), 4n), hzb, {==},
         Equal.trans(Bool, Nat.is_eq(0n, Nat.mod(AD.slot(x, d), 4n)), Nat.is_eq(Nat.mod(AD.slot(x, d), 4n), 0n), False{}, MN.is_eq_comm(0n, Nat.mod(AD.slot(x, d), 4n)), hx)))
-      Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x), KMd.word(List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.mark(FP.hw(T, b))), d, x), FP.wl_ne(AD.view(U32, LAT.fromT(U32, T)), d, b, x, P.mark(FP.hw(T, b)), hne))
+      Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x), KMd.word(List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.cmark(FP.hw(T, b))), d, x), FP.wl_ne(AD.view(U32, LAT.fromT(U32, T)), d, b, x, P.cmark(FP.hw(T, b)), hne))
     case False{}:
       {==}
 
@@ -709,25 +709,25 @@ def wa.lw(+t0: LAT.Tree<U32>, +seen: List<&2, U32>, +d: Nat, +x: U32, +hf0: {AD.
 
 # every word's kind as in the source: a mark keeps it
 def wa.rk2(+e: Bool, +v: List<&2, U32>, +d: Nat, +b: U32, +x: U32, +hd: U32, +he: {Nat.is_eq(AD.slot(b, d), AD.slot(x, d)) == e : Bool}, +hv: {hd == KMd.word(v, d, b) : U32}) ->
-  {P.rk(KMd.word(List.set(&2, U32, v, AD.slot(b, d), P.mark(hd)), d, x)) == P.rk(KMd.word(v, d, x)) : U32}:
+  {P.rk(KMd.word(List.set(&2, U32, v, AD.slot(b, d), P.cmark(hd)), d, x)) == P.rk(KMd.word(v, d, x)) : U32}:
   match e:
     case False{}:
-      %FP.wl_ne(v, d, b, x, P.mark(hd), he) : {P.rk(_) == P.rk(KMd.word(v, d, x)) : U32}
+      %FP.wl_ne(v, d, b, x, P.cmark(hd), he) : {P.rk(_) == P.rk(KMd.word(v, d, x)) : U32}
       {==}
     case True{}:
       +es = MN.eq_of_is_eq(AD.slot(b, d), AD.slot(x, d), he)
-      +hx = Equal.trans(U32, P.rk(P.mark(hd)), P.rk(hd), P.rk(KMd.word.m(List.get(&2, U32, v, AD.slot(b, d)))), FP.wk.rkm(hd), Equal.cong(U32, U32, z => P.rk(z), hd, KMd.word(v, d, b), hv))
-      %es : {P.rk(KMd.word.m(List.get(&2, U32, List.set(&2, U32, v, AD.slot(b, d), P.mark(hd)), _))) == P.rk(KMd.word(v, d, x)) : U32}
-      %Equal.sym(Maybe<&2, U32>, List.get(&2, U32, List.set(&2, U32, v, AD.slot(b, d), P.mark(hd)), AD.slot(b, d)), Maybe.map(&2, U32, U32, y => P.mark(hd), List.get(&2, U32, v, AD.slot(b, d))), ML.get_set_self(&2, U32, v, AD.slot(b, d), P.mark(hd))) : {P.rk(KMd.word.m(_)) == P.rk(KMd.word(v, d, x)) : U32}
-      Equal.trans(U32, P.rk(KMd.word.m(Maybe.map(&2, U32, U32, y => P.mark(hd), List.get(&2, U32, v, AD.slot(b, d))))), P.rk(KMd.word.m(List.get(&2, U32, v, AD.slot(b, d)))), P.rk(KMd.word(v, d, x)),
-        FP.wk.mm(List.get(&2, U32, v, AD.slot(b, d)), P.mark(hd), hx), Equal.cong(Nat, U32, z => P.rk(KMd.word.m(List.get(&2, U32, v, z))), AD.slot(b, d), AD.slot(x, d), es))
+      +hx = Equal.trans(U32, P.rk(P.cmark(hd)), P.rk(hd), P.rk(KMd.word.m(List.get(&2, U32, v, AD.slot(b, d)))), FP.wk.rkm(hd), Equal.cong(U32, U32, z => P.rk(z), hd, KMd.word(v, d, b), hv))
+      %es : {P.rk(KMd.word.m(List.get(&2, U32, List.set(&2, U32, v, AD.slot(b, d), P.cmark(hd)), _))) == P.rk(KMd.word(v, d, x)) : U32}
+      %Equal.sym(Maybe<&2, U32>, List.get(&2, U32, List.set(&2, U32, v, AD.slot(b, d), P.cmark(hd)), AD.slot(b, d)), Maybe.map(&2, U32, U32, y => P.cmark(hd), List.get(&2, U32, v, AD.slot(b, d))), ML.get_set_self(&2, U32, v, AD.slot(b, d), P.cmark(hd))) : {P.rk(KMd.word.m(_)) == P.rk(KMd.word(v, d, x)) : U32}
+      Equal.trans(U32, P.rk(KMd.word.m(Maybe.map(&2, U32, U32, y => P.cmark(hd), List.get(&2, U32, v, AD.slot(b, d))))), P.rk(KMd.word.m(List.get(&2, U32, v, AD.slot(b, d)))), P.rk(KMd.word(v, d, x)),
+        FP.wk.mm(List.get(&2, U32, v, AD.slot(b, d)), P.cmark(hd), hx), Equal.cong(Nat, U32, z => P.rk(KMd.word.m(List.get(&2, U32, v, z))), AD.slot(b, d), AD.slot(x, d), es))
 
 def wa.rk1(+c: Bool, +T: LAT.Tree<U32>, +b: U32, +d: Nat, +x: U32, +hf: {AD.full(U32, LAT.fromT(U32, T), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}) ->
   {P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, FP.wk.cp(c, T, b, FP.hw(T, b)))), d, x)) == P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x)) : U32}:
   match c:
     case True{}:
-      %LAI.set_tree_eq(U32, T, b, P.mark(FP.hw(T, b))) : {P.rk(KMd.word(AD.view(U32, _), d, x)) == P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x)) : U32}
-      %Equal.sym(List<&2, U32>, AD.view(U32, Array.set(U32, LAT.fromT(U32, T), b, P.mark(FP.hw(T, b)))), List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.mark(FP.hw(T, b))), LA.set_view(U32, LAT.fromT(U32, T), d, b, P.mark(FP.hw(T, b)), hf, hd32)) : {P.rk(KMd.word(_, d, x)) == P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x)) : U32}
+      %LAI.set_tree_eq(U32, T, b, P.cmark(FP.hw(T, b))) : {P.rk(KMd.word(AD.view(U32, _), d, x)) == P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x)) : U32}
+      %Equal.sym(List<&2, U32>, AD.view(U32, Array.set(U32, LAT.fromT(U32, T), b, P.cmark(FP.hw(T, b)))), List.set(&2, U32, AD.view(U32, LAT.fromT(U32, T)), AD.slot(b, d), P.cmark(FP.hw(T, b))), LA.set_view(U32, LAT.fromT(U32, T), d, b, P.cmark(FP.hw(T, b)), hf, hd32)) : {P.rk(KMd.word(_, d, x)) == P.rk(KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, x)) : U32}
       wa.rk2(Nat.is_eq(AD.slot(b, d), AD.slot(x, d)), AD.view(U32, LAT.fromT(U32, T)), d, b, x, FP.hw(T, b), {==}, Equal.sym(U32, KMd.word(AD.view(U32, LAT.fromT(U32, T)), d, b), FP.hw(T, b), FP.wdv(T, d, b, hf, hd32)))
     case False{}:
       {==}

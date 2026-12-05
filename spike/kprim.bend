@@ -899,8 +899,9 @@ def benc(+op: U32, +need: U32) -> U32:
 def bop(+f: U32) -> U32:
   (f .&. 255 : U32)
 
+# the need below the field's top bit, an operator's mark (cmark)
 def bneed(+f: U32) -> U32:
-  (f >> 8n : U32)
+  ((f >> 8n : U32) .&. 32767 : U32)
 
 # a builtin encoded in a node's field: its op and need fit, and it is one
 # of numbers or lists (ops below 5), so that the native path, which
@@ -1150,7 +1151,8 @@ def copy_fn_bad(+ha: U32, +hb: U32) -> Bool:
 #
 # net.bend's "Fusing controls" on this layout: a control's field is its
 # index, its word 3 its offset. Ports: a Lift's 0 is in, 1 out; a LiftC's
-# 0 out, 1 in. Only raises fuse, into a run of unit brackets (V.compose);
+# 0 out, 1 in. Raises fuse into a run of unit brackets, two drops at one
+# index into a drop by their sum (V.compose; pairing-fusion.drops.kernel);
 # the node freed is the one whose principal faces the other's auxiliary,
 # so it is in no active pair.
 
@@ -1203,6 +1205,54 @@ def mark(+h: U32) -> U32:
 
 def marked(+h: U32) -> Bool:
   U32.is_eq(form(h), 1)
+
+# A copy's mark on every kind a reader would rewrite where a copy took
+# the node (copied-nodes-untouched): a bit of the header that kind leaves
+# unused, read where the header is held. A control's is form 1 (mark,
+# above); a fan's the form's second bit, fans using the first alone (a
+# net built without levels); an operator's the field's top bit, which its
+# op and need leave unused (bneed masks it). Events are made at fans,
+# operators and controls alone (krules.bend's ev_by), fusion at controls;
+# functions, applications and data wait for the collector, the one reader
+# theirs would have. Only freezing a source's finished part sets it.
+def is_ctl(+k: U32) -> Bool:
+  U32.is_eq(k, 10) || U32.is_eq(k, 11)
+
+def is_fan(+k: U32) -> Bool:
+  (U32.is_eq(k, 3) || U32.is_eq(k, 4)) || (U32.is_ge(k, 12) && U32.is_le(k, 15))
+
+def cbit.k(+ctl: Bool, +fan: Bool, +op: Bool) -> U32:
+  match ctl:
+    case True{}:
+      64
+    case False{}:
+      match fan:
+        case True{}:
+          128
+        case False{}:
+          match op:
+            case True{}:
+              2147483648
+            case False{}:
+              0
+
+# the mark's bit for kind code k, 0 for a kind with none
+def cbit(+k: U32) -> U32:
+  cbit.k(is_ctl(k), is_fan(k), U32.is_eq(k, 9))
+
+def markable(+k: U32) -> Bool:
+  (is_ctl(k) || is_fan(k)) || U32.is_eq(k, 9)
+
+def cmark(+h: U32) -> U32:
+  (h .|. cbit(rk(h)) : U32)
+
+def cmarked(+h: U32) -> Bool:
+  U32.is_ne((h .&. cbit(rk(h)) : U32), 0)
+
+# a fan's, a function's or an application's form with its mark's bit
+# left out: whether its net was built without levels
+def lvform(+h: U32) -> U32:
+  (form(h) .&. 1 : U32)
 
 def fz.copied(+m: Bool, f: FZ) -> FZ:
   match m:

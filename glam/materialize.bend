@@ -40,12 +40,13 @@ import ./serve.bend as SC
 #   to the core, which serves that one into this source first, then this
 #   one again (cells-freeze.nested).
 #
-# Not yet: the marks on every copied kind (`copied-nodes-untouched`):
-# controls carry theirs, so fusion and eraser events leave them, but plain
-# demand runs eraser events in a source, and one may still rewrite a
-# copied fan or operator (cells-freeze.sharing.cursors.growth.marks); no
-# collection runs in a source yet; scratch the size of the source in each
-# freeze.
+# The marks (`copied-nodes-untouched`): freeze marks each control, fan
+# and operator a copy takes, so that fusion and the eraser events plain
+# demand runs in a source leave them (kprim.bend's cmark); functions,
+# applications and data, which make no event, carry none until a
+# collector reads them (cells-freeze.sharing.cursors.growth.marks).
+# Not yet: no collection runs in a source; scratch the size of the source
+# in each freeze.
 
 # a materialization's end: the source, the host, and the nodes copied,
 # each a cursor interaction: the cursor replaced by a node, new cursors
@@ -200,7 +201,7 @@ type Sv is Type:
 type Cl is Type:
   Cl{s: P.H, h: P.H, +x: U32, done: Bool, +go: Bool}
 
-# a climb's end done, as the laws read it (climb_done)
+# a climb's end done, as the laws read it (climb_end's first conjunct)
 def cl.done(c: Cl) -> Bool:
   match c:
     case Cl{s, h, +x, done, +go}:

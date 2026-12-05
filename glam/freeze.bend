@@ -197,18 +197,20 @@ def fz.mark.s(r: P.H & List<&2, U32>, map: Array<U32>, +n: U32, seen: List<&2, U
   (h, s) = r
   FzR{h, map, n, seen, s}
 
-# a control a copy takes, reached in the finished part only, is marked in
-# its source so that fusion leaves it alone (copied-controls-unfused,
-# kprim.bend's mark); a whole net read back is left as it is
+# a node a copy takes, reached in the finished part only, is marked in
+# its source where a reader would rewrite it, a control, a fan or an
+# operator, so that fusion and events leave it alone
+# (copied-nodes-untouched, copied-controls-unfused; kprim.bend's cmark);
+# a whole net read back is left as it is
 def fz.copied.k(+take: Bool, h: P.H, +b: U32, +hd: U32) -> P.H:
   match take:
     case True{}:
-      P.wr(h, b, P.mark(hd))
+      P.wr(h, b, P.cmark(hd))
     case False{}:
       h
 
 def fz.copied(+all: Bool, h: P.H, +b: U32, +hd: U32) -> P.H:
-  fz.copied.k(Bool.not(all) && (U32.is_eq(P.rk(hd), 10) || U32.is_eq(P.rk(hd), 11)), h, b, hd)
+  fz.copied.k(Bool.not(all) && P.markable(P.rk(hd)), h, b, hd)
 
 # a node reached recorded where the walk itself tells nodes apart (the
 # whole net's); the finished part's walk meets each node once, from the
@@ -310,17 +312,17 @@ def fz.node.k(k: R.NodeKind, h: P.H, +hd: U32, +b: U32) -> P.H & T.TNode:
     case R.KLiftC{}:
       fz.lift(P.rd(h, (b + 3 : U32)), R.KLiftC{}, P.fld(hd))
     case R.KCopy{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KCopy{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KCopy{}, P.fld(hd)))
     case R.KMerge{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KMerge{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KMerge{}, P.fld(hd)))
     case R.KCopyL{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KCopyL{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KCopyL{}, P.fld(hd)))
     case R.KCopyR{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KCopyR{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KCopyR{}, P.fld(hd)))
     case R.KMergeL{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KMergeL{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KMergeL{}, P.fld(hd)))
     case R.KMergeR{}:
-      (h, fz.fan(U32.is_eq(P.form(hd), P.unlev()), R.KMergeR{}, P.fld(hd)))
+      (h, fz.fan(U32.is_eq(P.lvform(hd), P.unlev()), R.KMergeR{}, P.fld(hd)))
     case _:
       (h, T.TN{k, V.PNone{}})
 
