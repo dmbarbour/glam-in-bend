@@ -938,25 +938,33 @@ tree's crossings).
           runs, the kernel's refinement.
   - `copied-set.laws` — active — a general review of the laws for clean
     expression and refactoring, before features resume (the maintainer,
-    2026-12-02, on `value_carry`'s statement restating `value_keep`'s and
-    `serve_pend`'s binders side by side): the statements themselves, where
-    `cursor-laws.proofs` held them unchanged. Candidates: premise bundles
-    a law restates from others (`value_carry`, `root_keep`, `freeze_frame`
-    under `tpl_live`'s), predicates for the recurring conjunctions (the
-    tree's premises, the host's), laws superseded by stronger ones
-    (`tree_comp` by `tree_comp_b`), and generated statements' long
-    repeated terms. Among them, recorded for the refactoring (the
-    maintainer, 2026-12-04): the loop's step laws (`value_step`,
-    `root_step`, `front_step`, generated) restate the binders of the laws
-    they compose, the source cost of keeping each step's law apart;
-    bundled premises, a predicate for the tree's (the source and its root,
-    as `tpl_word` takes them) and one for the host's (`serve_pend`'s),
-    would shorten them most, and `value_carry`, `root_carry` and
-    `climb_value` with them. A review first, its findings for the
-    maintainer, then the changes on a side branch, each law change named
-    at the merge. M to L. Reviewed 2026-12-04
+    2026-12-02, on `value_carry`'s statement restating `value_keep`'s
+    and `serve_pend`'s binders side by side): the statements themselves,
+    where `cursor-laws.proofs` held them unchanged. Candidates: premise
+    bundles a law restates from others (`value_carry`, `root_keep`,
+    `freeze_frame` under `tpl_live`'s), predicates for the recurring
+    conjunctions (the tree's premises, the host's), laws superseded by
+    stronger ones (`tree_comp` by `tree_comp_b`), and generated
+    statements' long repeated terms. Among them, recorded for the
+    refactoring (the maintainer, 2026-12-04): the loop's step laws
+    (`value_step`, `root_step`, `front_step`, generated) restate the
+    binders of the laws they compose, the source cost of keeping each
+    step's law apart; bundled premises, a predicate for the tree's (the
+    source and its root, as `tpl_word` takes them) and one for the
+    host's (`serve_pend`'s), would shorten them most, and `value_carry`,
+    `root_carry` and `climb_value` with them. A review first, its
+    findings for the maintainer, then the changes on a side branch, each
+    law change named at the merge. M to L. Reviewed 2026-12-04
     (docs/reviews/Laws_2026-12-04.md): L1 to L6, its order proposed for
-    the maintainer.
+    the maintainer. L3 built 2026-12-05 (the maintainer: "The proposed
+    law updates seem reasonable"): the model's names for the terms the
+    statements repeat (glam/freeze_model.bend: `FM.src.view`,
+    `FM.src.word`, `FM.src.cap`, `FM.tree.curs`), plain definitions;
+    tried first on `tpl_iface`, its proof and CARRY's use of it
+    unchanged, then through the statements of CARRY, COPIED, KINDS, WALK
+    and FREEZE (about 7 kB less), every proof unchanged and the regen
+    matching. Each restated law a law change at the merge, its meaning
+    the same. Next: L2's bundles, L5, L4.
 
 ## Open
 

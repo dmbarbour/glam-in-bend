@@ -44,6 +44,16 @@ for Bend's interpreter, built and run as programs. Last, each sample of
 NO_REWALK must report no step walked again (cells-freeze.rewalk): a
 frame meeting a need on the spot in its source goes on with its walk.
 
+Last, the creep check (ladder-measure.creep; cost-as-low-as-feasible):
+each hello sample's instructions (scripts/count.sh, under perf) and
+interactions (--count) against the baseline in glam/creep.txt, kept in
+git from the last performance review. A sample past it by more than 10%
+in either fails (interactions also past SLACK_ITRS, a small sample's
+count being a handful), so that rises too small to chase one at a time cannot
+add up unseen: a performance review looks, and moves the baseline with
+`--rebaseline`, in a commit of its own. A sample with no baseline is
+named, not failed.
+
 The build is kept while its inputs are unchanged, keyed as scripts/kept.py
 keys a check (the file and every file it imports, and Bend as it stands),
 at results/build/glam with its key beside it; a build is about 30 s.
@@ -80,7 +90,7 @@ TESTS = [os.path.join(ROOT, "glam", "test_freeze.bend"), os.path.join(ROOT, "gla
          os.path.join(ROOT, "glam", "test_position.bend"),
          os.path.join(ROOT, "glam", "test_materialize.bend"), os.path.join(ROOT, "glam", "test_mark.bend"),
          os.path.join(ROOT, "glam", "test_index.bend"), os.path.join(ROOT, "glam", "test_index_model.bend"),
-         os.path.join(ROOT, "glam", "test_serve_end.bend")]
+         os.path.join(ROOT, "glam", "test_serve_end.bend"), os.path.join(ROOT, "glam", "test_book.bend")]
 # tests too slow for Bend's interpreter, built and run as native programs
 NATIVE = {os.path.join(ROOT, "glam", "test_index_model.bend")}
 
@@ -373,6 +383,70 @@ def unit_test(path):
     return None
 
 
+CREEP = os.path.join(ROOT, "glam", "creep.txt")
+CREEP_LIMIT = 1.10
+
+
+def measured(path):
+    """(interactions, instructions) of a hello sample's plain run, None
+    where either is not reported"""
+    r = subprocess.run([os.path.join(HERE, "count.sh"), EXE, "-f", os.path.join(ROOT, path), "--count"],
+                       capture_output=True)
+    i = re.search(rb"(\d+) interactions", r.stderr)
+    n = re.search(rb"count\.sh: (\d+) instructions", r.stderr)
+    return (int(i.group(1)), int(n.group(1))) if i and n else None
+
+
+def creep_base():
+    base = {}
+    if os.path.exists(CREEP):
+        with open(CREEP) as f:
+            for line in f:
+                if line.strip() and not line.startswith("#"):
+                    path, itrs, ins = line.split()
+                    base[path] = (int(itrs), int(ins))
+    return base
+
+
+def creep(ss, rebase):
+    """The creep check's lines and failures; with rebase, the baseline
+    written from this run instead"""
+    hello = [path for rung, path in ss if path.startswith("samples/hello/")]
+    got = {path: measured(path) for path in hello}
+    if rebase:
+        with open(CREEP, "w") as f:
+            f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): each\n"
+                    "# hello sample's interactions and instructions at the last performance\n"
+                    "# review, written by `scripts/ladder.py --rebaseline`, moved by a review\n"
+                    "# alone (cost-as-low-as-feasible). path interactions instructions\n")
+            for path in hello:
+                if got[path]:
+                    f.write(f"{path} {got[path][0]} {got[path][1]}\n")
+        return [f"creep: the baseline written, {len(hello)} samples"], 0
+    base = creep_base()
+    lines, bad, worst = [], 0, (0.0, "")
+    for path in hello:
+        if got[path] is None:
+            lines.append(f"creep: {path} not counted (perf or --count missing)")
+            continue
+        if path not in base:
+            lines.append(f"creep: {path} has no baseline")
+            continue
+        for what, now, was in (("interactions", got[path][0], base[path][0]), ("instructions", got[path][1], base[path][1])):
+            rise = now / was if was else 1.0
+            if rise > worst[0]:
+                worst = (rise, f"{path}'s {what}")
+            # interactions on a small sample are few: past 10% and SLACK_ITRS both
+            if rise > CREEP_LIMIT and (what == "instructions" or now - was > SLACK_ITRS):
+                bad += 1
+                lines.append(f"FAIL creep {path}: {what} {now} against the baseline's {was}, "
+                             f"+{(rise - 1) * 100:.1f}%: a performance review looks, and moves the baseline "
+                             f"(scripts/ladder.py --rebaseline; cost-as-low-as-feasible)")
+    lines.append(f"creep: {len(hello)} samples against glam/creep.txt, {bad} past 10%; "
+                 f"the largest rise {(worst[0] - 1) * 100:+.2f}% ({worst[1] or 'none'})")
+    return lines, bad
+
+
 def main(args):
     fresh = "--fresh" in args
     if not build(fresh):
@@ -418,11 +492,15 @@ def main(args):
             print(said)
         else:
             print(f"ok cells-freeze.rewalk {path}: no step walked again")
+    clines, bad_cr = creep(ss, "--rebaseline" in args)
+    for line in clines:
+        print(line)
     print(f"{len(ss)} samples, {failures} failing; {len(fs)} sharing families, "
           f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing; "
           f"{len(TESTS)} tests, {bad_ts} failing; "
-          f"{len(NO_REWALK)} without walking again, {bad_rw} failing")
-    return 1 if failures or bad_fs or bad_gs or bad_ts or bad_rw else 0
+          f"{len(NO_REWALK)} without walking again, {bad_rw} failing; "
+          f"creep {bad_cr} past 10%")
+    return 1 if failures or bad_fs or bad_gs or bad_ts or bad_rw or bad_cr else 0
 
 
 if __name__ == "__main__":

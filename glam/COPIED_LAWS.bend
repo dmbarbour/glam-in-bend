@@ -146,25 +146,25 @@ law serve_keep:
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(pos)) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(pos)) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
-  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
   for +hix: {IM.ix.inv(I) == True{} : Bool}
   for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
-  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
+  for hpv: {U32.is_eq(FM.src.word(h, d, (pos + 1 : U32)), v) == True{} : Bool}
   for +vm: List<&2, U32>
   for +dm: Nat
   for +Lx: List<&2, U32>
   for +Fx: List<&2, U32>
-  for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Fx) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+  for hok: {RG.cxs.ok(FM.tree.curs(h, v), vm, dm, I, Fx) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx))), FM.src.view(h), d)) == True{} : Bool}
 
 # LAW: fewer keys keep the copied set's invariant
 # (copied-set.serve.kinds.short): S unchanged, any keys within the old
@@ -354,24 +354,24 @@ law tree_comp:
   for +h2: {Nat.is_le(2n, d) == True{} : Bool}
   for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
   for +S: List<&2, U32>
   for +K: List<&2, U32>
   for +K1: List<&2, U32>
-  for hI: {FM.cs.inv(S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hkp: {RG.kept(K, FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K1) == True{} : Bool}
-  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K1) == True{} : Bool}
-  for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+  for hI: {FM.cs.inv(S, K, FM.src.view(h), d) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, FM.src.view(h), d) == True{} : Bool}
+  for hkp: {RG.kept(K, FM.tree.curs(h, v), K1) == True{} : Bool}
+  for haf: {RG.after(FM.tree.curs(h, v), K, RG.srcs(FM.tree.curs(h, v)), K1) == True{} : Bool}
+  for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, FM.src.view(h), d)) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, FM.src.view(h), d)) == True{} : Bool}
 # LAW: tree_comp with the invariant after read for its two parts the
 # composition uses (copied-set.loop.compose.root): S grown by the walk's
 # list aligned and without the interface, whatever the keys after, so that
@@ -388,24 +388,24 @@ law tree_comp_b:
   for +h2: {Nat.is_le(2n, d) == True{} : Bool}
   for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
   for +S: List<&2, U32>
   for +K: List<&2, U32>
   for +K1: List<&2, U32>
-  for hI: {FM.cs.inv(S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hkp: {RG.kept(K, FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K1) == True{} : Bool}
-  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), K, RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), K1) == True{} : Bool}
+  for hI: {FM.cs.inv(S, K, FM.src.view(h), d) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, K, FM.src.view(h), d) == True{} : Bool}
+  for hkp: {RG.kept(K, FM.tree.curs(h, v), K1) == True{} : Bool}
+  for haf: {RG.after(FM.tree.curs(h, v), K, RG.srcs(FM.tree.curs(h, v)), K1) == True{} : Bool}
   for hI1: {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (RG.bases(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)) && Bool.not(RG.has(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), P.iface())))) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, AD.view(U32, RG.words(h)), d)) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), K1, FM.src.view(h), d)) == True{} : Bool}
 
 # LAW: a value's serve keeps the invariant and completeness
 # (copied-set.loop.value): on serve_keep's premises, completeness before
@@ -428,28 +428,28 @@ law value_keep:
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(pos)) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(pos)) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
-  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
   for +hix: {IM.ix.inv(I) == True{} : Bool}
   for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
-  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
+  for hpv: {U32.is_eq(FM.src.word(h, d, (pos + 1 : U32)), v) == True{} : Bool}
   for +vm: List<&2, U32>
   for +dm: Nat
   for +Lx: List<&2, U32>
   for +Fx: List<&2, U32>
-  for hok: {RG.cxs.ok(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Fx) == True{} : Bool}
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hkp: {RG.kept(IM.ix.keys(I), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
-  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(I), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))), AD.view(U32, RG.words(h)), d))) == True{} : Bool}
+  for hok: {RG.cxs.ok(FM.tree.curs(h, v), vm, dm, I, Fx) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
+  for hkp: {RG.kept(IM.ix.keys(I), FM.tree.curs(h, v), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  for haf: {RG.after(FM.tree.curs(h, v), IM.ix.keys(I), RG.srcs(FM.tree.curs(h, v)), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx))), FM.src.view(h), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx))), FM.src.view(h), d))) == True{} : Bool}
 
 # LAW: the frontier's climb meets a value's premises
 # (copied-set.loop.front): on climb_end's premises, the copied set's
@@ -581,35 +581,35 @@ law root_keep:
   for +h2: {Nat.is_le(2n, d) == True{} : Bool}
   for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))), Nat.pow(2n, d)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hcw: {Nat.is_le(Nat.mul(4n, U32.to_nat(FM.src.cap(h, d))), Nat.pow(2n, d)) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
-  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
+  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
   for +hix: {IM.ix.inv(I) == True{} : Bool}
   for +nc: U32
-  for hlk: {IM.ix.look(I, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == Some{nc} : Maybe<&2, U32>}
+  for hlk: {IM.ix.look(I, FM.src.word(h, d, (v + 1 : U32))) == Some{nc} : Maybe<&2, U32>}
   for +vm: List<&2, U32>
   for +dm: Nat
   for +Lx: List<&2, U32>
   for +Fx: List<&2, U32>
-  for hkp: {RG.kept(IM.ix.keys(I), FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
-  for haf: {RG.after(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), IM.ix.keys(I), RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), IM.ix.keys(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)))) == True{} : Bool}
-  for hi1: {IM.ix.inv(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx))) == True{} : Bool}
+  for hkp: {RG.kept(IM.ix.keys(I), FM.tree.curs(h, v), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  for haf: {RG.after(FM.tree.curs(h, v), IM.ix.keys(I), RG.srcs(FM.tree.curs(h, v)), IM.ix.keys(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)))) == True{} : Bool}
+  for hi1: {IM.ix.inv(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx))) == True{} : Bool}
   for +s: U32
   for +dl: Nat
-  for hl1: {IM.ix.lay(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), s, dl) == True{} : Bool}
-  for hx1: {IM.ix.look(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == Some{nc} : Maybe<&2, U32>}
-  for hkv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)) + 1 : U32)), v) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), nc, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))), AD.view(U32, RG.words(h)), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v))), vm, dm, I, Lx, Fx)), nc, KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))), AD.view(U32, RG.words(h)), d))) == True{} : Bool}
+  for hl1: {IM.ix.lay(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)), s, dl) == True{} : Bool}
+  for hx1: {IM.ix.look(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)), FM.src.word(h, d, (v + 1 : U32))) == Some{nc} : Maybe<&2, U32>}
+  for hkv: {U32.is_eq(FM.src.word(h, d, (FM.src.word(h, d, (v + 1 : U32)) + 1 : U32)), v) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || (FM.cs.inv(List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)), nc, FM.src.word(h, d, (v + 1 : U32)))), FM.src.view(h), d) && FM.cs.comp(FM.ports(Con{P.iface(), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S)}), List.append(&2, U32, FM.fzr.seen(FM.tree.walk(h, v)), S), IM.ix.keys(IM.ix.del(RG.cxs.I(RG.cxs(FM.tree.curs(h, v), vm, dm, I, Lx, Fx)), nc, FM.src.word(h, d, (v + 1 : U32)))), FM.src.view(h), d))) == True{} : Bool}
 
 # LAW: the crossings' positions none of the keys
 # (copied-set.loop.compose.host.lacks): under tpl_keys' premises over the
@@ -629,23 +629,23 @@ law keys_lack:
   for +h2: {Nat.is_le(2n, d) == True{} : Bool}
   for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) == True{} : Bool}
+  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, RG.words(h)), d, P.base(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)))) == True{} : Bool}
+  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
-  for hcl: {FM.cs.closed(S, S, AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hkf: {FM.cs.kfree(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
-  for hk: {RG.has(IM.ix.keys(I), KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32))) == True{} : Bool}
+  for hcl: {FM.cs.closed(S, S, FM.src.view(h), d) == True{} : Bool}
+  for hkf: {FM.cs.kfree(S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
+  for hk: {RG.has(IM.ix.keys(I), FM.src.word(h, d, (v + 1 : U32))) == True{} : Bool}
   for +hSb: {RG.bases(S) == True{} : Bool}
   for +hKo: {FM.cs.sub(IM.ix.keys(I), FM.ports(Con{P.iface(), S})) == True{} : Bool}
   for +hix: {IM.ix.inv(I) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.tree.curs(h, v)), I)) == True{} : Bool}
 
 # LAW: the served key an auxiliary port (copied-set.loop.compose.next.aux):
 # a key of the copied set's (S closed, none of its nodes facing a key, the
@@ -692,11 +692,11 @@ law root_faces:
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
-  for hI: {FM.cs.inv(S, IM.ix.keys(I), AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hI: {FM.cs.inv(S, IM.ix.keys(I), FM.src.view(h), d) == True{} : Bool}
   for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
-  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
-  {((U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap()))) && U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (v + 1 : U32)), pos)) == True{} : Bool}
+  for hpv: {U32.is_eq(FM.src.word(h, d, (pos + 1 : U32)), v) == True{} : Bool}
+  {((U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) && U32.is_eq(FM.src.word(h, d, (v + 1 : U32)), pos)) == True{} : Bool}
 
 # LAW: a served key's node finished (copied-set.loop.compose.next.branches):
 # under the loop's facts, a key no interface is a port of S (the keys
@@ -783,18 +783,18 @@ law loop_lacks:
   for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
   for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(KMd.word(AD.view(U32, RG.words(h)), d, P.at_wcap())), Nat.pow(2n, j)) == True{} : Bool}
+  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
   for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(KMd.word(AD.view(U32, RG.words(h)), d, v)))) == True{} : Bool}
+  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
   for +S: List<&2, U32>
   for +I: IM.Ix
   for +kf: Nat
-  for hL: {FM.cs.loop(S, IM.ix.keys(I), kf, AD.view(U32, RG.words(h)), d) == True{} : Bool}
+  for hL: {FM.cs.loop(S, IM.ix.keys(I), kf, FM.src.view(h), d) == True{} : Bool}
   for +hix: {IM.ix.inv(I) == True{} : Bool}
   for +hpk: {RG.has(IM.ix.keys(I), pos) == True{} : Bool}
   for +hpi: {U32.is_eq(pos, P.iface()) == False{} : Bool}
-  for hpv: {U32.is_eq(KMd.word(AD.view(U32, RG.words(h)), d, (pos + 1 : U32)), v) == True{} : Bool}
-  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))), I)) == True{} : Bool}
+  for hpv: {U32.is_eq(FM.src.word(h, d, (pos + 1 : U32)), v) == True{} : Bool}
+  {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.lacks.all(RG.srcs(FM.tree.curs(h, v)), I)) == True{} : Bool}
 
 # LAW: the loop's start (copied-set.loop.compose.next.branches): before
 # any serve, S empty and the index's one key the interface's port, the

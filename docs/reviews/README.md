@@ -17,6 +17,14 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Records_2026-12-04.md`](Records_2026-12-04.md): four decision
+  records whose decision differs from what is built (the compiler's
+  templates' check, the free mark's audit, the copied nodes' marks, a
+  cost threshold), their history, how they came apart and what to do;
+  two reviewers, the agent and Fable, at the maintainer's request.
+- [`RecordsFable_2026-12-04.md`](RecordsFable_2026-12-04.md): the second
+  reviewer's review of the same records, by a Fable sub-agent, kept as
+  written beside `Records_2026-12-04.md`, which summarizes it.
 - [`Laws_2026-12-04.md`](Laws_2026-12-04.md): the laws' expression
   before features return: a few laws carry most of the text, three
   premise bundles restated law by law, long terms repeated, 140 laws no

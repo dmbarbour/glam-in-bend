@@ -1,6 +1,6 @@
 # What marks a free node is the kernel's representation, behind one name
 
-`free-mark-internal` · agent · rev e8516c1
+`free-mark-internal` · agent · rev f5b5927
 
 **Context.** The materializer's laws need a node on the free list to be
 none in use (`free-list-sound`), and the faced-port premise needs it
@@ -21,14 +21,19 @@ cases." So the encoding stays an implementation detail.
   be read at the node. The audit, the wiring's model and a collector
   (`collect-before-growth`) need that anyway.
 - One predicate pair in the kernel's model (`KMd.free_at`,
-  `KMd.used_at`) is the only place that says how it is read. Laws, the
-  wiring's model and the audit cite the names.
+  `KMd.used_at`) is the only place a law or a model says how it is
+  read; laws and the wiring's model cite the names. The kernel's own
+  code that writes or reads the mark (`P.free`, growth's fill, the
+  audits) spells the encoding, and is bound to the pair by a law each
+  (`free_marks` for `P.free`), not by citing it: the pair reads a
+  proof's view of the words, which running code does not call.
 - No design doc or law statement spells the encoding.
 
 **Consequences.**
 - A change of encoding, such as frees zeroed lazily, a mark in the
-  kind field, or marks per page or per worker, changes the predicates
-  and the laws of the primitives that write them, not the laws above.
+  kind field, or marks per page or per worker, changes the predicates,
+  the primitives that write them and the audits that read them, with
+  their laws, not the laws above.
 - A template's nodes are of kinds in use, a fact of templates stated
   without the encoding. This closes the case of a free-kind template
   node, whose header would read free.

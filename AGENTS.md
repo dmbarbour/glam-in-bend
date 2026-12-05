@@ -120,6 +120,15 @@ Lessons carried over from the Rust bootstrap:
 
 ## Measuring
 
+- Cost has no target: as low as feasible, squeezed in performance
+  cycles, regressions resisted between them (`cost-as-low-as-feasible`).
+  A rise past 10% in the spot check is looked into before its commit; a
+  smaller one is noted in the plan, not chased, intermediate code not
+  tuned; the creep check forces a review when small rises add up: the
+  ladder fails a hello sample past 10% over `glam/creep.txt`, a
+  baseline that a performance review alone moves
+  (`scripts/ladder.py --rebaseline`, its own commit;
+  `ladder-measure.creep`).
 - Measure workloads as families at n, 2n and 4n and fit cost to a + b·n^k:
   one size hides superlinear growth.
 - Take sizes from the command line; Bend folds constant inputs away.

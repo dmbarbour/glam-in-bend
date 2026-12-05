@@ -40,9 +40,12 @@ import ./serve.bend as SC
 #   to the core, which serves that one into this source first, then this
 #   one again (cells-freeze.nested).
 #
-# Not yet: the marks on copied nodes (`copied-nodes-untouched`), so a
-# source must run no events, fusion or collection near copied nodes;
-# scratch the size of the source in each freeze.
+# Not yet: the marks on every copied kind (`copied-nodes-untouched`):
+# controls carry theirs, so fusion and eraser events leave them, but plain
+# demand runs eraser events in a source, and one may still rewrite a
+# copied fan or operator (cells-freeze.sharing.cursors.growth.marks); no
+# collection runs in a source yet; scratch the size of the source in each
+# freeze.
 
 # a materialization's end: the source, the host, and the nodes copied,
 # each a cursor interaction: the cursor replaced by a node, new cursors

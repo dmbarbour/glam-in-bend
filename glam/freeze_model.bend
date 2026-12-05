@@ -353,6 +353,22 @@ def walk.cap(r: P.H & P.HS, +v: U32) -> F.FzR:
 def tree.walk(h: P.H, +v: U32) -> F.FzR:
   walk.cap(P.stats(h), v)
 
+# Names for the terms the laws repeat (copied-set.laws, the laws review's
+# L3): the source's words as a view, a word of it, its capacity's word,
+# and the crossings freeze_tree writes from v. Plain definitions, which
+# the checker unfolds where a proof meets the terms they name.
+def src.view(h: P.H) -> List<&2, U32>:
+  AD.view(U32, RG.words(h))
+
+def src.word(h: P.H, +d: Nat, +i: U32) -> U32:
+  KMd.word(src.view(h), d, i)
+
+def src.cap(h: P.H, +d: Nat) -> U32:
+  src.word(h, d, P.at_wcap())
+
+def tree.curs(h: P.H, +v: U32) -> List<&2, RN.FzC>:
+  fz.curs(Pair.snd(P.H, F.Fz, F.freeze_tree(h, v)))
+
 def fzr.seen(z: F.FzR) -> List<&2, U32>:
   match z:
     case F.FzR{h, map, +n, seen, s}:
