@@ -9,10 +9,11 @@
 # are closed enumerations over spike/rules.bend's table, a decision
 # procedure each, so a fault of the table they forbid fails them by
 # evaluation; the table's mutations below sample one fault of each kind.
-# One kind no law forbids, found by them: a new node of a kind that holds
-# a payload made with none (an operator without its builtin, a
-# superposed application taking the fan's label for its level) survives
-# rules_keep_fits; the law it wants is the review's candidate. The free
+# Two faults no law forbade, found by them: a new node of a kind holding
+# a payload made with none, which rules_give_held now refutes
+# (builtin_op_unheld, below); and a superposed application taking the
+# fan's label for its level, its header's field, not a payload, which
+# no law here reads (the level laws read only where a control lifts). The free
 # list's, the wiring's and the placement's laws are over Nat models
 # (freelist.bend, wiring.bend, kplace.bend) with no code in them, a
 # mutation of a model one of a definition the laws over it use; the
@@ -302,6 +303,13 @@ a copy fan's event at port 1 keeping the side the eraser erased
           RWire{[Spec{KCopyR{}, SFanA{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
 +++
           RWire{[Spec{KCopyL{}, SFanA{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
+
+=== builtin_op_unheld rules_give_held
+applying a builtin making an operator without its builtin
+--- rules.bend
+          RWire{[Spec{KOp{}, SPayB{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
++++
+          RWire{[Spec{KOp{}, SNone{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
 
 === op_event_makes_two events_one_node
 an operator whose result is erased becoming two erasers

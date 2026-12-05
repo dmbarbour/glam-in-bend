@@ -12,8 +12,8 @@ mutants between.
 ## Steps
 
 - `law-utility` — active — the steps below.
-  - `law-utility.retire` — active — the redundant and off-path laws
-    retired (U7): `rules_linear` (`rules_exact` the same property),
+  - `law-utility.retire` — built 2026-12-05 — the redundant and off-path
+    laws retired (U7): `rules_linear` (`rules_exact` the same property),
     `events_side` (implied by `events_as_components`), `rd_wr_same`,
     `rd_wr_other`, `rd_kept` (the hub's array laws restated, no proof
     citing them) with their five mutants, `alloc_conserves`,
@@ -27,9 +27,10 @@ mutants between.
     for `kernel-refine.align` to restate; the free list's and the
     wiring's model laws kept as the abstract half `kernel-refine`
     refines. Left for the files' next change, each imported by nearly
-    every proof: `spike/rules.bend`'s `R.linear` and `R.ev_side`, which
-    no law reads now, and its comment naming `events_side`;
-    `spike/store.bend`'s comment naming the two store laws.
+    every proof, and made with `law-utility.held`: `spike/rules.bend`'s
+    `R.linear` and `R.ev_side`, which no law reads now, and its comment
+    naming `events_side`; `spike/store.bend`'s comment naming the two
+    store laws.
   - `law-utility.marks` — active — the marks' laws (U1, N5): the mark's
     algebra (`cmark` keeps the kind and the fields readers take; a
     marked node reads marked; a control's mark is the one fusion's
@@ -46,16 +47,16 @@ mutants between.
     `bit_shrn` for the form's shift). Five mutants, four refuted by
     witnesses (an event's on a fresh heap, a marked copy fan, an eraser
     at its port 2), the `P.Stk` instance's by its proof. FREEZE_PROOF's
-    `wk.rkbc`, `wk.rkmc`, `wk.cbl` are the same lemmas: imported from
-    here when FREEZE_PROOF is next edited. Left: freeze marks each
-    listed node of a markable kind, over the walk's fold of its writes
+    `wk.rkbc`, `wk.rkmc`, `wk.cbl` were the same lemmas, replaced by
+    MARK_PROOF's with `law-utility.held`. Left: freeze marks each listed
+    node of a markable kind, over the walk's fold of its writes
     (WALK_PROOF's `wa.ap`), M; and an operator's need and a fan's level
     field kept (division by 2^8, `P.fld`). KINDS_LAWS' `freeze_frame`
-    comment still says the walk marks the copied controls: with KINDS'
-    next change. The freeze half's route (2026-12-05): a twin of
-    `freeze_frame`'s proof chain (glam/KINDS_PROOF.bend's `fr.m` through
-    `fr.fin*`, the walk's words `wa.T` by `kw.go`, the write phase
-    leaving every word off the error count's slot), its conclusion
+    comment, which said the walk marks the copied controls, corrected
+    with `law-utility.held`. The freeze half's route (2026-12-05): a
+    twin of `freeze_frame`'s proof chain (glam/KINDS_PROOF.bend's `fr.m`
+    through `fr.fin*`, the walk's words `wa.T` by `kw.go`, the write
+    phase leaving every word off the error count's slot), its conclusion
     `P.cmarked` at a listed base of a markable kind, with two lemmas
     over the walk's fold `wa.ap`: a listed base's header the original's
     mark, and a base not listed untouched, which wants distinct listed
@@ -98,5 +99,18 @@ mutants between.
     — one law over the function that runs a serve (U3, N3):
     `M.materialize` on the step laws' premises, its conclusion both
     halves of the wider invariant. M.
+  - `law-utility.held` — built 2026-12-05 — the law the table's
+    surviving mutant asked for (`law-utility.mutants`):
+    `rules_give_held` and `events_give_held` (spike/LAWS.bend), every
+    rule's and event's new node of a kind holding a payload taking one
+    from its source (`R.gives_held`, `R.ev_gives_held` in
+    spike/rules.bend), proved by the take-held laws' enumeration;
+    `builtin_op_unheld` refuted by the first. With `rules.bend`
+    changed, which nearly every proof imports, the items left for its
+    next change made: `R.linear` and `R.ev_side`, no law reading them,
+    gone with their helpers; `store.bend`'s comment; KINDS'
+    `freeze_frame` comment and its proof's on the marks;
+    FREEZE_PROOF's copies of the mark lemmas replaced by MARK_PROOF's
+    (`wk.rkm` = `MP.mk`). S.
   - `law-utility.onenet` — tentative — the one-net path keeps the
     copied set's contract (U3, N4). M.

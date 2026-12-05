@@ -1034,6 +1034,27 @@ law events_take_held:
   for +p: Nat
   {R.ev_takes_held(a, b, p) == True{} : Bool}
 
+# LAW: every rule's new node of a kind holding a payload (R.holds: a
+# value, a control's offset) takes one from its source, never none, so
+# that the kernel writes the word the kind's readers read: an operator
+# made without its builtin passed every other law
+# (law-utility.mutants, builtin_op_unheld).
+# Record: operator-nodes
+# Record: fusions-as-components
+law rules_give_held:
+  for +a: R.NodeKind
+  for +b: R.NodeKind
+  for +t: Bool
+  {R.gives_held(a, b, t) == True{} : Bool}
+
+# LAW: and so does every event's.
+# Record: operator-nodes
+law events_give_held:
+  for +a: R.NodeKind
+  for +b: R.NodeKind
+  for +p: Nat
+  {R.ev_gives_held(a, b, p) == True{} : Bool}
+
 # LAW: so an event keeps a wired net wired, the node's peers inside the
 # pair or not.
 # Record: net-nodes-double

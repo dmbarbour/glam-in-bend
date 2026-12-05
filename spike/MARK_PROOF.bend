@@ -8,9 +8,8 @@
 # - A test the code computes from the kind (P.cbit's three Bools) is
 #   rewritten to the premise's constant before the bits are taken, so
 #   that the mark's bit is a constant in each arm.
-# - glam/FREEZE_PROOF.bend's wk.rkbool, wk.rkbc, wk.rkmc, wk.cbl are the
-#   same lemmas as rkbool, rkbc, rkmc, cbl here; FREEZE_PROOF imports
-#   them from here when it is next edited (law-utility.marks).
+# - glam/FREEZE_PROOF.bend's wk.rkm, the kind a copy's mark keeps, is mk
+#   here, imported (its own copies retired 2026-12-05, law-utility.marks).
 
 import Base
 import ./MARK_LAWS.bend as Laws

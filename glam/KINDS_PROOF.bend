@@ -3417,7 +3417,7 @@ def Laws.tpl_cross(h, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, 
           tx.m(A, a, v, d, hw, hd32, h2, hwd, hvb, hvr, hvi, k, hfin, j, hcap, hj, hvk, hcw, y, hy, hyl, hys, hyS, hyi, hye, LAT.mirror(U32, A), LAT.mirror(V.Val, a))
 
 # --- freeze keeps the source's kinds and its words off the bases' slots
-# (fr.*; copied-set.loop.compose.freeze): the walk marks controls'
+# (fr.*; copied-set.loop.compose.freeze): the walk marks copied nodes'
 # headers, the write phase counts errors in a header word
 
 # the write phase's error counts leave every other word and the words full
