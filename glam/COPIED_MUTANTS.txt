@@ -161,7 +161,7 @@ k = 33
 V = []
 d = 2n
 
-=== found_ignored climb_done climb_end
+=== found_ignored climb_end
 the climb going on past a node whose parent port the index finds, so
 that it never ends done at the key completeness puts there (caught by
 the proof only: a witness needs a host whose words realize an index, as
@@ -173,7 +173,7 @@ the materializer's mutants note; it fails at cd.lm)
     case Some{+c}:
       Cl{s, h, P.base(f), False{}, True{}}
 
-=== climb_port1_only climb_done climb_end
+=== climb_port1_only climb_end
 the climb going on only through first auxiliary ports, so that a parent
 port 2 stops it short of the key (caught by the proof only, as
 found_ignored; it fails at cd.st)
@@ -235,8 +235,8 @@ first)
 === end_at_parent climb_end
 the climb done at the parent of the node whose parent port the index
 finds, so that it ends at a node of S, its parent port no key (caught by
-the proof only, as found_ignored; climb_done holds of it, the climb
-still done)
+the proof only, as found_ignored; the climb still done, climb_end's
+first conjunct holds of it)
 --- materialize.bend
     case Some{+c}:
       Cl{s, h, x, True{}, False{}}
