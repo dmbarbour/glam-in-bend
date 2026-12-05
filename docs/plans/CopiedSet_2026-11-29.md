@@ -996,9 +996,9 @@ tree's crossings).
         premises, its proof's wrapper (`cd.md`) with it; `climb_end`'s
         comment states the law whole, the two mutants that named both
         name `climb_end` alone, `end_at_parent`'s reason restated.
-        glam/materialize.bend's comment on `cl.done` still says
-        `climb_done`: corrected with that file's next change, an edit
-        there rerunning every verdict that imports it.
+        glam/materialize.bend's comment on `cl.done`, which said
+        `climb_done`, corrected with that file's next change, the
+        marks' (2026-12-05).
       - Used through their lemmas, 15, each a stated step another law's
         proof takes whole or nearly (shares of the law's own
         definitions): `walk_once` (by `walk_count`, `tpl_wired`,

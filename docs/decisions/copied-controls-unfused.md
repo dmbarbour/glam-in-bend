@@ -1,6 +1,6 @@
 # A control a copy has taken is marked, and fusion refuses it
 
-`copied-controls-unfused` · maintainer · rev 3afb8e1
+`copied-controls-unfused` · maintainer · rev b066514
 
 **Context.** A live template's finished nodes are copied while its
 pending pairs still reduce in the source (`copy-reduced-function-nets`).
@@ -35,7 +35,7 @@ everywhere else.
   headers are read already (law `marked_unfused`). Freezing a source's
   finished part sets it, one write for each control taken (`fz.copied`
   in `glam/freeze.bend`); reading a net back whole does not. Erasure's
-  events test it too, a marked control's event refused (`ev.ctl_marked`,
+  events test it too, a marked control's event refused (`P.cmarked`,
   `ev.at` in `spike/knet.bend`; `copied-nodes-untouched`).
   `glam/test_mark.bend` checks both on the kernel's code.
 - With the mark, finished nodes stay finished under reduction, which

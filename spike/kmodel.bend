@@ -79,8 +79,10 @@ def word(+v: List<&2, U32>, +d: Nat, +i: U32) -> U32:
 # The mark (free-mark-internal): whether node n is free or in use, read
 # at its words. The encoding is the kernel's (today a free node's header
 # word is 0, as P.free writes it and growth's zero fill leaves it), and
-# this is the one place that says so: laws, the wiring's model and the
-# audit cite these names, never the encoding.
+# this is the one place a law or a model says so: laws and the wiring's
+# model cite these names, never the encoding; the kernel's code that
+# writes or reads the mark is tied to them by a law each (free_marks for
+# P.free), the audit's free test by kernel-refine.audit's.
 def free_at(+v: List<&2, U32>, +d: Nat, +n: U32) -> Bool:
   U32.is_eq(word(v, d, n), 0)
 

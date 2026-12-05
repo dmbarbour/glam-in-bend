@@ -132,9 +132,9 @@ the walk's mark on a copied control written into its principal's word,
 not its header, so that freeze changes a copied node's link (a lift at
 36 below the root, its principal word at 37; WT.lift)
 --- freeze.bend
-      P.wr(h, b, P.mark(hd))
+      P.wr(h, b, P.cmark(hd))
 +++
-      P.wr(h, (b + 1 : U32), P.mark(hd))
+      P.wr(h, (b + 1 : U32), P.cmark(hd))
 >>> witness freeze_frame
 h = WT.lift()
 v = 36

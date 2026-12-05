@@ -2443,7 +2443,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `cost-as-low-as-feasible`' "AGENTS.md's 10% rule", which AGENTS.md
       does not hold. Left for the next change to `spike/kprim.bend`: its
       comment "Only raises fuse" above `compose`, which fuses drop runs
-      too. The four reviewed with Fable
+      too; corrected with the marks (2026-12-05). The four reviewed with Fable
       (docs/reviews/Records_2026-12-04.md, the second reviewer's
       RecordsFable_2026-12-04.md): the check decided and never built, and
       a records cleanup that cut its "stopgap"; the audit's tie deferred

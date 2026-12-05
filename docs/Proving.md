@@ -534,7 +534,7 @@ it alone taught. Add to this file what a new proof teaches.
   call the induction's lemma (`cd.go`) defined after them: `cd.go` passes
   itself down as `ih`, a lambda of the next node and its premises
   (`@y:U32 -> {...} -> ...`), which the last lemma applies
-  (`climb_done`).
+  (`climb_end`'s, glam/COPIED_PROOF.bend).
 - **A proof file's growth raises its importers' mutant runs.** A mutant
   checks the law's proof with the files it imports, so lemmas added to
   one (glam/PROOF.bend's crossings' laws) can push another file's

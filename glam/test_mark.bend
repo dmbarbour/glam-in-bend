@@ -18,11 +18,12 @@ import ./freeze.bend as F
 # - an eraser at that LiftC's port 1 makes its event, the LiftC an
 #   eraser node, unless it is marked (copied-nodes-untouched; the erasers
 #   review's X1).
-# - a fan a copy has taken still makes its event, an eraser at its port 2
-#   rewriting it: copied-nodes-untouched rules it kept, but only controls
-#   carry the mark. This case states the gap as it stands, so that it
-#   fails, to be turned, when cells-freeze.sharing.cursors.growth.marks
-#   marks the other kinds (docs/reviews/Records_2026-12-04.md, R3).
+# - a duplicating fan a copy has taken makes no event, an eraser at its
+#   port 2 left in the link word, where one no copy took is rewritten
+#   linear (cells-freeze.sharing.cursors.growth.marks; it was rewritten
+#   until 2026-12-05, glam source reaching it, samples/sharing/erased_dup_args.g);
+# - an operator whose result is erased becomes an eraser node, unless it
+#   is marked, or a copy took it.
 # Run by scripts/ladder.py, which expects `ok` alone.
 #
 #   bend glam/test_mark.bend
@@ -82,6 +83,19 @@ def erased_out() -> T.Tpl:
 # at its port 2 (a static once loaded): the kept side a copy would name
 def fan_erased() -> T.Tpl:
   T.Tpl{[T.TN{R.KCopy{}, V.PNone{}}, num(5), T.TN{R.KEraN{}, V.PNone{}}], [ln(0, 1, 1, 0), ln(0, 2, 2, 0)], T.TE{0, 0}, 3}
+
+# an operator at the interface, its builtin needing one argument, an
+# eraser at its result's port 1 (a static once loaded)
+def op_erased() -> T.Tpl:
+  T.Tpl{[T.TN{R.KOp{}, V.PVal{V.VFun{0, 1, []}}}, T.TN{R.KEraN{}, V.PNone{}}], [ln(0, 1, 1, 0)], T.TE{0, 0}, 2}
+
+def hdr_cmark(r: P.H & U32, +b: U32) -> P.H:
+  (h, +hd) = r
+  P.wr(h, b, P.cmark(hd))
+
+# node base b given a copy's mark, whatever its kind
+def cmarked_at(h: P.H, +b: U32) -> P.H:
+  hdr_cmark(P.rd(h, b), b)
 
 # how many nodes the copy read back: the fan and its number
 def took(r: P.H & F.Fz) -> String:
@@ -150,4 +164,7 @@ def main() -> String:
     check(U32.show(settled_kind(marked_at(KN.load(erased_out()), 32))), "11", "a marked control kept") ++
     check(took(F.freeze_tree(KN.load(fan_erased()), 32)), "2", "the fan taken by a copy") ++
     check(fan_settled(KN.load(fan_erased())), "rewritten", "a fan's event, no copy taken") ++
-    check(fan_settled(taken(F.freeze_tree(KN.load(fan_erased()), 32))), "rewritten", "a copied fan's event: the gap"))
+    check(fan_settled(taken(F.freeze_tree(KN.load(fan_erased()), 32))), "kept", "a copied fan kept") ++
+    check(U32.show(settled_kind(KN.load(op_erased()))), "6", "an unmarked operator's event") ++
+    check(U32.show(settled_kind(cmarked_at(KN.load(op_erased()), 32))), "9", "a marked operator kept") ++
+    check(U32.show(settled_kind(taken(F.freeze_tree(KN.load(op_erased()), 32)))), "9", "a copied operator kept"))
