@@ -1,0 +1,37 @@
+Mutations of the check where the compiler's templates enter
+(glam/entry_check.bend), each naming the laws of glam/ENTRY_LAWS.bend it
+should fail (docs/Proving.md; the gate runs scripts/one_law.py --mutants
+on this file). The mutated code is the law's premise, the model's
+predicate its conclusion, so that no witness refutes a mutant (its
+premise and conclusion would both have to hold unmutated, the
+conclusion fail mutated, which does not read the check): each is caught
+by the proof failing.
+
+Code no mutation here touches, with its reason
+(cells-freeze.nested.host.splice.entry.law): the range test on each end
+(EC.end's U32.is_lt(x, n)), which refuses an end past the nodes that the
+premise, reading slots, admits as another node's; its removal leaves the
+law true, and glam/test_book.bend's second case catches it.
+
+=== kind_ignored entry_tpl
+an end's port tested below 3 whatever its node's kind, so that an
+eraser's auxiliary port passes
+--- entry_check.bend
+  (a, SM.tm.k(k, p))
++++
+  (a, SM.port3(p))
+
+=== second_end_dropped entry_tpl
+a link's verdict its first end's alone, the second's read and dropped
+--- entry_check.bend
+  (a, ok && ok2)
++++
+  (a, ok)
+
+=== kinds_shifted entry_tpl
+each node's kind written a slot along, so that an end reads its
+neighbour's kind
+--- entry_check.bend
+      kinds(rest, (i + 1 : U32), Array.set(U32, a, i, SM.kc(SC.sp.is_era(t))))
++++
+      kinds(rest, (i + 1 : U32), Array.set(U32, a, (i + 1 : U32), SM.kc(SC.sp.is_era(t))))
