@@ -58,8 +58,8 @@ tree's crossings).
 
 ## Steps
 
-- `copied-set` — active — the copied set carried across serves, in the
-  slices below.
+- `copied-set` — built 2026-12-05 — the copied set carried across
+  serves, in the slices below.
   - `copied-set.fresh` — built 2026-11-29 — a served tree disjoint from `S`: over
     a wired source, the walk from a root whose principal faces a key, `S`
     closed (S1) and no node of `S` facing a key (S2), lists no node of
@@ -122,17 +122,17 @@ tree's crossings).
     the later view is a premise of its own at each serve, as before.
     Mutants: each predicate read at a node's first auxiliary port, which
     the contract does not keep, refuted by a witness each.
-  - `copied-set.serve` — active — a serve keeps S1 to S3, `S` grown by
-    the tree: the served key consumed and the tree's crossings added
-    (the index's laws, `put` and `del` over keys), the root's parent the
-    served key's node. Each serve kind: a value's tree, the frontier's
-    climb (a law that the climb's root faces a key), a static, a nested
-    cursor (no copy). M to L.
-    Read 2026-11-29: a serve changes the keys crossing by crossing
-    (`RG.cxs`'s `cx.I`): a crossing whose far end is a key deletes that
-    cursor (a join; the served cursor so, by the root's principal's
-    crossing, whose far end is the served position), any other puts a
-    key at its own position. So:
+  - `copied-set.serve` — built 2026-12-02 — a serve keeps S1 to S3, `S`
+    grown by the tree: the served key consumed and the tree's crossings
+    added (the index's laws, `put` and `del` over keys), the root's
+    parent the served key's node. Each serve kind: a value's tree, the
+    frontier's climb (a law that the climb's root faces a key), a
+    static, a nested cursor (no copy). M to L. Read 2026-11-29: a serve
+    changes the keys crossing by crossing (`RG.cxs`'s `cx.I`): a
+    crossing whose far end is a key deletes that cursor (a join; the
+    served cursor so, by the root's principal's crossing, whose far end
+    is the served position), any other puts a key at its own position.
+    So:
     - `copied-set.serve.ports` — built 2026-11-29 — the template's
       crossings at its own bases' ports, for S3 of the new keys: from
       `tpl_off` with `K` a single position off the ports, one position
@@ -235,17 +235,17 @@ tree's crossings).
       lacks read at the cursor refutes `lacks_keys`; `del_keys` and
       `cxs_keys` read the index before alone in their conclusions, so
       their mutants are caught by their proofs only.
-    - `copied-set.serve.kinds` — active — each serve kind keeps S1 to
-      S3: a value's tree; the frontier's climb, its root facing a key (a
-      law of `cl.go`); a static and a nested cursor, no copy. M to L.
-      Sliced 2026-11-30, on reading `sv.pd` (glam/materialize.bend) and
-      `SC.serve`: a value's tree grows `S` by the walk's list, its keys
-      those after the crossings (and the served cursor's leave at the
-      source's root); a non-root node of the tree faces its parent's
-      port, a key after the serve only if a crossing sits there, whose
-      far end would be the node itself, listed, which `tpl_out` denies;
-      the root faces the served key, which its own crossing joins (or
-      the leave removes).
+    - `copied-set.serve.kinds` — built 2026-12-02 — each serve kind
+      keeps S1 to S3: a value's tree; the frontier's climb, its root
+      facing a key (a law of `cl.go`); a static and a nested cursor, no
+      copy. M to L. Sliced 2026-11-30, on reading `sv.pd`
+      (glam/materialize.bend) and `SC.serve`: a value's tree grows `S`
+      by the walk's list, its keys those after the crossings (and the
+      served cursor's leave at the source's root); a non-root node of
+      the tree faces its parent's port, a key after the serve only if a
+      crossing sits there, whose far end would be the node itself,
+      listed, which `tpl_out` denies; the root faces the served key,
+      which its own crossing joins (or the leave removes).
       - `copied-set.serve.kinds.far` — built 2026-11-30 — each crossing
         records the source's word at its own position plus one, its far
         end: `emits_word` (glam/KINDS_LAWS.bend, a pair of its own for
@@ -401,15 +401,16 @@ tree's crossings).
               over KINDS' and INDEX's proofs, so that neither file's
               verdict carries the other. Its mutant, the join keeping its
               key, refuted.
-      - `copied-set.serve.kinds.climb` — active — a climb done stops at
-        a node whose principal faces a key the index finds, so that its
-        tree is served as a value's is. S to M. Reviewed 2026-11-30 before its law, at the maintainer's
-        request ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
-        with Fable's): the laws' `FM.fin` holds of no kernel node but the
-        interface (the root's principal faces the interface's port 0,
-        which the model's step refuses), so the laws premised on it say
-        nothing of serves beneath the root; the climb has no stop at the
-        root. Ruled 2026-11-30 (`interface-principal-root`): the
+      - `copied-set.serve.kinds.climb` — built 2026-12-02 — a climb done
+        stops at a node whose principal faces a key the index finds, so
+        that its tree is served as a value's is. S to M. Reviewed
+        2026-11-30 before its law, at the maintainer's request
+        ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
+        with Fable's): the laws' `FM.fin` holds of no kernel node but
+        the interface (the root's principal faces the interface's port
+        0, which the model's step refuses), so the laws premised on it
+        say nothing of serves beneath the root; the climb has no stop at
+        the root. Ruled 2026-11-30 (`interface-principal-root`): the
         interface as built, `FM.fin` to the record, the climb's stop,
         completeness next. Sliced:
         - `copied-set.serve.kinds.climb.fin` — built 2026-11-30 — `FM.fin`'s step
@@ -454,12 +455,12 @@ tree's crossings).
           heaps (the interface's one port, 28, has port bits 0) and kept
           for the laws' two-port layout and for option 1 should it come.
           S.
-        - `copied-set.serve.kinds.climb.complete` — active — key
-          completeness, so that the climb meets a key. A predicate of its
-          own, `FM.cs.comp`, beside `FM.cs.inv`, not within it: the merged
-          laws over `cs.inv` and `inv_sub` keep their meaning (fewer keys
-          keep `cs.inv`, not completeness), and each serve proves the
-          two apart. Sliced:
+        - `copied-set.serve.kinds.climb.complete` — built 2026-11-30 —
+          key completeness, so that the climb meets a key. A predicate
+          of its own, `FM.cs.comp`, beside `FM.cs.inv`, not within it:
+          the merged laws over `cs.inv` and `inv_sub` keep their meaning
+          (fewer keys keep `cs.inv`, not completeness), and each serve
+          proves the two apart. Sliced:
           - `copied-set.serve.kinds.climb.complete.law` — built
             2026-11-30 — each live port (the audit's reading: index in
             range, port below its kind's arity) of the interface or of S
@@ -492,8 +493,8 @@ tree's crossings).
             nested cursor and a stop leave the index: the loop composes
             them (`copied-set.loop`). Mutant with a witness: completeness
             asking a key of a port facing a static, refuted. S.
-          - `copied-set.serve.kinds.climb.complete.tree` — active — a
-            tree's serve keeps `cs.comp`. Sliced:
+          - `copied-set.serve.kinds.climb.complete.tree` — built
+            2026-11-30 — a tree's serve keeps `cs.comp`. Sliced:
             - `copied-set.serve.kinds.climb.complete.tree.era` — built
               2026-11-30 — completeness asks no key of a port facing an
               eraser node, which the write phase writes as its static
@@ -502,13 +503,14 @@ tree's crossings).
               port an auxiliary one, so its node no eraser), each parent
               after no eraser by its auxiliary port below the arity
               (`ta.ea`, `cd.p12`). S.
-            - `copied-set.serve.kinds.climb.complete.tree.walk` — active
-              — the template's boundary: `cs.comp` over the listed nodes'
-              ports, the listed set for S and the crossings' positions for
-              the keys (`tpl_comp`), the converse of `tpl_sub`. No law
-              ties a link the write phase makes to the source's facing
-              ports (`emits_links` names indices, not the source), so the
-              write phase's ladder carries it. Sliced:
+            - `copied-set.serve.kinds.climb.complete.tree.walk` — built
+              2026-11-30 — the template's boundary: `cs.comp` over the
+              listed nodes' ports, the listed set for S and the
+              crossings' positions for the keys (`tpl_comp`), the
+              converse of `tpl_sub`. No law ties a link the write phase
+              makes to the source's facing ports (`emits_links` names
+              indices, not the source), so the write phase's ladder
+              carries it. Sliced:
               - `copied-set.serve.kinds.climb.complete.tree.walk.ladder` —
                 built 2026-11-30 — an instance of the ladder (`bd.*`,
                 glam/KINDS_PROOF.bend): its state the ports written,
@@ -539,29 +541,32 @@ tree's crossings).
                 The helpers `climb_done` shared (`bd.shb`, `bd.wlk`,
                 `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
                 copies gone. S to M.
-              - `copied-set.serve.kinds.climb.complete.tree.walk.shared` —
-                planned — one per-node condition for the write phase's
-                ladder instances in glam/KINDS_PROOF.bend (`tpl_word`'s
-                `wc`, `tpl_live`'s `lc` and `lvw`, `tpl_comp`'s `bc` and
-                `bw`), established once along the walk: each instance now
-                proves its own facts kept past the error count's write
-                (`pw.et`, `lv.rket`, `bd.ndset`) and its own head and step
-                lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`). First a
-                review of the lines it saves against the verdict's cost,
-                as `cursor-laws.proofs.shared.bases` rules. The
-                maintainer, 2026-12-01, from the summary's ideas. S to M.
-                Reviewed 2026-12-02: the three instances' own conditions,
-                their kept, head and step lemmas come to about 30 kB of
-                the file's 524 kB; a shared node condition (the port words
-                as in V, off the error count's slot, aligned, in range,
-                the source's kind) would take about 10 kB of them,
-                `tpl_comp`'s ports' conditions (`bd.pk`, `bd.pket`)
-                staying its own: about a second of the verdict's 67 s, for
-                three proofs rewritten. Waits for a fourth instance, which
-                would take the shared condition from its start and the
-                three with it. The fourth, `fi_*` (`.host.root.far`,
-                2026-12-04), reads no heap and wants no node condition;
-                the question goes to the laws' review (`copied-set.laws`).
+              - `copied-set.serve.kinds.climb.complete.tree.walk.shared`
+                — tentative (2026-12-05: no fourth instance came, the
+                laws review leaving it; taken when one does) — one
+                per-node condition for the write phase's ladder
+                instances in glam/KINDS_PROOF.bend (`tpl_word`'s `wc`,
+                `tpl_live`'s `lc` and `lvw`, `tpl_comp`'s `bc` and
+                `bw`), established once along the walk: each instance
+                now proves its own facts kept past the error count's
+                write (`pw.et`, `lv.rket`, `bd.ndset`) and its own head
+                and step lemmas (`lv.hd`, `lv.em2`, `bd.hd`, `bd.em2`).
+                First a review of the lines it saves against the
+                verdict's cost, as `cursor-laws.proofs.shared.bases`
+                rules. The maintainer, 2026-12-01, from the summary's
+                ideas. S to M. Reviewed 2026-12-02: the three instances'
+                own conditions, their kept, head and step lemmas come to
+                about 30 kB of the file's 524 kB; a shared node
+                condition (the port words as in V, off the error count's
+                slot, aligned, in range, the source's kind) would take
+                about 10 kB of them, `tpl_comp`'s ports' conditions
+                (`bd.pk`, `bd.pket`) staying its own: about a second of
+                the verdict's 67 s, for three proofs rewritten. Waits
+                for a fourth instance, which would take the shared
+                condition from its start and the three with it. The
+                fourth, `fi_*` (`.host.root.far`, 2026-12-04), reads no
+                heap and wants no node condition; the question goes to
+                the laws' review (`copied-set.laws`).
             - `copied-set.serve.kinds.climb.complete.tree.cxs` — built
               2026-12-01 — two laws beside `crossings_look`
               (glam/LAWS.bend), on its premises (the serve's index
@@ -936,52 +941,53 @@ tree's crossings).
           `serve_next`) and the copied set's are kept side by side by the
           same serve, their premises shared: conjoined where the loop
           runs, the kernel's refinement.
-  - `copied-set.laws` — active — a general review of the laws for clean
-    expression and refactoring, before features resume (the maintainer,
-    2026-12-02, on `value_carry`'s statement restating `value_keep`'s
-    and `serve_pend`'s binders side by side): the statements themselves,
-    where `cursor-laws.proofs` held them unchanged. Candidates: premise
-    bundles a law restates from others (`value_carry`, `root_keep`,
-    `freeze_frame` under `tpl_live`'s), predicates for the recurring
-    conjunctions (the tree's premises, the host's), laws superseded by
-    stronger ones (`tree_comp` by `tree_comp_b`), and generated
-    statements' long repeated terms. Among them, recorded for the
-    refactoring (the maintainer, 2026-12-04): the loop's step laws
-    (`value_step`, `root_step`, `front_step`, generated) restate the
-    binders of the laws they compose, the source cost of keeping each
-    step's law apart; bundled premises, a predicate for the tree's (the
-    source and its root, as `tpl_word` takes them) and one for the
-    host's (`serve_pend`'s), would shorten them most, and `value_carry`,
-    `root_carry` and `climb_value` with them. A review first, its
-    findings for the maintainer, then the changes on a side branch, each
-    law change named at the merge. M to L. Reviewed 2026-12-04
-    (docs/reviews/Laws_2026-12-04.md): L1 to L6, its order proposed for
-    the maintainer. L3 built 2026-12-05 (the maintainer: "The proposed
-    law updates seem reasonable"): the model's names for the terms the
-    statements repeat (glam/freeze_model.bend: `FM.src.view`,
-    `FM.src.word`, `FM.src.cap`, `FM.tree.curs`), plain definitions;
-    tried first on `tpl_iface`, its proof and CARRY's use of it
-    unchanged, then through the statements of CARRY, COPIED, KINDS, WALK
-    and FREEZE (about 7 kB less), every proof unchanged and the regen
-    matching. Each restated law a law change at the merge, its meaning
-    the same. Next: L2's bundles, L5, L4. L2's trial, 2026-12-05: the
-    source's premises over its view as one predicate (`FM.src.ok`: d's
-    bounds, v a base in range and no interface, its parent finished
-    within k, the capacity within 2^j, j below 30, v's kind), the words'
-    fullness and wiring, which read the heap, left premises of their
-    own; `tpl_iface` restated over it, 16 binders to 8. Its proof
-    mirrors the arrays first, carries the bundle to the tree's view once
-    and reads each part back (`so.*` in glam/KINDS_PROOF.bend): Bend's
-    Bool lemmas take their conjuncts at run time, so a bundle over the
-    array's view is read only after the mirror. `root_step` builds it in
-    one call (`KP.so.mk`). To take it through the other laws that state
-    these premises, each proof's entry is rewritten so, and each call
-    builds the bundle. L5, 2026-12-05: `tree_comp` retired,
-    `tree_comp_b` the stronger; its one caller, `value_keep`'s proof
-    (`vk.m`), reads the invariant after for the two parts `tree_comp_b`
-    asks (`rk.wk`, moved before it), and `tree_comp_b`'s comment states
-    the law whole; with it its two helpers (`tc.m`, `tc.k`). The
-    retirement named at the merge. L4, 2026-12-05: below.
+  - `copied-set.laws` — built 2026-12-05 — a general review of the laws
+    for clean expression and refactoring, before features resume (the
+    maintainer, 2026-12-02, on `value_carry`'s statement restating
+    `value_keep`'s and `serve_pend`'s binders side by side): the
+    statements themselves, where `cursor-laws.proofs` held them
+    unchanged. Candidates: premise bundles a law restates from others
+    (`value_carry`, `root_keep`, `freeze_frame` under `tpl_live`'s),
+    predicates for the recurring conjunctions (the tree's premises, the
+    host's), laws superseded by stronger ones (`tree_comp` by
+    `tree_comp_b`), and generated statements' long repeated terms. Among
+    them, recorded for the refactoring (the maintainer, 2026-12-04): the
+    loop's step laws (`value_step`, `root_step`, `front_step`,
+    generated) restate the binders of the laws they compose, the source
+    cost of keeping each step's law apart; bundled premises, a predicate
+    for the tree's (the source and its root, as `tpl_word` takes them)
+    and one for the host's (`serve_pend`'s), would shorten them most,
+    and `value_carry`, `root_carry` and `climb_value` with them. A
+    review first, its findings for the maintainer, then the changes on a
+    side branch, each law change named at the merge. M to L. Reviewed
+    2026-12-04 (docs/reviews/Laws_2026-12-04.md): L1 to L6, its order
+    proposed for the maintainer. L3 built 2026-12-05 (the maintainer:
+    "The proposed law updates seem reasonable"): the model's names for
+    the terms the statements repeat (glam/freeze_model.bend:
+    `FM.src.view`, `FM.src.word`, `FM.src.cap`, `FM.tree.curs`), plain
+    definitions; tried first on `tpl_iface`, its proof and CARRY's use
+    of it unchanged, then through the statements of CARRY, COPIED,
+    KINDS, WALK and FREEZE (about 7 kB less), every proof unchanged and
+    the regen matching. Each restated law a law change at the merge, its
+    meaning the same. Next: L2's bundles, L5, L4. L2's trial,
+    2026-12-05: the source's premises over its view as one predicate
+    (`FM.src.ok`: d's bounds, v a base in range and no interface, its
+    parent finished within k, the capacity within 2^j, j below 30, v's
+    kind), the words' fullness and wiring, which read the heap, left
+    premises of their own; `tpl_iface` restated over it, 16 binders to
+    eight. Its proof mirrors the arrays first, carries the bundle to the
+    tree's view once and reads each part back (`so.*` in
+    glam/KINDS_PROOF.bend): Bend's Bool lemmas take their conjuncts at
+    run time, so a bundle over the array's view is read only after the
+    mirror. `root_step` builds it in one call (`KP.so.mk`). To take it
+    through the other laws that state these premises, each proof's entry
+    is rewritten so, and each call builds the bundle. L5, 2026-12-05:
+    `tree_comp` retired, `tree_comp_b` the stronger; its one caller,
+    `value_keep`'s proof (`vk.m`), reads the invariant after for the two
+    parts `tree_comp_b` asks (`rk.wk`, moved before it), and
+    `tree_comp_b`'s comment states the law whole; with it its two
+    helpers (`tc.m`, `tc.k`). The retirement named at the merge. L4,
+    2026-12-05: below.
     - `copied-set.laws.dispositions` — built 2026-12-05 — L4: each law
       no other proof calls given its user or its reason, as
       `cursor-laws.index` gave the index's, at the review's proposal. 61

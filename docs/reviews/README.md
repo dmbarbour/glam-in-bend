@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`LawsUtility_2026-12-05.md`](LawsUtility_2026-12-05.md): the laws'
+  utility, at the maintainer's request: few useless one by one; their
+  weakness where they sit (shape not content, the serve's body not its
+  functions, tops never composed or met by a real state, the marks
+  without a law), small candidates first; two reviewers, the agent and
+  Fable.
+- [`LawsUtilityFable_2026-12-05.md`](LawsUtilityFable_2026-12-05.md): the
+  second reviewer's review of the laws' utility, by a Fable sub-agent,
+  kept as written beside `LawsUtility_2026-12-05.md`, which summarizes it.
 - [`Records_2026-12-04.md`](Records_2026-12-04.md): four decision
   records whose decision differs from what is built (the compiler's
   templates' check, the free mark's audit, the copied nodes' marks, a

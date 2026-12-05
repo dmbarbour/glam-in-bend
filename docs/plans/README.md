@@ -71,13 +71,16 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   steps carrying, across a materialization's serves, the source nodes a
   copy has copied, so that a serve's crossings are none of the index's
   keys and each cursor names a finished node's port. Drafted at the
-  maintainer's request; work proceeds on it.
+  maintainer's request; built 2026-12-05, the laws' review with it, its
+  premise bundles and a shared node condition left tentative.
 - [`CursorLaws_2026-11-23.md`](CursorLaws_2026-11-23.md): `cursor-laws`
   steps after the index's merge, ordered by the maintainer's answers to
   its holistic review: the proofs' generators into git, implementation
   errors stopping the run, one cursor a position as a law, the
   materializer under laws, the invariant's loop closed, the index's laws
-  by disposition. A rough plan, drafted at the maintainer's request.
+  by disposition. A rough plan, drafted at the maintainer's request; the
+  arc closed 2026-12-05, `.alloc.collect` and `.frame.adopt` planned
+  past it.
 - [`KernelRefine_2026-11-24.md`](KernelRefine_2026-11-24.md): `kernel-refine`
   steps showing the kernel's heap does what the wiring model does, so
   that the materializer's premises on the source's wiring are discharged
