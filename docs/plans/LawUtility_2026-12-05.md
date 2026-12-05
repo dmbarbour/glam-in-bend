@@ -30,11 +30,29 @@ mutants between.
     every proof: `spike/rules.bend`'s `R.linear` and `R.ev_side`, which
     no law reads now, and its comment naming `events_side`;
     `spike/store.bend`'s comment naming the two store laws.
-  - `law-utility.marks` — planned — the marks' laws (U1, N5): the
-    mark's algebra (`cmark` keeps the kind and the fields readers take;
-    a marked node reads marked; a control's mark is the one fusion's
+  - `law-utility.marks` — active — the marks' laws (U1, N5): the mark's
+    algebra (`cmark` keeps the kind and the fields readers take; a
+    marked node reads marked; a control's mark is the one fusion's
     `marked_unfused` reads), an event at a marked node changes nothing
     (`ev.at`), freeze marks each listed node of a markable kind. S each.
+    Built 2026-12-05, spike/MARK_LAWS.bend (a file of its own, which no
+    proof imports, so that its changes re-verify nothing else):
+    `mark_kind`, `mark_reads`, `mark_control` (a control whose form's
+    second bit is clear, marked, reads `P.marked`, `marked_unfused`'s
+    premise), `mark_level` (a mark off bit 6 keeps the level form freeze
+    reads), `event_spares_marked` and `event_spares_marked_stk` (an
+    event at a marked node hands back its heap, state and worklist, at
+    the kernel's two instances), proved bit by bit (the word library's
+    `bit_shrn` for the form's shift). Five mutants, four refuted by
+    witnesses (an event's on a fresh heap, a marked copy fan, an eraser
+    at its port 2), the `P.Stk` instance's by its proof. FREEZE_PROOF's
+    `wk.rkbc`, `wk.rkmc`, `wk.cbl` are the same lemmas: imported from
+    here when FREEZE_PROOF is next edited. Left: freeze marks each
+    listed node of a markable kind, over the walk's fold of its writes
+    (WALK_PROOF's `wa.ap`), M; and an operator's need and a fan's level
+    field kept (division by 2^8, `P.fld`). KINDS_LAWS' `freeze_frame`
+    comment still says the walk marks the copied controls: with KINDS'
+    next change.
   - `law-utility.mutants` — planned — the rule table's mutants (U6): a
     dozen faults of the table each naming the laws it breaks, and the
     reasons for the laws none names; the builtins' value laws given their
