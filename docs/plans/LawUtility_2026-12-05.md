@@ -52,7 +52,16 @@ mutants between.
     (WALK_PROOF's `wa.ap`), M; and an operator's need and a fan's level
     field kept (division by 2^8, `P.fld`). KINDS_LAWS' `freeze_frame`
     comment still says the walk marks the copied controls: with KINDS'
-    next change.
+    next change. The freeze half's route (2026-12-05): a twin of
+    `freeze_frame`'s proof chain (glam/KINDS_PROOF.bend's `fr.m` through
+    `fr.fin*`, the walk's words `wa.T` by `kw.go`, the write phase
+    leaving every word off the error count's slot), its conclusion
+    `P.cmarked` at a listed base of a markable kind, with two lemmas
+    over the walk's fold `wa.ap`: a listed base's header the original's
+    mark, and a base not listed untouched, which wants distinct listed
+    bases at distinct slots, so a bound of the bases against the words'
+    depth, not yet found stated. A file of its own importing
+    KINDS_PROOF. M to L.
   - `law-utility.mutants` — built 2026-12-05 — the rule table's mutants
     (U6): a dozen faults of the table each naming the laws it breaks,
     and the reasons for the laws none names; the builtins' value laws
@@ -73,7 +82,14 @@ mutants between.
   - `law-utility.state` — planned — a real state meets the tops'
     premises (U4, N6): a closed law, by computation, that the state
     before one small program's first serve meets `root_step`'s premises,
-    its heaps built by the loader and `R.situate`. M.
+    its heaps built by the loader and `R.situate`. M. Sized 2026-12-05:
+    `root_step` has 52 binders, among them the host's words, its index,
+    live list, tracked list, free prefix and fresh nodes, and the
+    source's views before and after positioned demand; a closed instance
+    wants each computed from the heaps the loader and `R.situate` build,
+    not spelled (the shape that hid `FM.fin`'s vacuity), and the models'
+    readers for the index and the lists are not all written. L rather
+    than M.
   - `law-utility.content` — contingent on `cells-freeze.nested.host.templates`
     — the copy's content (U2, N1 and N2): a template node and a spliced
     node have their source node's kind and payload, raised by the
