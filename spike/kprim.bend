@@ -580,6 +580,13 @@ def free.fh(q: KM.M & U32, a: Array<V.Val>, +r: U32) -> H:
   (w, +fh) = q
   H{KM.m_set(KM.m_set(KM.m_set(w, base(r), 0), (base(r) + 1 : U32), fh), at_fh(), ((r >> 2n : U32) + 1 : U32)), a}
 
+# whether a node's header hd marks it free: the encoding free writes (its
+# header zeroed), spelled here alone in the kernel, beside the one write
+# that makes it; the audits read it through this, the laws and models
+# through kmodel.bend's free_at (free-mark-internal)
+def hd_free(+hd: U32) -> Bool:
+  U32.is_eq(hd, 0)
+
 # free the node behind reference r, whatever its port: its header zeroed,
 # its word 1 linking the old head of the free list
 def free(h: H, +r: U32) -> H:

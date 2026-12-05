@@ -1410,7 +1410,7 @@ def fl.nx(r: P.H & U32, +n: U32, +ok: Bool) -> Fl:
 
 def fl.hd(r: P.H & U32, +i: U32, +n: U32, +ok: Bool) -> Fl:
   (h, +hd) = r
-  fl.nx(P.rd(h, ((i << 2n : U32) + 1 : U32)), (n + 1 : U32), ok && U32.is_eq(hd, 0))
+  fl.nx(P.rd(h, ((i << 2n : U32) + 1 : U32)), (n + 1 : U32), ok && P.hd_free(hd))
 
 # node i, the list's next: read if past the header and within the
 # capacity, else the walk ends, failed
@@ -1438,7 +1438,7 @@ def fl.go(k: Nat, s: Fl, +cap: U32) -> Fl:
 
 def fz.one(r: P.H & U32, +c: U32) -> P.H & U32:
   (h, +hd) = r
-  (h, audit.one(U32.is_eq(hd, 0), c))
+  (h, audit.one(P.hd_free(hd), c))
 
 def fz.step(r: P.H & U32, +i: U32) -> P.H & U32:
   (h, +c) = r

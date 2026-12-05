@@ -37,7 +37,7 @@ kernel's own state, which no law has yet been stated over
     abstraction `KA` and `W.wired`'s side. Also the free mark's tie that
     `cursor-laws.alloc.mark` moved here (`free-mark-internal`;
     docs/reviews/Records_2026-12-04.md, R2): the audit's free test
-    (`KN.free_ok`'s `fz.one`, a header 0) agrees with `KMd.free_at` on the
+    (`KN.free_ok`'s `fz.one`, `P.hd_free`) agrees with `KMd.free_at` on the
     heap's view, and the wiring's audit reading a free node by kind 0's
     arity with `KMd.used_at`, a law each.
   - `kernel-refine.probe` — planned — one generated rewrite, the

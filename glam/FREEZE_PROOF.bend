@@ -700,10 +700,6 @@ def emsb(seen: List<&2, U32>, +s: ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, 
 def u32_refl(+x: U32) -> {U32.is_eq(x, x) == True{} : Bool}:
   Equal.trans(Bool, U32.is_eq(x, x), Nat.is_eq(U32.to_nat(x), U32.to_nat(x)), True{}, MU.u32_is_eq_to_nat(x, x), MN.is_eq_refl(U32.to_nat(x)))
 
-def u32_eq(+a: U32, +b: U32, +h: {U32.is_eq(a, b) == True{} : Bool}) -> {a == b : U32}:
-  MU.u32_to_nat_inj(a, b, MN.eq_of_is_eq(U32.to_nat(a), U32.to_nat(b),
-    Equal.trans(Bool, Nat.is_eq(U32.to_nat(a), U32.to_nat(b)), U32.is_eq(a, b), True{}, Equal.sym(Bool, U32.is_eq(a, b), Nat.is_eq(U32.to_nat(a), U32.to_nat(b)), MU.u32_is_eq_to_nat(a, b)), h)))
-
 def inv.fl(+f: Fl, +n0: U32) -> Bool:
   match f:
     case Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
@@ -714,12 +710,12 @@ def era_inv(+pol: R.Pol, +eras: List<&2, T.TNode>, +ne: U32, +curs: List<&2, RN.
   {FM.inv.f(Con{F.fz.era(pol), eras}, (ne + 1 : U32), curs, n0) == True{} : Bool}:
   match pol:
     case R.Neg{}:
-      +e = u32_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
+      +e = MS.u32_eq_of_is_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
       %Equal.sym(U32, ne, FM.er.top(eras, n0), e) : {FM.inv.f(Con{F.fz.era(R.Neg{}), eras}, (_ + 1 : U32), curs, n0) == True{} : Bool}
       MB.and_eq_true(U32.is_eq((FM.er.top(eras, n0) + 1 : U32), (FM.er.top(eras, n0) + 1 : U32)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), u32_refl((FM.er.top(eras, n0) + 1 : U32)),
         MB.eq_true_of_and_right(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
     case R.Pos{}:
-      +e = u32_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
+      +e = MS.u32_eq_of_is_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
       %Equal.sym(U32, ne, FM.er.top(eras, n0), e) : {FM.inv.f(Con{F.fz.era(R.Pos{}), eras}, (_ + 1 : U32), curs, n0) == True{} : Bool}
       MB.and_eq_true(U32.is_eq((FM.er.top(eras, n0) + 1 : U32), (FM.er.top(eras, n0) + 1 : U32)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), u32_refl((FM.er.top(eras, n0) + 1 : U32)),
         MB.eq_true_of_and_right(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
@@ -727,7 +723,7 @@ def era_inv(+pol: R.Pol, +eras: List<&2, T.TNode>, +ne: U32, +curs: List<&2, RN.
 # a cursor's placeholder pushed, its crossing at its index
 def hole_inv(+pol: R.Pol, +eras: List<&2, T.TNode>, +ne: U32, +curs: List<&2, RN.FzC>, +n0: U32, +src: U32, +neg: Bool, +far: U32, +h: {FM.inv.f(eras, ne, curs, n0) == True{} : Bool}) ->
   {FM.inv.f(Con{F.fz.hole(pol), eras}, (ne + 1 : U32), Con{RN.FzC{ne, src, neg, far}, curs}, n0) == True{} : Bool}:
-  +e = u32_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
+  +e = MS.u32_eq_of_is_eq(ne, FM.er.top(eras, n0), MB.eq_true_of_and_left(U32.is_eq(ne, FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), h))
   %Equal.sym(U32, ne, FM.er.top(eras, n0), e) : {FM.inv.f(Con{F.fz.hole(pol), eras}, (_ + 1 : U32), Con{RN.FzC{_, src, neg, far}, curs}, n0) == True{} : Bool}
   MB.and_eq_true(U32.is_eq((FM.er.top(eras, n0) + 1 : U32), (FM.er.top(eras, n0) + 1 : U32)), U32.is_eq(FM.er.top(eras, n0), FM.er.top(eras, n0)) && FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), u32_refl((FM.er.top(eras, n0) + 1 : U32)),
     MB.and_eq_true(U32.is_eq(FM.er.top(eras, n0), FM.er.top(eras, n0)), FM.lsteq(FM.ats(curs), FM.er.holes(eras, n0)), u32_refl(FM.er.top(eras, n0)),
@@ -2290,15 +2286,15 @@ def p3e.k(+z0: Bool, +z1: Bool, +z2: Bool, +p: U32, +h0: {U32.is_eq(p, 0) == z0 
   +hp: {(z0 || (z1 || z2)) == True{} : Bool}, -M: U32 -> Type, m0: M(0), m1: M(1), m2: M(2)) -> M(p):
   match z0:
     case True{}:
-      ME.subst(U32, M, 0, p, Equal.sym(U32, p, 0, u32_eq(p, 0, h0)), m0)
+      ME.subst(U32, M, 0, p, Equal.sym(U32, p, 0, MS.u32_eq_of_is_eq(p, 0, h0)), m0)
     case False{}:
       match z1:
         case True{}:
-          ME.subst(U32, M, 1, p, Equal.sym(U32, p, 1, u32_eq(p, 1, h1)), m1)
+          ME.subst(U32, M, 1, p, Equal.sym(U32, p, 1, MS.u32_eq_of_is_eq(p, 1, h1)), m1)
         case False{}:
           match z2:
             case True{}:
-              ME.subst(U32, M, 2, p, Equal.sym(U32, p, 2, u32_eq(p, 2, h2)), m2)
+              ME.subst(U32, M, 2, p, Equal.sym(U32, p, 2, MS.u32_eq_of_is_eq(p, 2, h2)), m2)
             case False{}:
               Empty.absurd(M(p), MB.false_ne_true()(hp))
 
@@ -2368,7 +2364,7 @@ def hole_p(+y: U32, +Y: List<&2, U32>, +S: List<&2, U32>, +s: U32, +he: {U32.is_
   +hY = MB.eq_true_of_and_left(RG.distinct(Con{y, Y}), FM.disj(S, Con{y, Y}), h2)
   +hJ = MB.eq_true_of_and_right(RG.distinct(Con{y, Y}), FM.disj(S, Con{y, Y}), h2)
   +hyY = MB.eq_true_of_and_left(Bool.not(RG.has(Y, y)), RG.distinct(Y), hY)
-  %u32_eq(y, s, he) : {(RG.distinct(Con{_, S}) && (RG.distinct(Y) && FM.disj(Con{_, S}, Y))) == True{} : Bool}
+  %MS.u32_eq_of_is_eq(y, s, he) : {(RG.distinct(Con{_, S}) && (RG.distinct(Y) && FM.disj(Con{_, S}, Y))) == True{} : Bool}
   MB.and_eq_true(RG.distinct(Con{y, S}), RG.distinct(Y) && FM.disj(Con{y, S}, Y),
     MB.and_eq_true(Bool.not(RG.has(S, y)), RG.distinct(S), disj_hd(S, y, Y, hJ), hS),
     MB.and_eq_true(RG.distinct(Y), FM.disj(Con{y, S}, Y), MB.eq_true_of_and_right(Bool.not(RG.has(Y, y)), RG.distinct(Y), hY),
