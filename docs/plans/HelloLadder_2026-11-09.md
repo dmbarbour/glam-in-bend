@@ -476,19 +476,29 @@ named, and marked there when a rung is built.
       which even the Rust bootstrap's lacks: "Adding choice will require
       the runner outcome to represent zero or more transactional state
       results" (the capstone's README).
-    - `ladder-measure.creep` — planned — tests that force a performance
-      review when small rises add up (the maintainer, 2026-12-05: "We
-      can favor the 10% boundary for now, though it'd be better if we
-      aren't nickled and dimed by a series of 9.9% increases. Perhaps we
-      need some tests for performance regressions that would force a
-      review."): a set of workloads (the ladder's samples, the sharing
-      and growth families, the cursor workloads) counted against a
-      baseline kept in git from the last performance review, exact
-      counters (interactions) and instructions, a family past 10% above
-      its baseline failing the gate until a review moves the baseline in
-      a commit of its own. Its design first: which workloads, where the
-      counts come from cheaply enough for every gate, and how the
-      baseline moves. M.
+    - `ladder-measure.creep` — built 2026-12-05 — tests that force a
+      performance review when small rises add up (the maintainer,
+      2026-12-05: "We can favor the 10% boundary for now, though it'd be
+      better if we aren't nickled and dimed by a series of 9.9%
+      increases. Perhaps we need some tests for performance regressions
+      that would force a review."): a set of workloads (the ladder's
+      samples, the sharing and growth families, the cursor workloads)
+      counted against a baseline kept in git from the last performance
+      review, exact counters (interactions) and instructions, a family
+      past 10% above its baseline failing the gate until a review moves
+      the baseline in a commit of its own. Its design first: which
+      workloads, where the counts come from cheaply enough for every
+      gate, and how the baseline moves. M. Built: the ladder's last
+      check (`scripts/ladder.py`, `creep`): each hello sample's
+      instructions (`scripts/count.sh`) and interactions (`--count`)
+      against `glam/creep.txt`, the baseline written by `--rebaseline`
+      from the build of 2026-12-05 (32 samples); a sample past 10% in
+      either fails the gate (interactions also past the families' slack
+      of 8, a small sample's count a handful), a sample with no baseline
+      named. It adds about a second to the ladder. A baseline lowered by
+      hand failed it at +35.7%, as meant. Left for a later slice: the
+      sharing and growth families' and the cursor workloads' counts,
+      which the ladder makes at sizes of its own.
 
 ## Acceptance
 
