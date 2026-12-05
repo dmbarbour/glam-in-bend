@@ -81,6 +81,10 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   by disposition. A rough plan, drafted at the maintainer's request; the
   arc closed 2026-12-05, `.alloc.collect` and `.frame.adopt` planned
   past it.
+- [`LawUtility_2026-12-05.md`](LawUtility_2026-12-05.md): `law-utility`
+  steps following the laws' utility review: the redundant laws retired,
+  the marks' laws, the table's mutants, a real state meeting the tops'
+  premises, then the copy's content once freeze's design is reviewed.
 - [`KernelRefine_2026-11-24.md`](KernelRefine_2026-11-24.md): `kernel-refine`
   steps showing the kernel's heap does what the wiring model does, so
   that the materializer's premises on the source's wiring are discharged

@@ -1,0 +1,70 @@
+Mutations of a copy's mark (spike/kprim.bend's cbit, cmark, cmarked,
+lvform; spike/knet.bend's ev.at), each naming the laws of
+spike/MARK_LAWS.bend it should fail (scripts/one_law.py; docs/Proving.md,
+What to claim). Each carries a witness, a header or a heap its law
+excludes.
+
+=== fan_bit_low mark_kind
+a fan's mark a bit that reaches the kind's six, so that a marked merge
+fan reads as another kind
+--- kprim.bend
+        case True{}:
+          128
+        case False{}:
++++
+        case True{}:
+          130
+        case False{}:
+>>> witness mark_kind
+h = 4
+
+=== reads_control_bit mark_reads
+the mark read at the controls' bit whatever the kind, so that a marked
+fan reads unmarked and its events run
+--- kprim.bend
+  U32.is_ne((h .&. cbit(rk(h)) : U32), 0)
++++
+  U32.is_ne((h .&. 64 : U32), 0)
+>>> witness mark_reads
+h = 3
+
+=== control_second_bit mark_control
+a control's mark the form's second bit, which fusion's test (form 1)
+does not read, so that fusion rewrites a copied control
+--- kprim.bend
+  match ctl:
+    case True{}:
+      64
++++
+  match ctl:
+    case True{}:
+      128
+>>> witness mark_control
+h = 10
+
+=== level_form_whole mark_level
+the level form read as the whole form, the mark's bit with it, so that a
+marked fan is copied as a net built without levels
+--- kprim.bend
+  (form(h) .&. 1 : U32)
++++
+  (form(h) .&. 3 : U32)
+>>> witness mark_level
+h = 3
+
+=== event_ignores_mark event_spares_marked event_spares_marked_stk
+an event run whatever the mark, as before 2026-12-05, so that an eraser
+rewrites a copied fan
+--- knet.bend
+  ev.at.k(~S, ~note, ~room, ok && Bool.not(P.cmarked(ha)), h, st, ws, a, b, ha, hb, p)
++++
+  ev.at.k(~S, ~note, ~room, ok, h, st, ws, a, b, ha, hb, p)
+>>> witness event_spares_marked
+ok = True{}
+h = P.h_new()
+ws = []
+a = 28
+b = 32
+ha = 131
+hb = 6
+p = 2
