@@ -66,6 +66,7 @@
 import Base
 import ./FREEZE_LAWS.bend as Laws
 import ../spike/kprim.bend as P
+import ../spike/MARK_PROOF.bend as MP
 import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
 import ../spike/kmodel.bend as KMd
@@ -3854,53 +3855,9 @@ def wk.alb(+q: U32) -> {Nat.is_eq(Nat.mod(U32.to_nat(P.base(q)), 4n), 0n) == Tru
             case WCon{b1, t}:
               wk.alb.k(b0, b1, t)
 
-# a header marked keeps its kind: the mark bit 6, the kind bits 0 to 5
-def wk.rkbool(+a: Bool, +m: Bool, +c: Bool, +hz: {Bool.and(m, c) == False{} : Bool}) -> {Bool.and(Bool.or(a, m), c) == Bool.and(a, c) : Bool}:
-  match a:
-    case True{}:
-      {==}
-    case False{}:
-      hz
-
-def wk.rkb(+x: U32, +k: Nat) -> {WD.bit(U32.and(U32.or(x, 64), 63), k) == WD.bit(U32.and(x, 63), k) : Bool}:
-  +hz = Equal.trans(Bool, Bool.and(WD.bit(64, k), WD.bit(63, k)), WD.bit(U32.and(64, 63), k), False{}, Equal.sym(Bool, WD.bit(U32.and(64, 63), k), Bool.and(WD.bit(64, k), WD.bit(63, k)), WL.bit_and(64, 63, k)), WY.bit_lt_pow(U32.and(64, 63), 0n, k, {==}, MN.zero_le(k)))
-  Equal.trans(Bool, WD.bit(U32.and(U32.or(x, 64), 63), k), Bool.and(WD.bit(U32.or(x, 64), k), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), WL.bit_and(U32.or(x, 64), 63, k),
-    Equal.trans(Bool, Bool.and(WD.bit(U32.or(x, 64), k), WD.bit(63, k)), Bool.and(Bool.or(WD.bit(x, k), WD.bit(64, k)), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), Equal.cong(Bool, Bool, z => Bool.and(z, WD.bit(63, k)), WD.bit(U32.or(x, 64), k), Bool.or(WD.bit(x, k), WD.bit(64, k)), WL.bit_or(x, 64, k)),
-      Equal.trans(Bool, Bool.and(Bool.or(WD.bit(x, k), WD.bit(64, k)), WD.bit(63, k)), Bool.and(WD.bit(x, k), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), wk.rkbool(WD.bit(x, k), WD.bit(64, k), WD.bit(63, k), hz),
-        Equal.sym(Bool, WD.bit(U32.and(x, 63), k), Bool.and(WD.bit(x, k), WD.bit(63, k)), WL.bit_and(x, 63, k)))))
-
-# any bit c whose low six are clear keeps the kind: the copy's mark, a
-# control's form bit, a fan's second, an operator's field's top
-# (kprim.bend's cmark)
-def wk.rkbc(+x: U32, +c: U32, +hc: {U32.and(c, 63) == 0 : U32}, +k: Nat) -> {WD.bit(U32.and(U32.or(x, c), 63), k) == WD.bit(U32.and(x, 63), k) : Bool}:
-  +hlt = ME.subst(U32, q => {Nat.is_lt(U32.to_nat(q), Nat.pow(2n, 0n)) == True{} : Bool}, 0, U32.and(c, 63), Equal.sym(U32, U32.and(c, 63), 0, hc), {==})
-  +hz = Equal.trans(Bool, Bool.and(WD.bit(c, k), WD.bit(63, k)), WD.bit(U32.and(c, 63), k), False{}, Equal.sym(Bool, WD.bit(U32.and(c, 63), k), Bool.and(WD.bit(c, k), WD.bit(63, k)), WL.bit_and(c, 63, k)), WY.bit_lt_pow(U32.and(c, 63), 0n, k, hlt, MN.zero_le(k)))
-  Equal.trans(Bool, WD.bit(U32.and(U32.or(x, c), 63), k), Bool.and(WD.bit(U32.or(x, c), k), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), WL.bit_and(U32.or(x, c), 63, k),
-    Equal.trans(Bool, Bool.and(WD.bit(U32.or(x, c), k), WD.bit(63, k)), Bool.and(Bool.or(WD.bit(x, k), WD.bit(c, k)), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), Equal.cong(Bool, Bool, z => Bool.and(z, WD.bit(63, k)), WD.bit(U32.or(x, c), k), Bool.or(WD.bit(x, k), WD.bit(c, k)), WL.bit_or(x, c, k)),
-      Equal.trans(Bool, Bool.and(Bool.or(WD.bit(x, k), WD.bit(c, k)), WD.bit(63, k)), Bool.and(WD.bit(x, k), WD.bit(63, k)), WD.bit(U32.and(x, 63), k), wk.rkbool(WD.bit(x, k), WD.bit(c, k), WD.bit(63, k), hz),
-        Equal.sym(Bool, WD.bit(U32.and(x, 63), k), Bool.and(WD.bit(x, k), WD.bit(63, k)), WL.bit_and(x, 63, k)))))
-
-def wk.rkmc(+x: U32, +c: U32, +hc: {U32.and(c, 63) == 0 : U32}) -> {P.rk(U32.or(x, c)) == P.rk(x) : U32}:
-  WL.bit_ext(U32.and(U32.or(x, c), 63), U32.and(x, 63), k => wk.rkbc(x, c, hc, k))
-
-# each kind's mark bit clears the kind's six
-def wk.cbl(+a: Bool, +b: Bool, +o: Bool) -> {U32.and(P.cbit.k(a, b, o), 63) == 0 : U32}:
-  match a:
-    case True{}:
-      {==}
-    case False{}:
-      match b:
-        case True{}:
-          {==}
-        case False{}:
-          match o:
-            case True{}:
-              {==}
-            case False{}:
-              {==}
-
+# a header marked keeps its kind (spike/MARK_LAWS.bend's mark_kind)
 def wk.rkm(+x: U32) -> {P.rk(P.cmark(x)) == P.rk(x) : U32}:
-  wk.rkmc(x, P.cbit(P.rk(x)), wk.cbl(P.is_ctl(P.rk(x)), P.is_fan(P.rk(x)), U32.is_eq(P.rk(x), 9)))
+  MP.mk(x)
 
 # a header whose code is no eraser's (6 or 7) has a kind no eraser's
 def wk.eo(+b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, +t: Word(26n), +h: {F.fz.is_era(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, t}}}}}}}) == False{} : Bool}) -> {FM.k.ok(N.kof(P.rk(U32{WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, t}}}}}}}))) == True{} : Bool}:

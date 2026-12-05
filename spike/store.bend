@@ -16,7 +16,9 @@ import ./val.bend as V
 
 # A page's allocator, as plain data: its recycled slots, how many slots it
 # has never handed out, and how many are live. live + |free| + fresh is
-# the page's capacity, always (laws alloc_conserves, free_conserves).
+# the page's capacity, always (its laws, alloc_conserves and
+# free_conserves, retired 2026-12-05 with the store off glam's path:
+# docs/reviews/LawsUtility_2026-12-05.md, U7).
 type Meta is Data:
   Meta{free: List<&2, U32>, fresh: Nat, live: Nat}
 

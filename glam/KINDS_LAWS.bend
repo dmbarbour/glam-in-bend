@@ -277,7 +277,8 @@ law tpl_cross:
 # (copied-set.loop.compose.freeze): under tpl_live's premises, at any word
 # x off the error count's slot, the source freeze_tree hands back has x's
 # kind as before, and x's word too where x's slot is no base's (mod 4):
-# the walk marks the copied controls' headers, kinds kept, and the write
+# the walk marks the copied nodes' headers (a control's, a fan's, an
+# operator's; spike/MARK_LAWS.bend), kinds kept, and the write
 # phase counts errors in one header word. So that freeze keeps the copied
 # set's contract (principal and port words, kinds, the capacity), proved
 # where positioned demand's is a premise.

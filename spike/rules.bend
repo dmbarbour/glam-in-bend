@@ -2155,6 +2155,35 @@ def takes_held(+a: NodeKind, +b: NodeKind, +t: Bool) -> Bool:
 def ev_takes_held(+a: NodeKind, +b: NodeKind, +p: Nat) -> Bool:
   rule_held(a, b, event(a, b, p))
 
+# a new node of a kind holding a payload (holds: a value, a control's
+# offset) takes one from its source, never none, so that the kernel
+# writes the word its readers read (law rules_give_held)
+def spec_gives(sp: Spec) -> Bool:
+  match sp:
+    case Spec{k, +s}:
+      Bool.not(holds_some(holds(k))) || src_followed(s)
+
+def specs_give(xs: List<&2, Spec>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{sp, t}:
+      spec_gives(sp) && specs_give(t)
+
+def rule_gives(r: Rule) -> Bool:
+  match r:
+    case RWire{xs, ls}:
+      specs_give(xs)
+    case RStuck{}:
+      True{}
+
+def gives_held(+a: NodeKind, +b: NodeKind, +t: Bool) -> Bool:
+  rule_gives(rule(a, b, t))
+
+# and so does every event's (law events_give_held)
+def ev_gives_held(+a: NodeKind, +b: NodeKind, +p: Nat) -> Bool:
+  rule_gives(event(a, b, p))
+
 # Levels (spike-operators.levels)
 # ------
 #
@@ -2337,20 +2366,6 @@ def expected(+a: NodeKind, +b: NodeKind, +xs: List<&2, Spec>) -> List<&2, End>:
   List.append(&2, End, aux_ends(Nat.sub(arity(a), 1n), 0n),
     List.append(&2, End, aux_ends(Nat.sub(arity(b), 1n), 2n), new_ends(xs, 0n)))
 
-def all_once(+ls: List<&2, Link>, es: List<&2, End>) -> Bool:
-  match es:
-    case Nil{}:
-      True{}
-    case Con{e, t}:
-      nat_eq(uses(ls, e), 1n) && all_once(ls, t)
-
-def ends_count(ls: List<&2, Link>) -> Nat:
-  match ls:
-    case Nil{}:
-      0n
-    case Con{l, t}:
-      2n+ends_count(t)
-
 def is_stuck(r: Rule) -> Bool:
   match r:
     case RStuck{}:
@@ -2512,14 +2527,6 @@ def lin_rewrites(+a: NodeKind, +b: NodeKind, +t: Bool) -> Bool:
 def lin_fewer(+a: NodeKind, +b: NodeKind, +t: Bool) -> Bool:
   nat_eq(made(rule.full(lf.full(a), lf.full(b), t)), 0n) ||
     (Bool.not(is_lin(a) || is_lin(b)) || Nat.is_lt(made(rule(a, b, t)), made(rule.full(lf.full(a), lf.full(b), t))))
-
-# every end the rule must link is linked exactly once, and nothing else
-def linear(+a: NodeKind, +b: NodeKind, r: Rule) -> Bool:
-  match r:
-    case RWire{+xs, +ls}:
-      all_once(ls, expected(a, b, xs)) && nat_eq(ends_count(ls), List.length(&2, End, expected(a, b, xs)))
-    case _:
-      True{}
 
 # the ends of a rule's links, in order, two a link
 def ends(ls: List<&2, Link>) -> List<&2, End>:
@@ -2910,41 +2917,6 @@ def ev.shr.r(r: Rule, +a: NodeKind, +b: NodeKind) -> Bool:
 # end (law events_shrink)
 def ev_shrinks(+a: NodeKind, +b: NodeKind, +p: Nat) -> Bool:
   ev.shr.r(event(a, b, p), a, b)
-
-def ev.m_eq(m: Maybe<&2, Nat>, +n: Nat) -> Bool:
-  match m:
-    case Some{x}:
-      nat_eq(x, n)
-    case None{}:
-      False{}
-
-def ev.side.c(a: NodeKind, +k: NodeKind, +p: Nat) -> Bool:
-  match a:
-    case KCopy{}:
-      ev.m_eq(lf.dead_a(k), Nat.sub(p, 1n))
-    case KMerge{}:
-      ev.m_eq(lf.dead_b(k), Nat.add(p, 1n))
-    case _:
-      True{}
-
-def ev.side.x(xs: List<&2, Spec>, +a: NodeKind, +p: Nat) -> Bool:
-  match xs:
-    case Con{Spec{k, s}, Nil{}}:
-      ev.side.c(a, k, p)
-    case _:
-      True{}
-
-def ev.side.r(r: Rule, +a: NodeKind, +p: Nat) -> Bool:
-  match r:
-    case RWire{xs, ls}:
-      ev.side.x(xs, a, p)
-    case RStuck{}:
-      True{}
-
-# the linear fan an event makes is the kind whose derived rules have the
-# side erased that the event erased (law events_side)
-def ev_side(+a: NodeKind, +b: NodeKind, +p: Nat) -> Bool:
-  ev.side.r(event(a, b, p), a, p)
 
 def ev.last.k(k: NodeKind, +a: NodeKind) -> Bool:
   match k:
