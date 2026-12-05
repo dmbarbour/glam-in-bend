@@ -544,8 +544,8 @@ law tpl_capacity:
 # are proved: its list as long as its count, each base aligned with a
 # header no eraser's in the words it leaves (the root's a premise; a
 # peer's by the walk's own test, its code an eraser's never pushed), the
-# words full at their depth (its one write, a control's mark, keeps
-# every header's kind). Premises the net's (.walk.tree): the walk's bases'
+# words full at their depth (its one write, a copy's mark on a control,
+# a fan or an operator, keeps every header's kind). Premises the net's (.walk.tree): the walk's bases'
 # port positions distinct, its count within 2^j, j below 30. Not
 # claimed: that the materializer serves only the second.
 # Record: copy-reduced-function-nets
