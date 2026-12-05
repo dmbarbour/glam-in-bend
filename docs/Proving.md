@@ -616,6 +616,12 @@ it alone taught. Add to this file what a new proof teaches.
   bits first, so it wants `Word.cmp(n, t, t) == EQ` on a stuck tail
   (`wb.cmp_refl`). U32.add has no associativity law; the few
   identities needed compute so.
+- **A law's statement may name what it repeats.** A plain definition in
+  the model (`FM.src.view(h)`, `FM.tree.curs(h, v)`) stands for the term
+  it names in a law's statement, and the checker unfolds it where a
+  proof meets the term: the proofs written over the long terms checked
+  unchanged when five laws files took the names
+  (`docs/reviews/Laws_2026-12-04.md`, L3).
 - **A returned pair is destructured by a helper.** `(+x, +g) = f(...)`
   is refused, a match on a computed value: pass the call's result to a
   helper whose parameter is the pair, and destructure it there
