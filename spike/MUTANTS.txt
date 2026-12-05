@@ -3,6 +3,22 @@
 # proof or the code it follows changes:
 #   python3 -I scripts/one_law.py spike/PROOF.bend LAW --mutants spike/MUTANTS.txt
 #
+#
+# Laws no mutation here names, each with its reason (law-utility.mutants;
+# docs/reviews/LawsUtility_2026-12-05.md, U6): the rule table's other laws
+# are closed enumerations over spike/rules.bend's table, a decision
+# procedure each, so a fault of the table they forbid fails them by
+# evaluation; the table's mutations below sample one fault of each kind.
+# One kind no law forbids, found by them: a new node of a kind that holds
+# a payload made with none (an operator without its builtin, a
+# superposed application taking the fan's label for its level) survives
+# rules_keep_fits; the law it wants is the review's candidate. The free
+# list's, the wiring's and the placement's laws are over Nat models
+# (freelist.bend, wiring.bend, kplace.bend) with no code in them, a
+# mutation of a model one of a definition the laws over it use; the
+# control runs' (ctl.bend) likewise; marked_unfused's and the raise and
+# drop laws' faults are below.
+#
 # Raising a copy (the laws raise_*): each mutation breaks what raising
 # commutes with, not only what a rule computes. A fault that raising
 # still commutes with, such as a guard of >= for >, is for other laws.
@@ -238,3 +254,148 @@ h1 = 9
 o1 = 2147483649
 h2 = 329
 o2 = 2147483649
+
+# The rule table (law-utility.mutants, 2026-12-05): one fault of each kind
+# the table's laws forbid, each refuted by the law it names evaluating the
+# table, the laws being closed enumerations over it, no witness needed.
+
+=== annihilate_one_link rules_exact
+two fans of one duplication annihilating with one of their two links, an
+auxiliary pair left unlinked
+--- rules.bend
+      RWire{[], [lk(ex(0n), ex(2n)), lk(ex(1n), ex(3n))]}
++++
+      RWire{[], [lk(ex(0n), ex(2n))]}
+
+=== annihilate_end_twice rules_exact
+the annihilation linking one end twice and another not at all
+--- rules.bend
+      RWire{[], [lk(ex(0n), ex(2n)), lk(ex(1n), ex(3n))]}
++++
+      RWire{[], [lk(ex(0n), ex(2n)), lk(ex(0n), ex(3n))]}
+
+=== beta_uncrossed rules_polarized
+beta joining the application's argument to the body and its result to
+the variable, uncrossed
+--- rules.bend
+          RWire{[], [lk(ex(0n), ex(3n)), lk(ex(1n), ex(2n))]}
++++
+          RWire{[], [lk(ex(0n), ex(2n)), lk(ex(1n), ex(3n))]}
+
+=== dup_fn_dead_kind rules_kinds_live
+duplicating a function making a free node where a function belongs
+--- rules.bend
+      RWire{[Spec{KFn{}, SPayB{}}, Spec{KFn{}, SPayB{}}, Spec{KCopy{}, SFanA{}}, Spec{KMerge{}, SFanA{}}],
++++
+      RWire{[Spec{KFree{}, SPayB{}}, Spec{KFn{}, SPayB{}}, Spec{KCopy{}, SFanA{}}, Spec{KMerge{}, SFanA{}}],
+
+=== error_apply_makes_fn erasers_native
+applying an error making a function beside the eraser it makes
+--- rules.bend
+      RWire{[Spec{KEraN{}, SNone{}}, Spec{KEraP{}, SNone{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(1n, 0n), ex(1n))]}
++++
+      RWire{[Spec{KEraN{}, SNone{}}, Spec{KFn{}, SNone{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(1n, 0n), ex(1n))]}
+
+=== copy_event_wrong_side events_as_components
+a copy fan's event at port 1 keeping the side the eraser erased
+--- rules.bend
+          RWire{[Spec{KCopyR{}, SFanA{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
++++
+          RWire{[Spec{KCopyL{}, SFanA{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
+
+=== op_event_makes_two events_one_node
+an operator whose result is erased becoming two erasers
+--- rules.bend
+def ev.op.p(p: Nat) -> Rule:
+  match p:
+    case 1n:
+      RWire{[Spec{KEraN{}, SNone{}}], [lk(nw(0n, 0n), ex(0n))]}
++++
+def ev.op.p(p: Nat) -> Rule:
+  match p:
+    case 1n:
+      RWire{[Spec{KEraN{}, SNone{}}, Spec{KEraN{}, SNone{}}], [lk(nw(0n, 0n), ex(0n))]}
+
+=== dup_fn_self_link rules_no_self_links
+duplicating a function linking two ports of one new fan
+--- rules.bend
+         lk(ex(2n), nw(2n, 0n)), lk(nw(2n, 1n), nw(0n, 1n)), lk(nw(2n, 2n), nw(1n, 1n)),
++++
+         lk(ex(2n), nw(2n, 0n)), lk(nw(2n, 1n), nw(2n, 2n)), lk(nw(0n, 1n), nw(1n, 1n)),
+
+=== copy_event_ends_swapped events_polarized
+a copy fan's event linking its new node's ports to the swapped ends
+--- rules.bend
+          RWire{[Spec{KCopyR{}, SFanA{}}], [lk(nw(0n, 0n), ex(0n)), lk(nw(0n, 1n), ex(1n))]}
++++
+          RWire{[Spec{KCopyR{}, SFanA{}}], [lk(nw(0n, 0n), ex(1n)), lk(nw(0n, 1n), ex(0n))]}
+
+# The builtins' values (law-utility.mutants): the native path's
+# arithmetic and its placeholders, each refuted by a witness.
+
+=== last_two_repeats builtin_last_agrees
+the builtin given its last argument by builtin_last using the first
+number twice
+--- val.bend
+def last.x2(+op: U32, +a: U32, x: Val) -> Val:
+  match x:
+    case VNum{+b}:
+      num2(op, a, b)
++++
+def last.x2(+op: U32, +a: U32, x: Val) -> Val:
+  match x:
+    case VNum{+b}:
+      num2(op, a, a)
+>>> witness builtin_last_agrees
+op = 2
+args = [V.VNum{5}]
+x = V.VNum{3}
+
+=== flat_first_twice flat_two_applies_as_fun
+a flat form given its last argument using its first number twice
+--- val.bend
+  match arith:
+    case True{}:
+      last.x3(op, a, b, x)
++++
+  match arith:
+    case True{}:
+      last.x3(op, a, a, x)
+>>> witness flat_two_applies_as_fun
+op = 3
+need = 1
+a = 2
+b = 3
+x = V.VNum{4}
+
+=== norm_keeps_flat norm_not_placeholder
+normalizing leaving a flat form at the top of a value
+--- val.bend
+    case VP2{+op, +need, +a, +b}:
+      VFun{op, need, [VNum{a}, VNum{b}]}
++++
+    case VP2{+op, +need, +a, +b}:
+      VP2{op, need, a, b}
+>>> witness norm_not_placeholder
+v = V.VP2{2, 1, 5, 3}
+
+=== collected_unnormed apply_keeps_clean
+a flat form collecting an argument without normalizing it
+--- val.bend
+      VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
++++
+      VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, x]}
+>>> witness apply_keeps_clean
+f = V.VP2{3, 2, 1, 2}
+x = V.VP2{2, 1, 5, 3}
+
+=== norm_nests_flat norm_keeps_clean
+normalizing a flat form into a builtin that collects a flat form
+--- val.bend
+    case VP2{+op, +need, +a, +b}:
+      VFun{op, need, [VNum{a}, VNum{b}]}
++++
+    case VP2{+op, +need, +a, +b}:
+      VFun{op, need, [VNum{a}, VP2{op, need, a, b}]}
+>>> witness norm_keeps_clean
+v = V.VP2{2, 1, 5, 3}

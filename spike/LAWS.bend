@@ -28,6 +28,7 @@ law rules_polarized:
 # matches the collected arguments where they lie, computes what V.builtin
 # computes on them with that argument appended: the kernel's shortcut
 # adds no semantics of its own.
+# Record: operator-nodes
 law builtin_last_agrees:
   for +op: U32
   for +args: List<&2, V.Val>
@@ -37,6 +38,7 @@ law builtin_last_agrees:
 # LAW: applying the kernel's flat form of a builtin given two numbers,
 # V.VP2, computes what applying the VFun it stands for computes, seen
 # through V.norm (named vp2_agrees until 2026-11-01).
+# Record: operator-nodes
 law flat_two_applies_as_fun:
   for +op: U32
   for +need: U32
@@ -48,6 +50,7 @@ law flat_two_applies_as_fun:
 # LAW: V.norm leaves no placeholder (VP2) at the top of a value, only a
 # free slot, which the kernel reports as an error wherever it reads one as
 # a value.
+# Record: operator-nodes
 law norm_not_placeholder:
   for +v: V.Val
   {V.is_ph(V.norm(v)) == V.is_free(v) : Bool}
@@ -55,6 +58,7 @@ law norm_not_placeholder:
 # LAW: applying a value whose collected arguments hold no placeholder, to
 # anything but a free slot, yields one whose collected arguments hold
 # none: each argument is collected normalized.
+# Record: operator-nodes
 law apply_keeps_clean:
   for +f: V.Val
   for +x: V.Val
@@ -62,6 +66,7 @@ law apply_keeps_clean:
 
 # LAW: normalizing keeps a value's collected arguments free of
 # placeholders.
+# Record: operator-nodes
 law norm_keeps_clean:
   for +v: V.Val
   {Bool.or(Bool.not(V.clean(v)), V.clean(V.norm(v))) == True{} : Bool}

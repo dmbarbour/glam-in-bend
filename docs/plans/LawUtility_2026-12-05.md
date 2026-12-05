@@ -53,10 +53,23 @@ mutants between.
     field kept (division by 2^8, `P.fld`). KINDS_LAWS' `freeze_frame`
     comment still says the walk marks the copied controls: with KINDS'
     next change.
-  - `law-utility.mutants` — planned — the rule table's mutants (U6): a
-    dozen faults of the table each naming the laws it breaks, and the
-    reasons for the laws none names; the builtins' value laws given their
-    record and a mutant each. S.
+  - `law-utility.mutants` — built 2026-12-05 — the rule table's mutants
+    (U6): a dozen faults of the table each naming the laws it breaks,
+    and the reasons for the laws none names; the builtins' value laws
+    given their record and a mutant each. S. Built: ten faults of the
+    rule table in spike/MUTANTS.txt (an annihilation's link dropped or
+    doubled, beta uncrossed, a dead kind or a function made by a rule, a
+    self-linked new fan, a copy fan's event keeping the wrong side or
+    swapping its ends, an operator's event making two nodes), each
+    refuted by the law it names (`rules_exact`, `rules_polarized`,
+    `rules_kinds_live`, `erasers_native`, `rules_no_self_links`,
+    `events_as_components`, `events_polarized`, `events_one_node`), and
+    the five value laws a mutant each, refuted by witnesses, their
+    record `operator-nodes`. The reasons for the laws none names stated
+    (closed enumerations; the Nat models). Found by two that survived:
+    no law says a new node of a payload-holding kind takes a payload (an
+    operator made without its builtin passes every law), a candidate
+    law, S.
   - `law-utility.state` — planned — a real state meets the tops'
     premises (U4, N6): a closed law, by computation, that the state
     before one small program's first serve meets `root_step`'s premises,
