@@ -1,6 +1,9 @@
 Mutations of the code a serve's kinds follow, each naming the laws of
 glam/KINDS_LAWS.bend it should fail (docs/Proving.md; the gate runs
 scripts/one_law.py --mutants on this file).
+The largest run 1202 MB, near the default cap; this one a quarter above
+it (2026-12-05, docs/reviews/Gate_2026-12-04.md, G5):
+cap: 2000 300
 
 === cursor_far_next_word emits_word tpl_word tpl_root_cross tpl_cross
 a crossing recording the word after the one its port faced, so that its
