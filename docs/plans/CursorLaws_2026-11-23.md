@@ -75,7 +75,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
 
 ## Steps
 
-- `cursor-laws` — planned — the steps below.
+- `cursor-laws` — built 2026-12-05, the arc closed (`.alloc.collect`,
+  `.frame.adopt` planned past it) — the steps below.
   - `cursor-laws.sources` — built 2026-11-23 — the proofs' generators
     in git (F1, H1), `glam/proofgen/` (its README).
     - `cursor-laws.sources.commit` — built 2026-11-23 — 26 Python
@@ -163,7 +164,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       invariant across serves, carried to `.loop`: the index's keys the
       positions of copied trees' boundaries not yet joined, so that no
       serve meets its own.
-  - `cursor-laws.materializer` — active — the materializer's
+  - `cursor-laws.materializer` — built 2026-12-04 — the materializer's
     composition under laws (`laws-over-tests`; F6, H2, F3). M to L.
     - `cursor-laws.materializer.compose` — built 2026-11-24 — on the
       side branch `cursor-laws-serve`. The copy, its crossings and the
@@ -1328,8 +1329,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       after, and the gate's (`.watch`). A refactor that slows the gate
       is reverted or justified.
     - M.
-  - `cursor-laws.loop` — active — the invariant established and kept
-    across serves (F7, H5).
+  - `cursor-laws.loop` — built 2026-12-02 — the invariant established
+    and kept across serves (F7, H5).
     - `cursor-laws.loop.base` — built 2026-11-25 — `.code` and
       `.situate`. As planned: the first use made through
       `R.cursor` on an empty index (H8). `situate_pend` (P6): a fresh
@@ -1378,7 +1379,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         the alignment lemmas; the realization of the empty index by
         `s`'s word 3. Not claimed: the reserve's and the doubling's
         paths, where the free list is empty (`px_grow`, `.loop.shape`).
-    - `cursor-laws.loop.shape` — active — one change of the
+    - `cursor-laws.loop.shape` — built 2026-12-02 — one change of the
       invariant, every law restated once. L. With it, the index's keys
       across serves: those of copied trees' boundaries not yet joined,
       so that a serve's crossings start absent (`cxs_start`'s premise,
@@ -1442,26 +1443,25 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           cursor between serves, was dropped: carrying it through the
           crossings needs the index laid out at each step, which only
           the heap-level laws keep.
-      - `cursor-laws.loop.shape.track` — active — the tracked nodes
-        after a serve, the copy's nodes taken from the free list added
-        (`M ++ ns`): laid out, bases and past kept, from the free
-        list's nodes being laid out apart (`IM.fl.ok`).
-        Redesigned 2026-11-25: one tracked list for a whole run, every
-        node a serve may touch among it, laid out, bases and past once;
-        each serve's laws take the sub-list they name, the old nodes and
-        the copy's. Built on the side branch: `px_sub` (P11's, the
-        invariant over a sub-list holding the live, free and index's
-        nodes; its mutant, a faced port's link word off one tracked node
-        enough, caught). For the tracked nodes' facts over a sub-list,
-        the lemmas already written serve: `GP.lay_sub` with
-        `SP.apall_of` (a distinct sub-list of a list laid out),
-        `GP.bases_sub`, `SP.kpast_sub`; copies of them, written first,
-        were dropped, found by their names after the finder's rule was
-        skipped. Left for `.serve`: the sub-list's shape `M ++ ns`,
-        the copy's nodes last.
-        Found 2026-11-25, reading `serve_pend`'s conclusion: after a
-        serve the tracked nodes are `M ++ pls`, the copy's holes kept and
-        its other nodes, now the host's, dropped; so a run's tracked list
+      - `cursor-laws.loop.shape.track` — built 2026-11-27 — the tracked
+        nodes after a serve, the copy's nodes taken from the free list
+        added (`M ++ ns`): laid out, bases and past kept, from the free
+        list's nodes being laid out apart (`IM.fl.ok`). Redesigned
+        2026-11-25: one tracked list for a whole run, every node a serve
+        may touch among it, laid out, bases and past once; each serve's
+        laws take the sub-list they name, the old nodes and the copy's.
+        Built on the side branch: `px_sub` (P11's, the invariant over a
+        sub-list holding the live, free and index's nodes; its mutant, a
+        faced port's link word off one tracked node enough, caught). For
+        the tracked nodes' facts over a sub-list, the lemmas already
+        written serve: `GP.lay_sub` with `SP.apall_of` (a distinct
+        sub-list of a list laid out), `GP.bases_sub`, `SP.kpast_sub`;
+        copies of them, written first, were dropped, found by their
+        names after the finder's rule was skipped. Left for `.serve`:
+        the sub-list's shape `M ++ ns`, the copy's nodes last. Found
+        2026-11-25, reading `serve_pend`'s conclusion: after a serve the
+        tracked nodes are `M ++ pls`, the copy's holes kept and its
+        other nodes, now the host's, dropped; so a run's tracked list
         shrinks with each serve and grows only where the next copy takes
         nodes past the tracked prefix of the free list. Those nodes join
         the tracked list on two conditions: laid out apart from it, and
@@ -1894,7 +1894,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       port one word on and a leave linking one word past p, refuted by
       witnesses on `glam/witness.bend`'s heaps, which glam/LOOP_PROOF.bend
       now imports.
-  - `cursor-laws.alloc` — active — reviewed 2026-11-26
+  - `cursor-laws.alloc` — built 2026-12-04, `.collect` planned and
+    `.sound` tentative past the arc — reviewed 2026-11-26
     (`docs/reviews/Alloc_2026-11-26.md`, the second reviewer's
     `AllocFable_2026-11-26.md`); five questions to the maintainer.
     Found:
@@ -2329,13 +2330,14 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     - When: now, with `.loop`'s laws restated once; after the loop
       closes; or with `kernel-refine`. What each costs in proofs
       restated and verdict time.
-  - `cursor-laws.frame` — active — the frame pattern reviewed:
-    where a fact about one node's words is carried step by step through
-    an operation that has a frame law, the frame law over the tracked
-    lists without that node, and where needed a policy keeping the node
-    out of the operation's reach, may replace the step-by-step proof
-    (`serve_ends`, `serve-spares-last-free`; docs/Proving.md, Keep the
-    node a fact is about out of the operation's reach).
+  - `cursor-laws.frame` — built 2026-11-28, `.adopt` planned past the
+    arc — the frame pattern reviewed: where a fact about one node's
+    words is carried step by step through an operation that has a frame
+    law, the frame law over the tracked lists without that node, and
+    where needed a policy keeping the node out of the operation's reach,
+    may replace the step-by-step proof (`serve_ends`,
+    `serve-spares-last-free`; docs/Proving.md, Keep the node a fact is
+    about out of the operation's reach).
     - `cursor-laws.frame.survey` — built 2026-11-28 — the laws and the
       open steps read for facts about one node's words carried step by
       step through an operation that has a frame law, or will. Costs
@@ -2412,19 +2414,20 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     history. `wiring-premise-before-refinement` is mostly an ordering
     decision. Its why (the source's wiring as the audit's verdict, one
     owner) stays, and its route and timing move to the plans.
-    - `cursor-laws.records.stale` — active — the records read again for
-      content that no longer holds, apart from the when (the maintainer,
-      2026-11-25). Seen in the cleanup: rings where the index replaced
-      them (`self-copies-are-cursors`' "a ring of cursors",
-      `corruption-reported-when-cheap`), `splice-frame-premises`' Context
-      on templates that "link every eraser", and `drops-stop-at-index`'
-      Context on peeling and fusion, which `drop-runs-fuse` changed. A
-      record whose decision still holds is revised in place, its rev
-      moved; one that no longer holds is deleted once nothing cites it.
-      Read 2026-12-04, every record against the code, laws, plans and
-      tools by two agents, each finding checked before an edit: 16 records
-      revised in place, their revs moved (the ring where the index
-      replaced it in `self-copies-are-cursors`, `serve-write-sets-hybrid`,
+    - `cursor-laws.records.stale` — built 2026-12-05 — the records read
+      again for content that no longer holds, apart from the when (the
+      maintainer, 2026-11-25). Seen in the cleanup: rings where the
+      index replaced them (`self-copies-are-cursors`' "a ring of
+      cursors", `corruption-reported-when-cheap`),
+      `splice-frame-premises`' Context on templates that "link every
+      eraser", and `drops-stop-at-index`' Context on peeling and fusion,
+      which `drop-runs-fuse` changed. A record whose decision still
+      holds is revised in place, its rev moved; one that no longer holds
+      is deleted once nothing cites it. Read 2026-12-04, every record
+      against the code, laws, plans and tools by two agents, each
+      finding checked before an edit: 16 records revised in place, their
+      revs moved (the ring where the index replaced it in
+      `self-copies-are-cursors`, `serve-write-sets-hybrid`,
       `finished-sources-freeze`, `splice-frame-premises` and
       `copy-links-two-way`; retired laws and lemmas in
       `laws-name-link-words` and `step-laws-conclude-next-premises`;
@@ -2434,23 +2437,23 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `ring-ports-faced-off-positions`' premise;
       `generated-outputs-checked-in`' tense; `copied-controls-unfused`'
       and `header-kind-byte`'s readers and forms; `cursors-indexed`'
-      citation of a deleted record). Four ask the maintainer, the decision
-      against what is built: `splice-frame-premises`' check where the
-      compiler's templates enter (`book.tk` checks nothing);
+      citation of a deleted record). Four ask the maintainer, the
+      decision against what is built: `splice-frame-premises`' check
+      where the compiler's templates enter (`book.tk` checks nothing);
       `free-mark-internal`, the audit reading the mark's encoding itself
       (`KN.free_ok`); `copied-nodes-untouched`' marks as a bitmap per
       source, where a control's header bit is what is built;
       `cost-as-low-as-feasible`' "AGENTS.md's 10% rule", which AGENTS.md
       does not hold. Left for the next change to `spike/kprim.bend`: its
       comment "Only raises fuse" above `compose`, which fuses drop runs
-      too; corrected with the marks (2026-12-05). The four reviewed with Fable
-      (docs/reviews/Records_2026-12-04.md, the second reviewer's
-      RecordsFable_2026-12-04.md): the check decided and never built, and
-      a records cleanup that cut its "stopgap"; the audit's tie deferred
-      to a step that does not name it; the marks on every copied kind
-      built on controls alone, a gap open for fans and operators; the 10%
-      the agent's own starting point, never AGENTS.md's. Each with a
-      recommendation and a narrow question.
+      too; corrected with the marks (2026-12-05). The four reviewed with
+      Fable (docs/reviews/Records_2026-12-04.md, the second reviewer's
+      RecordsFable_2026-12-04.md): the check decided and never built,
+      and a records cleanup that cut its "stopgap"; the audit's tie
+      deferred to a step that does not name it; the marks on every
+      copied kind built on controls alone, a gap open for fans and
+      operators; the 10% the agent's own starting point, never
+      AGENTS.md's. Each with a recommendation and a narrow question.
   - `cursor-laws.watch` — planned — throughout: the gate's sections and
     the proofs' check times recorded at each step's commit. A step that
     slows iteration much is followed by one that speeds it (the
