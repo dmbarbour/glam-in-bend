@@ -18,6 +18,11 @@ import ./freeze.bend as F
 # - an eraser at that LiftC's port 1 makes its event, the LiftC an
 #   eraser node, unless it is marked (copied-nodes-untouched; the erasers
 #   review's X1).
+# - a fan a copy has taken still makes its event, an eraser at its port 2
+#   rewriting it: copied-nodes-untouched rules it kept, but only controls
+#   carry the mark. This case states the gap as it stands, so that it
+#   fails, to be turned, when cells-freeze.sharing.cursors.growth.marks
+#   marks the other kinds (docs/reviews/Records_2026-12-04.md, R3).
 # Run by scripts/ladder.py, which expects `ok` alone.
 #
 #   bend glam/test_mark.bend
@@ -73,12 +78,39 @@ def whole_marks(r: P.H & T.Tpl) -> Bool:
 def erased_out() -> T.Tpl:
   T.Tpl{[ctl(R.KLiftC{}, 0), T.TN{R.KEraN{}, V.PNone{}}], [ln(0, 1, 1, 0)], T.TE{0, 0}, 2}
 
+# a duplicating fan at the interface, a number at its port 1, an eraser
+# at its port 2 (a static once loaded): the kept side a copy would name
+def fan_erased() -> T.Tpl:
+  T.Tpl{[T.TN{R.KCopy{}, V.PNone{}}, num(5), T.TN{R.KEraN{}, V.PNone{}}], [ln(0, 1, 1, 0), ln(0, 2, 2, 0)], T.TE{0, 0}, 3}
+
+# how many nodes the copy read back: the fan and its number
+def took(r: P.H & F.Fz) -> String:
+  (h, z) = r
+  match z:
+    case F.Fz{t, curs, +n}:
+      U32.show(n)
+
+def taken(r: P.H & F.Fz) -> P.H:
+  (h, z) = r
+  h
+
 def kind_at(r: P.H & U32) -> U32:
   (h, +hd) = r
   P.rk(hd)
 
 def settled_kind(h: P.H) -> U32:
   kind_at(P.rd(KN.ev.settle(h, N.Ext4{33, P.era(), P.era(), P.era()}), 32))
+
+def fan_kind(+same: Bool) -> String:
+  match same:
+    case True{}:
+      "kept"
+    case False{}:
+      "rewritten"
+
+# the fan's kind after the event at its port 2
+def fan_settled(h: P.H) -> String:
+  fan_kind(U32.is_eq(kind_at(P.rd(KN.ev.settle(h, N.Ext4{34, P.era(), P.era(), P.era()}), 32)), N.kcode(R.KCopy{})))
 
 def check.k(+same: Bool, got: String, want: String, name: String) -> String:
   match same:
@@ -115,4 +147,7 @@ def main() -> String:
     check(bool_s(tree_marks(F.freeze_tree(KN.load(at_root()), 32))), "marked", "taken by a copy") ++
     check(bool_s(whole_marks(F.freeze(KN.load(at_root())))), "unmarked", "read back whole") ++
     check(U32.show(settled_kind(KN.load(erased_out()))), "7", "an unmarked control's event") ++
-    check(U32.show(settled_kind(marked_at(KN.load(erased_out()), 32))), "11", "a marked control kept"))
+    check(U32.show(settled_kind(marked_at(KN.load(erased_out()), 32))), "11", "a marked control kept") ++
+    check(took(F.freeze_tree(KN.load(fan_erased()), 32)), "2", "the fan taken by a copy") ++
+    check(fan_settled(KN.load(fan_erased())), "rewritten", "a fan's event, no copy taken") ++
+    check(fan_settled(taken(F.freeze_tree(KN.load(fan_erased()), 32))), "rewritten", "a copied fan's event: the gap"))
