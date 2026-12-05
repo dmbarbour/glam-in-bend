@@ -1,6 +1,6 @@
 # Cost is kept as low as feasible: no targets, trimmed in cycles, regressions resisted
 
-`cost-as-low-as-feasible` · maintainer · rev 7501436
+`cost-as-low-as-feasible` · maintainer · rev f5b5927
 
 **Context.** The cost review (`docs/reviews/Cost_2026-11-22.md`,
 `ladder-measure.roi`) found the cursor workload at about 7,600
@@ -19,12 +19,24 @@ squeeze down during performance cycles then resist regressions."
 - A tradeoff against cost is still weighed as one: lower cost is
   always good, not always worth its price elsewhere.
 
+On how far a rise is chased (2026-12-05): "We don't look into every
+performance regression, lest we spend too much time spinning on
+intermediate code. We can favor the 10% boundary for now, though it'd
+be better if we aren't nickled and dimed by a series of 9.9% increases.
+Perhaps we need some tests for performance regressions that would force
+a review."
+
 **Consequences.**
-- A change that raises cost is looked at, as AGENTS.md's 10% rule asks,
-  and a measured regression is a finding, not a budget spent.
+- A rise past 10% in the spot check is looked into before its commit;
+  a smaller one is noted in the plan, not chased, so that intermediate
+  code is not tuned. A measured regression is a finding, not a budget
+  spent.
+- Small rises must not add up unseen: tests against a baseline kept
+  from the last performance review force a review when they do
+  (`ladder-measure.creep`).
 - Gate checks that catch growth (the ladder's growth families,
   `cells-freeze.sharing.cursors.growth.gate`) serve the second half of
   the rule.
 
-**Rule lives in:** `AGENTS.md` (Measuring); `ladder-measure` in
-`docs/plans/HelloLadder_2026-11-09.md`.
+**Rule lives in:** `AGENTS.md` (Measuring); `ladder-measure` and
+`ladder-measure.creep` in `docs/plans/HelloLadder_2026-11-09.md`.

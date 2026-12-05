@@ -1,6 +1,6 @@
 # The splice's frame law: its premises and who discharges them
 
-`splice-frame-premises` · maintainer · rev 3afb8e1
+`splice-frame-premises` · maintainer · rev f5b5927
 
 **Context.** The splice's frame law (`serve-write-sets-hybrid`: an exact
 list of the words its two passes write) rests on facts the splice
@@ -27,8 +27,14 @@ record Fable's target for allocation."
 - The template's premises are one model predicate (`SM.tpl.ok`): each
   end names a slot the node pass writes, at port 0 for an eraser and
   below 3 for a node (`splice-erasers-static`). Port uniqueness is no
-  frame premise. Discharged by a law on what freeze builds; for the
-  compiler's templates, a check where they enter (`book.tk`).
+  frame premise. Discharged for freeze's templates by a law on what
+  freeze builds (`tpl_ok`); for the compiler's, by a check where they
+  enter (`book.tk`), a stopgap until a law on what lowering builds
+  replaces it. The check reads the premise in one pass, the nodes being
+  no more than the template's size and each of them so a slot of its
+  own; it also asks each link's ends to be among the nodes, which the
+  premise, reading slots, does not. A law ties it to the premise
+  (`cells-freeze.nested.host.splice.entry.law`).
 - The header's words are an exact named list (the error count and the
   value table's four words, the head beside them), not a class; "the
   tracked nodes lie past the header" is a premise of the serve's
@@ -40,8 +46,10 @@ record Fable's target for allocation."
   its premises hold together at an instance.
 - A stray header write in the splice is refuted, the list being exact;
   growth, when it enters, widens the list, a law change.
-- A runtime check stands at the compiler's boundary, marked to go when a
-  law replaces it (the maintainer's direction: laws over audits).
+- A check stands at the compiler's boundary, once a module, a template
+  that fails it refused with a diagnostic at its definition's line; it
+  goes when a law on lowering replaces it (the maintainer's direction:
+  laws over audits).
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.nested.host.splice` and `cells-freeze.nested.host.alloc`.

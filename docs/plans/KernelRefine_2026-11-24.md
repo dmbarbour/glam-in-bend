@@ -29,13 +29,17 @@ kernel's own state, which no law has yet been stated over
     (`static-links-count-as-nodes`); the reserve in the free list's
     model, or read back as free list then reserve. Laws over the model
     restated where they change, with the maintainer's approval.
-  - `kernel-refine.audit` — planned — `kernel_audits_exact`:
-    `KN.wired_ok` holds exactly when `W.wired` holds of the heap's
-    abstraction. It is read-only, so it is the first bridge to try.
-    Its bridge to a model over the words' tree exists already
-    (`spike/WIRED_PROOF.bend`'s `b.go` and `wired_back`, built for
-    `wired_port`); what remains is the abstraction `KA` and `W.wired`'s
-    side.
+  - `kernel-refine.audit` — planned — `kernel_audits_exact`: `KN.wired_ok`
+    holds exactly when `W.wired` holds of the heap's abstraction. It is
+    read-only, so it is the first bridge to try. Its bridge to a model
+    over the words' tree exists already (`spike/WIRED_PROOF.bend`'s `b.go`
+    and `wired_back`, built for `wired_port`); what remains is the
+    abstraction `KA` and `W.wired`'s side. Also the free mark's tie that
+    `cursor-laws.alloc.mark` moved here (`free-mark-internal`;
+    docs/reviews/Records_2026-12-04.md, R2): the audit's free test
+    (`KN.free_ok`'s `fz.one`, a header 0) agrees with `KMd.free_at` on the
+    heap's view, and the wiring's audit reading a free node by kind 0's
+    arity with `KMd.used_at`, a law each.
   - `kernel-refine.probe` — planned — one generated rewrite, the
     smallest rule's, bridged to the model's step before the rest are
     costed. If the kernel's hot path must be reshaped for proofs, that

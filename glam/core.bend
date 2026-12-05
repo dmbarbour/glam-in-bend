@@ -10,6 +10,7 @@ import ./desugar.bend as D
 import ./lower.bend as W
 import ./splice.bend as S
 import ./splice_copy.bend as SC
+import ./splice_model.bend as SM
 import ./objects.bend as O
 import ../spike/tpl.bend as T
 import ../spike/net.bend as N
@@ -1624,10 +1625,82 @@ type Bk is Data:
   BkOk{es: List<&2, Ent>}
   BkErr{d: G.Diag}
 
-def book.tk(w: W.Top, r: Bk) -> Bk:
-  match w r:
-    case W.TOk{t} BkOk{es}:
+# The splice's premise of a lowered template (SM.tpl.ok, at the depth the
+# splice sizes its map by), checked in one pass: with the nodes no more
+# than the template's size, each of them has a slot of its own, so that
+# the premise asks of each link's ends that it be one of the nodes and
+# that the node's kind admit its port (SM.tm.k: an eraser's 0, a node's
+# below 3). The model reads the kind at a slot by folding over the nodes,
+# for each end; here the kinds are written to an array once, each end one
+# read (a template is checked once a module, and the model's way tripled
+# a program's instructions, hello_lazy_list's). An end past the nodes is
+# refused too, which the premise, reading slots, would admit as another
+# node's.
+
+def book.kinds(ts: List<&2, T.TNode>, +i: U32, a: Array<U32>) -> Array<U32>:
+  match ts:
+    case Nil{}:
+      a
+    case Con{t, rest}:
+      book.kinds(rest, (i + 1 : U32), Array.set(U32, a, i, SM.kc(SC.sp.is_era(t))))
+
+def book.end.g(r: Array<U32> & U32, +p: U32) -> Array<U32> & Bool:
+  (a, +k) = r
+  (a, SM.tm.k(k, p))
+
+def book.end(+inr: Bool, a: Array<U32>, +x: U32, +p: U32) -> Array<U32> & Bool:
+  match inr:
+    case True{}:
+      book.end.g(Array.get(U32, a, x), p)
+    case False{}:
+      (a, False{})
+
+def book.link.f(r: Array<U32> & Bool, +ok: Bool) -> Array<U32> & Bool:
+  (a, +ok2) = r
+  (a, ok && ok2)
+
+# a link's second end, read after its first: the array threaded, the
+# verdicts so far kept
+def book.link.k(r: Array<U32> & Bool, +y: U32, +q: U32, +n: U32, +ok: Bool) -> Array<U32> & Bool:
+  (a, +ok1) = r
+  book.link.f(book.end(U32.is_lt(y, n), a, y, q), ok && ok1)
+
+def book.links(ls: List<&2, T.TLink>, r: Array<U32> & Bool, +n: U32) -> Bool:
+  match ls:
+    case Nil{}:
+      (a, +ok) = r
+      ok
+    case Con{l, rest}:
+      match l:
+        case T.TL{e, f}:
+          match e f:
+            case T.TE{+x, +p} T.TE{+y, +q}:
+              (a, +ok) = r
+              book.links(rest, book.link.k(book.end(U32.is_lt(x, n), a, x, p), y, q, n, ok), n)
+
+def book.ok.n(+n: U32, +size: U32, ts: List<&2, T.TNode>, ls: List<&2, T.TLink>) -> Bool:
+  U32.is_le(n, size) && book.links(ls, (book.kinds(ts, 0, [0 : U32^T.depth_for(31n, size, 0n)]), True{}), n)
+
+def book.ok(t: T.Tpl) -> Bool:
+  match t:
+    case T.Tpl{+nodes, links, root, +size}:
+      book.ok.n(U32.from_nat(List.length(&2, T.TNode, nodes)), size, nodes, links)
+
+# a lowered template that fails it refused, its module not built: the
+# check where the compiler's templates enter, a stopgap until a law on
+# what lowering builds replaces it (splice-frame-premises), as freeze's
+# templates have theirs (tpl_ok)
+def book.ent(+ok: Bool, +line: U32, t: T.Tpl, es: List<&2, Ent>) -> Bk:
+  match ok:
+    case True{}:
       BkOk{Con{ETpl{t}, es}}
+    case False{}:
+      BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
+
+def book.tk(w: W.Top, +line: U32, r: Bk) -> Bk:
+  match w r:
+    case W.TOk{+t} BkOk{es}:
+      book.ent(book.ok(t), line, t, es)
     case W.TErr{d} _:
       BkErr{d}
     case W.TOk{t} BkErr{d}:
@@ -1640,7 +1713,7 @@ def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.tk(W.top_g(body, line, rs, vals), book.t(rest, rs, vals))
+          book.tk(W.top_g(body, line, rs, vals), line, book.t(rest, rs, vals))
 
 def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
   match w r:

@@ -390,7 +390,9 @@ named, and marked there when a rung is built.
     and interactions into the store with the rung's name, so that the
     kernel's workloads become glam programs, and a performance review of
     what the rungs found, as the maintainer prefers: features first, the
-    review after, anything past 10% looked at as it appears.
+    review after (`cost-as-low-as-feasible`); a movement past 10% looked
+    at as it appears, smaller ones noted, not chased (the maintainer,
+    2026-12-05, keeping the agent's working line of 2026-11-09).
     - `ladder-measure.lowering` — built 2026-11-13 — lowering was quadratic in
       an expression's nesting. Found measuring `cells-freeze.rewalk`
       (2026-11-13): n strings concatenated right-nested,
@@ -474,6 +476,19 @@ named, and marked there when a rung is built.
       which even the Rust bootstrap's lacks: "Adding choice will require
       the runner outcome to represent zero or more transactional state
       results" (the capstone's README).
+    - `ladder-measure.creep` — planned — tests that force a performance
+      review when small rises add up (the maintainer, 2026-12-05: "We
+      can favor the 10% boundary for now, though it'd be better if we
+      aren't nickled and dimed by a series of 9.9% increases. Perhaps we
+      need some tests for performance regressions that would force a
+      review."): a set of workloads (the ladder's samples, the sharing
+      and growth families, the cursor workloads) counted against a
+      baseline kept in git from the last performance review, exact
+      counters (interactions) and instructions, a family past 10% above
+      its baseline failing the gate until a review moves the baseline in
+      a commit of its own. Its design first: which workloads, where the
+      counts come from cheaply enough for every gate, and how the
+      baseline moves. M.
 
 ## Acceptance
 

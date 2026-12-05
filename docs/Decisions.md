@@ -33,6 +33,10 @@ A record is `decisions/<slug>.md`. Its slug is its stable name: cite it as
   (the maintainer, 2026-11-24: "architecture decision records aren't the
   right place for ordering decisions"; cleaned so 2026-11-25, `Records`
   review, last commit in the retired reviews' list).
+- **A condition is not a when.** A condition under which a decision ends
+  stays in it ("a stopgap until a law replaces it" says why), and a
+  record states as built only what is built, the rest as decided
+  (`docs/reviews/Records_2026-12-04.md`).
 - **Delete what no longer holds**, with its index line, once nothing cites
   its slug. A successor may name what it replaced in a sentence.
 - **maintainer** marks a decision the maintainer made or ratified; **agent**
