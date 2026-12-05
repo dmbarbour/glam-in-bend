@@ -964,7 +964,24 @@ tree's crossings).
     unchanged, then through the statements of CARRY, COPIED, KINDS, WALK
     and FREEZE (about 7 kB less), every proof unchanged and the regen
     matching. Each restated law a law change at the merge, its meaning
-    the same. Next: L2's bundles, L5, L4.
+    the same. Next: L2's bundles, L5, L4. L2's trial, 2026-12-05: the
+    source's premises over its view as one predicate (`FM.src.ok`: d's
+    bounds, v a base in range and no interface, its parent finished
+    within k, the capacity within 2^j, j below 30, v's kind), the words'
+    fullness and wiring, which read the heap, left premises of their
+    own; `tpl_iface` restated over it, 16 binders to 8. Its proof
+    mirrors the arrays first, carries the bundle to the tree's view once
+    and reads each part back (`so.*` in glam/KINDS_PROOF.bend): Bend's
+    Bool lemmas take their conjuncts at run time, so a bundle over the
+    array's view is read only after the mirror. `root_step` builds it in
+    one call (`KP.so.mk`). To take it through the other laws that state
+    these premises, each proof's entry is rewritten so, and each call
+    builds the bundle. L5, 2026-12-05: `tree_comp` retired,
+    `tree_comp_b` the stronger; its one caller, `value_keep`'s proof
+    (`vk.m`), reads the invariant after for the two parts `tree_comp_b`
+    asks (`rk.wk`, moved before it), and `tree_comp_b`'s comment states
+    the law whole; with it its two helpers (`tc.m`, `tc.k`). The
+    retirement named at the merge.
 
 ## Open
 

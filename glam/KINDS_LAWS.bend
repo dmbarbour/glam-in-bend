@@ -374,17 +374,9 @@ law tpl_iface:
   for h: P.H
   for +v: U32
   for +d: Nat
-  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
-  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
-  for +h2: {Nat.is_le(2n, d) == True{} : Bool}
-  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
-  for +hvb: {U32.is_eq(P.base(v), v) == True{} : Bool}
-  for hvr: {(U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), FM.src.cap(h, d))) == True{} : Bool}
-  for +hvi: {U32.is_eq(v, P.iface()) == False{} : Bool}
   for +k: Nat
-  for hfin: {FM.fin(k, FM.src.view(h), d, P.base(FM.src.word(h, d, (v + 1 : U32)))) == True{} : Bool}
   for +j: Nat
-  for hcap: {Nat.is_le(U32.to_nat(FM.src.cap(h, d)), Nat.pow(2n, j)) == True{} : Bool}
-  for +hj: {Nat.is_lt(j, 30n) == True{} : Bool}
-  for hvk: {FM.k.ok(N.kof(P.rk(FM.src.word(h, d, v)))) == True{} : Bool}
+  for hw: {AD.full(U32, RG.words(h), d) == True{} : Bool}
+  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(h)) == True{} : Bool}
+  for hsrc: {FM.src.ok(FM.src.view(h), v, d, k, j) == True{} : Bool}
   {(U32.is_eq(FM.fzr.n(FM.tree.walk(h, v)), 0) || RG.far.off(FM.tree.curs(h, v), P.iface())) == True{} : Bool}

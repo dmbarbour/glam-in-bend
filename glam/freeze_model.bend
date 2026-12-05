@@ -650,3 +650,12 @@ def pw.off(L: List<&2, U32>, +d: Nat) -> Bool:
       True{}
     case Con{+b, r}:
       pw.offb(b, d) && pw.off(r, d)
+
+
+# The source's and its root's premises that read the words' view (the laws
+# review's L2), as the tree's laws take them: d below 32 and at least 2,
+# v a base in range and no interface, its parent finished within k, the
+# capacity within 2^j, j below 30, v's kind one a copy takes. The words'
+# fullness and wiring, which read the heap, stay premises of their own.
+def src.ok(+V: List<&2, U32>, +v: U32, +d: Nat, +k: Nat, +j: Nat) -> Bool:
+  (Nat.is_lt(d, 32n) && (Nat.is_le(2n, d) && (U32.is_eq(P.base(v), v) && ((U32.is_ge((v >> 2n : U32), P.first()) && U32.is_lt((v >> 2n : U32), KMd.word(V, d, P.at_wcap()))) && (Bool.not(U32.is_eq(v, P.iface())) && (fin(k, V, d, P.base(KMd.word(V, d, (v + 1 : U32)))) && (Nat.is_le(U32.to_nat(KMd.word(V, d, P.at_wcap())), Nat.pow(2n, j)) && (Nat.is_lt(j, 30n) && k.ok(N.kof(P.rk(KMd.word(V, d, v))))))))))))
