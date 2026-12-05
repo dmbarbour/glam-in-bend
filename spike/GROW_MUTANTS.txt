@@ -3,6 +3,11 @@ naming the laws of spike/GROW_LAWS.bend it should fail (docs/Proving.md;
 the gate runs scripts/one_law.py --mutants on this file). Witnesses: a
 store of four words of 7, two levels deep, its capacity 4.
 
+Laws no mutation here names, each with its reason (copied-set.laws, L4):
+copy_full is structural, a copy's writes keeping the destination full at
+its depth (the hub's Array.set laws), a mutant of the depth artificial,
+as INDEX_MUTANTS' free_full.
+
 === copy_from_1 grow_old
 the copy starting at index 1, so that word 0 of the grown store is the
 zero fill's, not the old word

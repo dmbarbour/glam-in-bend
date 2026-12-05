@@ -196,65 +196,30 @@ law inv_del:
   for +hI: {FM.cs.inv(S, IM.ix.keys(I), V, d) == True{} : Bool}
   {FM.cs.inv(S, IM.ix.keys(IM.ix.del(I, x, k)), V, d) == True{} : Bool}
 
-# LAW: the frontier's climb meets a key (copied-set.serve.kinds.climb,
-# .complete.law): from a node x of the source, a live base the audit
-# passes, outside S, no interface and no eraser node, finished within k,
-# the climb whose fuel g is above k ends done, its guard (the stop,
-# M.cl.up; a climb out of fuel; sv.climbed's SvBad) never firing, where
-# the host's index, on its invariant, realizes keys complete for S
-# (FM.cs.comp: each live port of the interface or of S facing a node
-# neither static, in S, the interface nor an eraser node, a key) and none
-# a port of the interface (FM.cs.kif: the root's cursor served). Each
-# parent on the way is an auxiliary port of a live node (the audit,
-# finished), so no eraser's; the first in S is a key, which the find
-# finds; a port of the interface would be a key, which kif refuses.
-# Premises the serves' to keep (copied-set.serve.kinds.climb.complete
-# .short, .tree, .kif) and the source's reduction
-# (kernel-refine.discharge); the end's key and tree, which the serve then
-# materializes, not claimed.
+# LAW: the frontier's climb ends at a node a frontier's tree hangs from
+# (copied-set.serve.kinds.climb, .complete.law, .end): from a node x of
+# the source, a live base the audit passes, outside S, no interface and
+# no eraser node, finished within k, the climb whose fuel g is above k
+# ends done, its guard (the stop, M.cl.up; a climb out of fuel;
+# sv.climbed's SvBad) never firing, where the host's index, on its
+# invariant, realizes keys complete for S (FM.cs.comp: each live port of
+# the interface or of S facing a node neither static, in S, the
+# interface nor an eraser node, a key) and none a port of the interface
+# (FM.cs.kif: the root's cursor served); it ends at a node X, its parent
+# port a key no port of the interface that faces X back, X outside S and
+# no interface, a base in range and no eraser node: the premises a
+# value's serve takes of its root (serve_keep, tree_comp_b), the key the
+# position. Each parent on the way is an auxiliary port of a live node
+# (the audit, finished), so no eraser's; the first in S is a key, which
+# the find finds; a port of the interface would be a key, which kif
+# refuses; the climb's induction carries the end's facts to the node
+# whose parent port the find finds. Premises the serves' to keep
+# (copied-set.serve.kinds.climb.complete .short, .tree, .kif) and the
+# source's reduction (kernel-refine.discharge). Its first conjunct was a
+# law of its own, climb_done, retired as this one's corollary
+# (copied-set.laws, L4).
 # Record: interface-principal-root
 # Record: cursors-face-finished
-# Record: cursors-indexed
-law climb_done:
-  for w: Array<U32>
-  for a: Array<V.Val>
-  for +d: Nat
-  for hf: {AD.full(U32, w, d) == True{} : Bool}
-  for +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}
-  for hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{w}, a})) == True{} : Bool}
-  for wh: Array<U32>
-  for ah: Array<V.Val>
-  for +dh: Nat
-  for hfh: {AD.full(U32, wh, dh) == True{} : Bool}
-  for +hdh32: {Nat.is_lt(dh, 32n) == True{} : Bool}
-  for +situ: U32
-  for +I: IM.Ix
-  for hr: {IM.ix.real(AD.view(U32, wh), dh, situ, I) == True{} : Bool}
-  for +hi: {IM.ix.inv(I) == True{} : Bool}
-  for +S: List<&2, U32>
-  for hc: {FM.cs.comp(FM.ports(Con{P.iface(), S}), S, IM.ix.keys(I), AD.view(U32, w), d) == True{} : Bool}
-  for +hki: {FM.cs.kif(IM.ix.keys(I)) == True{} : Bool}
-  for +x: U32
-  for +hxb: {U32.is_eq(P.base(x), x) == True{} : Bool}
-  for hxr: {(U32.is_ge((x >> 2n : U32), P.first()) && U32.is_lt((x >> 2n : U32), KMd.word(AD.view(U32, w), d, P.at_wcap()))) == True{} : Bool}
-  for hpa: {U32.is_lt(0, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, x)))) == True{} : Bool}
-  for +hxS: {RG.has(S, x) == False{} : Bool}
-  for +hxi: {U32.is_eq(x, P.iface()) == False{} : Bool}
-  for hxe: {F.fz.is_era(KMd.word(AD.view(U32, w), d, x)) == False{} : Bool}
-  for +k: Nat
-  for hfin: {FM.fin(k, AD.view(U32, w), d, x) == True{} : Bool}
-  for +g: Nat
-  for +hg: {Nat.is_lt(k, g) == True{} : Bool}
-  {M.cl.done(M.cl.go(g, M.Cl{P.H{KM.MG{w}, a}, P.H{KM.MG{wh}, ah}, x, False{}, True{}}, situ)) == True{} : Bool}
-
-# LAW: the frontier's climb ends at a node a frontier's tree hangs from
-# (copied-set.serve.kinds.climb.end): on climb_done's premises, the climb
-# ends done at a node X, its parent port a key no port of the interface
-# that faces X back, X outside S and no interface, a base in range and no
-# eraser node: the premises a value's serve takes of its root (serve_keep,
-# tree_comp_b), the key the position. The climb's induction carries them to
-# the node whose parent port the find finds.
-# Record: interface-principal-root
 # Record: cursors-indexed
 law climb_end:
   for w: Array<U32>
@@ -319,7 +284,7 @@ law comp_del:
 # interface once the interface itself is none
 # (copied-set.serve.kinds.climb.complete.kif): the keys are the interface
 # or ports of S (FM.cs.sub), S aligned and without the interface. So
-# climb_done's FM.cs.kif is the root's cursor served, its key, the
+# climb_end's FM.cs.kif is the root's cursor served, its key, the
 # interface, gone (cxs_gone at the root's serve) and put back by none.
 # Record: interface-principal-root
 # Record: cursors-indexed

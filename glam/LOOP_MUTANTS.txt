@@ -19,6 +19,13 @@ faced_unranged and kept_word0 (named at lx_up); grow_loop,
 grow_shape_loop, grow_serve_ready and grow_keep at GROW_PROOF's gm.tr,
 spike/GROW_MUTANTS' link_shift1, capacity_kept and last_unlinked.
 
+Laws no mutation here names, each with its reason (copied-set.laws, L4):
+lx_extend, lx_drop and lx_more are over the wider invariant's model
+alone (LM.lx.ok, the chain's and the index's models), no code of the
+kernel's in their statements, so that a mutation of the model is one of
+a definition the laws over it use, caught there; lx_drop is structural
+besides, forgetting facts.
+
 === index_not_empty situate_pend
 the situating node's word 3 written the source's entry, not itself, so
 that the index it heads is not empty

@@ -981,7 +981,86 @@ tree's crossings).
     (`vk.m`), reads the invariant after for the two parts `tree_comp_b`
     asks (`rk.wk`, moved before it), and `tree_comp_b`'s comment states
     the law whole; with it its two helpers (`tc.m`, `tc.k`). The
-    retirement named at the merge.
+    retirement named at the merge. L4, 2026-12-05: below.
+    - `copied-set.laws.dispositions` — built 2026-12-05 — L4: each law
+      no other proof calls given its user or its reason, as
+      `cursor-laws.index` gave the index's, at the review's proposal. 61
+      of glam's (the scan, `results/laws_review/uses.py`; GROW's and
+      HEAP's four among them), the index's nine already dispositioned;
+      of the other 52, which proofs reach each one's own lemmas
+      (`results/laws_review/lemma_uses.py`), and which law another
+      implies outright, its premises among the other's and its
+      conclusion a conjunct (`corollaries.py`):
+      - Retired, one (the maintainer's approval asked at the merge):
+        `climb_done`, `climb_end`'s first conjunct on the same 17
+        premises, its proof's wrapper (`cd.md`) with it; `climb_end`'s
+        comment states the law whole, the two mutants that named both
+        name `climb_end` alone, `end_at_parent`'s reason restated.
+        glam/materialize.bend's comment on `cl.done` still says
+        `climb_done`: corrected with that file's next change, an edit
+        there rerunning every verdict that imports it.
+      - Used through their lemmas, 15, each a stated step another law's
+        proof takes whole or nearly (shares of the law's own
+        definitions): `walk_once` (by `walk_count`, `tpl_wired`,
+        `walk_rng`, `tpl_keys`), `walk_count`, `tpl_wired` and
+        `tpl_finished` (by `tpl_keys`, `tree_keep`, `tpl_ports`),
+        `walk_fresh` (by `tpl_keys`, `tree_keep`); `tpl_written` (by
+        `tpl_tree`, `tpl_capacity`); `tpl_cross` (by `tpl_comp`);
+        `table_cycle` and `table_filled` (by `tpl_out`); `cxs_distinct`
+        (by `serve_loop`, `serve_next`, `serve_root_*`), `serve_loop`
+        (by `serve_next`, which asks three premises more),
+        `serve_root_loop` (by `serve_root_next`, the same),
+        `cxs_ok_snoc` (by `serve_ends`); `inv_sub` (by `inv_del`,
+        `loop_del`), `loop_kept` (by `loop_step`). Kept: each the
+        general form its user specializes, and a law's name for a step
+        reads better than its lemma's.
+      - The loop's run, 20, the tops the composition of serves will
+        conjoin (`cursor-laws.loop`; "conjoined where the loop runs, the
+        kernel's refinement", `.compose.next.branches`): the start
+        (`situate_pend`, `situate_ends`, `loop_start`, `shape_new`, the
+        first heap's shape); each serve (`serve_next`,
+        `serve_root_next`, `serve_ends`, `cxs_start`); the guard
+        (`room_hit`, `room_covered`, `room_serve`, `room_need`,
+        `need_covers`, `tpl_made`, the chain `tpl_made` to `need_covers`
+        to `room_need`; `grow_serve_ready` on its growth branch); the
+        copied set's steps (`root_step`, `front_step`, `loop_del`,
+        `loop_lacks`, `kif_inv`, which discharges `climb_end`'s and
+        `front_step`'s `FM.cs.kif`).
+      - `sv.front.c`'s check, 4, its replacement by law
+        (`kernel-refine.discharge`): `front_joins` and `front_joins1`,
+        the check never firing under their premises, and `front_faces`
+        and `front_faces_from` (POSITION), their premise `QM.front.at`
+        on a fresh serve and on one going on; the two share one proof.
+      - Specifications standing alone, 12: the wires a join and a leave
+        make (`join_links`, `join_links_back`, `leave_links`,
+        `leave_links_back`), for the materializer's own writes kept
+        wired (`kernel-refine.copy`); the climb's guard (`climb_stop`,
+        `climb_stop1`) and the interface never a parent
+        (`climb_up_iface`), what the guard does where key completeness
+        does not hold (`corruption-reported-when-cheap`,
+        `interface-principal-root`); the probe's lookup (`table_find`),
+        `table_filled`'s companion; `loaded_root_fin`, that `FM.fin`
+        holds of a net the kernel loads, so that the laws premised on it
+        speak of kernel heaps; `more_mark`, the fresh nodes free after
+        growth, for the sound list (`cursor-laws.alloc.sound`);
+        `shape_set` and `free_keeps`, frames over a write and a free,
+        for a rewrite's frame (`kernel-refine.rewrite`).
+      - Mutants: of the laws in the files the pass read, four had
+        neither a mutant nor a stated reason, now given in their mutants
+        files: `lx_extend`, `lx_drop` and `lx_more` over the wider
+        invariant's model alone, no code in their statements
+        (glam/LOOP_MUTANTS.txt); `copy_full` structural, as `free_full`
+        (spike/GROW_MUTANTS.txt).
+    - `copied-set.laws.bundles` — tentative — the bundles through the laws
+      that state them (the maintainer, 2026-12-05: "Put remainder on
+      docket, tentative future plan"), after `FM.src.ok`'s trial on
+      `tpl_iface`: the source's in the 23 laws of KINDS, WALK, COPIED and
+      CARRY that still state its nine premises, 8 binders saved in each; a
+      host's bundle (`serve_pend`'s premises) in about 15 laws of SERVE,
+      LOOP and CARRY. Each proof's entry rewritten to carry the bundle to
+      the tree's view once after the mirror and read it back (`so.*`),
+      each call building it (`so.mk`). CARRY's step laws to about 40 to 45
+      binders. M to L.
 
 ## Open
 
