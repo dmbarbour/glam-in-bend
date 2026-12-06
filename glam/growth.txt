@@ -11,3 +11,5 @@
 # costs N or less, until its mark is removed.
 cells-recursion.depth samples/hello/hello_scott_walk.g 38 cons ""
 cells-freeze.templates.families samples/sharing/walk_source.g loss:38 cons ""
+cells-freeze.templates.apply.samples samples/sharing/partial_walk.g loss:39 cons ""
+pairing-overhead.stacks samples/sharing/nontail_walk.g loss:50 cons ""

@@ -449,6 +449,15 @@ one, is tried at `bridge-recursion`.
      long such chains get (a measurement build, AGENTS.md): if this walk
      is alone, the step stays parked. glam's own lists, literal or
      built by recursion, do not meet it.
+     A data point against that (2026-12-06, found writing the Cells
+     plan's `cells-freeze.templates.apply.samples`): a non-tail
+     recursion over a literal list, `walkf l = l (\h t -> id (walkf t))
+     ""`, each level applying a global around the recursive call, is
+     quadratic as a plain template, 3,176, 11,448 and 43,352
+     interactions at 16, 32 and 64 elements, where the tail walk costs
+     38 an element; perhaps such a stack, not traced.
+     `samples/sharing/nontail_walk.g` holds it, a growth family and a
+     known loss.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than

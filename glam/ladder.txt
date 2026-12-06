@@ -50,3 +50,4 @@ ladder-objects samples/invalid/eval/double_object_decl.g
 ladder-dicts samples/hello/hello_dict.g
 ladder-dicts samples/hello/hello_tagged.g
 ladder-dicts samples/invalid/syntax/tagged_spacing.g
+cells-freeze.templates.apply.samples samples/hello/hello_lazy_args.g
