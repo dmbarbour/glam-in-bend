@@ -488,17 +488,34 @@ one, is tried at `bridge-recursion`.
        4 and 8) and a Scott `join` (172 and 431 of 273 and 925) stay
        superlinear. How words cancel against words, which a log cannot
        replay, decides it: `.words`.
-     - `pairing-overhead.stacks.reducer` — active — a Python reducer of
-       the spike's nets with levels, a development tool, faithful to the
-       rule table on the kinds lambda terms lower to
+     - `pairing-overhead.stacks.reducer` — built 2026-12-06 — a Python
+       reducer of the spike's nets with levels, a development tool,
+       faithful to the rule table on the kinds lambda terms lower to
        (spike/tools/terms.py's nets), checked against the kernel's
        counts with fusion off (spike/tools/profile.sh's FUSE=off); the
        substrate for `.words` and for NetData's
-       `netdata-explore.experiments.barrier`.
-     - `pairing-overhead.stacks.words` — contingent on
-       `pairing-overhead.stacks.reducer` — the candidate in the reducer:
-       controls holding words, against unit controls on the families as
-       lambda terms, each value checked against terms.py's reference.
+       `netdata-explore.experiments.barrier`. Built by Fable
+       (results/pairing_stacks/fable/, out of git: reducer.py and its
+       REPORT.md): the rule table read from a dump of rules.bend, not
+       transcribed, with the events the profiling strategy runs; exact
+       against the kernel with fusion off on 2,207 nets, profile and
+       demand, pair by pair (the agent re-checked 400). Found on the
+       way: with events, a full reduction's count depends on its order
+       (108 of 200 random terms differ between two orders), so the
+       reducer keeps the kernel's; a fixpoint never finishes under full
+       reduction, so families are counted on demand; random terms never
+       peel with fusion off, so peeling is checked on 1,176 wires of
+       controls. The families as lambda terms reproduce glam's growth in
+       controls alone: a stream after n `tail`s 6n^2 + 83n + 23
+       interactions, a Scott `join` 17n^2 + 91n - 1, a writer grown to
+       the left 4n^2 + 36n + 15, the same grown to the right 40n + 15;
+       every control a unit, the quadratic in cancels, in crossings of
+       controls by controls and in controls crossing binds and fans
+       alike.
+     - `pairing-overhead.stacks.words` — active — the candidate in the
+       reducer: controls holding words, against unit controls on the
+       families as lambda terms, each value checked against terms.py's
+       reference. Under way, by Fable, in the reducer.
      - `pairing-overhead.stacks.kernel` — contingent on
        `pairing-overhead.stacks.words` — the candidate in the kernel,
        its laws.
