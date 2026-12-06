@@ -512,13 +512,39 @@ one, is tried at `bridge-recursion`.
        every control a unit, the quadratic in cancels, in crossings of
        controls by controls and in controls crossing binds and fans
        alike.
-     - `pairing-overhead.stacks.words` — active — the candidate in the
-       reducer: controls holding words, against unit controls on the
-       families as lambda terms, each value checked against terms.py's
-       reference. Under way, by Fable, in the reducer.
+     - `pairing-overhead.stacks.words` — built 2026-12-06 — the
+       candidate in the reducer: controls holding words, against unit
+       controls on the families as lambda terms, each value checked
+       against terms.py's reference. Under way, by Fable, in the
+       reducer. Built by Fable (results/pairing_stacks/fable/words.py,
+       its report WORDS_REPORT.md): words formed where the kernel fuses,
+       crossing other kinds in one interaction, and four facing rules:
+       `prefix` (the one-wire model's), `whole` (the candidate: words
+       cross whole where every unit of one is above each unit of the
+       other as it meets it, an exact test folded over the words, since
+       the stacks are staircases no static bound catches), `span`
+       (Fable's: the longest first part of one above the whole of the
+       other crosses it, its rest behind) and `norm` (the bound: words
+       reduced against each other to the end in arithmetic). Checked:
+       42,336 starts of the 1,176 wires against the unit reducer, 0
+       outcomes and 0 logical totals differing in every mode (re-run by
+       the agent), two mutants of the crossing test caught; 1,200 random
+       terms on demand, every value right and every logical total the
+       units'. On demand, the stream after n `tail`s falls from 6n^2 +
+       83n + 23 to 69n + 16 under `whole`, the Scott `join` from 17n^2 +
+       91n - 1 to 91n - 2; `prefix` alone leaves both quadratic. The
+       writer grown to the left keeps 1.5n^2 under `whole` (a raise
+       ahead of an otherwise equal word, peeled unit by unit), 0.5n^2
+       under `span` and `norm` alike: n(n - 1)/2 interactions of a copy
+       fan with a one-unit LiftC, units reaching each copy of the closed
+       handler one at a time, which no word rule removes and a closed
+       value as a barrier might (NetData's
+       `netdata-explore.experiments.barrier`).
      - `pairing-overhead.stacks.kernel` — contingent on
        `pairing-overhead.stacks.words` — the candidate in the kernel,
-       its laws.
+       its laws. Fable's advice: `whole` first, with a cheap sufficient
+       test for its exact condition (a word's summary that understands a
+       descending staircase), then `span` on the left family's evidence.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than
