@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Apply_2026-12-06.md`](Apply_2026-12-06.md): calls as the `Apply`
+  operator, before building: the operator needs value forms, today's
+  cells far too dear for a thunk a call, the frame's walk the one place
+  its rule is needed, a saturated call waiting as a unit; Fable's option
+  C by way of E, in seven slices, four questions; two reviewers, the
+  agent and Fable.
+- [`ApplyFable_2026-12-06.md`](ApplyFable_2026-12-06.md): the second
+  reviewer's review of calls as `Apply`, by a Fable sub-agent, kept as
+  written beside `Apply_2026-12-06.md`.
 - [`LiveTemplates_2026-12-06.md`](LiveTemplates_2026-12-06.md): a
   function's template as a live source, measured before building: a
   call through a source dearer than a splice, the stopgap cheaper, and a
