@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`LiveTemplates_2026-12-06.md`](LiveTemplates_2026-12-06.md): a
+  function's template as a live source, measured before building: a
+  call through a source dearer than a splice, the stopgap cheaper, and a
+  recursive function-valued cell unfolding in its source today; families
+  and today's sources first, three questions; two reviewers, the agent
+  and Fable.
+- [`LiveTemplatesFable_2026-12-06.md`](LiveTemplatesFable_2026-12-06.md):
+  the second reviewer's review of live templates, by a Fable sub-agent,
+  kept as written beside `LiveTemplates_2026-12-06.md`.
 - [`LawsUtility_2026-12-05.md`](LawsUtility_2026-12-05.md): the laws'
   utility, at the maintainer's request: few useless one by one; their
   weakness where they sit (shape not content, the serve's body not its
