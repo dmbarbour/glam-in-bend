@@ -561,6 +561,25 @@ one, is tried at `bridge-recursion`.
        its laws. Fable's advice: `whole` first, with a cheap sufficient
        test for its exact condition (a word's summary that understands a
        descending staircase), then `span` on the left family's evidence.
+       Sketch (2026-12-06), to be reviewed before building: a control
+       keeps today's inline form, index in its field and offset in word
+       3, until a fusion compose refuses; then its units go to the net's
+       data table as a word, a placeholder value as `VFree` and `VP2`
+       are (spike/val.bend), the header's form telling the two apart,
+       the copy mark (form bit 1, `marked`) kept as its own bit.
+       Crossing a bind or fan folds `lift` over the word: one
+       interaction, but arithmetic in the word's length, so a family
+       whose words grow with n stays quadratic in instructions, if far
+       cheaper ones; a compact form of a word's level map, evaluated
+       without walking it, is the open half. The facing rules `prefix`
+       and `whole` (the exact test folded over both words) in peeling's
+       place. Copied, a word is the table entry duplicated, as any
+       entry; frozen and spliced, the template holds it and
+       `V.raise_pay` raises each unit's index. Laws touched: the rule
+       table's over controls' payloads, fusion's
+       (`fusions-as-components`: a word behaves as its units), the
+       marks' (`marked` reading a form bit), freeze's write of a
+       payload.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than
