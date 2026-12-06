@@ -1,0 +1,78 @@
+# A function value is applied by an operator; only a raw net is copied into its host
+
+`functions-applied-by-operator` · maintainer · rev d185808
+
+**Context.** A function is a net and its remaining arity
+(`functions-are-nets-with-arity`), and an application meeting a
+builtin becomes an operator holding it (`operator-nodes`), a builtin
+being an optimized `net_arity K` value. How a call of any other
+function value runs, the maintainer stated on 2026-11-09, from the Rust
+bootstrap. It was kept only in the Cells plan's list of answers (item
+1). The agent's reading beside it argued that, under a lowering whose
+locals are wires (`lowering-uses-levels`), `Ap >< Data(Fn)` must be
+unstuck by splicing the function's net into its host. The build
+followed that reading with no ruling: a top-level function is a
+template spliced where demand meets it (`templates-spliced-at-level`,
+an experiment), and a function-valued cell's source is copied where it
+is used. The live-templates review then found a recursive
+function-valued cell unfolding in its own source
+(docs/reviews/LiveTemplates_2026-12-06.md, T3). The agent proposed
+rules for when a source may splice. The maintainer corrected the model
+beneath them.
+
+**Decision.** The maintainer (2026-12-06): "A function is not
+`Data(Net)`. When we apply the `net_arity K` to a net that binds K
+value arguments and returns a value, that's a function. A function is
+essentially a net paired with a remaining arity. Bind><Data(Net)
+interacts by copying the Net into the host. This isn't a function call.
+It's the only operation available to users (via `interaction_net`) that
+directly copies a Net. A function call is instead expressed as an Apply
+operator that takes a `Data(Fn)` and argument, then returns a value
+(often a curried, partially applied function value). Without
+optimizations, this produces intermediate nets for every applied
+argument. We can optimize lowering in cases where we locally don't need
+every intermediate value. And we can feasibly inline in some cases."
+And earlier (2026-11-09): "in the Rust bootstrap we ultimately used an
+`Apply(Fn, Arg)` operator/builtin for function values instead of an
+`Ap >< Data(Fn)` interaction. I believe the latter was stuck. The Apply
+operation would return a thunk value consisting of a net that contains
+the Arg data and the materialized function net. We only splice a raw
+`Net` value, i.e. an `Ap >< Data(Net)` interaction (with no `net_arity`
+function wrapper)."
+
+- A function value is `Data(Fn)`, a net that binds K value arguments
+  and returns a value, with its remaining arity. It is not a raw net.
+- A call is an `Apply` operator taking a function value and an argument
+  and returning a value. While arity remains, the value is a function of
+  one less arity, the argument bound into a net of its own. Once the
+  arity is met, it is the result: a thunk whose net holds the argument
+  and the function's net, materialized. Unoptimized, each argument
+  applied makes an intermediate net.
+- `Bind >< Data(Net)` copies a raw net into its host. It is the only
+  direct copy of a net, reached by users through `interaction_net`, and
+  it is not a call.
+- The lowering may skip intermediate values a call does not need
+  locally (an apply of several arguments at once, `ApplyK`, 2026-11-09)
+  and may inline some calls.
+
+**Consequences.**
+- An operator ensures its argument is data (`operator-nodes`). In a
+  function's own net, its parameter has none: a call against the
+  parameter, or against what is computed from it, waits there, and a
+  copy runs it in its caller with the argument. A call whose arguments
+  the net has runs there, once for every copy
+  (`copy-reduced-function-nets`). The rulings of
+  `functions-share-closed-work` follow from the operator, with no mark
+  in the live net.
+- The build departs from this: a template's splice and a
+  function-valued cell's copy at its use are `Ap >< Data(Fn)` unstuck,
+  which is how a source came to unfold a recursion against its own
+  parameter. They are to be replaced by the operator, a splice kept as
+  the lowering's inlining where it changes no sharing.
+- Open: how a call's argument, a computation in its caller's net whose
+  locals are wires, becomes a value the operator takes without forcing
+  it. The bootstrap lowered each argument as a thunk over its captured
+  locals (the Cells plan, What the answers change, item 1).
+
+**Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
+`cells-freeze.templates`.

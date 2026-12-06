@@ -26,13 +26,13 @@ questions:
   whatever earlier calls made a source finish.
 
 **Consequences.**
-- The stopgap's place is taken by closed work carved out by design (at
-  lowering, on the net), the calls staying splices; a live source where
-  a measured case shows it cheaper.
-- A source's demand reduces only what needs none of its function's
-  parameters: today's unfolding of a recursion in a function-valued
-  cell's source is a fault by this rule, and its repair a step of the
-  plan.
+- Under `functions-applied-by-operator`, which the maintainer restated
+  the same day, these follow from how a call runs: closed work in a
+  function's net runs there, shared by every copy, and a call against
+  the parameter waits for its copy. Carving closed work out at lowering
+  is an optimization at most.
+- Today's unfolding of a recursion in a function-valued cell's source
+  is a fault by this rule.
 - A serve copies no more than its own call needs, not what other calls
   finished; an optimization that breaks it argues its case.
 

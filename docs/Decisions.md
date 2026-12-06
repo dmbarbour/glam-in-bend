@@ -276,6 +276,10 @@ where the shared lazy state that Bend cannot hold goes.
 - [`finished-sources-freeze`](decisions/finished-sources-freeze.md): a
   wholly finished source's cell reduces to a frozen template, its uses
   splices.
+- [`functions-applied-by-operator`](decisions/functions-applied-by-operator.md):
+  a function value, a net and its arity, is applied by an `Apply`
+  operator, which returns a value; only a raw net is copied into its
+  host, by `Bind >< Data(Net)`.
 - [`functions-share-closed-work`](decisions/functions-share-closed-work.md):
   a function's closed work shared, the fix judged by that effect; a call
   against an argument from outside the caller's work, done in its copy;
