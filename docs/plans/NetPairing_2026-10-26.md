@@ -566,12 +566,26 @@ one, is tried at `bridge-recursion`.
        become a bit test first; a control owning a table entry is a new
        class of owner. Measure first; then words as a measurement build;
        two questions to the maintainer.
-     - `pairing-overhead.stacks.census` — planned — a measurement build
-       counting where `compose` refuses two controls in series and how
-       long such chains get, over the growth families, the ladder and
-       the differential corpus (`P.err_if`); its stop rule: refused
-       chains only in the growth families leave words a measurement
-       until the lowering settles.
+     - `pairing-overhead.stacks.census` — built 2026-12-06 — a
+       measurement build counting where `compose` refuses two controls
+       in series and how long such chains get, over the growth families,
+       the ladder and the differential corpus (`P.err_if`); its stop
+       rule: refused chains only in the growth families leave words a
+       measurement until the lowering settles. Built
+       (results/netdata_explore/agent/: a copy of the sources whose
+       fusion counts each refusal as a kernel error, `glam_census`; and
+       the reducer's kernel-fusion variant,
+       results/pairing_stacks/agent/stair.py `census`): in glam,
+       refusals grow quadratically in exactly the quadratic growth
+       families (the left writer 711, 2,703, 10,527 at 16, 32, 64; the
+       non-tail walk 2,166, 8,686, 34,782; the stream 745, 2,769,
+       10,657), none in the linear walks, six at every size in the right
+       writer; 4 of the ladder's 34 hello samples refuse at all
+       (`hello_self.g` 31, the recursion samples 1 or 2); in the
+       reducer, 192 and 193 of each 200 random terms refuse somewhere (a
+       pair counted at each link a rewrite remakes, so the totals
+       overstate chains). The stop rule does not hold: refused chains
+       are not confined to the growth families.
      - `pairing-overhead.stacks.marked` — planned — `marked` a bit test
        rather than an equality on the form (spike/kprim.bend),
        `mark_control` strengthened (spike/MARK_LAWS.bend): a slice that
