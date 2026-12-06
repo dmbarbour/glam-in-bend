@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`LevelsRemedies_2026-12-06.md`](LevelsRemedies_2026-12-06.md): the
+  levels' two remedies in the kernel, before building: controls holding
+  words (a constant factor on the arithmetic, linear interactions) and
+  the closed lazy value (a carrier and a lowering, its price deciding);
+  measure first, then words as a measurement build; two questions; two
+  reviewers, the agent and Fable.
+- [`LevelsRemediesFable_2026-12-06.md`](LevelsRemediesFable_2026-12-06.md):
+  the second review of the levels' remedies, by a Fable sub-agent, kept
+  as written beside `LevelsRemedies_2026-12-06.md`.
 - [`NetDataIdeas_2026-12-06.md`](NetDataIdeas_2026-12-06.md): what
   NetData could be, brainstormed and measured at the maintainer's
   request: structure crossing argument boxes pays the levels' controls,

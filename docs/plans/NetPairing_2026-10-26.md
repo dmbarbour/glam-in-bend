@@ -556,8 +556,29 @@ one, is tried at `bridge-recursion`.
        starts, but 36 differ from the units in logical interactions, so
        it is not a fusion that behaves as its components
        (`fusions-as-components`). Words stay the candidate.
+     - `pairing-overhead.stacks.design` — built 2026-12-06 — the kernel
+       design of words and of the closed lazy value, reviewed before
+       building (docs/reviews/LevelsRemedies_2026-12-06.md, with Fable):
+       under words interactions turn linear but the arithmetic stays
+       quadratic, a factor of 20 to 60 cheaper, and a word's level map
+       has at most three pieces in 99% of crossings; no new table entry
+       (today's peeling and cancel cover facing words); `marked` must
+       become a bit test first; a control owning a table entry is a new
+       class of owner. Measure first; then words as a measurement build;
+       two questions to the maintainer.
+     - `pairing-overhead.stacks.census` — planned — a measurement build
+       counting where `compose` refuses two controls in series and how
+       long such chains get, over the growth families, the ladder and
+       the differential corpus (`P.err_if`); its stop rule: refused
+       chains only in the growth families leave words a measurement
+       until the lowering settles.
+     - `pairing-overhead.stacks.marked` — planned — `marked` a bit test
+       rather than an equality on the form (spike/kprim.bend),
+       `mark_control` strengthened (spike/MARK_LAWS.bend): a slice that
+       can merge alone, before any word form takes the form's second
+       bit.
      - `pairing-overhead.stacks.kernel` — contingent on
-       `pairing-overhead.stacks.words` — the candidate in the kernel,
+       `pairing-overhead.stacks.census` — the candidate in the kernel,
        its laws. Fable's advice: `whole` first, with a cheap sufficient
        test for its exact condition (a word's summary that understands a
        descending staircase), then `span` on the left family's evidence.
@@ -579,7 +600,13 @@ one, is tried at `bridge-recursion`.
        table's over controls' payloads, fusion's
        (`fusions-as-components`: a word behaves as its units), the
        marks' (`marked` reading a form bit), freeze's write of a
-       payload.
+       payload. Reviewed (`.design`): a measurement build first, the
+       form's second bit telling a word (its units in a table entry, a
+       placeholder value) from today's inline control, the fold,
+       `prefix`, `whole` and `span` in `peel_ctl`, no summary; checked
+       by the entries' audit, the differential run and the library, the
+       unit path's instructions, the families in instructions. Then the
+       laws in slices on a side branch.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than
