@@ -445,7 +445,10 @@ named, and marked there when a rung is built.
       many rounds as there are values with no stop at its fixpoint, each
       round testing every value against every name found, cubic in
       values: 64 values, each named by one function, cost 343M
-      instructions with no cell forced.
+      instructions with no cell forced. Stopped at its fixpoint
+      (2026-12-06): a round finding no name more ends it; the same names
+      found, the ladder's counts unchanged, those 64 values 69.5M
+      instructions from 343M, the rest the lookups above.
     - `ladder-measure.roi` — planned — whether the instructions buy
       enough, and what to trim (the maintainer, 2026-11-22: "I am
       concerned at the number of instructions growing out of control.

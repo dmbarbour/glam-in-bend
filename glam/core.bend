@@ -1729,14 +1729,28 @@ def picked(r: Pt) -> List<&2, G.Def>:
     case Pt{a, b}:
       a
 
-# the values' names reached from the templates: as many rounds as there
-# are values
-def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+# a round that found no name more is the fixpoint: the names a round
+# finds grow with the values it picks, so a round no longer than the one
+# before picked the same values and finds the same names
+def cells.fix.k(+same: Bool, next: List<&2, List<&2, U32>>, more: List<&2, List<&2, U32>> -> List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match same:
+    case True{}:
+      next
+    case False{}:
+      more(next)
+
+def cells.fix.n(+n0: Nat, +next: List<&2, List<&2, U32>>, more: List<&2, List<&2, U32>> -> List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  cells.fix.k(Nat.is_eq(n0, List.length(&2, List<&2, U32>, next)), next, more)
+
+# the values' names reached from the templates: at most as many rounds
+# as there are values, stopping at the fixpoint (ladder-measure.names:
+# every round once ran, cubic in values)
+def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match k:
     case 0n:
       acc
     case 1n+p:
-      cells.fix(p, vs, vnames, named0, List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)))
+      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)), n => cells.fix(p, vs, vnames, named0, n))
 
 def cell_names.n(+vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   cells.fix(List.length(&2, G.Def, vs), vs, vnames, named0, named0)
