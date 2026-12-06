@@ -421,25 +421,31 @@ named, and marked there when a rung is built.
       same bytes with the same counts. `Nat.pow` is now 19% of a
       profile at 800, likely a splice's array depth (`T.depth_for`), a
       constant a splice.
-    - `ladder-measure.names` — planned — the front end is quadratic
-      in a program's definitions. Found measuring `cells-freeze.nested`
+    - `ladder-measure.names` — planned — the front end is quadratic in a
+      program's definitions. Found measuring `cells-freeze.nested`
       (2026-11-13): the `nested_sources` family, one definition added a
       use, costs 21.7M, 109M and 719M instructions at 16, 32 and 64
-      definitions (747M at 64 on main before it), while its
-      interactions grow by 6 a use. 85% of a profile at 64 is the Bend
-      runtime dropping terms (`term_drop`, `span_fade`) under
-      `parse.bytes_eq` and `lower.has_key`: names copied for each
-      comparison of a lookup and dropped after it, each lookup
-      walking every definition. Comparing without copying, or keying
-      the definitions once, should make it linear. On the docket (the
-      maintainer, 2026-11-21: "you mentioned a non-linear front-end cost.
-      Let's get investigating that onto the docket"). Seen again
-      2026-11-21: 74 per cent of `nested_sources` at 32 definitions, and
-      a lambda of n parameters applied to n arguments spends most of its
-      instructions in the same lookups (`parse.bytes_eq`, and
-      `lower.split`, `desugar.without` over the parameters), so names in
-      one scope grow it too, not definitions alone
-      (`cells-freeze.sharing.cursors`).
+      definitions (747M at 64 on main before it), while its interactions
+      grow by 6 a use. 85% of a profile at 64 is the Bend runtime
+      dropping terms (`term_drop`, `span_fade`) under `parse.bytes_eq`
+      and `lower.has_key`: names copied for each comparison of a lookup
+      and dropped after it, each lookup walking every definition.
+      Comparing without copying, or keying the definitions once, should
+      make it linear. On the docket (the maintainer, 2026-11-21: "you
+      mentioned a non-linear front-end cost. Let's get investigating
+      that onto the docket"). Seen again 2026-11-21: 74 per cent of
+      `nested_sources` at 32 definitions, and a lambda of n parameters
+      applied to n arguments spends most of its instructions in the same
+      lookups (`parse.bytes_eq`, and `lower.split`, `desugar.without`
+      over the parameters), so names in one scope grow it too, not
+      definitions alone (`cells-freeze.sharing.cursors`). A cause named
+      (2026-12-06, measuring the Cells plan's
+      `cells-freeze.templates.apply.store`): `cells.fix` in
+      glam/core.bend, which finds the values a function names, runs as
+      many rounds as there are values with no stop at its fixpoint, each
+      round testing every value against every name found, cubic in
+      values: 64 values, each named by one function, cost 343M
+      instructions with no cell forced.
     - `ladder-measure.roi` — planned — whether the instructions buy
       enough, and what to trim (the maintainer, 2026-11-22: "I am
       concerned at the number of instructions growing out of control.
