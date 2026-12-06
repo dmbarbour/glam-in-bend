@@ -276,6 +276,9 @@ where the shared lazy state that Bend cannot hold goes.
 - [`finished-sources-freeze`](decisions/finished-sources-freeze.md): a
   wholly finished source's cell reduces to a frozen template, its uses
   splices.
+- [`closed-work-lifted-stopgap`](decisions/closed-work-lifted-stopgap.md):
+  a function's closed calls lifted into cells at desugaring, a stopgap
+  until its template is a live source.
 - [`finished-trees-cached`](decisions/finished-trees-cached.md): a tree
   frozen at a source's position is cached for later serves there, its
   space accounted and bounded against the time it saves.

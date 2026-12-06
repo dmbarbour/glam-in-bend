@@ -11,6 +11,7 @@ import ./lower.bend as W
 import ./splice.bend as S
 import ./splice_copy.bend as SC
 import ./entry_check.bend as EC
+import ./lift.bend as LF
 import ./objects.bend as O
 import ../spike/tpl.bend as T
 import ../spike/net.bend as N
@@ -1421,14 +1422,43 @@ def reover(+ov: Bool, r: D.Ds) -> D.Ds:
     case False{}:
       r
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+# definitions put in the list, each in turn
+def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
+  match ls:
+    case Nil{}:
+      a
+    case Con{d, rest}:
+      match a:
+        case Dd{ds, es}:
+          dput.ds(rest, Dd{Con{d, ds}, es})
+
+def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+  match r:
+    case D.DOk{e}:
+      dput.ds(LF.defs(line, path, e, gs, ars), a)
+    case D.DErr{d}:
+      match a:
+        case Dd{ds, es}:
+          Dd{ds, Con{d, es}}
+
+# a definition desugared, the closed work of a function's body lifted out
+# of it into definitions of its own (glam/lift.bend, a stopgap until
+# cells-freeze.templates); an override kept as it is
+def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+  match ov:
+    case True{}:
+      dput(reover.k(r), line, path, a)
+    case False{}:
+      dlift.k(r, line, path, gs, ars, a)
+
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
-        case G.Def{+line, path, +body}:
-          dall(rest, globals, dput(reover(G.is_over(body), D.expr(unover(body), Nil{}, globals)), line, path, a))
+        case G.Def{+line, +path, +body}:
+          dall(rest, globals, ars, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -2538,8 +2568,13 @@ def start.d(a: Dd, z: Oz, +lk: Bool) -> Run:
     case Dd{ds, es} Oz{obs, oes}:
       start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk)
 
+def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
+  match ad:
+    case LF.Ad{+ars, defs}:
+      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk)
+
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
-  start.d(dall(defs, gl, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk)
+  start.ga(gl, LF.arities(defs), objs, exts, lk)
 
 def start.p(p: G.Parsed, +lk: Bool) -> Run:
   match p:
