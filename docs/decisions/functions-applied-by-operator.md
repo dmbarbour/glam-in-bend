@@ -48,11 +48,19 @@ function wrapper)."
   arity is met, it is the result: a thunk whose net holds the argument
   and the function's net, materialized. Unoptimized, each argument
   applied makes an intermediate net.
-- An application meeting a function value, `Bind >< Data(Fn)`, is
-  stuck (the maintainer, 2026-12-06: "`Bind><Data(Fn)` should be
-  stuck, IIUC"; 2026-11-09: "I believe the latter was stuck"). The
-  lowering writes a call as the operator; no rule turns an application
-  into one.
+- An application meeting a function value, `Bind >< Data(Fn)`, does
+  not splice the function's net. It is stuck, the lowering writing a
+  call as the operator (the maintainer, 2026-12-06: "`Bind><Data(Fn)`
+  should be stuck, IIUC"; 2026-11-09: "I believe the latter was
+  stuck"), or, the same behavior, it becomes the operator: "We could
+  reasonably take `Bind><Data(Fn)` as generating an `Op(Apply1,Fn)`,
+  correctly wired to Bind arg and result, instead of making it
+  'stuck'. This would essentially be a convenience for lowering,
+  reducing need for some intermediate steps. But it doesn't
+  fundamentally change the behavior. All `Data`, whether `Net` or
+  `Fn`, remains a closed value for cheap copies under this view" (the
+  maintainer, 2026-12-06), as an application meeting a builtin becomes
+  an operator (`operator-nodes`).
 - `Bind >< Data(Net)` copies a raw net into its host. It is the only
   direct copy of a net, reached by users through `interaction_net`, and
   it is not a call.
@@ -66,6 +74,14 @@ function wrapper)."
   call returning a value. The maintainer, on the agent's option (a) for
   arguments (2026-12-06): "Yes (a) seems roughly right. Generally, we
   might view lazy expressions in terms of `net_arity 0`."
+
+Why nets at all (the maintainer, 2026-12-06): "I introduced
+interaction nets to support optimal reductions and flexible dataflows
+beyond what lambda calculus can easily express. Each net has only one
+exposed port, the interface, to ensure closed expression-like
+semantics. The `Bind><Data(Net)` interaction enables splicing of nets
+and more-flexible expressions, but requires a suitable front-end
+lowering."
 
 **Consequences.**
 - An operator ensures its argument is data (`operator-nodes`). In a

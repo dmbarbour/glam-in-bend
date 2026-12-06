@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`NetDataIdeas_2026-12-06.md`](NetDataIdeas_2026-12-06.md): what
+  NetData could be, brainstormed and measured at the maintainer's
+  request: structure crossing argument boxes pays the levels' controls,
+  quadratic for Scott lists, linear for folds and values; ideas,
+  reduced forms and a joint ranking of experiments; two brainstorms,
+  the agent's and Fable's.
+- [`NetDataIdeasFable_2026-12-06.md`](NetDataIdeasFable_2026-12-06.md):
+  the second brainstorm on NetData, by a Fable sub-agent, kept as
+  written beside `NetDataIdeas_2026-12-06.md`.
 - [`NetDataCalls_2026-12-06.md`](NetDataCalls_2026-12-06.md): NetData's
   direction as far as calls need it, at the maintainer's pause: values
   cross calls, a lazy value defined by what it reads and living where
