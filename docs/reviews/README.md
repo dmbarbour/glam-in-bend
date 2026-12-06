@@ -17,6 +17,14 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`NetDataCalls_2026-12-06.md`](NetDataCalls_2026-12-06.md): NetData's
+  direction as far as calls need it, at the maintainer's pause: values
+  cross calls, a lazy value defined by what it reads and living where
+  the implementation chooses; calls as `Apply` built first with every
+  lazy value a cell; four questions; two reviewers, the agent and Fable.
+- [`NetDataCallsFable_2026-12-06.md`](NetDataCallsFable_2026-12-06.md):
+  the second reviewer's sketch of NetData for calls, by a Fable
+  sub-agent, kept as written beside `NetDataCalls_2026-12-06.md`.
 - [`Apply_2026-12-06.md`](Apply_2026-12-06.md): calls as the `Apply`
   operator, before building: the operator needs value forms, today's
   cells far too dear for a thunk a call, the frame's walk the one place
