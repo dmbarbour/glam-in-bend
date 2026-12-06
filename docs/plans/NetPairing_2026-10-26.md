@@ -355,9 +355,10 @@ one, is tried at `bridge-recursion`.
      — criteria for merging a raise with a drop where no partner can
      reach it (Asperti and Chroboczek), each checked in `ctlwire.py`
      before the corpus.
-   - `pairing-overhead.stacks` — tentative, parked 2026-11-22 (the
-     maintainer: pursue it now only if an obvious, simple remedy exists;
-     none does) — a stack of raises at mixed indices carried down a
+   - `pairing-overhead.stacks` — active, unparked 2026-12-06 (parked
+     2026-11-22, the maintainer: pursue it now only if an obvious, simple
+     remedy exists; none does; unparked on the evidence of NetData's
+     exploration, the maintainer: "Go ahead and unpark") — a stack of raises at mixed indices carried down a
      list's tail, quadratic in a walk of a list built by exponentiation
      (`pairing-fusion.drops.fixpoint`). The second reviewer's account
      (`docs/reviews/StacksFable_2026-11-22.md`): the stack is a pending
@@ -458,6 +459,49 @@ one, is tried at `bridge-recursion`.
      38 an element; perhaps such a stack, not traced.
      `samples/sharing/nontail_walk.g` holds it, a growth family and a
      known loss.
+     - `pairing-overhead.stacks.evidence` — built 2026-12-06 — why it
+       was unparked: NetData's exploration (the NetData plan's
+       `netdata-explore.experiments`,
+       docs/reviews/NetDataIdeas_2026-12-06.md and Fable's folds report)
+       found the controls' growth in most natural shapes, not one rare
+       walk: every Scott consumer but a lone tail walk; a stream read
+       through nested `tail`s, 3n^2 + 24n + 20 interactions, its
+       controls drops at rising indices by 1 and 2; and in writer
+       programs grown to the left, plain recursive loops, `zip`, results
+       returned through calls and layout passes, thirteen families
+       growing in controls alone. The safety rule's build leaves every
+       stream sample unchanged (its merges are of raises). Kept as
+       growth families: `samples/sharing/stream_tails.g`, `emit_left.g`,
+       `nontail_walk.g`.
+     - `pairing-overhead.stacks.estimate` — built 2026-12-06 — from
+       traces of those families, the interactions a control holding a
+       word of units, crossing a node as one and cancelling an equal
+       word in one interaction, would leave: whether the families would
+       turn linear, before any build. Built, inconclusive
+       (results/netdata_explore/agent/words_est.py over the trace
+       build's logs): counting each node's crossings by a stack once,
+       and each run of control meeting control once, leaves 41, 66, 121
+       and 242 interactions of the nested `tail`s' 47, 80, 164 and 404
+       at 1, 2, 4 and 8, about linear and 40% fewer; but the runs of
+       controls meeting controls still grow faster (25 and 63 at 4 and
+       8), and a lazily produced stream (289 and 714 of 417 and 1,265 at
+       4 and 8) and a Scott `join` (172 and 431 of 273 and 925) stay
+       superlinear. How words cancel against words, which a log cannot
+       replay, decides it: `.words`.
+     - `pairing-overhead.stacks.reducer` — active — a Python reducer of
+       the spike's nets with levels, a development tool, faithful to the
+       rule table on the kinds lambda terms lower to
+       (spike/tools/terms.py's nets), checked against the kernel's
+       counts with fusion off (spike/tools/profile.sh's FUSE=off); the
+       substrate for `.words` and for NetData's
+       `netdata-explore.experiments.barrier`.
+     - `pairing-overhead.stacks.words` — contingent on
+       `pairing-overhead.stacks.reducer` — the candidate in the reducer:
+       controls holding words, against unit controls on the families as
+       lambda terms, each value checked against terms.py's reference.
+     - `pairing-overhead.stacks.kernel` — contingent on
+       `pairing-overhead.stacks.words` — the candidate in the kernel,
+       its laws.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than
