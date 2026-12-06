@@ -540,6 +540,22 @@ one, is tried at `bridge-recursion`.
        handler one at a time, which no word rule removes and a closed
        value as a barrier might (NetData's
        `netdata-explore.experiments.barrier`).
+     - `pairing-overhead.stacks.stair` — dropped 2026-12-06 — a cheaper
+       remedy tried first: the kernel's fusion composing drops whenever
+       the second's index lies within the first's reach (a drop by b1 at
+       n1, then by b2 at n2 with n2 <= n1 <= n2 + b2, act as one drop by
+       b1 + b2 at n2, as the level maps show by cases; today's rule is
+       n2 = n1), since the stacks met in the left family are descending
+       staircases. In the reducer
+       (results/pairing_stacks/agent/stair.py, with the kernel's fusion
+       added through the `joined` hook): the kernel's fusion as it is
+       halves the stream, 6n^2 to 3n^2, glam's own coefficient, and
+       leaves the rest; the staircase rule takes the left family from
+       4n^2 to 1.5n^2 and leaves the stream (3n^2) and the `join`
+       (17n^2), whose stacks rise; sound in outcomes on the 42,336 wire
+       starts, but 36 differ from the units in logical interactions, so
+       it is not a fusion that behaves as its components
+       (`fusions-as-components`). Words stay the candidate.
      - `pairing-overhead.stacks.kernel` — contingent on
        `pairing-overhead.stacks.words` — the candidate in the kernel,
        its laws. Fable's advice: `whole` first, with a cheap sufficient
