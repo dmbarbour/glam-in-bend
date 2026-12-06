@@ -1,0 +1,40 @@
+# A function's closed work shared, its calls the caller's: the fix judged by its effect
+
+`functions-share-closed-work` · maintainer · rev 59ac1b5
+
+**Context.** The planned fix for a function's closed work,
+`cells-freeze.templates`, was worded as its form: every top-level
+function's template a live source, its calls materializations. Measured
+before building (docs/reviews/LiveTemplates_2026-12-06.md, with Fable),
+a call through a source costs more than a template's splice, the
+stopgap lift shares the closed work more cheaply, and a recursive
+function-valued cell unfolds in its source today, its own parameter
+symbolic, a later short call copying the whole unfolding.
+
+**Decision.** The maintainer (2026-12-06), on the review's three
+questions:
+- "Fix is for effect, sharing work": the fix is judged by closed work
+  shared, not by every function becoming a live template; calls may stay
+  splices.
+- "Assuming you mean the argument is outside the function, we're copying
+  the function into its caller": a call whose argument comes from outside
+  the function, a recursion against the function's own parameter among
+  them, is the caller's work, done in its copy; a source does not unfold
+  it against its parameter.
+- "History-independence is preferable, though we could relax it if
+  there's a clear opportunity for optimization": a call's copy is bounded
+  whatever earlier calls made a source finish.
+
+**Consequences.**
+- The stopgap's place is taken by closed work carved out by design (at
+  lowering, on the net), the calls staying splices; a live source where
+  a measured case shows it cheaper.
+- A source's demand reduces only what needs none of its function's
+  parameters: today's unfolding of a recursion in a function-valued
+  cell's source is a fault by this rule, and its repair a step of the
+  plan.
+- A serve copies no more than its own call needs, not what other calls
+  finished; an optimization that breaks it argues its case.
+
+**Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
+`cells-freeze.templates` and its sub-steps.

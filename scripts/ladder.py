@@ -241,7 +241,8 @@ def nested(path, prefix, n):
 
 
 def growths():
-    """(step, path, bound, prefix) for each line of glam/growth.txt"""
+    """(step, path, bound, known loss, prefix) for each line of
+    glam/growth.txt, a bound written `loss:N` a known loss"""
     out = []
     with open(GROWTH) as f:
         for line in f:
@@ -249,7 +250,8 @@ def growths():
             if not line or line.startswith("#"):
                 continue
             step, path, bound, prefix = line.split(None, 3)
-            out.append((step, path, int(bound), prefix))
+            loss = bound.startswith("loss:")
+            out.append((step, path, int(bound[5:] if loss else bound), loss, prefix))
     return out
 
 
@@ -334,7 +336,7 @@ def family(step, path, loss, prefix):
     return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
 
 
-def growth(step, path, bound, prefix):
+def growth(step, path, bound, loss, prefix):
     """the family's report, FAIL first where it went wrong"""
     want = counted(os.path.join(ROOT, path), False)
     if want is None:
@@ -354,6 +356,10 @@ def growth(step, path, bound, prefix):
     per = (runs[b] - runs[a]) / (b - a)
     said = (f"an element costs {per:g} interactions from {a} to {b}, at most {bound}; "
             + ", ".join(f"{runs[n]} at {n}" for n in SIZES))
+    if loss and per <= bound:
+        return f"FAIL {step} {path}: marked a loss, but within its bound ({said}): remove its mark"
+    if loss:
+        return f"known loss {step} {path}: {said}"
     return ("ok" if per <= bound else "FAIL") + f" {step} {path}: {said}"
 
 
@@ -470,12 +476,14 @@ def main(args):
         elif loss:
             losses += 1
     gs = growths()
-    bad_gs = 0
-    for step, path, bound, prefix in gs:
-        said = growth(step, path, bound, prefix)
+    bad_gs, g_losses = 0, 0
+    for step, path, bound, loss, prefix in gs:
+        said = growth(step, path, bound, loss, prefix)
         print(said)
         if said.startswith("FAIL"):
             bad_gs += 1
+        elif loss:
+            g_losses += 1
     bad_ts = 0
     for t in TESTS:
         said = unit_test(t)
@@ -496,7 +504,7 @@ def main(args):
     for line in clines:
         print(line)
     print(f"{len(ss)} samples, {failures} failing; {len(fs)} sharing families, "
-          f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing; "
+          f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing, {g_losses} known losses; "
           f"{len(TESTS)} tests, {bad_ts} failing; "
           f"{len(NO_REWALK)} without walking again, {bad_rw} failing; "
           f"creep {bad_cr} past 10%")

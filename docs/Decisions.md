@@ -276,6 +276,10 @@ where the shared lazy state that Bend cannot hold goes.
 - [`finished-sources-freeze`](decisions/finished-sources-freeze.md): a
   wholly finished source's cell reduces to a frozen template, its uses
   splices.
+- [`functions-share-closed-work`](decisions/functions-share-closed-work.md):
+  a function's closed work shared, the fix judged by that effect; a call
+  against an argument from outside the caller's work, done in its copy;
+  a call's copy bounded whatever came before.
 - [`closed-work-lifted-stopgap`](decisions/closed-work-lifted-stopgap.md):
   a function's closed calls lifted into cells at desugaring, a stopgap
   until its template is a live source.

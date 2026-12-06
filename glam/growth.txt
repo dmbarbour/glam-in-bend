@@ -6,5 +6,8 @@
 # --count and writing what the sample writes. From 32 to 64 an element
 # may cost at most the bound, interactions, cursor interactions and nodes
 # spliced counted alike as the sharing families count them: a cost that
-# grows with the size, a quadratic, shows as an element costing more.
+# grows with the size, a quadratic, shows as an element costing more. A
+# bound written `loss:N` marks a known loss: it fails once an element
+# costs N or less, until its mark is removed.
 cells-recursion.depth samples/hello/hello_scott_walk.g 38 cons ""
+cells-freeze.templates.families samples/sharing/walk_source.g loss:38 cons ""

@@ -17,3 +17,5 @@ cells-freeze.nested samples/sharing/nested_sources.g shares g{i} x
 cells-freeze.nested.host.splice.single samples/sharing/erased_args.g shares use
 cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_dup_args.g shares use
 cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_first_use.g shares use
+cells-freeze.templates.families samples/sharing/never_whole.g shares g
+cells-freeze.templates.families samples/sharing/closed_one_arg.g loss f
