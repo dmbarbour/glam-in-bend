@@ -48,6 +48,11 @@ function wrapper)."
   arity is met, it is the result: a thunk whose net holds the argument
   and the function's net, materialized. Unoptimized, each argument
   applied makes an intermediate net.
+- An application meeting a function value, `Bind >< Data(Fn)`, is
+  stuck (the maintainer, 2026-12-06: "`Bind><Data(Fn)` should be
+  stuck, IIUC"; 2026-11-09: "I believe the latter was stuck"). The
+  lowering writes a call as the operator; no rule turns an application
+  into one.
 - `Bind >< Data(Net)` copies a raw net into its host. It is the only
   direct copy of a net, reached by users through `interaction_net`, and
   it is not a call.
