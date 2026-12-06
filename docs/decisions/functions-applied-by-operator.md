@@ -54,6 +54,13 @@ function wrapper)."
 - The lowering may skip intermediate values a call does not need
   locally (an apply of several arguments at once, `ApplyK`, 2026-11-09)
   and may inline some calls.
+- A call's argument that is a computation in its caller's net is lowered
+  as a lazy value, a `net_arity 0` net closed over the variables it
+  reads; a lambda passed as a value likewise, a `net_arity K` net closed
+  over what it captures. A variable, a literal or a call needs none, a
+  call returning a value. The maintainer, on the agent's option (a) for
+  arguments (2026-12-06): "Yes (a) seems roughly right. Generally, we
+  might view lazy expressions in terms of `net_arity 0`."
 
 **Consequences.**
 - An operator ensures its argument is data (`operator-nodes`). In a
@@ -69,10 +76,10 @@ function wrapper)."
   which is how a source came to unfold a recursion against its own
   parameter. They are to be replaced by the operator, a splice kept as
   the lowering's inlining where it changes no sharing.
-- Open: how a call's argument, a computation in its caller's net whose
-  locals are wires, becomes a value the operator takes without forcing
-  it. The bootstrap lowered each argument as a thunk over its captured
-  locals (the Cells plan, What the answers change, item 1).
+- Arguments forced before the call, or taken as wires into the
+  caller's net, were weighed and set aside: the first makes calls
+  strict, the second is today's splice, which unfolds against an absent
+  parameter in a function's net.
 
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.templates`.
