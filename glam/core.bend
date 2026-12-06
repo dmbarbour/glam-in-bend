@@ -49,13 +49,15 @@ type Out is Data:
 # as a source (cells-freeze.cells; copy-reduced-function-nets), its place
 # i among the sources, and each use materializes it; its recipe is kept
 # for --refreeze alone, a source's need on itself a copy of it as any
-# other's (self-copies-are-cursors)
+# other's (self-copies-are-cursors). A function's entry holds its arity
+# (cells-freeze.templates.apply.arity): a template's, the lambdas its
+# desugared body begins with; a source's, 1, its net not read for it
 type Ent is Data:
-  ETpl{t: T.Tpl}
+  ETpl{t: T.Tpl, +ar: U32}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
   EValue{v: V.Val}
-  ESrc{+i: U32, t: T.Tpl, name: List<&2, U32>, +whole: Bool}
+  ESrc{+i: U32, t: T.Tpl, name: List<&2, U32>, +whole: Bool, +ar: U32}
 
 # The live sources, a net each, linear as nets are: the book is copied
 # freely and holds none. A frame takes its source out for a step and puts
@@ -521,7 +523,7 @@ def src.name(m: Maybe<&2, Ent>) -> String:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, name, +whole}:
+        case ESrc{+i, t, name, +whole, +ar}:
           G.str(name)
         case _:
           "a value"
@@ -533,7 +535,7 @@ def src.i(m: Maybe<&2, Ent>) -> U32:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, name, +whole}:
+        case ESrc{+i, t, name, +whole, +ar}:
           i
         case _:
           4294967295
@@ -831,9 +833,9 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: List<
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t}:
+        case ETpl{+t, +ar}:
           go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
-        case ESrc{+i, +t, name, +whole}:
+        case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
           go(KS.resume(d, v), cell, low, b, c, ss)
@@ -918,9 +920,9 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t}:
+        case ETpl{+t, +ar}:
           frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice(c, t), ss)
-        case ESrc{+i2, +t, name2, +whole}:
+        case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
           frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
@@ -1053,8 +1055,8 @@ def src.whole(m: Maybe<&2, Ent>, +k: U32, t: T.Tpl, +b: List<&2, Ent>) -> List<&
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t0, name, +w}:
-          book_set(b, k, ESrc{i, t, name, True{}})
+        case ESrc{+i, t0, name, +w, +ar}:
+          book_set(b, k, ESrc{i, t, name, True{}, ar})
         case _:
           b
     case None{}:
@@ -1115,7 +1117,7 @@ def frame.e(m: Maybe<&2, Ent>, fd: Fd, h0: P.H, ho: Hb, +k: U32, +nc: U32, +pos:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, +name, +whole}:
+        case ESrc{+i, t, +name, +whole, +ar}:
           match fd:
             case FdNew{}:
               frame.t(srcs.take(ss, i), h0, ho, i, name, k, nc, pos, b, c)
@@ -1139,7 +1141,7 @@ def frame.ho(m: Maybe<&2, Ent>, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx,
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i1, t, name, +whole}:
+        case ESrc{+i1, t, name, +whole, +ar}:
           frame.ho.t(srcs.take(ss, i1), fd, i1, k1, nc1, pos1, cx, k, nc, pos, b, c)
         case _:
           err("a frame's host is no live source")
@@ -1188,7 +1190,7 @@ def frame.one(m: Maybe<&2, Ent>, fd: Fd, +nc1: U32, +pos1: U32, cx: Cx, +k: U32,
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, +name, +whole}:
+        case ESrc{+i, t, +name, +whole, +ar}:
           match fd:
             case FdNew{}:
               frame.one.t(srcs.take(ss, i), i, name, nc1, pos1, cx, k, nc, pos, b, c)
@@ -1262,7 +1264,7 @@ def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: List<&2, Ent
     case Some{e}:
       match e:
         case EBusy{+t, +name}:
-          finished.src(low, cell, book_set(b, cell, ESrc{i, t, name, False{}}), c, ss)
+          finished.src(low, cell, book_set(b, cell, ESrc{i, t, name, False{}, 1}), c, ss)
         case _:
           err("a value forced was not busy")
     case None{}:
@@ -1659,21 +1661,28 @@ type Bk is Data:
 # check where the compiler's templates enter, a stopgap until a law on
 # what lowering builds replaces it (splice-frame-premises), as freeze's
 # templates have theirs (tpl_ok)
-def book.ent(+ok: Bool, +line: U32, t: T.Tpl, es: List<&2, Ent>) -> Bk:
+def book.ent(+ok: Bool, +line: U32, +ar: U32, t: T.Tpl, es: List<&2, Ent>) -> Bk:
   match ok:
     case True{}:
-      BkOk{Con{ETpl{t}, es}}
+      BkOk{Con{ETpl{t, ar}, es}}
     case False{}:
       BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
 
-def book.tk(w: W.Top, +line: U32, r: Bk) -> Bk:
+def book.tk(w: W.Top, +line: U32, +ar: U32, r: Bk) -> Bk:
   match w r:
     case W.TOk{+t} BkOk{es}:
-      book.ent(EC.ok(t), line, t, es)
+      book.ent(EC.ok(t), line, ar, t, es)
     case W.TErr{d} _:
       BkErr{d}
     case W.TOk{t} BkErr{d}:
       BkErr{d}
+
+# a template lowered from its body, its arity the lambdas the body begins
+# with, counted as the lift counts them (glam/lift.bend)
+def book.tl(r: LF.Ln, +line: U32, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>, rest: Bk) -> Bk:
+  match r:
+    case LF.Ln{+n, e}:
+      book.tk(W.top_g(e, line, rs, vals), line, n, rest)
 
 def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
   match fs:
@@ -1682,7 +1691,7 @@ def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.tk(W.top_g(body, line, rs, vals), line, book.t(rest, rs, vals))
+          book.tl(LF.lams(body, 0), line, rs, vals, book.t(rest, rs, vals))
 
 def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
   match w r:
@@ -2600,16 +2609,16 @@ def refrozen.t(t: T.Tpl) -> T.Tpl:
 
 def refrozen.e(e: Ent) -> Ent:
   match e:
-    case ETpl{t}:
-      ETpl{refrozen.t(t)}
+    case ETpl{t, +ar}:
+      ETpl{refrozen.t(t), ar}
     case ERecipe{t, name}:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:
       EBusy{refrozen.t(t), name}
     case EValue{v}:
       EValue{v}
-    case ESrc{+i, t, name, +whole}:
-      ESrc{i, refrozen.t(t), name, whole}
+    case ESrc{+i, t, name, +whole, +ar}:
+      ESrc{i, refrozen.t(t), name, whole, ar}
 
 def refrozen.b(b: List<&2, Ent>) -> List<&2, Ent>:
   match b:
