@@ -591,25 +591,24 @@ one, is tried at `bridge-recursion`.
        `mark_control` strengthened (spike/MARK_LAWS.bend): a slice that
        can merge alone, before any word form takes the form's second
        bit.
-     - `pairing-overhead.stacks.kernel` — contingent on
-       `pairing-overhead.stacks.census` — the candidate in the kernel,
-       its laws. Fable's advice: `whole` first, with a cheap sufficient
-       test for its exact condition (a word's summary that understands a
-       descending staircase), then `span` on the left family's evidence.
-       Sketch (2026-12-06), to be reviewed before building: a control
-       keeps today's inline form, index in its field and offset in word
-       3, until a fusion compose refuses; then its units go to the net's
-       data table as a word, a placeholder value as `VFree` and `VP2`
-       are (spike/val.bend), the header's form telling the two apart,
-       the copy mark (form bit 1, `marked`) kept as its own bit.
-       Crossing a bind or fan folds `lift` over the word: one
-       interaction, but arithmetic in the word's length, so a family
-       whose words grow with n stays quadratic in instructions, if far
-       cheaper ones; a compact form of a word's level map, evaluated
-       without walking it, is the open half. The facing rules `prefix`
-       and `whole` (the exact test folded over both words) in peeling's
-       place. Copied, a word is the table entry duplicated, as any
-       entry; frozen and spliced, the template holds it and
+     - `pairing-overhead.stacks.kernel` — tentative — the candidate in
+       the kernel, its laws. Fable's advice: `whole` first, with a cheap
+       sufficient test for its exact condition (a word's summary that
+       understands a descending staircase), then `span` on the left
+       family's evidence. Sketch (2026-12-06), to be reviewed before
+       building: a control keeps today's inline form, index in its field
+       and offset in word 3, until a fusion compose refuses; then its
+       units go to the net's data table as a word, a placeholder value
+       as `VFree` and `VP2` are (spike/val.bend), the header's form
+       telling the two apart, the copy mark (form bit 1, `marked`) kept
+       as its own bit. Crossing a bind or fan folds `lift` over the
+       word: one interaction, but arithmetic in the word's length, so a
+       family whose words grow with n stays quadratic in instructions,
+       if far cheaper ones; a compact form of a word's level map,
+       evaluated without walking it, is the open half. The facing rules
+       `prefix` and `whole` (the exact test folded over both words) in
+       peeling's place. Copied, a word is the table entry duplicated, as
+       any entry; frozen and spliced, the template holds it and
        `V.raise_pay` raises each unit's index. Laws touched: the rule
        table's over controls' payloads, fusion's
        (`fusions-as-components`: a word behaves as its units), the
@@ -620,7 +619,16 @@ one, is tried at `bridge-recursion`.
        `prefix`, `whole` and `span` in `peel_ctl`, no summary; checked
        by the entries' audit, the differential run and the library, the
        unit path's instructions, the families in instructions. Then the
-       laws in slices on a side branch.
+       laws in slices on a side branch. Deferred 2026-12-07: the
+       maintainer, on whether a net spliced at a level stays the usual
+       path once calls take values: "A front-end compiler would be
+       unable to distinguish curried vs completed calls without hints,
+       excepting for language-defined operators", so the optimizer's
+       splice is occasional, and words, a remedy for what is spliced
+       today, earn a measurement build at most, after the lazy value
+       lands (`cells-freeze.templates.apply.thunk`) and shows what
+       controls remain. `pairing-overhead.stacks.marked` stands on its
+       own.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than

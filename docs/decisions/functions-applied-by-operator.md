@@ -61,12 +61,21 @@ function wrapper)."
   `Fn`, remains a closed value for cheap copies under this view" (the
   maintainer, 2026-12-06), as an application meeting a builtin becomes
   an operator (`operator-nodes`).
+- `Apply` makes its result from an unforced head: a handle in the
+  function's position is taken as the value it is, so no call ever
+  forces anything to be made (the maintainer, 2026-12-07, "Yes", to the
+  levels review's question: docs/reviews/LevelsRemedies_2026-12-06.md).
 - `Bind >< Data(Net)` copies a raw net into its host. It is the only
   direct copy of a net, reached by users through `interaction_net`, and
   it is not a call.
 - The lowering may skip intermediate values a call does not need
   locally (an apply of several arguments at once, `ApplyK`, 2026-11-09)
-  and may inline some calls.
+  and may inline some calls. How often is bounded by what the lowering can know:
+  "A front-end compiler would be unable to distinguish curried vs
+  completed calls without hints, excepting for language-defined
+  operators" (the maintainer, 2026-12-07), so splicing a function into
+  its caller at a level is an occasional optimization, not the usual
+  path of a call.
 - A call's argument that is a computation in its caller's net is lowered
   as a lazy value, a `net_arity 0` net closed over the variables it
   reads; a lambda passed as a value likewise, a `net_arity K` net closed
