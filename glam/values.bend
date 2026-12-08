@@ -64,6 +64,38 @@ def fn_head(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2
     case _:
       False{}
 
+# a literal, and a dict or tag of literals: data, as the lowering makes it
+# (glam/lower.bend's consts, dents; the Cells plan's
+# cells-freeze.templates.apply.values.consts)
+def lit(+e: G.Expr) -> Bool:
+  match e:
+    case G.EText{s}:
+      True{}
+    case G.ENum{+n}:
+      True{}
+    case G.EAtom{name}:
+      True{}
+    case G.EList{xs}:
+      True{}
+    case _:
+      False{}
+
+def lit_tag(+m: G.Expr) -> Bool:
+  match m:
+    case G.ETag{+l, +k, +v}:
+      lit(k) && lit(v)
+    case _:
+      False{}
+
+def lit_mems(+ms: G.Expr) -> Bool:
+  match ms:
+    case G.EMem{+m, +rest}:
+      lit_tag(m) && lit_mems(rest)
+    case G.EMemEnd{}:
+      True{}
+    case _:
+      False{}
+
 # an argument that is a value already
 def is_value(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
   match e:
@@ -83,6 +115,10 @@ def is_value(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&
       True{}
     case G.EList{xs}:
       True{}
+    case G.ETag{+l, +k, +v}:
+      lit(k) && lit(v)
+    case G.EDict{+l, +ms}:
+      lit_mems(ms)
     case G.EApp{+l, f, x}:
       fn_head(f, fns, locals)
     case _:
@@ -100,9 +136,80 @@ def builtin_head(+e: G.Expr) -> Bool:
     case _:
       False{}
 
-# whether f's argument x is lifted: x no value, f no builtin's spine
+# A bound name's uses (the Cells plan's
+# cells-freeze.templates.apply.values.local): whether it occurs free, and
+# whether it escapes, free in an argument of an application whose head is
+# no builtin's, where a call would collect it or a lifted argument capture
+# it. A binding group's computation whose name never escapes stays bound
+# in the net, as without --apply: used by builtins, applied, or returned,
+# it is demanded where it is used, its work shared by the net's copies,
+# where a cell costs tens of thousands of instructions. One walk of the
+# body gives both, so that no subtree's names are asked twice.
+type Es is Data:
+  Es{+free: Bool, +esc: Bool}
+
+def es.esc(r: Es) -> Bool:
+  match r:
+    case Es{+free, +esc}:
+      esc
+
+def es.two(a: Es, b: Es) -> Es:
+  match a b:
+    case Es{+fa, +ea} Es{+fb, +eb}:
+      Es{fa || fb, ea || eb}
+
+# an application: its argument's free use an escape unless a builtin's
+def es.app(+call: Bool, sf: Es, sa: Es) -> Es:
+  match sf sa:
+    case Es{+ff, +ef} Es{+fa, +ea}:
+      Es{ff || fa, ef || (ea || (call && fa))}
+
+def es.lam(+shadow: Bool, sb: Es) -> Es:
+  match shadow:
+    case True{}:
+      Es{False{}, False{}}
+    case False{}:
+      sb
+
+def es.name(+x: List<&2, U32>, +path: List<&2, List<&2, U32>>) -> Es:
+  match path:
+    case Con{+n, more}:
+      Es{G.bytes_eq(n, x), False{}}
+    case Nil{}:
+      Es{False{}, False{}}
+
+def uses(+x: List<&2, U32>, +e: G.Expr) -> Es:
+  match e:
+    case G.EApp{+l, +f, +a}:
+      es.app(Bool.not(builtin_head(f)), uses(x, f), uses(x, a))
+    case G.EName{+l, +path}:
+      es.name(x, path)
+    case G.ELam{+l, +y, +body}:
+      es.lam(G.bytes_eq(x, y), uses(x, body))
+    case G.ETag{+l, +k, +v}:
+      es.two(uses(x, k), uses(x, v))
+    case G.EIndex{+l, +a, +k}:
+      es.two(uses(x, a), uses(x, k))
+    case G.EDict{+l, +ms}:
+      uses(x, ms)
+    case G.EMem{+m, +rest}:
+      es.two(uses(x, m), uses(x, rest))
+    case _:
+      Es{False{}, False{}}
+
+# whether a binding group's argument must be a value: its name escapes;
+# any other application's argument must
+def bound_escapes(+f: G.Expr) -> Bool:
+  match f:
+    case G.ELam{+l, +y, +body}:
+      es.esc(uses(y, body))
+    case _:
+      True{}
+
+# whether f's argument x is lifted: x no value, f no builtin's spine, and
+# for a binding group, its name escaping
 def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
-  Bool.not(builtin_head(f)) && Bool.not(is_value(x, fns, locals))
+  Bool.not(builtin_head(f)) && Bool.not(is_value(x, fns, locals)) && bound_escapes(f)
 
 def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match take:
