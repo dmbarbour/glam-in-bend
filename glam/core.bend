@@ -333,12 +333,16 @@ def book_n(b: Book) -> U32:
 def bt.bit(+k: U32, +d: Nat) -> Bool:
   U32.is_eq((((k << 1n : U32) >> d : U32) .&. 1 : U32), 1)
 
-def bt.get.pick(+right: Bool, l: Bt, r: Bt, f: Bt -> Maybe<&2, Ent>) -> Maybe<&2, Ent>:
+# the side a handle's bit picks (the walks recurse on it directly, the
+# depth shrinking first: a closure per level, applied, cost the book's
+# walks an eighth of a call-heavy run's instructions, the Cells plan's
+# cells-freeze.templates.apply.cheap)
+def bt.side(+right: Bool, l: Bt, r: Bt) -> Bt:
   match right:
     case True{}:
-      f(r)
+      r
     case False{}:
-      f(l)
+      l
 
 def bt.get(+d: Nat, t: Bt, +k: U32) -> Maybe<&2, Ent>:
   match d:
@@ -351,7 +355,7 @@ def bt.get(+d: Nat, t: Bt, +k: U32) -> Maybe<&2, Ent>:
     case 1n+p:
       match t:
         case BtNode{l, r}:
-          bt.get.pick(bt.bit(k, d), l, r, x => bt.get(p, x, k))
+          bt.get(p, bt.side(bt.bit(k, d), l, r), k)
         case _:
           None{}
 
@@ -367,12 +371,13 @@ def book_get(b: Book, +k: U32) -> Maybe<&2, Ent>:
     case Book{+n, +d, t}:
       book_get.in(U32.is_lt(k, n), d, t, k)
 
-def bt.set.pick(+right: Bool, l: Bt, r: Bt, f: Bt -> Bt) -> Bt:
+# the node rebuilt about its side x set, the other side kept
+def bt.join(+right: Bool, l: Bt, r: Bt, x: Bt) -> Bt:
   match right:
     case True{}:
-      BtNode{l, f(r)}
+      BtNode{l, x}
     case False{}:
-      BtNode{f(l), r}
+      BtNode{x, r}
 
 def bt.set(+d: Nat, t: Bt, +k: U32, e: Ent) -> Bt:
   match d:
@@ -380,10 +385,10 @@ def bt.set(+d: Nat, t: Bt, +k: U32, e: Ent) -> Bt:
       BtLeaf{e}
     case 1n+p:
       match t:
-        case BtNode{l, r}:
-          bt.set.pick(bt.bit(k, d), l, r, x => bt.set(p, x, k, e))
+        case BtNode{+l, +r}:
+          bt.join(bt.bit(k, d), l, r, bt.set(p, bt.side(bt.bit(k, d), l, r), k, e))
         case _:
-          bt.set.pick(bt.bit(k, d), BtNone{}, BtNone{}, x => bt.set(p, x, k, e))
+          bt.join(bt.bit(k, d), BtNone{}, BtNone{}, bt.set(p, BtNone{}, k, e))
 
 def book_set.in(+in: Bool, +n: U32, +d: Nat, t: Bt, +k: U32, e: Ent) -> Book:
   match in:
@@ -431,40 +436,32 @@ def book_of(es: List<&2, Ent>) -> Book:
 # aliases go round
 
 type Ch is Data:
-  ChAt{+k: U32}
+  ChAt{+k: U32, m: Maybe<&2, Ent>}
   ChLoop{}
 
-def alias_of.v(v: V.Val) -> Maybe<&2, U32>:
-  match v:
-    case V.VLazy{+h}:
-      Some{h}
-    case _:
-      None{}
-
-def alias_of(m: Maybe<&2, Ent>) -> Maybe<&2, U32>:
-  match m:
-    case Some{e}:
-      match e:
-        case EValue{v}:
-          alias_of.v(v)
-        case _:
-          None{}
-    case None{}:
-      None{}
-
-def chase.k(m: Maybe<&2, U32>, +k: U32, more: U32 -> Ch) -> Ch:
-  match m:
-    case Some{+h}:
-      more(h)
-    case None{}:
-      ChAt{k}
-
-def chase(hops: Nat, +b: Book, +k: U32) -> Ch:
+# the chase ends with the entry it read, so that the need serving it
+# looks it up once (cells-freeze.templates.apply.cheap)
+def chase.go(hops: Nat, +b: Book, +k: U32, m: Maybe<&2, Ent>) -> Ch:
   match hops:
     case 0n:
       ChLoop{}
     case 1n+p:
-      chase.k(alias_of(book_get(b, k)), k, h => chase(p, b, h))
+      match m:
+        case Some{e}:
+          match e:
+            case EValue{v}:
+              match v:
+                case V.VLazy{+h}:
+                  chase.go(p, b, h, book_get(b, h))
+                case _:
+                  ChAt{k, Some{EValue{v}}}
+            case _:
+              ChAt{k, Some{e}}
+        case None{}:
+          ChAt{k, None{}}
+
+def chase(hops: Nat, +b: Book, +k: U32) -> Ch:
+  chase.go(hops, b, k, book_get(b, k))
 
 def go(d: KD.D, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
   RMore{MCell{d, cell, no_cell(), low, b, c, ss}}
@@ -1000,21 +997,27 @@ def mk.val(d: KD.D) -> KD.D & V.Val:
     case KD.D{h, path, +top, +depth, +n, +st}:
       mk.b(KS.d.at(h, top), path, top, depth, n, st)
 
-# the function's handle, a call's marker's first value
-def mk.fid(v: V.Val) -> U32:
-  match v:
-    case V.VFun{+op, +need, args}:
-      match args:
-        case Con{f, rest}:
-          match f:
-            case V.VLazy{+k}:
-              k
+# the function's handle, a call's recipe's first node's value
+def rc.fid(t: T.Tpl) -> U32:
+  match t:
+    case T.Tpl{nodes, links, root, +size}:
+      match nodes:
+        case Con{n, rest}:
+          match n:
+            case T.TN{k, p}:
+              match p:
+                case V.PVal{v}:
+                  match v:
+                    case V.VLazy{+f}:
+                      f
+                    case _:
+                      4294967295
+                case _:
+                  4294967295
             case _:
               4294967295
         case Nil{}:
           4294967295
-    case _:
-      4294967295
 
 def upto.keep(+gone: Bool, +c: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match gone:
@@ -1050,16 +1053,18 @@ def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
     case None{}:
       [99, 97, 108, 108]
 
-def call.cell(m: Maybe<&2, T.Tpl>, +fid: U32, d: KD.D, +b: Book) -> KD.D & Book:
+# a call's cell named only where a cycle reports it (cell.nm), its name
+# none till then: a lookup at every call cost every call's cell
+def call.cell(m: Maybe<&2, T.Tpl>, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
     case Some{t}:
-      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, call.name(book_get(b, fid))}))
+      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, Nil{}}))
     case None{}:
       (KS.resume(d, V.err("a call made of no function")), b)
 
 def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
   (d, +v) = r
-  call.cell(mk.args(v), mk.fid(v), d, b)
+  call.cell(mk.args(v), d, b)
 
 def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (d, b) = r
@@ -1073,6 +1078,15 @@ def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
 # made; else a cell, its handle the call's value. A cell whose net ends at
 # a marker splices it too (ended.cell), so that no cell holds a call
 # undone, which every reader would make a cell of again.
+
+# a cell's name, read where a cycle reports it or a live source keeps it:
+# its own, or a call's, which has none, its function's (call.name)
+def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U32>:
+  match none:
+    case True{}:
+      call.name(book_get(b, rc.fid(t)))
+    case False{}:
+      name
 
 def call.spliced(m: Maybe<&2, T.Tpl>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -1122,15 +1136,15 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
           go(KS.resume(d, v), cell, low, b, c, ss)
         case ERecipe{+t, +name}:
           RMore{MCell{KS.d.start(KN.load(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
-        case EBusy{t, name}:
-          err("`" ++ G.str(name) ++ "` needs its own value: a cycle")
+        case EBusy{t, +name}:
+          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
 def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match ch:
-    case ChAt{+k}:
-      needed.e(book_get(b, k), d, k, cell, low, b, c, ss)
+    case ChAt{+k, m}:
+      needed.e(m, d, k, cell, low, b, c, ss)
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
@@ -1216,15 +1230,15 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
           frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
         case ERecipe{+t, +name2}:
           frame.wait(cx, d, depth, h2, t, name2, i, k, nc, pos, b, c, ss)
-        case EBusy{t, name2}:
-          err("`" ++ G.str(name2) ++ "` needs its own value: a cycle")
+        case EBusy{t, +name2}:
+          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name2), t, name2, b)) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
 def frame.need.c(ch: Ch, d: KD.D, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match ch:
-    case ChAt{+h2}:
-      frame.need.e(book_get(b, h2), d, depth, h2, cx, i, name, k, nc, pos, b, c, ss)
+    case ChAt{+h2, m}:
+      frame.need.e(m, d, depth, h2, cx, i, name, k, nc, pos, b, c, ss)
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
@@ -1563,7 +1577,7 @@ def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: Book, c: Cn,
     case Some{e}:
       match e:
         case EBusy{+t, +name}:
-          finished.src(low, cell, book_set(b, cell, ESrc{i, t, name, False{}, 1}), c, ss)
+          finished.src(low, cell, book_set(b, cell, ESrc{i, t, cell.nm(List.is_empty(&2, U32, name), t, name, b), False{}, 1}), c, ss)
         case _:
           err("a value forced was not busy")
     case None{}:

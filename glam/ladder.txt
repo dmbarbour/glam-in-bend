@@ -51,3 +51,4 @@ ladder-dicts samples/hello/hello_dict.g
 ladder-dicts samples/hello/hello_tagged.g
 ladder-dicts samples/invalid/syntax/tagged_spacing.g
 cells-freeze.templates.apply.samples samples/hello/hello_lazy_args.g
+cells-freeze.templates.apply.cheap samples/hello/hello_church_calls.g
