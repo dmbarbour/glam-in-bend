@@ -968,10 +968,19 @@ def vp2k_ag(+t: Bool, +op: U32, +a: U32, +b: U32, +x: V.Val) -> {V.norm(V.vp2.k(
     case False{}:
       {==}
 
+# op 8's last step, a call's marker, the same from the flat form as from
+# the builtin's (val.bend's vp2.last, fun.last)
+def vp2last_ag(+c: Bool, +op: U32, +a: U32, +b: U32, +x: V.Val) -> {V.norm(V.vp2.last(c, op, a, b, x)) == V.norm(V.fun.last(c, op, [V.VNum{a}, V.VNum{b}], x)) : V.Val}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      vp2k_ag(U32.is_lt(op, 5), op, a, b, x)
+
 def vp2_by(t: Bool, +op: U32, -need: U32, +a: U32, +b: U32, +x: V.Val) -> {V.norm(V.vp2.go(t, op, need, a, b, x)) == V.norm(V.fun.go(t, op, need, [V.VNum{a}, V.VNum{b}], x)) : V.Val}:
   match t:
     case True{}:
-      vp2k_ag(U32.is_lt(op, 5), op, a, b, x)
+      vp2last_ag(U32.is_eq(op, 8), op, a, b, x)
     case False{}:
       match x:
         case V.VUnit{}:
@@ -1508,10 +1517,19 @@ def app_ok(+l: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np
         case V.VErr{er}:
           app_ok(t, x)
 
+# a builtin's last step clean: a call's marker as collecting is, any
+# other builtin as before
+def funlast_ok(+c: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np(args)), V.is_free(x)), V.clean(V.fun.last(c, op, args, x))) == True{} : Bool}:
+  match c:
+    case True{}:
+      app_ok(args, x)
+    case False{}:
+      last_ok_k(Bool.or(Bool.not(V.all_np(args)), V.is_free(x)), U32.is_lt(op, 5), op, args, x)
+
 def fun_ok(+t: Bool, +op: U32, +need: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np(args)), V.is_free(x)), V.clean(V.fun.go(t, op, need, args, x))) == True{} : Bool}:
   match t:
     case True{}:
-      last_ok_k(Bool.or(Bool.not(V.all_np(args)), V.is_free(x)), U32.is_lt(op, 5), op, args, x)
+      funlast_ok(U32.is_eq(op, 8), op, args, x)
     case False{}:
       app_ok(args, x)
 
@@ -1523,10 +1541,17 @@ def vp2k_ok(+b: Bool, +t: Bool, +op: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.
     case False{}:
       dl5_ok(b, U32.is_eq(op, 5), op, [V.VNum{a}, V.VNum{e}], x)
 
+def vp2last_ok(+c: Bool, +op: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is_free(x), V.clean(V.vp2.last(c, op, a, e, x))) == True{} : Bool}:
+  match c:
+    case True{}:
+      app_ok([], x)
+    case False{}:
+      vp2k_ok(V.is_free(x), U32.is_lt(op, 5), op, a, e, x)
+
 def vp2_ok(+t: Bool, +op: U32, +need: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is_free(x), V.clean(V.vp2.go(t, op, need, a, e, x))) == True{} : Bool}:
   match t:
     case True{}:
-      vp2k_ok(V.is_free(x), U32.is_lt(op, 5), op, a, e, x)
+      vp2last_ok(U32.is_eq(op, 8), op, a, e, x)
     case False{}:
       match x:
         case V.VUnit{}:

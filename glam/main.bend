@@ -103,49 +103,49 @@ def slices(left: Nat, r: C.Run, +count: Bool) -> IO(Unit):
         case C.RMore{m}:
           slices(more, C.step(m), count)
 
-def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
+def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> IO(Unit):
   (f, r) = fr
   match r:
     case Done{bs}:
       do IO<Unit>:
         File.close(f)
-        slices(budget(), C.refrozen(rf, C.start(bs, lk)), count)
+        slices(budget(), C.refrozen(rf, C.start(bs, lk, ap)), count)
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
         IO.print_err("glam: cannot read the file")
         IO.exit(1)
 
-def sized(fs: File & Result<&1, &1, U32 & String, U32>, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
+def sized(fs: File & Result<&1, &1, U32 & String, U32>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> IO(Unit):
   (f, r) = fs
   match r:
     case Done{+n}:
       do IO<Unit>:
         fr : File & Result<&1, &1, U32 & String, List<&2, U32>> <- File.read_bytes(f, n)
-        read(fr, count, lk, rf)
+        read(fr, count, lk, rf, ap)
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
         IO.print_err("glam: cannot size the file")
         IO.exit(1)
 
-def opened(r: Result<&1, &1, U32 & String, File>, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
+def opened(r: Result<&1, &1, U32 & String, File>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> IO(Unit):
   match r:
     case Done{f}:
       do IO<Unit>:
         fs : File & Result<&1, &1, U32 & String, U32> <- File.size(f)
-        sized(fs, count, lk, rf)
+        sized(fs, count, lk, rf, ap)
     case Fail{e}:
       do IO<Unit>:
         IO.print_err("glam: cannot open the file")
         IO.exit(1)
 
-def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
+def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> IO(Unit):
   match is_g:
     case True{}:
       do IO<Unit>:
         r : Result<&1, &1, U32 & String, File> <- File.open(path, "r")
-        opened(r, count, lk, rf)
+        opened(r, count, lk, rf, ap)
     case False{}:
       do IO<Unit>:
         IO.print_err("glam: the bootstrap compiles only .g files: " ++ path)
@@ -154,7 +154,7 @@ def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool) -> IO(
 # the arguments read: the path after `-f`, and whether `--count`,
 # `--link` and `--refreeze` were given
 type Args is Type:
-  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool}
+  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool}
 
 def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
   match want:
@@ -165,21 +165,21 @@ def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
 
 # the arguments walked once (an affine list), with whether the last was
 # `-f` and what was found so far
-def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool) -> Args:
+def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> Args:
   match xs:
     case Nil{}:
-      Args{found, count, lk, rf}
+      Args{found, count, lk, rf, ap}
     case Con{+a, rest}:
       match found:
         case Some{p}:
-          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"))
+          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), ap || String.eq(a, "--apply"))
         case None{}:
-          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"))
+          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), ap || String.eq(a, "--apply"))
 
-def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
+def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool) -> IO(Unit):
   match m:
     case Some{+path}:
-      source(String.ends_with(path, ".g"), path, count, lk, rf)
+      source(String.ends_with(path, ".g"), path, count, lk, rf, ap)
     case None{}:
       do IO<Unit>:
         IO.print_err(usage())
@@ -187,10 +187,10 @@ def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool) -> IO(Unit):
 
 def run.args(r: Args) -> IO(Unit):
   match r:
-    case Args{file, +count, +lk, +rf}:
-      run(file, count, lk, rf)
+    case Args{file, +count, +lk, +rf, +ap}:
+      run(file, count, lk, rf, ap)
 
 def main() -> IO(Unit):
   do IO<Unit>:
     xs : List<String> <- IO.args()
-    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}))
+    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}, False{}))

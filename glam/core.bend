@@ -20,6 +20,8 @@ import ../spike/kprim.bend as P
 import ./materialize.bend as M
 import ./ring.bend as R
 import ../spike/kmem_grow.bend as KM
+import ../spike/nets.bend as X
+import ../spike/rules.bend as RU
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -915,6 +917,103 @@ def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U3
 # a live source's use: its template spliced once the source was found
 # wholly finished (finished-sources-freeze), as a template entry's is; else
 # a copy served from the source
+# Calls made cells (the Cells plan's cells-freeze.templates.apply.thunk.stop):
+# demand stopped at a call's marker (val.bend's op 8 saturated), the
+# function's handle first among the values the call gathered. Its recipe
+# is the function's leaf applied to those values, a template of its own,
+# forced in a task of its own as a root cell is, where the function's
+# template is spliced at level 0; the call's value is the new cell's
+# handle, so that whatever copies the call shares the cell.
+
+def rc.datas(xs: List<&2, V.Val>) -> List<&2, T.TNode>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, rest}:
+      Con{T.TN{RU.KData{}, V.PVal{x}}, rc.datas(rest)}
+
+def rc.aps(k: Nat) -> List<&2, T.TNode>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{X.apl(0), rc.aps(p)}
+
+def rc.prev(+first: Bool, +i: U32) -> T.TEnd:
+  match first:
+    case True{}:
+      T.TE{0, 0}
+    case False{}:
+      T.TE{(i - 1 : U32), 2}
+
+# the applications i to n: each one's function the last's result (the
+# first's, the function's leaf, node 0), its argument the data node n + i
+def rc.links(k: Nat, +i: U32, +n: U32) -> List<&2, T.TLink>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}, Con{T.TL{T.TE{i, 1}, T.TE{(n + i : U32), 0}}, rc.links(p, (i + 1 : U32), n)}}
+
+def rc.tpl.n(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
+  Some{T.Tpl{Con{T.TN{RU.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}}
+
+def rc.tpl.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
+  match none:
+    case True{}:
+      None{}
+    case False{}:
+      rc.tpl.n(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
+
+# the recipe of a call that gathered `args`, the function's handle first
+def rc.tpl(args: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
+  match args:
+    case Nil{}:
+      None{}
+    case Con{f, +rest}:
+      rc.tpl.k(List.is_empty(&2, V.Val, rest), f, rest)
+
+def mk.args(v: V.Val) -> Maybe<&2, T.Tpl>:
+  match v:
+    case V.VFun{+op, +need, args}:
+      rc.tpl(args)
+    case _:
+      None{}
+
+# the marker demand stopped at, read where KS.need reads a handle, the
+# entry kept
+def mk.w(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, v) = r
+  (KD.D{h, path, top, depth, n, st}, v)
+
+def mk.e(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, +e) = r
+  mk.w(P.tab_get(h, e), path, top, depth, n, st)
+
+def mk.b(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, +b) = r
+  mk.e(P.rd(h, (b + 2 : U32)), path, top, depth, n, st)
+
+def mk.val(d: KD.D) -> KD.D & V.Val:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      mk.b(KS.d.at(h, top), path, top, depth, n, st)
+
+def call.cell(m: Maybe<&2, T.Tpl>, d: KD.D, +b: Book) -> KD.D & Book:
+  match m:
+    case Some{t}:
+      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, [99, 97, 108, 108]}))
+    case None{}:
+      (KS.resume(d, V.err("a call made of no function")), b)
+
+def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
+  (d, v) = r
+  call.cell(mk.args(v), d, b)
+
+def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
+  (d, b) = r
+  go(d, cell, low, b, c, ss)
+
 def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
     case True{}:
@@ -947,10 +1046,17 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
-# demand stopped at a leaf (state 2)
+def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      needed.mk(call.made(mk.val(d), b), cell, low, c, ss)
+    case False{}:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, ss)
+
+# demand stopped at a leaf (state 2), or at a call's marker
 def needed(r: KD.D & U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +k) = r
-  needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, ss)
+  needed.k(U32.is_eq(k, P.marker_k()), d, k, cell, low, b, c, ss)
 
 # Demand stopped needing (state 2), told apart by the kind of what it
 # waits on: a cursor is served, any other a leaf, as a leaf ever was
@@ -1034,9 +1140,20 @@ def frame.need.c(ch: Ch, d: KD.D, +depth: U32, cx: Cx, +i: U32, +name: List<&2, 
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
+def frame.need.mk(r: KD.D & Book, cx: Cx, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
+  (d, b) = r
+  frame.keep(d, cx, k, nc, pos, b, c, ss)
+
+def frame.need.m(+mk: Bool, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      frame.need.mk(call.made(mk.val(d), b), cx, k, nc, pos, c, ss)
+    case False{}:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, ss)
+
 def frame.need.l(r: KD.D & U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +h2) = r
-  frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, ss)
+  frame.need.m(U32.is_eq(h2, P.marker_k()), d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
 
 # the walk stopped needing x: a cursor, a copy of another live source
 # this one holds, served by a frame above this one, whose walk is kept
@@ -1404,7 +1521,7 @@ def ended.cell(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
 def ended.rm(m: Maybe<&2, U32>, d: KD.D, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{+k}:
-      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, no_cell(), low, b, c, ss)
+      needed.k(U32.is_eq(k, P.marker_k()), d, k, no_cell(), low, b, c, ss)
     case None{}:
       RDone{counted(out(K.dres(d)), c)}
 
@@ -1653,22 +1770,38 @@ def part(ds: List<&2, G.Def>, +lk: Bool, r: Pt) -> Pt:
         case G.Def{+line, +path, +body}:
           part(rest, lk, part.k(fn_of(lk, path, body), G.Def{line, path, body}, r))
 
-def refs.k(m: Maybe<&2, List<&2, U32>>, +i: U32, acc: List<&2, W.Ref>) -> List<&2, W.Ref>:
+def refs.k(m: Maybe<&2, List<&2, U32>>, +i: U32, +ar: U32, acc: List<&2, W.Ref>) -> List<&2, W.Ref>:
   match m:
     case Some{n}:
-      Con{W.Ref{n, i}, acc}
+      Con{W.Ref{n, i, ar}, acc}
     case None{}:
       acc
 
-# each function's name and handle, its place among the functions
-def refs(fs: List<&2, G.Def>, +i: U32) -> List<&2, W.Ref>:
+# the lambdas a desugared body begins with
+def lam_n(e: G.Expr, +n: U32) -> U32:
+  match e:
+    case G.ELam{+l, x, b}:
+      lam_n(b, (n + 1 : U32))
+    case _:
+      n
+
+def ar.of(+ap: Bool, body: G.Expr) -> U32:
+  match ap:
+    case True{}:
+      lam_n(body, 0)
+    case False{}:
+      0
+
+# each function's name and handle, its place among the functions, and its
+# arity where calls apply it as a value (--apply), else 0
+def refs(fs: List<&2, G.Def>, +i: U32, +ap: Bool) -> List<&2, W.Ref>:
   match fs:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          refs.k(one_name(path), i, refs(rest, (i + 1 : U32)))
+          refs.k(one_name(path), i, ar.of(ap, body), refs(rest, (i + 1 : U32), ap))
 
 # Root cells (Cells, re-scoped by the bridge): the values a template
 # names, and those such values name in turn, each a cell of its own,
@@ -2618,7 +2751,7 @@ def orefs(obs: List<&2, Ob>, +i: U32) -> List<&2, W.Ref>:
     case Con{o, rest}:
       match o:
         case Ob{+line, name, ps, bs}:
-          Con{W.Ref{name, i}, orefs(rest, (i + 1 : U32))}
+          Con{W.Ref{name, i, 0}, orefs(rest, (i + 1 : U32))}
 
 def ev.all(vs: List<&2, V.Val>) -> List<&2, Ent>:
   match vs:
@@ -2640,67 +2773,67 @@ def start.ly(es: List<&2, G.Diag>, +rs: List<&2, W.Ref>, fs: List<&2, G.Def>, mt
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.gl(g: Gl, lpes: List<&2, G.Diag>, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, +ls: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+def start.gl(g: Gl, lpes: List<&2, G.Diag>, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, +ls: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match g:
     case Gl{+next, defs, ivs, es}:
       start.ly(List.append(&2, G.Diag, es, lpes),
-        List.append(&2, W.Ref, refs(fs, 0), List.append(&2, W.Ref, refs(cs, (f + m : U32)), orefs(obs, next))),
+        List.append(&2, W.Ref, refs(fs, 0, ap), List.append(&2, W.Ref, refs(cs, (f + m : U32), False{}), orefs(obs, next))),
         fs, mts, cs, List.reverse(&2, G.Def, defs), List.reverse(&2, V.Val, ivs), ls)
 
-def start.lp(r: Lp, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
+def start.lp(r: Lp, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Lp{+lis, es}:
-      start.gl(gl.all(obs, lis, mos(obs, 0), f, Gl{(f + m + c : U32), Nil{}, Nil{}, Nil{}}), cyc(obs, lis, es), f, m, c, fs, mts, cs, ls, obs)
+      start.gl(gl.all(obs, lis, mos(obs, 0), f, Gl{(f + m + c : U32), Nil{}, Nil{}, Nil{}}), cyc(obs, lis, es), f, m, c, fs, mts, cs, ls, obs, ap)
 
 # the handles: the functions' templates from 0, the members' templates,
 # the cells, the members' cells, the instances
-def start.ids(+f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
-  start.lp(lp.fix(List.length(&2, Ob, obs), obs, Nat.add(List.length(&2, Ob, obs), 1n), Lp{Nil{}, Nil{}}), f, m, c, fs, mts, cs, ls, obs)
+def start.ids(+f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.lp(lp.fix(List.length(&2, Ob, obs), obs, Nat.add(List.length(&2, Ob, obs), 1n), Lp{Nil{}, Nil{}}), f, m, c, fs, mts, cs, ls, obs, ap)
 
-def start.cs(r: Pt, +fs: List<&2, G.Def>, +mts: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+def start.cs(r: Pt, +fs: List<&2, G.Def>, +mts: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Pt{+cs, ls}:
-      start.ids(len(fs), len(mts), len(List.reverse(&2, G.Def, cs)), fs, mts, List.reverse(&2, G.Def, cs), List.reverse(&2, G.Def, ls), obs)
+      start.ids(len(fs), len(mts), len(List.reverse(&2, G.Def, cs)), fs, mts, List.reverse(&2, G.Def, cs), List.reverse(&2, G.Def, ls), obs, ap)
 
-def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
-  start.cs(pick(vs, cell_names(List.append(&2, G.Def, fs, mts), vs), Pt{Nil{}, Nil{}}), fs, mts, obs)
+def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.cs(pick(vs, cell_names(List.append(&2, G.Def, fs, mts), vs), Pt{Nil{}, Nil{}}), fs, mts, obs, ap)
 
-def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
-  start.mt(mt.all(obs, Nil{}), fs, vs, obs)
+def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.mt(mt.all(obs, Nil{}), fs, vs, obs, ap)
 
-def start.pt(r: Pt, obs: List<&2, Ob>) -> Run:
+def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Pt{fs, vs}:
-      start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs)
+      start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs, ap)
 
-def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool) -> Run:
+def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
   match es:
     case Nil{}:
-      start.pt(part(vers(List.reverse(&2, G.Def, ds)), lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs))
+      start.pt(part(vers(List.reverse(&2, G.Def, ds)), lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs), ap)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.d(a: Dd, z: Oz, +lk: Bool) -> Run:
+def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool) -> Run:
   match a z:
     case Dd{ds, es} Oz{obs, oes}:
-      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk)
+      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap)
 
-def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
+def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
   match ad:
     case LF.Ad{+ars, defs}:
-      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk)
+      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap)
 
-def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
-  start.ga(gl, LF.arities(defs), objs, exts, lk)
+def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
+  start.ga(gl, LF.arities(defs), objs, exts, lk, ap)
 
-def start.p(p: G.Parsed, +lk: Bool) -> Run:
+def start.p(p: G.Parsed, +lk: Bool, +ap: Bool) -> Run:
   match p:
     case G.PErr{ds}:
       RDone{OErrs{ds}}
     case G.POk{m}:
       match m:
         case G.Mod{+utf8, +defs, +objs, exts}:
-          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk)
+          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk, ap)
 
 # a ".g" source's bytes to its assembly, begun: parsed and lowered, its
 # evaluation not yet stepped; lk links every definition statically
@@ -2760,5 +2893,8 @@ def refrozen(+on: Bool, r: Run) -> Run:
         case RMore{m}:
           RMore{refrozen.m(m)}
 
-def start(bs: List<&2, U32>, +lk: Bool) -> Run:
-  start.p(G.parse(L.lex(bs)), lk)
+# a ".g" source's bytes to its assembly; with ap, calls of the module's
+# functions applied as values (the Cells plan's
+# cells-freeze.templates.apply.thunk, under --apply)
+def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool) -> Run:
+  start.p(G.parse(L.lex(bs)), lk, ap)

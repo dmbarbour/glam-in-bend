@@ -292,7 +292,7 @@ def putfun_k(fits: Bool, args: List<&2, V.Val>, +op: U32, +need: U32, +v: V.Val,
     case True{}:
       putgo_k(args, op, need, v, t0, ta, d, j, hft, hd32, hj)
     case False{}:
-      pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), 0, t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
+      pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.entry_fld(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
 
 def put_k(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +j: U32, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +hj: {KMd.off.words(KMd.tab_words(), d, j) == True{} : Bool}) ->
     {Pair.snd(P.H, U32, P.rd(Pair.fst(P.H, P.PW, P.put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v)), j)) == Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, t0), j)) : U32}:

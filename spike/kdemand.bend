@@ -1,5 +1,5 @@
 # Written by Blend from kdemand.blend; do not edit.
-# blend stamp: f6def9719dcd c0b964bce30c67b4
+# blend stamp: f6def9719dcd 718108c58ec04a9b
 import Base
 import ./val.bend as V
 import ./net.bend as N
@@ -170,7 +170,7 @@ def wk.push(p2: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U
 # blend: kdemand.blend:218
 def Demand.Res() -> Type: P.H
 
-# blend: kdemand.blend:473
+# blend: kdemand.blend:477
 def Demand.after(h: Demand.Res(), +x: N.Ext) -> Demand.Res():
   h
 
@@ -395,11 +395,12 @@ def Demand.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32,
     case False{}:
       Demand.wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
 
-# blend: kdemand.blend:314
+# blend: kdemand.blend:317
 def Demand.may_need(+ha: U32, +hb: U32) -> Bool:
-  (U32.is_eq(P.rk(ha), 2) || U32.is_eq(P.rk(ha), 9)) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)
+  ((U32.is_eq(P.rk(ha), 2) || U32.is_eq(P.rk(ha), 9)) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) ||
+    (U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0) && U32.is_eq(P.fld(hb), P.marker_fld()))
 
-# blend: kdemand.blend:320
+# blend: kdemand.blend:324
 def Demand.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:
   match cur:
     case True{}:
@@ -407,7 +408,7 @@ def Demand.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32
     case False{}:
       Demand.nd.go(Demand.may_need(hx, hy), h, path, top, depth, n, x, y, hx, hy)
 
-# blend: kdemand.blend:330
+# blend: kdemand.blend:334
 def Demand.wk.ori(neg: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:
   match neg:
     case True{}:
@@ -415,17 +416,17 @@ def Demand.wk.ori(neg: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32
     case False{}:
       fw.scan(h, path, top, depth, n, 7)
 
-# blend: kdemand.blend:337
+# blend: kdemand.blend:341
 def Demand.wk.hy(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32, +hx: U32) -> D:
   (h, +hy) = r
   Demand.wk.ori(KR.kind_neg(P.rk(hx)), h, path, top, depth, n, top, y, hx, hy)
 
-# blend: kdemand.blend:341
+# blend: kdemand.blend:345
 def Demand.wk.hx(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32) -> D:
   (h, +hx) = r
   Demand.wk.hy(P.rd(h, y), path, top, depth, n, y, hx)
 
-# blend: kdemand.blend:350
+# blend: kdemand.blend:354
 def Demand.wk.root.v(+void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) -> D:
   match void:
     case True{}:
@@ -433,7 +434,7 @@ def Demand.wk.root.v(+void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) -> D
     case False{}:
       d.stop(h, path, 0, depth, n, 1)
 
-# blend: kdemand.blend:357
+# blend: kdemand.blend:361
 def Demand.wk.root.cur(cur: Bool, +void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) -> D:
   match cur:
     case True{}:
@@ -591,7 +592,7 @@ def Demand.int.s(+sy: Bool, h: P.H, st: Demand.S(), +fast: Bool, +x: U32, +y: U3
 def Demand.interact.f(h: P.H, st: Demand.S(), +fast: Bool, +x: U32, +y: U32) -> Demand.Res():
   Demand.int.s(U32.is_eq(((x .|. y : U32) .&. 3 : U32), 3), h, st, fast, x, y)
 
-# blend: kdemand.blend:364
+# blend: kdemand.blend:368
 def Demand.wk.root.go(c: Bool, +cur: Bool, +void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32, +y: U32) -> D:
   match c:
     case True{}:
@@ -599,12 +600,12 @@ def Demand.wk.root.go(c: Bool, +cur: Bool, +void: Bool, h: P.H, path: KM.M, +dep
     case False{}:
       Demand.wk.root.cur(cur, void, h, path, depth, n)
 
-# blend: kdemand.blend:371
+# blend: kdemand.blend:375
 def Demand.wk.root(r: P.H & U32, path: KM.M, +depth: U32, +n: U32, +y: U32) -> D:
   (h, +hy) = r
   Demand.wk.root.go(U32.is_eq(P.rk(hy), 11), U32.is_eq(P.rk(hy), 18), U32.is_eq(P.rk(hy), 7), h, path, depth, n, y)
 
-# blend: kdemand.blend:375
+# blend: kdemand.blend:379
 def Demand.wk.pair(root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32) -> D:
   match root:
     case True{}:
@@ -612,7 +613,7 @@ def Demand.wk.pair(root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U
     case False{}:
       Demand.wk.hx(P.rd(h, top), path, top, depth, n, y)
 
-# blend: kdemand.blend:386
+# blend: kdemand.blend:390
 def Demand.wk.sn(+neg: Bool, +stuck: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match neg stuck:
     case True{} False{}:
@@ -622,12 +623,12 @@ def Demand.wk.sn(+neg: Bool, +stuck: Bool, h: P.H, path: KM.M, +top: U32, +depth
     case False{} _:
       fw.scan(h, path, top, depth, n, 7)
 
-# blend: kdemand.blend:395
+# blend: kdemand.blend:399
 def Demand.wk.sx(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   (h, +hx) = r
   Demand.wk.sn(KR.kind_neg(P.rk(hx)), U32.is_ne(KN.se.stuck(KR.kind_neg(P.rk(hx)), P.rk(hx)), 0), h, path, top, depth, n, q)
 
-# blend: kdemand.blend:400
+# blend: kdemand.blend:404
 def Demand.wk.sr(+root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match root:
     case True{}:
@@ -635,7 +636,7 @@ def Demand.wk.sr(+root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U3
     case False{}:
       Demand.wk.sx(P.rd(h, top), path, top, depth, n, q)
 
-# blend: kdemand.blend:407
+# blend: kdemand.blend:411
 def Demand.wk.q.go(st: Bool, +pr: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match st pr:
     case True{} _:
@@ -645,20 +646,20 @@ def Demand.wk.q.go(st: Bool, +pr: Bool, h: P.H, path: KM.M, +top: U32, +depth: U
     case False{} False{}:
       wk.push(U32.is_eq(((depth + 1 : U32) .&. depth : U32), 0), h, path, top, depth, n, P.base(q))
 
-# blend: kdemand.blend:418
+# blend: kdemand.blend:422
 def Demand.dn.can(+q: U32, +depth: U32) -> Bool:
   Bool.not(P.pri(q)) && U32.is_ne(((depth + 1 : U32) .&. depth : U32), 0)
 
-# blend: kdemand.blend:421
+# blend: kdemand.blend:425
 def Demand.dn.r(r: P.H & U32, path: KM.M, +x: U32, +depth: U32) -> Dn:
   (h, +q) = r
   Dn{Demand.dn.can(q, depth), h, path, x, depth, q}
 
-# blend: kdemand.blend:425
+# blend: kdemand.blend:429
 def Demand.dn.step(h: P.H, path: KM.M, +top: U32, +depth: U32, +q: U32) -> Dn:
   Demand.dn.r(P.rd(h, (P.base(q) + 1 : U32)), KM.m_set(path, (depth + 1 : U32), top), P.base(q), (depth + 1 : U32))
 
-# blend: kdemand.blend:428
+# blend: kdemand.blend:432
 def Demand.wk.down(f: Nat, s: Dn) -> Dn:
   match f:
     case 0n:
@@ -672,18 +673,18 @@ def Demand.wk.down(f: Nat, s: Dn) -> Dn:
             case False{}:
               Dn{False{}, h, path, top, depth, q}
 
-# blend: kdemand.blend:441
+# blend: kdemand.blend:445
 def Demand.wk.c(s: Dn, +n: U32) -> D:
   match s:
     case Dn{+more, h, path, +top, +depth, +q}:
       Demand.wk.q.go(P.is_static(q), U32.is_eq(P.port(q), 0), h, path, top, depth, n, q)
 
-# blend: kdemand.blend:447
+# blend: kdemand.blend:451
 def Demand.wk.q(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> D:
   (h, +q) = r
   Demand.wk.c(Demand.wk.down(4294967295n, Dn{Demand.dn.can(q, depth), h, path, top, depth, q}), n)
 
-# blend: kdemand.blend:454
+# blend: kdemand.blend:458
 def Demand.demand.go(k: Nat, d: D) -> D:
   match k:
     case 0n:
@@ -697,14 +698,14 @@ def Demand.demand.go(k: Nat, d: D) -> D:
             case _:
               D{h, path, top, depth, n, st}
 
-# blend: kdemand.blend:468
+# blend: kdemand.blend:472
 def Demand.demand(k: Nat, d: D) -> D:
   d.end(Demand.demand.go(k, d))
 
 # blend: kdemand.blend:218
 def DemandEv.Res() -> Type: P.H
 
-# blend: kdemand.blend:479
+# blend: kdemand.blend:483
 def DemandEv.after(h: DemandEv.Res(), +x: N.Ext) -> DemandEv.Res():
   KN.ev.settle(h, x)
 
@@ -929,11 +930,12 @@ def DemandEv.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U3
     case False{}:
       DemandEv.wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
 
-# blend: kdemand.blend:314
+# blend: kdemand.blend:317
 def DemandEv.may_need(+ha: U32, +hb: U32) -> Bool:
-  (U32.is_eq(P.rk(ha), 2) || U32.is_eq(P.rk(ha), 9)) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)
+  ((U32.is_eq(P.rk(ha), 2) || U32.is_eq(P.rk(ha), 9)) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) ||
+    (U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0) && U32.is_eq(P.fld(hb), P.marker_fld()))
 
-# blend: kdemand.blend:320
+# blend: kdemand.blend:324
 def DemandEv.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:
   match cur:
     case True{}:
@@ -941,7 +943,7 @@ def DemandEv.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U
     case False{}:
       DemandEv.nd.go(DemandEv.may_need(hx, hy), h, path, top, depth, n, x, y, hx, hy)
 
-# blend: kdemand.blend:330
+# blend: kdemand.blend:334
 def DemandEv.wk.ori(neg: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:
   match neg:
     case True{}:
@@ -949,17 +951,17 @@ def DemandEv.wk.ori(neg: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U
     case False{}:
       fw.scan(h, path, top, depth, n, 7)
 
-# blend: kdemand.blend:337
+# blend: kdemand.blend:341
 def DemandEv.wk.hy(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32, +hx: U32) -> D:
   (h, +hy) = r
   DemandEv.wk.ori(KR.kind_neg(P.rk(hx)), h, path, top, depth, n, top, y, hx, hy)
 
-# blend: kdemand.blend:341
+# blend: kdemand.blend:345
 def DemandEv.wk.hx(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32) -> D:
   (h, +hx) = r
   DemandEv.wk.hy(P.rd(h, y), path, top, depth, n, y, hx)
 
-# blend: kdemand.blend:350
+# blend: kdemand.blend:354
 def DemandEv.wk.root.v(+void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) -> D:
   match void:
     case True{}:
@@ -967,7 +969,7 @@ def DemandEv.wk.root.v(+void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) ->
     case False{}:
       d.stop(h, path, 0, depth, n, 1)
 
-# blend: kdemand.blend:357
+# blend: kdemand.blend:361
 def DemandEv.wk.root.cur(cur: Bool, +void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32) -> D:
   match cur:
     case True{}:
@@ -1125,7 +1127,7 @@ def DemandEv.int.s(+sy: Bool, h: P.H, st: DemandEv.S(), +fast: Bool, +x: U32, +y
 def DemandEv.interact.f(h: P.H, st: DemandEv.S(), +fast: Bool, +x: U32, +y: U32) -> DemandEv.Res():
   DemandEv.int.s(U32.is_eq(((x .|. y : U32) .&. 3 : U32), 3), h, st, fast, x, y)
 
-# blend: kdemand.blend:364
+# blend: kdemand.blend:368
 def DemandEv.wk.root.go(c: Bool, +cur: Bool, +void: Bool, h: P.H, path: KM.M, +depth: U32, +n: U32, +y: U32) -> D:
   match c:
     case True{}:
@@ -1133,12 +1135,12 @@ def DemandEv.wk.root.go(c: Bool, +cur: Bool, +void: Bool, h: P.H, path: KM.M, +d
     case False{}:
       DemandEv.wk.root.cur(cur, void, h, path, depth, n)
 
-# blend: kdemand.blend:371
+# blend: kdemand.blend:375
 def DemandEv.wk.root(r: P.H & U32, path: KM.M, +depth: U32, +n: U32, +y: U32) -> D:
   (h, +hy) = r
   DemandEv.wk.root.go(U32.is_eq(P.rk(hy), 11), U32.is_eq(P.rk(hy), 18), U32.is_eq(P.rk(hy), 7), h, path, depth, n, y)
 
-# blend: kdemand.blend:375
+# blend: kdemand.blend:379
 def DemandEv.wk.pair(root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +y: U32) -> D:
   match root:
     case True{}:
@@ -1146,7 +1148,7 @@ def DemandEv.wk.pair(root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n:
     case False{}:
       DemandEv.wk.hx(P.rd(h, top), path, top, depth, n, y)
 
-# blend: kdemand.blend:386
+# blend: kdemand.blend:390
 def DemandEv.wk.sn(+neg: Bool, +stuck: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match neg stuck:
     case True{} False{}:
@@ -1156,12 +1158,12 @@ def DemandEv.wk.sn(+neg: Bool, +stuck: Bool, h: P.H, path: KM.M, +top: U32, +dep
     case False{} _:
       fw.scan(h, path, top, depth, n, 7)
 
-# blend: kdemand.blend:395
+# blend: kdemand.blend:399
 def DemandEv.wk.sx(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   (h, +hx) = r
   DemandEv.wk.sn(KR.kind_neg(P.rk(hx)), U32.is_ne(KN.se.stuck(KR.kind_neg(P.rk(hx)), P.rk(hx)), 0), h, path, top, depth, n, q)
 
-# blend: kdemand.blend:400
+# blend: kdemand.blend:404
 def DemandEv.wk.sr(+root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match root:
     case True{}:
@@ -1169,7 +1171,7 @@ def DemandEv.wk.sr(+root: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: 
     case False{}:
       DemandEv.wk.sx(P.rd(h, top), path, top, depth, n, q)
 
-# blend: kdemand.blend:407
+# blend: kdemand.blend:411
 def DemandEv.wk.q.go(st: Bool, +pr: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +q: U32) -> D:
   match st pr:
     case True{} _:
@@ -1179,20 +1181,20 @@ def DemandEv.wk.q.go(st: Bool, +pr: Bool, h: P.H, path: KM.M, +top: U32, +depth:
     case False{} False{}:
       wk.push(U32.is_eq(((depth + 1 : U32) .&. depth : U32), 0), h, path, top, depth, n, P.base(q))
 
-# blend: kdemand.blend:418
+# blend: kdemand.blend:422
 def DemandEv.dn.can(+q: U32, +depth: U32) -> Bool:
   Bool.not(P.pri(q)) && U32.is_ne(((depth + 1 : U32) .&. depth : U32), 0)
 
-# blend: kdemand.blend:421
+# blend: kdemand.blend:425
 def DemandEv.dn.r(r: P.H & U32, path: KM.M, +x: U32, +depth: U32) -> Dn:
   (h, +q) = r
   Dn{DemandEv.dn.can(q, depth), h, path, x, depth, q}
 
-# blend: kdemand.blend:425
+# blend: kdemand.blend:429
 def DemandEv.dn.step(h: P.H, path: KM.M, +top: U32, +depth: U32, +q: U32) -> Dn:
   DemandEv.dn.r(P.rd(h, (P.base(q) + 1 : U32)), KM.m_set(path, (depth + 1 : U32), top), P.base(q), (depth + 1 : U32))
 
-# blend: kdemand.blend:428
+# blend: kdemand.blend:432
 def DemandEv.wk.down(f: Nat, s: Dn) -> Dn:
   match f:
     case 0n:
@@ -1206,18 +1208,18 @@ def DemandEv.wk.down(f: Nat, s: Dn) -> Dn:
             case False{}:
               Dn{False{}, h, path, top, depth, q}
 
-# blend: kdemand.blend:441
+# blend: kdemand.blend:445
 def DemandEv.wk.c(s: Dn, +n: U32) -> D:
   match s:
     case Dn{+more, h, path, +top, +depth, +q}:
       DemandEv.wk.q.go(P.is_static(q), U32.is_eq(P.port(q), 0), h, path, top, depth, n, q)
 
-# blend: kdemand.blend:447
+# blend: kdemand.blend:451
 def DemandEv.wk.q(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> D:
   (h, +q) = r
   DemandEv.wk.c(DemandEv.wk.down(4294967295n, Dn{DemandEv.dn.can(q, depth), h, path, top, depth, q}), n)
 
-# blend: kdemand.blend:454
+# blend: kdemand.blend:458
 def DemandEv.demand.go(k: Nat, d: D) -> D:
   match k:
     case 0n:
@@ -1231,6 +1233,6 @@ def DemandEv.demand.go(k: Nat, d: D) -> D:
             case _:
               D{h, path, top, depth, n, st}
 
-# blend: kdemand.blend:468
+# blend: kdemand.blend:472
 def DemandEv.demand(k: Nat, d: D) -> D:
   d.end(DemandEv.demand.go(k, d))

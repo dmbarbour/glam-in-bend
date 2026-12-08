@@ -72,6 +72,8 @@ def bname(+op: U32) -> String:
       "++"
     case 5:
       "a field's read"
+    case 8:
+      "a call"
     case _:
       "a builtin"
 
@@ -601,10 +603,17 @@ def norm(v: Val) -> Val:
     case _:
       v
 
+def fun.last(+call: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match call:
+    case True{}:
+      VFun{8, 0, List.append(&2, Val, args, [norm(x)])}
+    case False{}:
+      builtin_last(op, args, x)
+
 def fun.go(+last: Bool, +op: U32, +need: U32, args: List<&2, Val>, x: Val) -> Val:
   match last:
     case True{}:
-      builtin_last(op, args, x)
+      fun.last(U32.is_eq(op, 8), op, args, x)
     case False{}:
       VFun{op, (need - 1 : U32), List.append(&2, Val, args, [norm(x)])}
 
@@ -619,10 +628,25 @@ def vp2.k(+arith: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
     case False{}:
       dict.l5(U32.is_eq(op, 5), op, [VNum{a}, VNum{b}], x)
 
+# Op 8, apply (functions-applied-by-operator; the Cells plan's
+# cells-freeze.templates.apply.thunk.op): a function value, the function's
+# handle the first of its collected arguments and its arity the need. Its
+# last argument computes nothing: a call is a cell the core makes, so
+# collecting it leaves the call's marker, apply saturated (need 0), every
+# argument collected as any is, normalized, which demand stops at
+# (kdemand's may_need) for the core to make a cell's handle of. Neither
+# builtin nor builtin_last has a case for op 8: collecting ends before them.
+def vp2.last(+call: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
+  match call:
+    case True{}:
+      VFun{8, 0, [VNum{a}, VNum{b}, norm(x)]}
+    case False{}:
+      vp2.k(U32.is_lt(op, 5), op, a, b, x)
+
 def vp2.go(+last: Bool, +op: U32, +need: U32, +a: U32, +b: U32, x: Val) -> Val:
   match last:
     case True{}:
-      vp2.k(U32.is_lt(op, 5), op, a, b, x)
+      vp2.last(U32.is_eq(op, 8), op, a, b, x)
     case False{}:
       VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
 

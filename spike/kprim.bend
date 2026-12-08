@@ -947,13 +947,38 @@ def put.fun.go(args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H
     case _:
       pw.tab(tab_put(h, v), benc(op, need))
 
+# A call's marker (val.bend's op 8 saturated, the Cells plan's
+# cells-freeze.templates.apply.thunk.stop) is an entry whose field is 8, so
+# that demand knows it from the header alone (kdemand's may_need) and stops
+# there for the core to make the call a cell; its stand-in for a handle in
+# a need, a handle no book reaches.
+def marker_fld() -> U32:
+  8
+
+def marker_k() -> U32:
+  4294967294
+
+def is_marker(+op: U32, +need: U32) -> Bool:
+  U32.is_eq(op, 8) && U32.is_eq(need, 0)
+
+def entry_fld.k(+mk: Bool) -> U32:
+  match mk:
+    case True{}:
+      marker_fld()
+    case False{}:
+      0
+
+# the field of a builtin held as an entry: 0, but a call's marker's
+def entry_fld(+op: U32, +need: U32) -> U32:
+  entry_fld.k(is_marker(op, need))
+
 # a builtin encoded when its op and need fit the field, else an entry
 def put.fun(fits: Bool, args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H & PW:
   match fits:
     case True{}:
       put.fun.go(args, h, op, need, v)
     case False{}:
-      pw.tab(tab_put(h, v), 0)
+      pw.tab(tab_put(h, v), entry_fld(op, need))
 
 # a value in the form a node holds it: a number; a builtin, its op and
 # need in the field, none or one number collected in the node, else an
@@ -1124,6 +1149,8 @@ def lazy.v(v: V.Val, h: H) -> Lz:
   match v:
     case V.VLazy{+k}:
       Lz{h, True{}, k}
+    case V.VFun{+op, +need, args}:
+      Lz{h, is_marker(op, need), marker_k()}
     case _:
       Lz{h, False{}, 0}
 

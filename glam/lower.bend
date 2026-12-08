@@ -628,25 +628,28 @@ def top(e: G.Expr, +line: U32) -> Top:
 # concerns. Demand meeting a leaf at an application splices a copy of the
 # template there (glam/splice.bend); a function may so name itself.
 
+# a function's name, its handle, and its arity where calls apply it as a
+# value (the Cells plan's cells-freeze.templates.apply.thunk.op, under
+# --apply), 0 where its leaf is spliced where demand meets it, as before
 type Ref is Data:
-  Ref{name: List<&2, U32>, +id: U32}
+  Ref{name: List<&2, U32>, +id: U32, +ar: U32}
 
-def ref_of.if(more: Unit -> Maybe<&2, U32>, +hit: Bool, +id: U32) -> Maybe<&2, U32>:
+def ref_of.if(more: Unit -> Maybe<&2, Ref>, +hit: Bool, r: Ref) -> Maybe<&2, Ref>:
   match hit:
     case True{}:
-      Some{id}
+      Some{r}
     case False{}:
       more(Unit{})
 
 # the handle of the function a name names, if one does
-def ref_of(rs: List<&2, Ref>, +n: List<&2, U32>) -> Maybe<&2, U32>:
+def ref_of(rs: List<&2, Ref>, +n: List<&2, U32>) -> Maybe<&2, Ref>:
   match rs:
     case Nil{}:
       None{}
     case Con{r, rest}:
       match r:
-        case Ref{m, +id}:
-          ref_of.if(u => ref_of(rest, n), G.bytes_eq(m, n), id)
+        case Ref{+m, +id, +ar}:
+          ref_of.if(u => ref_of(rest, n), G.bytes_eq(m, n), Ref{m, id, ar})
 
 # a name no template answers: a value definition used inside a function
 # needs a cell, not built yet; any other name is undefined
@@ -660,15 +663,30 @@ def unres(+val: Bool, n: List<&2, U32>, +l: U32) -> G.Diag:
 def leaf(+id: U32) -> T.TNode:
   T.TN{R.KData{}, V.PVal{V.VLazy{id}}}
 
+# a function's name as the lowering writes it: its leaf, or, applied as a
+# value, the function value of the apply builtin (val.bend's op 8), its
+# handle the first argument, its arity the need
+def leaf.a(+plain: Bool, +id: U32, +ar: U32) -> T.TNode:
+  match plain:
+    case True{}:
+      leaf(id)
+    case False{}:
+      T.TN{R.KData{}, V.PVal{V.VFun{8, ar, [V.VLazy{id}]}}}
+
+def leaf.r(r: Ref) -> T.TNode:
+  match r:
+    case Ref{m, +id, +ar}:
+      leaf.a(U32.is_eq(ar, 0), id, ar)
+
 # the leaves made so far, reversed, their links, and the net's size
 type Rs is Data:
   ROk{leaves: List<&2, T.TNode>, links: List<&2, T.TLink>, +size: U32}
   RErr{d: G.Diag}
 
-def res.k(m: Maybe<&2, U32>, at: T.TEnd, n: List<&2, U32>, +l: U32, +val: Bool, r: Rs) -> Rs:
+def res.k(m: Maybe<&2, Ref>, at: T.TEnd, n: List<&2, U32>, +l: U32, +val: Bool, r: Rs) -> Rs:
   match m r:
-    case Some{+id} ROk{leaves, links, +size}:
-      ROk{Con{leaf(id), leaves}, Con{T.TL{T.TE{size, 0}, at}, links}, (size + 1 : U32)}
+    case Some{rf} ROk{leaves, links, +size}:
+      ROk{Con{leaf.r(rf), leaves}, Con{T.TL{T.TE{size, 0}, at}, links}, (size + 1 : U32)}
     case None{} ROk{leaves, links, +size}:
       RErr{unres(val, n, l)}
     case _ RErr{d}:
@@ -692,10 +710,10 @@ def tg.done(r: Rs, nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, e: T.TEnd
       TErr{d}
 
 # a net that is a name alone: a leaf, if a function's
-def tg.var(m: Maybe<&2, U32>, n: List<&2, U32>, +l: U32, +val: Bool) -> Top:
+def tg.var(m: Maybe<&2, Ref>, n: List<&2, U32>, +l: U32, +val: Bool) -> Top:
   match m:
-    case Some{+id}:
-      TOk{T.Tpl{[leaf(id)], Nil{}, T.TE{0, 0}, 1}}
+    case Some{rf}:
+      TOk{T.Tpl{[leaf.r(rf)], Nil{}, T.TE{0, 0}, 1}}
     case None{}:
       TErr{unres(val, n, l)}
 

@@ -165,7 +165,7 @@ def putfun_f(fits: Bool, args: List<&2, V.Val>, +op: U32, +need: U32, +v: V.Val,
     case True{}:
       putgo_f(args, op, need, v, t0, ta, d, hft)
     case False{}:
-      pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), 0, d, tab_full(t0, ta, v, d, hft))
+      pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.entry_fld(op, need), d, tab_full(t0, ta, v, d, hft))
 
 def put_f(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}) ->
     {AD.full(U32, KMd.words(Pair.fst(P.H, P.PW, P.put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v))), d) == True{} : Bool}:
