@@ -1,0 +1,44 @@
+Mutations of calls in demand (spike/kprim.bend's need_at and entry_fld),
+each naming the laws of spike/CALL_LAWS.bend it should fail
+(scripts/one_law.py; docs/Proving.md, What to claim). Each carries a
+witness, a pair of headers or a need its law excludes: 2313 is an
+operator of field apply_fld (kind 9, field 9), 5 a handle (data of form
+0, field 0).
+
+=== apply_forces call_args_unforced
+the exemption dropped, so that an operator collecting a call's arguments
+forces a handle it meets and the call turns strict
+--- kprim.bend
+  ((U32.is_eq(rk(ha), 2) || (U32.is_eq(rk(ha), 9) && U32.is_ne(fld(ha), apply_fld()))) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)) ||
++++
+  ((U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9)) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)) ||
+>>> witness call_args_unforced
+ha = 2313
+hb = 5
+
+=== marker_any call_args_unforced
+the marker's test dropped, so that any pair meeting data in the table
+needs, a call's argument forced as any is
+--- kprim.bend
+    (U32.is_eq(fld(hb), marker_fld()) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0))
++++
+    (U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0))
+>>> witness call_args_unforced
+ha = 2313
+hb = 5
+
+=== apply_unmarked apply_entry
+a function value still collecting held as a plain entry, field 0, so
+that the operator made of it forces what it collects
+--- kprim.bend
+    case True{}:
+      apply_fld()
+    case False{}:
+      0
++++
+    case True{}:
+      0
+    case False{}:
+      0
+>>> witness apply_entry
+need = 1

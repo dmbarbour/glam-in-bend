@@ -34,6 +34,12 @@ to 64 an element costing at most the line's bound, counted as the
 sharing families count: a recursion's cost growing with its depth
 (cells-recursion.depth) fails it.
 
+Every sample runs once more with `--apply`, calls applying function
+values, each a cell (the Cells plan's cells-freeze.templates.apply), until
+that way becomes the default (.thunk.switch): a hello sample must write
+the same bytes, an invalid one exit 1 and report its .expect file's lines,
+as the plain run must.
+
 Every hello sample and every size of a sharing family runs a third way,
 with `--refreeze`: each template loaded and frozen back before the run
 (glam/freeze.bend, the Cells plan's cells-freeze.cursors). It must write
@@ -175,12 +181,33 @@ def refreeze_differs(path):
     return None
 
 
+def applied(path):
+    """the run with --apply"""
+    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--apply"], capture_output=True)
+
+
+def invalid_fails(rung, path, r, how):
+    """an invalid sample's run that exits other than 1 or misses a line of
+    its .expect file"""
+    err = r.stderr.decode("utf-8", "replace")
+    expect = os.path.join(ROOT, path[:-2] + ".expect")
+    if r.returncode != 1:
+        return f"FAIL {rung} {path}{how}: exit {r.returncode}, expected 1\n{err}"
+    missed = expect_ok(expect, diagnostics(err))
+    if missed:
+        return f"FAIL {rung} {path}{how}: not reported: {'; '.join(missed)}\n{err}"
+    return None
+
+
 def run_one(rung, path):
     r = subprocess.run([EXE, "-f", os.path.join(ROOT, path)], capture_output=True)
     err = r.stderr.decode("utf-8", "replace")
     if path.startswith("samples/hello/"):
         if r.returncode != 0 or r.stdout != HELLO:
             return f"FAIL {rung} {path}: exit {r.returncode}, stdout {r.stdout!r}\n{err}"
+        a = applied(path)
+        if (a.returncode, a.stdout) != (r.returncode, r.stdout):
+            return f"FAIL {rung} {path}: with --apply exit {a.returncode}, stdout {a.stdout!r}\n{a.stderr.decode('utf-8', 'replace')}"
         other = linked_differs(path, r.stdout)
         if other is not None:
             return f"FAIL {rung} {path}: with --link it writes {other!r}"
@@ -188,13 +215,7 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
-    expect = os.path.join(ROOT, path[:-2] + ".expect")
-    if r.returncode != 1:
-        return f"FAIL {rung} {path}: exit {r.returncode}, expected 1\n{err}"
-    missed = expect_ok(expect, diagnostics(err))
-    if missed:
-        return f"FAIL {rung} {path}: not reported: {'; '.join(missed)}\n{err}"
-    return None
+    return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, applied(path), " with --apply")
 
 
 def families():

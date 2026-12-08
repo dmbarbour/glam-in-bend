@@ -310,14 +310,6 @@ abstract object Walk extends C.Chain with
       case False{}:
         wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
 
-  # an application or a strict call meeting data in the table; or anything
-  # meeting a call's marker (its field, kprim.bend's marker_fld), which the
-  # core makes a cell before any rule can copy or apply it (the Cells
-  # plan's cells-freeze.templates.apply.thunk.stop)
-  def may_need(+ha: U32, +hb: U32) -> Bool:
-    ((U32.is_eq(P.rk(ha), 2) || U32.is_eq(P.rk(ha), 9)) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) ||
-      (U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0) && U32.is_eq(P.fld(hb), P.marker_fld()))
-
   # a negative cursor met (the Cells plan's cells-freeze.cursors.kinds,
   # kind 18): a need, as a lazy handle met is, its node found again by d.at
   # when served. Only a negative cursor can face a negative principal.
@@ -326,7 +318,7 @@ abstract object Walk extends C.Chain with
       case True{}:
         D{h, path, top, depth, n, 2}
       case False{}:
-        nd.go(may_need(hx, hy), h, path, top, depth, n, x, y, hx, hy)
+        nd.go(P.need_at(hx, hy), h, path, top, depth, n, x, y, hx, hy)
 
   # the pair the last node, x, meets: rewritten from x's side, its principal
   # negative as every node's the walk enters by an output; positive, x was

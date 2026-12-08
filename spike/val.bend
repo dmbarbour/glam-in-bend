@@ -634,7 +634,7 @@ def vp2.k(+arith: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
 # last argument computes nothing: a call is a cell the core makes, so
 # collecting it leaves the call's marker, apply saturated (need 0), every
 # argument collected as any is, normalized, which demand stops at
-# (kdemand's may_need) for the core to make a cell's handle of. Neither
+# (kprim.bend's need_at) for the core to make a cell's handle of. Neither
 # builtin nor builtin_last has a case for op 8: collecting ends before them.
 def vp2.last(+call: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
   match call:

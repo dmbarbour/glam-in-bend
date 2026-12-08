@@ -949,7 +949,7 @@ def put.fun.go(args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H
 
 # A call's marker (val.bend's op 8 saturated, the Cells plan's
 # cells-freeze.templates.apply.thunk.stop) is an entry whose field is 8, so
-# that demand knows it from the header alone (kdemand's may_need) and stops
+# that demand knows it from the header alone (need_at) and stops
 # there for the core to make the call a cell; its stand-in for a handle in
 # a need, a handle no book reaches.
 def marker_fld() -> U32:
@@ -961,16 +961,45 @@ def marker_k() -> U32:
 def is_marker(+op: U32, +need: U32) -> Bool:
   U32.is_eq(op, 8) && U32.is_eq(need, 0)
 
-def entry_fld.k(+mk: Bool) -> U32:
+# A function value, val.bend's apply builtin still collecting, is an entry
+# whose field is 9 (the Cells plan's cells-freeze.templates.apply.thunk.exempt),
+# so that the operator an application makes of it, which takes its
+# payload, is known from its header: a call collects its arguments as the
+# values they are, a handle unforced (need_at).
+def apply_fld() -> U32:
+  9
+
+def entry_fld.a(+ap: Bool) -> U32:
+  match ap:
+    case True{}:
+      apply_fld()
+    case False{}:
+      0
+
+def entry_fld.k(+mk: Bool, +op: U32) -> U32:
   match mk:
     case True{}:
       marker_fld()
     case False{}:
-      0
+      entry_fld.a(U32.is_eq(op, 8))
 
-# the field of a builtin held as an entry: 0, but a call's marker's
+# the field of a builtin held as an entry: 0, but a call's marker's, and a
+# function value's still collecting
 def entry_fld(+op: U32, +need: U32) -> U32:
-  entry_fld.k(is_marker(op, need))
+  entry_fld.k(is_marker(op, need), op)
+
+# whether a pair needs another cell's value before it can rewrite, its
+# headers' alone (kdemand.blend's walk; HeapModel's "Forcing"): an
+# application or a strict call meeting data in the table; or anything
+# meeting a call's marker, which the core makes a cell before any rule can
+# copy or apply it (the Cells plan's cells-freeze.templates.apply.thunk.stop).
+# An operator collecting a call's arguments, its field apply_fld, takes a
+# handle as the value it is, unforced (.thunk.exempt; CALL_LAWS.bend's
+# call_args_unforced). The marker's test comes first in its conjunction,
+# so that the law's premise ends it by computation.
+def need_at(+ha: U32, +hb: U32) -> Bool:
+  ((U32.is_eq(rk(ha), 2) || (U32.is_eq(rk(ha), 9) && U32.is_ne(fld(ha), apply_fld()))) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)) ||
+    (U32.is_eq(fld(hb), marker_fld()) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0))
 
 # a builtin encoded when its op and need fit the field, else an entry
 def put.fun(fits: Bool, args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H & PW:

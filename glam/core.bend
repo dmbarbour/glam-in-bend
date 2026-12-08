@@ -12,6 +12,7 @@ import ./splice.bend as S
 import ./splice_copy.bend as SC
 import ./entry_check.bend as EC
 import ./lift.bend as LF
+import ./values.bend as VF
 import ./objects.bend as O
 import ../spike/tpl.bend as T
 import ../spike/net.bend as N
@@ -55,7 +56,7 @@ type Out is Data:
 # (cells-freeze.templates.apply.arity): a template's, the lambdas its
 # desugared body begins with; a source's, 1, its net not read for it
 type Ent is Data:
-  ETpl{t: T.Tpl, +ar: U32}
+  ETpl{t: T.Tpl, +ar: U32, name: List<&2, U32>}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
   EValue{v: V.Val}
@@ -999,16 +1000,66 @@ def mk.val(d: KD.D) -> KD.D & V.Val:
     case KD.D{h, path, +top, +depth, +n, +st}:
       mk.b(KS.d.at(h, top), path, top, depth, n, st)
 
-def call.cell(m: Maybe<&2, T.Tpl>, d: KD.D, +b: Book) -> KD.D & Book:
+# the function's handle, a call's marker's first value
+def mk.fid(v: V.Val) -> U32:
+  match v:
+    case V.VFun{+op, +need, args}:
+      match args:
+        case Con{f, rest}:
+          match f:
+            case V.VLazy{+k}:
+              k
+            case _:
+              4294967295
+        case Nil{}:
+          4294967295
+    case _:
+      4294967295
+
+def upto.keep(+gone: Bool, +c: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match gone:
+    case True{}:
+      acc
+    case False{}:
+      Con{c, acc}
+
+# a name up to its first `$`, reversed onto acc (gone, a `$` met)
+def upto.go(n: List<&2, U32>, +gone: Bool, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case Nil{}:
+      List.reverse(&2, U32, acc)
+    case Con{+c, rest}:
+      upto.go(rest, gone || U32.is_eq(c, 36), upto.keep(gone || U32.is_eq(c, 36), c, acc))
+
+def upto(n: List<&2, U32>) -> List<&2, U32>:
+  upto.go(n, False{}, Nil{})
+
+# the name a call's cell goes by: its function's, up to the `$` a lifted
+# definition's name begins its suffix with (glam/lift.bend's name,
+# glam/values.bend's vname), so the definition the lifted work was in, as
+# a recipe of it is named (fname); so that a cycle through calls names a
+# definition, as a cycle through cells does
+def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
+  match m:
+    case Some{e}:
+      match e:
+        case ETpl{t, +ar, name}:
+          upto(name)
+        case _:
+          [99, 97, 108, 108]
+    case None{}:
+      [99, 97, 108, 108]
+
+def call.cell(m: Maybe<&2, T.Tpl>, +fid: U32, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
     case Some{t}:
-      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, [99, 97, 108, 108]}))
+      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, call.name(book_get(b, fid))}))
     case None{}:
       (KS.resume(d, V.err("a call made of no function")), b)
 
 def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
-  (d, v) = r
-  call.cell(mk.args(v), d, b)
+  (d, +v) = r
+  call.cell(mk.args(v), mk.fid(v), d, b)
 
 def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (d, b) = r
@@ -1026,7 +1077,7 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +ar}:
+        case ETpl{+t, +ar, name}:
           go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
         case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
@@ -1120,7 +1171,7 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +ar}:
+        case ETpl{+t, +ar, name}:
           frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice(c, t), ss)
         case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
@@ -1645,10 +1696,19 @@ def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
         case Dd{ds, es}:
           dput.ds(rest, Dd{Con{d, ds}, es})
 
-def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+# the lifted definitions, in value form where calls apply function values
+# (--apply; glam/values.bend)
+def vforms(+ap: Bool, +fns: List<&2, List<&2, U32>>, ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match ap:
+    case True{}:
+      VF.defs(ds, fns)
+    case False{}:
+      ds
+
+def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match r:
     case D.DOk{e}:
-      dput.ds(LF.defs(line, path, e, gs, ars), a)
+      dput.ds(vforms(ap, fns, LF.defs(line, path, e, gs, ars)), a)
     case D.DErr{d}:
       match a:
         case Dd{ds, es}:
@@ -1657,21 +1717,21 @@ def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, L
 # a definition desugared, the closed work of a function's body lifted out
 # of it into definitions of its own (glam/lift.bend, a stopgap until
 # cells-freeze.templates); an override kept as it is
-def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match ov:
     case True{}:
       dput(reover.k(r), line, path, a)
     case False{}:
-      dlift.k(r, line, path, gs, ars, a)
+      dlift.k(r, line, path, gs, ars, ap, fns, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall(rest, globals, ars, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
+          dall(rest, globals, ars, ap, fns, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, ap, fns, a))
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -1902,17 +1962,17 @@ type Bk is Data:
 # check where the compiler's templates enter, a stopgap until a law on
 # what lowering builds replaces it (splice-frame-premises), as freeze's
 # templates have theirs (tpl_ok)
-def book.ent(+ok: Bool, +line: U32, +ar: U32, t: T.Tpl, es: List<&2, Ent>) -> Bk:
+def book.ent(+ok: Bool, +line: U32, +ar: U32, name: List<&2, U32>, t: T.Tpl, es: List<&2, Ent>) -> Bk:
   match ok:
     case True{}:
-      BkOk{Con{ETpl{t, ar}, es}}
+      BkOk{Con{ETpl{t, ar, name}, es}}
     case False{}:
       BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
 
-def book.tk(w: W.Top, +line: U32, +ar: U32, r: Bk) -> Bk:
+def book.tk(w: W.Top, +line: U32, +ar: U32, name: List<&2, U32>, r: Bk) -> Bk:
   match w r:
     case W.TOk{+t} BkOk{es}:
-      book.ent(EC.ok(t), line, ar, t, es)
+      book.ent(EC.ok(t), line, ar, name, t, es)
     case W.TErr{d} _:
       BkErr{d}
     case W.TOk{t} BkErr{d}:
@@ -1920,10 +1980,10 @@ def book.tk(w: W.Top, +line: U32, +ar: U32, r: Bk) -> Bk:
 
 # a template lowered from its body, its arity the lambdas the body begins
 # with, counted as the lift counts them (glam/lift.bend)
-def book.tl(r: LF.Ln, +line: U32, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>, rest: Bk) -> Bk:
+def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>, rest: Bk) -> Bk:
   match r:
     case LF.Ln{+n, e}:
-      book.tk(W.top_g(e, line, rs, vals), line, n, rest)
+      book.tk(W.top_g(e, line, rs, vals), line, n, name, rest)
 
 def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
   match fs:
@@ -1932,7 +1992,7 @@ def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.tl(LF.lams(body, 0), line, rs, vals, book.t(rest, rs, vals))
+          book.tl(LF.lams(body, 0), line, fname(path), rs, vals, book.t(rest, rs, vals))
 
 def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
   match w r:
@@ -2820,8 +2880,8 @@ def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool) -> Run:
 
 def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
   match ad:
-    case LF.Ad{+ars, defs}:
-      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap)
+    case LF.Ad{+ars, +defs}:
+      start.d(dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap)
 
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
   start.ga(gl, LF.arities(defs), objs, exts, lk, ap)
@@ -2850,8 +2910,8 @@ def refrozen.t(t: T.Tpl) -> T.Tpl:
 
 def refrozen.e(e: Ent) -> Ent:
   match e:
-    case ETpl{t, +ar}:
-      ETpl{refrozen.t(t), ar}
+    case ETpl{t, +ar, name}:
+      ETpl{refrozen.t(t), ar, name}
     case ERecipe{t, name}:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:

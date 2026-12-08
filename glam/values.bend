@@ -1,0 +1,248 @@
+import Base
+import ./parse.bend as G
+import ./desugar.bend as D
+import ./lift.bend as LF
+
+# Value forms (the Cells plan's cells-freeze.templates.apply.values, under
+# --apply; functions-applied-by-operator): a call takes values, so an
+# argument of a call that is no value is made one. A name, a literal, a
+# builtin or a field's reader unapplied, a literal list (constants alone,
+# lower.bend's consts), and a call whose spine's head is one of the
+# module's functions are values: a call of a function value returns a
+# cell's handle (cells-freeze.templates.apply.thunk.stop), or, short of
+# its arity, a function value. A call whose head is a local or a value's
+# name is lifted as any computation is: its head may be a lazy value,
+# which applying would force, where `Apply` takes its head unforced (the
+# maintainer, 2026-12-07). An argument of a builtin or a field's reader
+# stays where it stands, every builtin strict: reduced when the builtin
+# is, as without --apply, where a cell would cost tens of thousands of
+# instructions. Any other argument, a builtin applied, a lambda, a
+# binding group applied in place, a dict, is lifted into a top-level
+# function of the locals it reads, its captures, and the argument becomes
+# that function applied to them: a call, so a lazy value, formed once its
+# captures are values and never forcing what it captures
+# (early-evaluation-optimization: "Captures ... stay lazy"). A lambda
+# passed so becomes a function value, partly applied to its captures. A
+# closed argument is given one parameter it ignores, so that it too is a
+# call. A binding group, a lambda in a head's place, stays a bind: its
+# argument is lifted as a call's is, so that every name is bound to a
+# value. Lifted names join the definition's path with `$v` and two
+# letters, `$` in no name the lexer reads.
+
+# the lifts so far: the next one's number and the definitions, newest first
+type Vf is Data:
+  Vf{+n: U32, ds: List<&2, G.Def>}
+
+type Vr is Data:
+  Vr{e: G.Expr, a: Vf}
+
+# a result handed on (Bend matches no computed value, and vf alone may
+# call itself)
+def vr.then(r: Vr, k: G.Expr -> Vf -> Vr) -> Vr:
+  match r:
+    case Vr{e, a}:
+      k(e, a)
+
+def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match path:
+    case Con{+n, more}:
+      match more:
+        case Nil{}:
+          D.has(n, fns) && Bool.not(D.has(n, locals))
+        case _:
+          False{}
+    case Nil{}:
+      False{}
+
+# a spine's head one of the module's functions, not hidden by a local
+def fn_head(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      fn_head(f, fns, locals)
+    case G.EName{+l, +path}:
+      fn_head.n(path, fns, locals)
+    case _:
+      False{}
+
+# an argument that is a value already
+def is_value(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match e:
+    case G.EName{+l, path}:
+      True{}
+    case G.ENum{+n}:
+      True{}
+    case G.EText{s}:
+      True{}
+    case G.EAtom{name}:
+      True{}
+    case G.EConst{v}:
+      True{}
+    case G.EBuiltin{+op, +need}:
+      True{}
+    case G.EField{+l, key}:
+      True{}
+    case G.EList{xs}:
+      True{}
+    case G.EApp{+l, f, x}:
+      fn_head(f, fns, locals)
+    case _:
+      False{}
+
+# a spine's head a builtin or a field's reader
+def builtin_head(+e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      builtin_head(f)
+    case G.EBuiltin{+op, +need}:
+      True{}
+    case G.EField{+l, key}:
+      True{}
+    case _:
+      False{}
+
+# whether f's argument x is lifted: x no value, f no builtin's spine
+def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  Bool.not(builtin_head(f)) && Bool.not(is_value(x, fns, locals))
+
+def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match take:
+    case True{}:
+      Con{n, acc}
+    case False{}:
+      acc
+
+# the locals among fv, each once, in the order first met (reversed)
+def caps.go(fv: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match fv:
+    case Nil{}:
+      acc
+    case Con{+n, rest}:
+      caps.go(rest, locals, caps.k(D.has(n, locals) && Bool.not(D.has(n, acc)), n, acc))
+
+def caps(fv: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  List.reverse(&2, List<&2, U32>, caps.go(fv, locals, Nil{}))
+
+# the parameter a closed lifted argument ignores
+def dummy() -> List<&2, U32>:
+  [36, 117]
+
+def params(+cs: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match cs:
+    case Nil{}:
+      [dummy()]
+    case Con{c, rest}:
+      Con{c, rest}
+
+def lams(ps: List<&2, List<&2, U32>>, +line: U32, body: G.Expr) -> G.Expr:
+  match ps:
+    case Nil{}:
+      body
+    case Con{p, rest}:
+      G.ELam{line, p, lams(rest, line, body)}
+
+def call.go(xs: List<&2, List<&2, U32>>, f: G.Expr, +line: U32) -> G.Expr:
+  match xs:
+    case Nil{}:
+      f
+    case Con{x, rest}:
+      call.go(rest, G.EApp{line, f, G.EName{line, [x]}}, line)
+
+def call(f: G.Expr, +cs: List<&2, List<&2, U32>>, +line: U32) -> G.Expr:
+  match cs:
+    case Nil{}:
+      G.EApp{line, f, G.ENum{0}}
+    case Con{c, rest}:
+      call.go(Con{c, rest}, f, line)
+
+# the n-th lifted name: the base, `$v`, two capital letters
+def vname(+base: List<&2, U32>, +n: U32) -> List<&2, U32>:
+  List.append(&2, U32, base, [36, 118, (65 + (n / 26 : U32) : U32), (65 + (n % 26 : U32) : U32)])
+
+# an argument lifted under the next name, its captures cs its parameters
+# and the call its place
+def app.t(+l: U32, f2: G.Expr, x2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match a:
+    case Vf{+n, ds}:
+      Vr{G.EApp{l, f2, call(G.EName{l, [vname(base, n)]}, cs, l)},
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}}}
+
+# an argument x transformed, x2, put back as it is, or lifted; its
+# captures, the locals among its free names, asked only then: asked at
+# every application, a list nested n deep cost n^2 (lift.bend's scan
+# met the same)
+def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, x2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match lifted:
+    case True{}:
+      app.t(l, f2, x2, caps(D.fv(x), locals), base, a)
+    case False{}:
+      Vr{G.EApp{l, f2, x2}, a}
+
+# e's arguments in value form, under `locals`, the names its enclosing
+# lambdas bind within the definition (within a lifted argument, its
+# captures and the names bound inside: a name free in a part of it is
+# free in it, so that the enclosing locals give the same captures)
+def vf(+e: G.Expr, +locals: List<&2, List<&2, U32>>, +fns: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match e:
+    case G.EApp{+l, +f, +x}:
+      vr.then(vf(f, locals, fns, base, a), f2 => a1 =>
+        vr.then(vf(x, locals, fns, base, a1), x2 => a2 =>
+          app.k(lifts(f, x, fns, locals), l, f2, x, x2, locals, base, a2)))
+    case G.ELam{+l, +x, +body}:
+      vr.then(vf(body, Con{x, locals}, fns, base, a), b2 => a1 => Vr{G.ELam{l, x, b2}, a1})
+    case G.ETag{+l, +k, +v}:
+      vr.then(vf(k, locals, fns, base, a), k2 => a1 =>
+        vr.then(vf(v, locals, fns, base, a1), v2 => a2 => Vr{G.ETag{l, k2, v2}, a2}))
+    case G.EIndex{+l, +x, +k}:
+      vr.then(vf(x, locals, fns, base, a), x2 => a1 =>
+        vr.then(vf(k, locals, fns, base, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
+    case G.EDict{+l, +ms}:
+      vr.then(vf(ms, locals, fns, base, a), m2 => a1 => Vr{G.EDict{l, m2}, a1})
+    case G.EMem{+m, +rest}:
+      vr.then(vf(m, locals, fns, base, a), m2 => a1 =>
+        vr.then(vf(rest, locals, fns, base, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
+    case _:
+      Vr{e, a}
+
+def defs.k(+line: U32, path: List<&2, List<&2, U32>>, r: Vr) -> List<&2, G.Def>:
+  match r:
+    case Vr{e, a}:
+      match a:
+        case Vf{+n, ds}:
+          Con{G.Def{line, path, e}, ds}
+
+# a definition in value form, and the definitions lifted out of it
+def def1(d: G.Def, +fns: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
+  match d:
+    case G.Def{+line, +path, +e}:
+      defs.k(line, path, vf(e, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
+
+def defs(ds: List<&2, G.Def>, +fns: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      List.append(&2, G.Def, def1(d, fns), defs(rest, fns))
+
+def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match fn path:
+    case True{} Con{+n, more}:
+      Con{n, acc}
+    case _ _:
+      acc
+
+def is_lam(+e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      True{}
+    case _:
+      False{}
+
+# the module's functions: the definitions whose body begins with a lambda
+def fnames(ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +body}:
+          fname.k(is_lam(body), path, fnames(rest))

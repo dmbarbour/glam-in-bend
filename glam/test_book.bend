@@ -69,6 +69,6 @@ def report(+s: String) -> String:
 
 def main() -> String:
   report(
-    check(verdict(C.book.tk(W.TOk{good()}, 7, 1, C.BkOk{[]})), "accepted", "a template in range") ++
-    check(verdict(C.book.tk(W.TOk{past_nodes()}, 7, 1, C.BkOk{[]})), "refused at 7", "a link past the nodes") ++
-    check(verdict(C.book.tk(W.TOk{past_ports()}, 7, 1, C.BkOk{[]})), "refused at 7", "a link past a node's ports"))
+    check(verdict(C.book.tk(W.TOk{good()}, 7, 1, [102], C.BkOk{[]})), "accepted", "a template in range") ++
+    check(verdict(C.book.tk(W.TOk{past_nodes()}, 7, 1, [102], C.BkOk{[]})), "refused at 7", "a link past the nodes") ++
+    check(verdict(C.book.tk(W.TOk{past_ports()}, 7, 1, [102], C.BkOk{[]})), "refused at 7", "a link past a node's ports"))
