@@ -1065,6 +1065,43 @@ def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (d, b) = r
   go(d, cell, low, b, c, ss)
 
+# Calls spliced where their value is taken at once (the Cells plan's
+# cells-freeze.templates.apply.splice; kprim.bend's call_at_once): the
+# call's recipe spliced where the marker is met, as a function's template
+# is, raised by an application's level and unraised under an operator or
+# at the interface (glam/splice.bend), its work done in place, no cell
+# made; else a cell, its handle the call's value. A cell whose net ends at
+# a marker splices it too (ended.cell), so that no cell holds a call
+# undone, which every reader would make a cell of again.
+
+def call.spliced(m: Maybe<&2, T.Tpl>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match m:
+    case Some{+t}:
+      go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
+    case None{}:
+      err("a call made of no function")
+
+def call.sp(r: KD.D & V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, v) = r
+  call.spliced(mk.args(v), d, cell, low, b, c, ss)
+
+def call.now(+now: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match now:
+    case True{}:
+      call.sp(mk.val(d), cell, low, b, c, ss)
+    case False{}:
+      needed.mk(call.made(mk.val(d), b), cell, low, c, ss)
+
+def call.hd(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (h, +hd) = q
+  call.now(P.call_at_once(top, hd), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
+
+# demand stopped at a call's marker: spliced or made a cell
+def call.at(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      call.hd(P.rd(h, top), path, top, depth, n, st, cell, low, b, c, ss)
+
 def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
     case True{}:
@@ -1100,7 +1137,7 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
 def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match mk:
     case True{}:
-      needed.mk(call.made(mk.val(d), b), cell, low, c, ss)
+      call.at(d, cell, low, b, c, ss)
     case False{}:
       needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, ss)
 
@@ -1560,12 +1597,31 @@ def cell.done(r: P.H & P.HS, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> 
     case P.HS{+itrs, +errs, +cap}:
       cell.clean(U32.is_eq(errs, 0), h, cell, low, b, cn.add(c, itrs), ss)
 
+# a cell's net done, its interface facing a call's marker: the call
+# spliced there and the walk gone on (call.at); else its outcome
+def ended.mk(+mk: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      call.at(d, cell, low, b, c, ss)
+    case False{}:
+      match d:
+        case KD.D{h, path, +top, +depth, +n, +st}:
+          cell.done(P.stats(P.count(h, n)), cell, low, b, c, ss)
+
+def ended.lz(r: KD.D & Maybe<&2, U32>, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, m) = r
+  match m:
+    case Some{+k}:
+      ended.mk(U32.is_eq(k, P.marker_k()), d, cell, low, b, c, ss)
+    case None{}:
+      ended.mk(False{}, d, cell, low, b, c, ss)
+
 def ended.cell(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match st:
         case 1:
-          cell.done(P.stats(P.count(h, n)), cell, low, b, c, ss)
+          ended.lz(S.lazy_at(KD.D{h, path, top, depth, n, st}), cell, low, b, c, ss)
         case _:
           err("forcing a value: " ++ K.st_name(st))
 

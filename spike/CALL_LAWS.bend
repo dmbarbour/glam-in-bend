@@ -1,8 +1,9 @@
 import Base
 import ./kprim.bend as P
 # The laws of calls in demand (functions-applied-by-operator; the Cells
-# plan's cells-freeze.templates.apply.thunk): a function value collecting
-# its arguments is an operator that never forces one. Proved in
+# plan's cells-freeze.templates.apply.thunk and .splice): a function value
+# collecting its arguments is an operator that never forces one, and a
+# call's value is spliced only where it is taken at once. Proved in
 # spike/CALL_PROOF.bend.
 
 # LAW: a call collects its arguments unforced
@@ -35,3 +36,33 @@ law apply_entry:
   for +need: U32
   for +hn: {U32.is_eq(need, 0) == False{} : Bool}
   {P.entry_fld(8, need) == P.apply_fld() : U32}
+
+# LAW: a call's value collected by a call is kept lazy
+# (cells-freeze.templates.apply.splice): met by an operator whose field is
+# apply_fld, a call collecting it as an argument, away from a net's
+# interface, a call's value is not taken at once (kprim.bend's
+# call_at_once): the core makes it a cell, never splices it there, which
+# would do the argument's work before the call needs it.
+# Record: functions-applied-by-operator
+# Record: early-evaluation-optimization
+law collected_call_kept:
+  for +top: U32
+  for +hd: U32
+  for +ht: {U32.is_eq(top, P.iface()) == False{} : Bool}
+  for +hk: {P.rk(hd) == 9 : U32}
+  for +hf: {P.fld(hd) == P.apply_fld() : U32}
+  {P.call_at_once(top, hd) == False{} : Bool}
+
+# LAW: a call's value held by other nodes is shared
+# (cells-freeze.templates.apply.splice): met away from a net's interface
+# by a node neither an application nor an operator, a copy or a control,
+# a call's value is not taken at once: the core makes it a cell, whose
+# handle the copies share, the call's work done once.
+# Record: functions-applied-by-operator
+law held_call_shared:
+  for +top: U32
+  for +hd: U32
+  for +ht: {U32.is_eq(top, P.iface()) == False{} : Bool}
+  for +ha: {U32.is_eq(P.rk(hd), 2) == False{} : Bool}
+  for +ho: {U32.is_eq(P.rk(hd), 9) == False{} : Bool}
+  {P.call_at_once(top, hd) == False{} : Bool}

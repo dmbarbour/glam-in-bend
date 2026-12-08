@@ -24,3 +24,15 @@ def Laws.call_args_unforced(ha, hb, hk, hf, hm):
 def Laws.apply_entry(need, hn):
   %Equal.sym(Bool, U32.is_eq(need, 0), False{}, hn) : {P.entry_fld.k(U32.is_eq(8, 8) && _, 8) == P.apply_fld() : U32}
   {==}
+
+def Laws.collected_call_kept(top, hd, ht, hk, hf):
+  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(U32, P.rk(hd), 9, hk) : {(False{} || U32.is_eq(_, 2) || (U32.is_eq(_, 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(U32, P.fld(hd), P.apply_fld(), hf) : {(False{} || U32.is_eq(9, 2) || (U32.is_eq(9, 9) && U32.is_ne(_, P.apply_fld()))) == False{} : Bool}
+  {==}
+
+def Laws.held_call_shared(top, hd, ht, ha, ho):
+  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 2), False{}, ha) : {(False{} || _ || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 9), False{}, ho) : {(False{} || False{} || (_ && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  {==}

@@ -1,9 +1,11 @@
-Mutations of calls in demand (spike/kprim.bend's need_at and entry_fld),
+Mutations of calls in demand (spike/kprim.bend's need_at, entry_fld and
+call_at_once),
 each naming the laws of spike/CALL_LAWS.bend it should fail
 (scripts/one_law.py; docs/Proving.md, What to claim). Each carries a
 witness, a pair of headers or a need its law excludes: 2313 is an
 operator of field apply_fld (kind 9, field 9), 5 a handle (data of form
-0, field 0).
+0, field 0), 3 a node of kind 3, neither an application nor an
+operator, and 40 a place that is not the interface (28).
 
 === apply_forces call_args_unforced
 the exemption dropped, so that an operator collecting a call's arguments
@@ -42,3 +44,26 @@ that the operator made of it forces what it collects
       0
 >>> witness apply_entry
 need = 1
+
+=== collected_spliced collected_call_kept
+the apply family's exemption dropped from the splice's test, so that a
+call's value collected by another call is spliced there and the argument
+does its work at once, the call turned strict
+--- kprim.bend
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
++++
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || U32.is_eq(rk(hd), 9)
+>>> witness collected_call_kept
+top = 40
+hd = 2313
+
+=== held_spliced held_call_shared
+any node but a call's operator taking a call's value at once, so that a
+copy splices the call and each copy does its work again
+--- kprim.bend
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
++++
+  U32.is_eq(top, iface()) || U32.is_ne(fld(hd), apply_fld())
+>>> witness held_call_shared
+top = 40
+hd = 3

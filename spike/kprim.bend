@@ -1001,6 +1001,17 @@ def need_at(+ha: U32, +hb: U32) -> Bool:
   ((U32.is_eq(rk(ha), 2) || (U32.is_eq(rk(ha), 9) && U32.is_ne(fld(ha), apply_fld()))) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)) ||
     (U32.is_eq(fld(hb), marker_fld()) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0))
 
+# whether a call's value, met by the node whose header is hd at top, is
+# taken at once, the call spliced there (glam/core.bend's call.at; the
+# Cells plan's cells-freeze.templates.apply.splice): at a net's interface,
+# by an application or by an operator other than a call's. A call
+# collecting the value as an argument holds it lazily, and a copy or a
+# control holds it for others: each makes the call a cell, so that no
+# argument turns strict and copies share the work (CALL_LAWS.bend's
+# collected_call_kept, held_call_shared).
+def call_at_once(+top: U32, +hd: U32) -> Bool:
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
+
 # a builtin encoded when its op and need fit the field, else an entry
 def put.fun(fits: Bool, args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H & PW:
   match fits:
