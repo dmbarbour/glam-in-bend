@@ -3082,27 +3082,38 @@ def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: B
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool) -> Run:
-  match a z:
-    case Dd{ds, es} Oz{obs, oes}:
-      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap)
+# the values pass's output checked, with --apply and --check-values
+# (glam/values.bend's check; the Cells plan's
+# cells-freeze.templates.apply.values.check): 4% to 10% of a run under
+# --apply, so a test's (the ladder's), not every run's
+def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
+  match cv:
+    case True{}:
+      VF.check(ds)
+    case False{}:
+      Nil{}
 
-def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
+def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  match a z:
+    case Dd{+ds, es} Oz{obs, oes}:
+      start.e(List.append(&2, G.Diag, oes, List.append(&2, G.Diag, es, vcheck(ap && cv, ds))), ds, obs, lk, ap)
+
+def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match ad:
     case LF.Ad{+ars, +defs}:
-      start.d(dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap)
+      start.d(dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
-def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool) -> Run:
-  start.ga(gl, LF.arities(defs), objs, exts, lk, ap)
+def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
 
-def start.p(p: G.Parsed, +lk: Bool, +ap: Bool) -> Run:
+def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match p:
     case G.PErr{ds}:
       RDone{OErrs{ds}}
     case G.POk{m}:
       match m:
         case G.Mod{+utf8, +defs, +objs, exts}:
-          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk, ap)
+          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk, ap, cv)
 
 # a ".g" source's bytes to its assembly, begun: parsed and lowered, its
 # evaluation not yet stepped; lk links every definition statically
@@ -3165,5 +3176,5 @@ def refrozen(+on: Bool, r: Run) -> Run:
 # a ".g" source's bytes to its assembly; with ap, calls of the module's
 # functions applied as values (the Cells plan's
 # cells-freeze.templates.apply.thunk, under --apply)
-def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool) -> Run:
-  start.p(G.parse(L.lex(bs)), lk, ap)
+def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.p(G.parse(L.lex(bs)), lk, ap, cv)

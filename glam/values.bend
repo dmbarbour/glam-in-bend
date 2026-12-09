@@ -366,3 +366,57 @@ def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
       match d:
         case G.Def{+line, +path, +body}:
           fname.k(is_lam(body), path, lam_n(body, 0), fnames(rest))
+
+# The pass's output checked (the Cells plan's
+# cells-freeze.templates.apply.values.check): every argument of a call,
+# an application whose spine's head is neither a builtin, a field's
+# reader nor a lambda (a binding group, whose computation may stay, see
+# `uses`), is a value form (`is_value`), the functions the pass lifted
+# counted among the module's. The splice of a call beneath a strict
+# builtin rests on it (docs/reviews/CallSafety_2026-12-09.md, A, premise
+# P6): a control that leaks past the builtin meets only values. A failure
+# is the pass's own fault, reported at the definition's line. It guards
+# the pass's decisions (`lifts`), not `is_value`, which it shares.
+def chk.arg(+exempt: Bool, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match exempt:
+    case True{}:
+      True{}
+    case False{}:
+      is_value(x, fns, locals)
+
+def chk(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match e:
+    case G.EApp{+l, +f, +x}:
+      chk(f, fns, locals) && chk(x, fns, locals) && chk.arg(is_lam(f) || builtin_head(f), x, fns, locals)
+    case G.ELam{+l, +y, +body}:
+      chk(body, fns, Con{y, locals})
+    case G.ETag{+l, +k, +v}:
+      chk(k, fns, locals) && chk(v, fns, locals)
+    case G.EIndex{+l, +a, +k}:
+      chk(a, fns, locals) && chk(k, fns, locals)
+    case G.EDict{+l, +ms}:
+      chk(ms, fns, locals)
+    case G.EMem{+m, +rest}:
+      chk(m, fns, locals) && chk(rest, fns, locals)
+    case _:
+      True{}
+
+def check.k(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
+  match ok:
+    case True{}:
+      Nil{}
+    case False{}:
+      [G.Diag{line, "under --apply, a call's argument is left a computation: a fault of the values pass (glam/values.bend)"}]
+
+def check.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Diag>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +body}:
+          List.append(&2, G.Diag, check.k(chk(body, fns, Nil{}), line), check.go(rest, fns))
+
+# the definitions after the pass, lifted ones among them, checked
+def check(+ds: List<&2, G.Def>) -> List<&2, G.Diag>:
+  check.go(ds, fnames(ds))

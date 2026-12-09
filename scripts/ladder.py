@@ -38,7 +38,8 @@ Every sample runs once more with `--apply`, calls applying function
 values, each a cell (the Cells plan's cells-freeze.templates.apply), until
 that way becomes the default (.thunk.switch): a hello sample must write
 the same bytes, an invalid one exit 1 and report its .expect file's lines,
-as the plain run must.
+as the plain run must. That run adds `--check-values`, so that the values
+pass's output is checked on every sample (.values.check).
 
 Every hello sample and every size of a sharing family runs a third way,
 with `--refreeze`: each template loaded and frozen back before the run
@@ -183,7 +184,7 @@ def refreeze_differs(path):
 
 def applied(path):
     """the run with --apply"""
-    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--apply"], capture_output=True)
+    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--apply", "--check-values"], capture_output=True)
 
 
 def invalid_fails(rung, path, r, how):
