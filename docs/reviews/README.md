@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`CallSplice_2026-12-09.md`](CallSplice_2026-12-09.md): calls spliced
+  or made cells by the node meeting their marker, against a summary of
+  the walk and five alternatives: every costly cell a collected
+  argument, whose demand is the callee's fact, not the path's; the
+  linear marker and a fused splice first; two questions; two reviewers,
+  the agent and Fable.
+- [`CallSpliceFable_2026-12-09.md`](CallSpliceFable_2026-12-09.md): the
+  second review of calls spliced at run time, by a Fable sub-agent,
+  kept as written beside `CallSplice_2026-12-09.md`.
 - [`LevelsRemedies_2026-12-06.md`](LevelsRemedies_2026-12-06.md): the
   levels' two remedies in the kernel, before building: controls holding
   words (a constant factor on the arithmetic, linear interactions) and

@@ -59,7 +59,8 @@ hd = 2313
 
 === held_spliced held_call_shared
 any node but a call's operator taking a call's value at once, so that a
-copy splices the call and each copy does its work again
+copy splices the call beneath it unraised, the site's level dropped,
+and the copy's fan may meet the call's own at a shared level
 --- kprim.bend
   U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
 +++

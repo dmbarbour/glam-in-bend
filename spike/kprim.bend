@@ -1005,10 +1005,12 @@ def need_at(+ha: U32, +hb: U32) -> Bool:
 # taken at once, the call spliced there (glam/core.bend's call.at; the
 # Cells plan's cells-freeze.templates.apply.splice): at a net's interface,
 # by an application or by an operator other than a call's. A call
-# collecting the value as an argument holds it lazily, and a copy or a
-# control holds it for others: each makes the call a cell, so that no
-# argument turns strict and copies share the work (CALL_LAWS.bend's
-# collected_call_kept, held_call_shared).
+# collecting the value as an argument holds it lazily, so that no
+# argument turns strict; a copy or a control holds it for others, and
+# the site's level, which a splice beneath them would need, was dropped
+# when the application became the operator (the CallSplice review of
+# 2026-12-09, F4): each makes the call a cell, whose handle the copies
+# share (CALL_LAWS.bend's collected_call_kept, held_call_shared).
 def call_at_once(+top: U32, +hd: U32) -> Bool:
   U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
 
