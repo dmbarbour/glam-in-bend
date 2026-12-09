@@ -1429,6 +1429,106 @@ def frame.ok(r: P.H & P.HS, q: P.H & P.HS, ho: Hb, +i: U32, ss: Srcs, b: Book, c
     case P.HS{+itrs, +errs, +cap}:
       frame.ok.q(q, U32.is_eq(errs, 0), ho, h, i, ss, b, c)
 
+# A source's calls (the Cells plan's cells-freeze.templates.apply.linear):
+# a net filed as a live source is served to every use, its finished data
+# copied into each host, so that a call's marker copied so would run once
+# a copy (samples/hello/hello_source_call.g). Each data node holding one
+# is made to hold a cell's handle instead, the net walked once where it is
+# filed, its free nodes' headers zero and so passed by; no other node
+# holds a call (kprim.bend's more_fld). The walk, a read a node, cost the
+# default lowering, which makes no call's marker, 14% of a sample filing
+# two sources (hello_nested_through.g); a read of the value table's slots
+# first, far fewer, skips it where no slot holds a call.
+def tv.then(r: P.H & V.Val, k: P.H -> V.Val -> P.H & Bool) -> P.H & Bool:
+  (h, v) = r
+  k(h, v)
+
+def tab.or(+a: Bool, r: P.H & Bool) -> P.H & Bool:
+  (h, +b) = r
+  (h, a || b)
+
+# whether the value table's first slots, left of them from i, hold a
+# call's marker
+def tab.holds(left: Nat, h: P.H, +i: U32) -> P.H & Bool:
+  match left:
+    case 0n:
+      (h, False{})
+    case 1n+p:
+      tv.then(P.tab_get(h, i), h2 => v => tab.or(is_mark(v), tab.holds(p, h2, (i + 1 : U32))))
+
+def src.then(r: P.H & Book, k: P.H -> Book -> P.H & Book) -> P.H & Book:
+  (h, b) = r
+  k(h, b)
+
+def src.node.c(r: Cv1, h: P.H, +at: U32, +hd: U32, +pb: U32) -> P.H & Book:
+  match r:
+    case Cv1{v, b}:
+      (KS.resume.put(P.put(P.drop(h, P.form(hd), pb), v), at), b)
+
+def src.node.v(r: P.H & V.Val, +at: U32, +hd: U32, +pb: U32, +b: Book) -> P.H & Book:
+  (h, v) = r
+  src.node.c(mk.cell(v, b), h, at, hd, pb)
+
+def src.node.p(r: P.H & U32, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  (h, +pb) = r
+  src.node.v(P.tab_get(h, pb), at, hd, pb, b)
+
+def src.node.k(+calls: Bool, h: P.H, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  match calls:
+    case True{}:
+      src.node.p(P.rd(h, (at + 2 : U32)), at, hd, b)
+    case False{}:
+      (h, b)
+
+# a node holding a call: data in the table of the marker's field
+def src.node(r: P.H & U32, +at: U32, +b: Book) -> P.H & Book:
+  (h, +hd) = r
+  src.node.k(U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && U32.is_eq(P.fld(hd), P.marker_fld()), h, (at : U32), hd, b)
+
+def src.calls.go(left: Nat, h: P.H, +j: U32, +b: Book) -> P.H & Book:
+  match left:
+    case 0n:
+      (h, b)
+    case 1n+p:
+      src.then(src.node(P.rd(h, (j << 2n : U32)), (j << 2n : U32), b), h2 => b2 => src.calls.go(p, h2, (j + 1 : U32), b2))
+
+def src.calls.w(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +wcap) = r
+  src.calls.go(U32.to_nat((wcap - P.first() : U32)), h, P.first(), b)
+
+def src.calls.k(+hold: Bool, h: P.H, +b: Book) -> P.H & Book:
+  match hold:
+    case True{}:
+      src.calls.w(P.rd(h, P.at_wcap()), b)
+    case False{}:
+      (h, b)
+
+def src.calls.h(r: P.H & Bool, +b: Book) -> P.H & Book:
+  (h, +hold) = r
+  src.calls.k(hold, h, b)
+
+def src.calls.n(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +n) = r
+  src.calls.h(tab.holds(U32.to_nat(n), h, 0), b)
+
+def src.calls(h: P.H, +b: Book) -> P.H & Book:
+  src.calls.n(P.rd(h, P.at_tn()), b)
+
+# A serve's value a call's marker (the Cells plan's
+# cells-freeze.templates.apply.serve): the call made a cell in the source
+# (src.node), the source put back, and the frame run again, its serve now
+# finding the cell's handle, which every use shares; a call copied out of
+# a source ran once a use, where the default shares it through the source
+# (docs/reviews/CallSafety_2026-12-09.md, F4)
+def frame.call.r(r: P.H & Book, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
+  (hs, b) = r
+  run.fr(FrN{k, nc, pos}, cx, b, c, srcs.put(ss, i, hs))
+
+def frame.call(cs: CS, r: P.H & Book, +i: U32, +k: U32, +nc: U32, +pos: U32, c: Cn) -> Run:
+  match cs:
+    case CS{cx, ss}:
+      frame.call.r(r, cx, i, k, nc, pos, c, ss)
+
 def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case M.SvOk{hs, h, +n, +m}:
@@ -1439,6 +1539,8 @@ def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, 
       frame.back(host.back(ho, h, ss), d, i, name, k, nc, pos, b, cn.add(c, n))
     case M.SvCur{hs, h, +x, +n}:
       frame.cur(host.back(ho, h, ss), hs, x, i, name, k, nc, pos, b, cn.add(c, n))
+    case M.SvCall{hs, h, +b0, +n}:
+      frame.call(host.back(ho, h, ss), src.node(P.rd(hs, b0), b0, b), i, k, nc, pos, cn.add(c, n))
     case M.SvBad{hs, h, +n}:
       err("a copy's serve met corruption: a climb with no position of its index, or a frontier facing its own position")
 
@@ -1514,6 +1616,8 @@ def frame.sv1(v: M.Sv1, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx
   match v:
     case M.S1Ok{h, +n, +m}:
       frame.ok1(P.stats(h), i, k, nc1, pos1, cx, b, cn.copy(cn.serve(cn.add(c, n)), m), ss)
+    case M.S1Call{h, +b0, +n}:
+      frame.call.r(src.node(P.rd(h, b0), b0, b), cx.push(FrN{k, nc1, pos1}, cx), i, k, nc, pos, cn.add(c, n), ss)
     case M.S1Stop{d, +n}:
       frame.stop(d, cx.push(FrN{k, nc1, pos1}, cx), i, name, k, nc, pos, b, cn.add(c, n), ss)
     case M.S1Cur{h, +x, +n}:
@@ -1617,91 +1721,6 @@ def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: Book, c: Cn,
 def cell.src(r: Srcs & U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
   (ss, +i) = r
   cell.src.e(book_get(b, cell), i, cell, low, b, c, ss)
-
-# A source's calls (the Cells plan's cells-freeze.templates.apply.linear):
-# a net filed as a live source is served to every use, its finished data
-# copied into each host, so that a call's marker copied so would run once
-# a copy (samples/hello/hello_source_call.g). Each data node holding one
-# is made to hold a cell's handle instead, the net walked once where it is
-# filed, its free nodes' headers zero and so passed by; no other node
-# holds a call (kprim.bend's more_fld). The walk, a read a node, cost the
-# default lowering, which makes no call's marker, 14% of a sample filing
-# two sources (hello_nested_through.g); a read of the value table's slots
-# first, far fewer, skips it where no slot holds a call.
-def tv.then(r: P.H & V.Val, k: P.H -> V.Val -> P.H & Bool) -> P.H & Bool:
-  (h, v) = r
-  k(h, v)
-
-def tab.or(+a: Bool, r: P.H & Bool) -> P.H & Bool:
-  (h, +b) = r
-  (h, a || b)
-
-# whether the value table's first slots, left of them from i, hold a
-# call's marker
-def tab.holds(left: Nat, h: P.H, +i: U32) -> P.H & Bool:
-  match left:
-    case 0n:
-      (h, False{})
-    case 1n+p:
-      tv.then(P.tab_get(h, i), h2 => v => tab.or(is_mark(v), tab.holds(p, h2, (i + 1 : U32))))
-
-def src.then(r: P.H & Book, k: P.H -> Book -> P.H & Book) -> P.H & Book:
-  (h, b) = r
-  k(h, b)
-
-def src.node.c(r: Cv1, h: P.H, +at: U32, +hd: U32, +pb: U32) -> P.H & Book:
-  match r:
-    case Cv1{v, b}:
-      (KS.resume.put(P.put(P.drop(h, P.form(hd), pb), v), at), b)
-
-def src.node.v(r: P.H & V.Val, +at: U32, +hd: U32, +pb: U32, +b: Book) -> P.H & Book:
-  (h, v) = r
-  src.node.c(mk.cell(v, b), h, at, hd, pb)
-
-def src.node.p(r: P.H & U32, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
-  (h, +pb) = r
-  src.node.v(P.tab_get(h, pb), at, hd, pb, b)
-
-def src.node.k(+calls: Bool, h: P.H, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
-  match calls:
-    case True{}:
-      src.node.p(P.rd(h, (at + 2 : U32)), at, hd, b)
-    case False{}:
-      (h, b)
-
-# a node holding a call: data in the table of the marker's field
-def src.node(r: P.H & U32, +at: U32, +b: Book) -> P.H & Book:
-  (h, +hd) = r
-  src.node.k(U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && U32.is_eq(P.fld(hd), P.marker_fld()), h, (at : U32), hd, b)
-
-def src.calls.go(left: Nat, h: P.H, +j: U32, +b: Book) -> P.H & Book:
-  match left:
-    case 0n:
-      (h, b)
-    case 1n+p:
-      src.then(src.node(P.rd(h, (j << 2n : U32)), (j << 2n : U32), b), h2 => b2 => src.calls.go(p, h2, (j + 1 : U32), b2))
-
-def src.calls.w(r: P.H & U32, +b: Book) -> P.H & Book:
-  (h, +wcap) = r
-  src.calls.go(U32.to_nat((wcap - P.first() : U32)), h, P.first(), b)
-
-def src.calls.k(+hold: Bool, h: P.H, +b: Book) -> P.H & Book:
-  match hold:
-    case True{}:
-      src.calls.w(P.rd(h, P.at_wcap()), b)
-    case False{}:
-      (h, b)
-
-def src.calls.h(r: P.H & Bool, +b: Book) -> P.H & Book:
-  (h, +hold) = r
-  src.calls.k(hold, h, b)
-
-def src.calls.n(r: P.H & U32, +b: Book) -> P.H & Book:
-  (h, +n) = r
-  src.calls.h(tab.holds(U32.to_nat(n), h, 0), b)
-
-def src.calls(h: P.H, +b: Book) -> P.H & Book:
-  src.calls.n(P.rd(h, P.at_tn()), b)
 
 def cell.src.h(r: P.H & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (h, b) = r

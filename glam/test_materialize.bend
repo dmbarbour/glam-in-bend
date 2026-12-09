@@ -140,6 +140,8 @@ def rn.sv(v: M.Sv) -> Rn:
       Rn{s, h, "a climb met no position of the index", True{}}
     case M.SvWhole{s, h, +n, +m, t}:
       Rn{s, h, "", False{}}
+    case M.SvCall{s, h, +b, +n}:
+      Rn{s, h, "a call's marker served at " ++ U32.show(b), True{}}
 
 def rn.need(r: P.H & U32, s: P.H) -> Rn:
   (h, +c) = r
@@ -253,6 +255,8 @@ def climb_err.v(v: M.Sv) -> String:
       "bad"
     case M.SvWhole{s, h, +n, +m, t}:
       "whole"
+    case M.SvCall{s, h, +b, +n}:
+      "call"
 
 def climb_err(+t: T.Tpl) -> String:
   climb_err.v(M.sv.climbed(M.Cl{KN.load(t), KN.load(t), 32, False{}, False{}}, 0, 0, 0, 0))

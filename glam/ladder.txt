@@ -56,3 +56,4 @@ cells-freeze.templates.apply.linear samples/hello/hello_source_call.g
 cells-freeze.templates.apply.values.arity samples/hello/hello_over_applied.g
 cells-freeze.templates.apply.linear.last samples/hello/hello_held_in_source.g
 cells-freeze.templates.apply.linear.last samples/hello/hello_held_by_lambda.g
+cells-freeze.templates.apply.serve samples/hello/hello_served_call.g
