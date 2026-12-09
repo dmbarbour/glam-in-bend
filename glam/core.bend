@@ -1971,14 +1971,14 @@ def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
 
 # the lifted definitions, in value form where calls apply function values
 # (--apply; glam/values.bend)
-def vforms(+ap: Bool, +fns: List<&2, List<&2, U32>>, ds: List<&2, G.Def>) -> List<&2, G.Def>:
+def vforms(+ap: Bool, +fns: List<&2, LF.Ar>, ds: List<&2, G.Def>) -> List<&2, G.Def>:
   match ap:
     case True{}:
       VF.defs(ds, fns)
     case False{}:
       ds
 
-def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
   match r:
     case D.DOk{e}:
       dput.ds(vforms(ap, fns, LF.defs(line, path, e, gs, ars)), a)
@@ -1990,14 +1990,14 @@ def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, L
 # a definition desugared, the closed work of a function's body lifted out
 # of it into definitions of its own (glam/lift.bend, a stopgap until
 # cells-freeze.templates); an override kept as it is
-def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
   match ov:
     case True{}:
       dput(reover.k(r), line, path, a)
     case False{}:
       dlift.k(r, line, path, gs, ars, ap, fns, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a

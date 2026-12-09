@@ -43,24 +43,27 @@ def vr.then(r: Vr, k: G.Expr -> Vf -> Vr) -> Vr:
     case Vr{e, a}:
       k(e, a)
 
-def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +k: U32) -> Bool:
   match path:
     case Con{+n, more}:
       match more:
         case Nil{}:
-          D.has(n, fns) && Bool.not(D.has(n, locals))
+          U32.is_gt(LF.arity(fns, n), 0) && U32.is_le(k, LF.arity(fns, n)) && Bool.not(D.has(n, locals))
         case _:
           False{}
     case Nil{}:
       False{}
 
-# a spine's head one of the module's functions, not hidden by a local
-def fn_head(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+# a spine's head one of the module's functions, not hidden by a local,
+# given k values at most its arity: a call applied past its arity applies
+# the call's value, which may be a net, no value (the Cells plan's
+# cells-freeze.templates.apply.values.arity; samples/hello/hello_over_applied.g)
+def fn_head(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +k: U32) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
-      fn_head(f, fns, locals)
+      fn_head(f, fns, locals, (k + 1 : U32))
     case G.EName{+l, +path}:
-      fn_head.n(path, fns, locals)
+      fn_head.n(path, fns, locals, k)
     case _:
       False{}
 
@@ -97,7 +100,7 @@ def lit_mems(+ms: G.Expr) -> Bool:
       False{}
 
 # an argument that is a value already
-def is_value(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def is_value(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
   match e:
     case G.EName{+l, path}:
       True{}
@@ -120,7 +123,7 @@ def is_value(+e: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&
     case G.EDict{+l, +ms}:
       lit_mems(ms)
     case G.EApp{+l, f, x}:
-      fn_head(f, fns, locals)
+      fn_head(f, fns, locals, 1)
     case _:
       False{}
 
@@ -208,7 +211,7 @@ def bound_escapes(+f: G.Expr) -> Bool:
 
 # whether f's argument x is lifted: x no value, f no builtin's spine, and
 # for a binding group, its name escaping
-def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
   Bool.not(builtin_head(f)) && Bool.not(is_value(x, fns, locals)) && bound_escapes(f)
 
 def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
@@ -288,7 +291,7 @@ def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, x2: G.Expr, +locals: L
 # lambdas bind within the definition (within a lifted argument, its
 # captures and the names bound inside: a name free in a part of it is
 # free in it, so that the enclosing locals give the same captures)
-def vf(+e: G.Expr, +locals: List<&2, List<&2, U32>>, +fns: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+def vf(+e: G.Expr, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +base: List<&2, U32>, a: Vf) -> Vr:
   match e:
     case G.EApp{+l, +f, +x}:
       vr.then(vf(f, locals, fns, base, a), f2 => a1 =>
@@ -318,24 +321,33 @@ def defs.k(+line: U32, path: List<&2, List<&2, U32>>, r: Vr) -> List<&2, G.Def>:
           Con{G.Def{line, path, e}, ds}
 
 # a definition in value form, and the definitions lifted out of it
-def def1(d: G.Def, +fns: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
+def def1(d: G.Def, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   match d:
     case G.Def{+line, +path, +e}:
       defs.k(line, path, vf(e, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
 
-def defs(ds: List<&2, G.Def>, +fns: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
+def defs(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       List.append(&2, G.Def, def1(d, fns), defs(rest, fns))
 
-def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, +ar: U32, acc: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match fn path:
     case True{} Con{+n, more}:
-      Con{n, acc}
+      Con{LF.Ar{n, ar}, acc}
     case _ _:
       acc
+
+# the lambdas a body begins with: a function's arity, as the core gives
+# its function value (glam/core.bend's lam_n)
+def lam_n(e: G.Expr, +n: U32) -> U32:
+  match e:
+    case G.ELam{+l, x, b}:
+      lam_n(b, (n + 1 : U32))
+    case _:
+      n
 
 def is_lam(+e: G.Expr) -> Bool:
   match e:
@@ -344,12 +356,13 @@ def is_lam(+e: G.Expr) -> Bool:
     case _:
       False{}
 
-# the module's functions: the definitions whose body begins with a lambda
-def fnames(ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
+# the module's functions and their arities: the definitions whose body
+# begins with a lambda
+def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          fname.k(is_lam(body), path, fnames(rest))
+          fname.k(is_lam(body), path, lam_n(body, 0), fnames(rest))
