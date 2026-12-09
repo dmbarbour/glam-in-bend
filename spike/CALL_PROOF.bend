@@ -5,34 +5,52 @@
 #   rewritten in: the header readers (P.rk, P.fld) to the premise's
 #   constant, which the tests then compare as closed words, and a test the
 #   premise gives as a Bool to that Bool. Each rewrite's motive writes out
-#   the function's body (need_at unfolds, having no match), the hole at
+#   the function's body (a function with no match unfolds), the hole at
 #   each place the rewritten form stands.
 # - A conjunction the premise ends wants its test first: `&&` reduces on
 #   its first operand, so `x && y && False` sticks on x where `False && x
-#   && y` is False (need_at's marker test, put first for this law).
+#   && y` is False.
+# - Where one test serves several laws, each ending it on a different
+#   operand, no order of conjuncts suits them all: classify the meeting
+#   node into a datatype first (kprim.bend's Nk, nk) and match on it, so
+#   that each law's premises compute the class and the class the answer
+#   (cells-freeze.templates.apply.linear, 2026-12-09).
 
 import Base
 import ./CALL_LAWS.bend as Laws
 import ./kprim.bend as P
 
-def Laws.call_args_unforced(ha, hb, hk, hf, hm):
-  %Equal.sym(U32, P.rk(ha), 9, hk) : {(((U32.is_eq(_, 2) || (U32.is_eq(_, 9) && U32.is_ne(P.fld(ha), P.apply_fld()))) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) || (U32.is_eq(P.fld(hb), P.marker_fld()) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0))) == False{} : Bool}
-  %Equal.sym(U32, P.fld(ha), P.apply_fld(), hf) : {(((U32.is_eq(9, 2) || (U32.is_eq(9, 9) && U32.is_ne(_, P.apply_fld()))) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) || (U32.is_eq(P.fld(hb), P.marker_fld()) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0))) == False{} : Bool}
-  %Equal.sym(Bool, U32.is_eq(P.fld(hb), P.marker_fld()), False{}, hm) : {(((U32.is_eq(9, 2) || (U32.is_eq(9, 9) && U32.is_ne(P.apply_fld(), P.apply_fld()))) && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0)) || (_ && U32.is_eq(P.rk(hb), 5) && U32.is_eq(P.form(hb), 0))) == False{} : Bool}
+def Laws.call_args_unforced(ha, hb, hk, hf):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && P.apply_fam(P.fld(ha)), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == False{} : Bool}
+  %Equal.sym(Bool, P.apply_fam(P.fld(ha)), True{}, hf) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && _, U32.is_eq(9, 10), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == False{} : Bool}
   {==}
 
 def Laws.apply_entry(need, hn):
   %Equal.sym(Bool, U32.is_eq(need, 0), False{}, hn) : {P.entry_fld.k(U32.is_eq(8, 8) && _, 8) == P.apply_fld() : U32}
   {==}
 
+def Laws.holder_entry(need):
+  {==}
+
 def Laws.collected_call_kept(top, hd, ht, hk, hf):
-  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
-  %Equal.sym(U32, P.rk(hd), 9, hk) : {(False{} || U32.is_eq(_, 2) || (U32.is_eq(_, 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
-  %Equal.sym(U32, P.fld(hd), P.apply_fld(), hf) : {(False{} || U32.is_eq(9, 2) || (U32.is_eq(9, 9) && U32.is_ne(_, P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && Bool.not(P.apply_fam(P.fld(hd))))) == False{} : Bool}
+  %Equal.sym(U32, P.rk(hd), 9, hk) : {(False{} || U32.is_eq(_, 2) || (U32.is_eq(_, 9) && Bool.not(P.apply_fam(P.fld(hd))))) == False{} : Bool}
+  %Equal.sym(U32, P.fld(hd), P.apply_fld(), hf) : {(False{} || U32.is_eq(9, 2) || (U32.is_eq(9, 9) && Bool.not(P.apply_fam(_)))) == False{} : Bool}
   {==}
 
 def Laws.held_call_shared(top, hd, ht, ha, ho):
-  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
-  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 2), False{}, ha) : {(False{} || _ || (U32.is_eq(P.rk(hd), 9) && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
-  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 9), False{}, ho) : {(False{} || False{} || (_ && U32.is_ne(P.fld(hd), P.apply_fld()))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(top, P.iface()), False{}, ht) : {(_ || U32.is_eq(P.rk(hd), 2) || (U32.is_eq(P.rk(hd), 9) && Bool.not(P.apply_fam(P.fld(hd))))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 2), False{}, ha) : {(False{} || _ || (U32.is_eq(P.rk(hd), 9) && Bool.not(P.apply_fam(P.fld(hd))))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.rk(hd), 9), False{}, ho) : {(False{} || False{} || (_ && Bool.not(P.apply_fam(P.fld(hd))))) == False{} : Bool}
+  {==}
+
+def Laws.lifts_pass(ha, hb, hk):
+  %Equal.sym(U32, P.rk(ha), 10, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && P.apply_fam(P.fld(ha)), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == False{} : Bool}
+  {==}
+
+def Laws.held_value_copied(ha, hb, hk, hr, hm, hf):
+  %Equal.sym(U32, P.rk(ha), 3, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && P.apply_fam(P.fld(ha)), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == True{} : Bool}
+  %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.holder_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.holder_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.fld(hb), P.holder_fld(), hf) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && (U32.is_eq(_, P.marker_fld()) || U32.is_eq(_, P.holder_fld()))) == True{} : Bool}
   {==}

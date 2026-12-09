@@ -1148,6 +1148,88 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
+# Calls held by a value (the Cells plan's cells-freeze.templates.apply.linear):
+# a call's value collected by a call travels unforced, inside the
+# function value collecting it (val.bend's op 9). Where such a value is
+# copied (kprim.bend's need_at, a copy meeting a holder) or stored in the
+# book, where every reader shares it, each call it holds is made a cell
+# and the value holds the cells' handles, so that the copies and the
+# readers share the calls' work. Held calls nest, a call's values holding
+# calls, so the conversion walks the function values within.
+type Cv is Data:
+  Cv{xs: List<&2, V.Val>, b: Book}
+
+type Cv1 is Data:
+  Cv1{v: V.Val, b: Book}
+
+def unhold.k(+held: Bool, +op: U32) -> U32:
+  match held:
+    case True{}:
+      8
+    case False{}:
+      op
+
+# a converted value's op: a call's held no more
+def unhold(+op: U32) -> U32:
+  unhold.k(U32.is_eq(op, 9), op)
+
+def cv.then(r: Cv, k: List<&2, V.Val> -> Book -> Cv) -> Cv:
+  match r:
+    case Cv{xs, b}:
+      k(xs, b)
+
+def cv.cell(m: Maybe<&2, T.Tpl>, +op: U32, +need: U32, a3: List<&2, V.Val>, r3: List<&2, V.Val>, +b: Book) -> Cv:
+  match m:
+    case Some{t}:
+      Cv{Con{V.VLazy{book_n(b)}, r3}, book_add(b, ERecipe{t, Nil{}})}
+    case None{}:
+      Cv{Con{V.VFun{op, need, a3}, r3}, b}
+
+# a function value converted, its values a3: a call's marker made a cell
+def cv.fun(+mk: Bool, +op: U32, +need: U32, +a3: List<&2, V.Val>, r3: List<&2, V.Val>, +b: Book) -> Cv:
+  match mk:
+    case True{}:
+      cv.cell(rc.tpl(a3), op, need, a3, r3, b)
+    case False{}:
+      Cv{Con{V.VFun{unhold(op), need, a3}, r3}, b}
+
+# values converted, the book threaded (cv alone may call itself)
+def cv(xs: List<&2, V.Val>, b: Book) -> Cv:
+  match xs:
+    case Nil{}:
+      Cv{Nil{}, b}
+    case Con{v, rest}:
+      match v:
+        case V.VFun{+op, +need, a2}:
+          cv.then(cv(a2, b), a3 => b1 => cv.then(cv(rest, b1), r3 => b2 => cv.fun(P.is_marker(op, need), op, need, a3, r3, b2)))
+        case _:
+          cv.then(cv(rest, b), r3 => b2 => Cv{Con{v, r3}, b2})
+
+def cv.v.h(r: Cv) -> Cv1:
+  match r:
+    case Cv{xs, b}:
+      match xs:
+        case Con{v, rest}:
+          Cv1{v, b}
+        case Nil{}:
+          Cv1{V.VUnit{}, b}
+
+# a value converted: a call's marker itself made a cell, as a source's
+# data node may hold one; the calls a value holds made cells
+def cv.v(v: V.Val, b: Book) -> Cv1:
+  cv.v.h(cv([v], b))
+
+def holder.r(r: Cv1, d: KD.D, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case Cv1{v, b}:
+      go(KS.resume(d, v), cell, low, b, c, ss)
+
+# demand stopped at a value holding calls, a copy meeting it: converted,
+# resumed there
+def holder.at(r: KD.D & V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, v) = r
+  holder.r(cv.v(v, b), d, cell, low, c, ss)
+
 def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match mk:
     case True{}:
@@ -1155,10 +1237,18 @@ def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, 
     case False{}:
       needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, ss)
 
-# demand stopped at a leaf (state 2), or at a call's marker
+def needed.h(+hold: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match hold:
+    case True{}:
+      holder.at(mk.val(d), cell, low, b, c, ss)
+    case False{}:
+      needed.k(U32.is_eq(k, P.marker_k()), d, k, cell, low, b, c, ss)
+
+# demand stopped at a leaf (state 2), at a call's marker, or at a value
+# holding calls
 def needed(r: KD.D & U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +k) = r
-  needed.k(U32.is_eq(k, P.marker_k()), d, k, cell, low, b, c, ss)
+  needed.h(U32.is_eq(k, P.holder_k()), d, k, cell, low, b, c, ss)
 
 # Demand stopped needing (state 2), told apart by the kind of what it
 # waits on: a cursor is served, any other a leaf, as a leaf ever was
@@ -1253,9 +1343,26 @@ def frame.need.m(+mk: Bool, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +na
     case False{}:
       frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, ss)
 
+def frame.hold.r(r: Cv1, d: KD.D, cx: Cx, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case Cv1{v, b}:
+      frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
+
+def frame.hold(r: KD.D & V.Val, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, v) = r
+  frame.hold.r(cv.v(v, b), d, cx, k, nc, pos, c, ss)
+
+# a frame's walk stopped at a value holding calls: converted as a task's
+def frame.need.hm(+hold: Bool, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match hold:
+    case True{}:
+      frame.hold(mk.val(d), cx, k, nc, pos, b, c, ss)
+    case False{}:
+      frame.need.m(U32.is_eq(h2, P.marker_k()), d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
+
 def frame.need.l(r: KD.D & U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +h2) = r
-  frame.need.m(U32.is_eq(h2, P.marker_k()), d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
+  frame.need.hm(U32.is_eq(h2, P.holder_k()), d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
 
 # the walk stopped needing x: a cursor, a copy of another live source
 # this one holds, served by a frame above this one, whose walk is kept
@@ -1546,7 +1653,7 @@ def frame(fd: Fd, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Src
 # function's net is kept as a live source, used where the cell's task
 # there stopped, or the top frame there goes on and finds it
 
-def finished.v(low: Lo, +v: V.Val, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+def finished.v2(low: Lo, +v: V.Val, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match low:
     case LoSeg{d0, +cell0, +waits0, fls, rest}:
       match fls:
@@ -1558,6 +1665,12 @@ def finished.v(low: Lo, +v: V.Val, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run
               run.fr(FrN{k, nc, pos}, Cx{fs.of(more), d0, cell0, waits0, rest}, book_set(b, cell, EValue{v}), c, ss)
     case LoNil{}:
       err("a value forced for no one")
+
+# a value stored in the book, every reader's: its held calls made cells
+def finished.cv(r: Cv1, low: Lo, +cell: U32, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case Cv1{v, b}:
+      finished.v2(low, v, cell, b, c, ss)
 
 def finished.src(low: Lo, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match low:
@@ -1587,12 +1700,102 @@ def cell.src(r: Srcs & U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
   (ss, +i) = r
   cell.src.e(book_get(b, cell), i, cell, low, b, c, ss)
 
+# A source's calls (the Cells plan's cells-freeze.templates.apply.linear):
+# a net filed as a live source is served to every use, its finished data
+# copied into each host, so that a call's marker or a value holding calls
+# copied so would run once a copy (samples/hello/hello_source_call.g).
+# Each such data node is made to hold cells instead, the net walked once
+# where it is filed, its free nodes' headers zero and so passed by. The
+# walk, a read a node, cost the default lowering, which makes no call's
+# marker, 14% of a sample filing two sources (hello_nested_through.g); a
+# read of the value table's slots first, far fewer, skips it where no
+# slot holds a call.
+def tv.then(r: P.H & V.Val, k: P.H -> V.Val -> P.H & Bool) -> P.H & Bool:
+  (h, v) = r
+  k(h, v)
+
+def tab.or(+a: Bool, r: P.H & Bool) -> P.H & Bool:
+  (h, +b) = r
+  (h, a || b)
+
+# whether the value table's first slots, left of them from i, hold a
+# call's marker or a value holding calls
+def tab.holds(left: Nat, h: P.H, +i: U32) -> P.H & Bool:
+  match left:
+    case 0n:
+      (h, False{})
+    case 1n+p:
+      tv.then(P.tab_get(h, i), h2 => v => tab.or(V.is_call_val(v), tab.holds(p, h2, (i + 1 : U32))))
+
+def src.then(r: P.H & Book, k: P.H -> Book -> P.H & Book) -> P.H & Book:
+  (h, b) = r
+  k(h, b)
+
+def src.node.c(r: Cv1, h: P.H, +at: U32, +hd: U32, +pb: U32) -> P.H & Book:
+  match r:
+    case Cv1{v, b}:
+      (KS.resume.put(P.put(P.drop(h, P.form(hd), pb), v), at), b)
+
+def src.node.v(r: P.H & V.Val, +at: U32, +hd: U32, +pb: U32, +b: Book) -> P.H & Book:
+  (h, v) = r
+  src.node.c(cv.v(v, b), h, at, hd, pb)
+
+def src.node.p(r: P.H & U32, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  (h, +pb) = r
+  src.node.v(P.tab_get(h, pb), at, hd, pb, b)
+
+def src.node.k(+calls: Bool, h: P.H, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  match calls:
+    case True{}:
+      src.node.p(P.rd(h, (at + 2 : U32)), at, hd, b)
+    case False{}:
+      (h, b)
+
+# a node holding a call, or calls: data in the table of the marker's or
+# the holder's field
+def src.node(r: P.H & U32, +at: U32, +b: Book) -> P.H & Book:
+  (h, +hd) = r
+  src.node.k(U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && (U32.is_eq(P.fld(hd), P.marker_fld()) || U32.is_eq(P.fld(hd), P.holder_fld())), h, (at : U32), hd, b)
+
+def src.calls.go(left: Nat, h: P.H, +j: U32, +b: Book) -> P.H & Book:
+  match left:
+    case 0n:
+      (h, b)
+    case 1n+p:
+      src.then(src.node(P.rd(h, (j << 2n : U32)), (j << 2n : U32), b), h2 => b2 => src.calls.go(p, h2, (j + 1 : U32), b2))
+
+def src.calls.w(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +wcap) = r
+  src.calls.go(U32.to_nat((wcap - P.first() : U32)), h, P.first(), b)
+
+def src.calls.k(+hold: Bool, h: P.H, +b: Book) -> P.H & Book:
+  match hold:
+    case True{}:
+      src.calls.w(P.rd(h, P.at_wcap()), b)
+    case False{}:
+      (h, b)
+
+def src.calls.h(r: P.H & Bool, +b: Book) -> P.H & Book:
+  (h, +hold) = r
+  src.calls.k(hold, h, b)
+
+def src.calls.n(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +n) = r
+  src.calls.h(tab.holds(U32.to_nat(n), h, 0), b)
+
+def src.calls(h: P.H, +b: Book) -> P.H & Book:
+  src.calls.n(P.rd(h, P.at_tn()), b)
+
+def cell.src.h(r: P.H & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
+  (h, b) = r
+  cell.src(srcs.push(ss, h, 0), cell, low, b, c)
+
 def cell.out(v: Maybe<&2, V.Val>, h: P.H, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case Some{x}:
-      finished.v(low, x, cell, b, c, ss)
+      finished.cv(cv.v(x, b), low, cell, c, ss)
     case None{}:
-      cell.src(srcs.push(ss, h, 0), cell, low, b, c)
+      cell.src.h(src.calls(h, b), cell, low, c, ss)
 
 def cell.res(r: P.H & Maybe<&2, V.Val>, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, v) = r
@@ -1642,7 +1845,7 @@ def ended.cell(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
 def ended.rm(m: Maybe<&2, U32>, d: KD.D, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{+k}:
-      needed.k(U32.is_eq(k, P.marker_k()), d, k, no_cell(), low, b, c, ss)
+      needed.h(U32.is_eq(k, P.holder_k()), d, k, no_cell(), low, b, c, ss)
     case None{}:
       RDone{counted(out(K.dres(d)), c)}
 

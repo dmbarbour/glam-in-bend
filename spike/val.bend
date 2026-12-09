@@ -74,6 +74,8 @@ def bname(+op: U32) -> String:
       "a field's read"
     case 8:
       "a call"
+    case 9:
+      "a call"
     case _:
       "a builtin"
 
@@ -603,6 +605,33 @@ def norm(v: Val) -> Val:
     case _:
       v
 
+# The apply builtin is op 8, or op 9 while it holds a call among its
+# values (the Cells plan's cells-freeze.templates.apply.linear): a call's
+# value collected by a call travels unforced, so that a value holding one
+# must be known from the value at once (kprim.bend's entry_fld, a field of
+# its own at which a copy stops), never searched for: a scan of the
+# arguments was quadratic, unevaluated calls nesting as deep as the
+# recursion that made them (store run 373's measurement build).
+def is_apply(+op: U32) -> Bool:
+  U32.is_eq(op, 8) || U32.is_eq(op, 9)
+
+# a call's value, or a value holding one
+def is_call_val(x: Val) -> Bool:
+  match x:
+    case VFun{+o, +n, a}:
+      (U32.is_eq(o, 8) && U32.is_eq(n, 0)) || U32.is_eq(o, 9)
+    case _:
+      False{}
+
+# the op an apply builtin takes on collecting a value: 9 once it holds a
+# call
+def hold.op(+ap: Bool, +op: U32, +c: Bool) -> U32:
+  match ap c:
+    case True{} True{}:
+      9
+    case _ _:
+      op
+
 def fun.last(+call: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
   match call:
     case True{}:
@@ -610,12 +639,12 @@ def fun.last(+call: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
     case False{}:
       builtin_last(op, args, x)
 
-def fun.go(+last: Bool, +op: U32, +need: U32, args: List<&2, Val>, x: Val) -> Val:
+def fun.go(+last: Bool, +op: U32, +need: U32, args: List<&2, Val>, +x: Val) -> Val:
   match last:
     case True{}:
-      fun.last(U32.is_eq(op, 8), op, args, x)
+      fun.last(is_apply(op), op, args, x)
     case False{}:
-      VFun{op, (need - 1 : U32), List.append(&2, Val, args, [norm(x)])}
+      VFun{hold.op(U32.is_eq(op, 8), op, is_call_val(x)), (need - 1 : U32), List.append(&2, Val, args, [norm(x)])}
 
 # the flat form's builtin given its last argument: a builtin on numbers
 # straight to its arithmetic, the hot path; any other as builtin_last
@@ -643,12 +672,12 @@ def vp2.last(+call: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
     case False{}:
       vp2.k(U32.is_lt(op, 5), op, a, b, x)
 
-def vp2.go(+last: Bool, +op: U32, +need: U32, +a: U32, +b: U32, x: Val) -> Val:
+def vp2.go(+last: Bool, +op: U32, +need: U32, +a: U32, +b: U32, +x: Val) -> Val:
   match last:
     case True{}:
-      vp2.last(U32.is_eq(op, 8), op, a, b, x)
+      vp2.last(is_apply(op), op, a, b, x)
     case False{}:
-      VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
+      VFun{hold.op(U32.is_eq(op, 8), op, is_call_val(x)), (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
 
 # a builtin applied to x: an error x passes through, the builtin strict
 def fun.e(x: Val, +op: U32, +need: U32, args: List<&2, Val>) -> Val:

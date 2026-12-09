@@ -969,11 +969,29 @@ def is_marker(+op: U32, +need: U32) -> Bool:
 def apply_fld() -> U32:
   9
 
-def entry_fld.a(+ap: Bool) -> U32:
-  match ap:
-    case True{}:
+# A function value holding a call among its values (val.bend's op 9, the
+# Cells plan's cells-freeze.templates.apply.linear) is an entry whose
+# field is 10, at which a copy stops for the core to make the held calls
+# cells, so that the copies share them; the operator an application
+# makes of it collects as one of field 9 does.
+def holder_fld() -> U32:
+  10
+
+# the stand-in handle val_lazy answers a holder with
+def holder_k() -> U32:
+  4294967293
+
+# a field of the apply family: a call's operator, collecting unforced
+def apply_fam(+f: U32) -> Bool:
+  U32.is_eq(f, 9) || U32.is_eq(f, 10)
+
+def entry_fld.a(+ap: Bool, +hold: Bool) -> U32:
+  match ap hold:
+    case True{} _:
       apply_fld()
-    case False{}:
+    case False{} True{}:
+      holder_fld()
+    case False{} False{}:
       0
 
 def entry_fld.k(+mk: Bool, +op: U32) -> U32:
@@ -981,25 +999,73 @@ def entry_fld.k(+mk: Bool, +op: U32) -> U32:
     case True{}:
       marker_fld()
     case False{}:
-      entry_fld.a(U32.is_eq(op, 8))
+      entry_fld.a(U32.is_eq(op, 8), U32.is_eq(op, 9))
 
-# the field of a builtin held as an entry: 0, but a call's marker's, and a
-# function value's still collecting
+# the field of a builtin held as an entry: 0, but a call's marker's, a
+# function value's still collecting, and one's holding a call
 def entry_fld(+op: U32, +need: U32) -> U32:
   entry_fld.k(is_marker(op, need), op)
 
-# whether a pair needs another cell's value before it can rewrite, its
-# headers' alone (kdemand.blend's walk; HeapModel's "Forcing"): an
-# application or a strict call meeting data in the table; or anything
-# meeting a call's marker, which the core makes a cell before any rule can
-# copy or apply it (the Cells plan's cells-freeze.templates.apply.thunk.stop).
-# An operator collecting a call's arguments, its field apply_fld, takes a
-# handle as the value it is, unforced (.thunk.exempt; CALL_LAWS.bend's
-# call_args_unforced). The marker's test comes first in its conjunction,
-# so that the law's premise ends it by computation.
+# What meets a value, for the need test: a call's operator, collecting
+# values unforced, a call's marker among them; a lift, passing data; a
+# copy; an application or a strict operator, which take a value at once;
+# any other. A class of headers as a datatype, so that a law on the test
+# costs a computation once the meeting node's premises are rewritten in
+# (docs/Proving.md, "A class of values is a datatype").
+type Nk is Data:
+  NkCall{}
+  NkLift{}
+  NkCopy{}
+  NkForce{}
+  NkOther{}
+
+def is_copy(+k: U32) -> Bool:
+  U32.is_eq(k, 3) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
+
+def nk.k(+call: Bool, +lift: Bool, +copy: Bool, +force: Bool) -> Nk:
+  match call lift copy force:
+    case True{} _ _ _:
+      NkCall{}
+    case False{} True{} _ _:
+      NkLift{}
+    case False{} False{} True{} _:
+      NkCopy{}
+    case False{} False{} False{} True{}:
+      NkForce{}
+    case False{} False{} False{} False{}:
+      NkOther{}
+
+def nk(+ha: U32) -> Nk:
+  nk.k(U32.is_eq(rk(ha), 9) && apply_fam(fld(ha)), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+
+def table_data(+hb: U32) -> Bool:
+  U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)
+
+def need_at.k(k: Nk, +hb: U32) -> Bool:
+  match k:
+    case NkCall{}:
+      False{}
+    case NkLift{}:
+      False{}
+    case NkCopy{}:
+      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), holder_fld()))
+    case NkForce{}:
+      table_data(hb) && U32.is_ne(fld(hb), holder_fld())
+    case NkOther{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
+
+# whether a pair needs the core before it can rewrite, its headers' alone
+# (kdemand.blend's walk; HeapModel's "Forcing"): an application or a
+# strict operator meeting data in the table, a handle to force or a call's
+# marker to splice or make a cell (the Cells plan's
+# cells-freeze.templates.apply.thunk.stop, .splice); a copy meeting a
+# call's marker, or a value holding one, so that the copies share the
+# call (.linear); any other node meeting a marker. A call's operator
+# collects every value unforced, a handle or a call's marker alike, and a
+# lift passes data, a marker too (.thunk.exempt, .linear; CALL_LAWS.bend's
+# call_args_unforced, lifts_pass, held_value_copied).
 def need_at(+ha: U32, +hb: U32) -> Bool:
-  ((U32.is_eq(rk(ha), 2) || (U32.is_eq(rk(ha), 9) && U32.is_ne(fld(ha), apply_fld()))) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)) ||
-    (U32.is_eq(fld(hb), marker_fld()) && U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0))
+  need_at.k(nk(ha), hb)
 
 # whether a call's value, met by the node whose header is hd at top, is
 # taken at once, the call spliced there (glam/core.bend's call.at; the
@@ -1012,7 +1078,7 @@ def need_at(+ha: U32, +hb: U32) -> Bool:
 # 2026-12-09, F4): each makes the call a cell, whose handle the copies
 # share (CALL_LAWS.bend's collected_call_kept, held_call_shared).
 def call_at_once(+top: U32, +hd: U32) -> Bool:
-  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && U32.is_ne(fld(hd), apply_fld()))
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && Bool.not(apply_fam(fld(hd))))
 
 # a builtin encoded when its op and need fit the field, else an entry
 def put.fun(fits: Bool, args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H & PW:
@@ -1187,12 +1253,21 @@ def val_is_fn(h: H, +m: U32, +f: U32, +w: U32) -> H & Bool:
 type Lz is Type:
   Lz{h: H, +lazy: Bool, +k: U32}
 
+# a function value: a call's marker answered by marker_k, one holding a
+# call (op 9) by holder_k, for the core; any other no handle
+def lazy.f(+mk: Bool, +hold: Bool, h: H) -> Lz:
+  match mk:
+    case True{}:
+      Lz{h, True{}, marker_k()}
+    case False{}:
+      Lz{h, hold, holder_k()}
+
 def lazy.v(v: V.Val, h: H) -> Lz:
   match v:
     case V.VLazy{+k}:
       Lz{h, True{}, k}
     case V.VFun{+op, +need, args}:
-      Lz{h, is_marker(op, need), marker_k()}
+      lazy.f(is_marker(op, need), U32.is_eq(op, 9), h)
     case _:
       Lz{h, False{}, 0}
 
