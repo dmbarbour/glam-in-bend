@@ -980,7 +980,7 @@ def vp2last_ag(+c: Bool, +op: U32, +a: U32, +b: U32, +x: V.Val) -> {V.norm(V.vp2
 def vp2_by(t: Bool, +op: U32, -need: U32, +a: U32, +b: U32, +x: V.Val) -> {V.norm(V.vp2.go(t, op, need, a, b, x)) == V.norm(V.fun.go(t, op, need, [V.VNum{a}, V.VNum{b}], x)) : V.Val}:
   match t:
     case True{}:
-      vp2last_ag(V.is_apply(op), op, a, b, x)
+      vp2last_ag(U32.is_eq(op, 8), op, a, b, x)
     case False{}:
       match x:
         case V.VUnit{}:
@@ -1529,7 +1529,7 @@ def funlast_ok(+c: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.o
 def fun_ok(+t: Bool, +op: U32, +need: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np(args)), V.is_free(x)), V.clean(V.fun.go(t, op, need, args, x))) == True{} : Bool}:
   match t:
     case True{}:
-      funlast_ok(V.is_apply(op), op, args, x)
+      funlast_ok(U32.is_eq(op, 8), op, args, x)
     case False{}:
       app_ok(args, x)
 
@@ -1551,7 +1551,7 @@ def vp2last_ok(+c: Bool, +op: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is
 def vp2_ok(+t: Bool, +op: U32, +need: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is_free(x), V.clean(V.vp2.go(t, op, need, a, e, x))) == True{} : Bool}:
   match t:
     case True{}:
-      vp2last_ok(V.is_apply(op), op, a, e, x)
+      vp2last_ok(U32.is_eq(op, 8), op, a, e, x)
     case False{}:
       match x:
         case V.VUnit{}:

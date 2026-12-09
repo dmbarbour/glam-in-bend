@@ -390,9 +390,9 @@ v = V.VP2{2, 1, 5, 3}
 === collected_unnormed apply_keeps_clean
 a flat form collecting an argument without normalizing it
 --- val.bend
-      VFun{hold.op(U32.is_eq(op, 8), op, is_call_val(x)), (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
+      VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
 +++
-      VFun{hold.op(U32.is_eq(op, 8), op, is_call_val(x)), (need - 1 : U32), [VNum{a}, VNum{b}, x]}
+      VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, x]}
 >>> witness apply_keeps_clean
 f = V.VP2{3, 2, 1, 2}
 x = V.VP2{2, 1, 5, 3}

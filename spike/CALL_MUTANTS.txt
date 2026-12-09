@@ -3,23 +3,23 @@ the node meeting a value, nk; entry_fld; call_at_once), each naming the
 laws of spike/CALL_LAWS.bend it should fail (scripts/one_law.py;
 docs/Proving.md, What to claim). Each carries a witness, headers or a
 need its law excludes: 2313 is an operator of field apply_fld (kind 9,
-field 9); 5 a handle (data of form 0, field 0); 2053 a call's marker
-(data, field 8); 2565 a value holding a call (data, field 10); 3 a plain
-copy; 10 a lift; 40 a place that is not the interface (28).
+field 9); 2569 one of field more_fld (kind 9, field 10); 5 a handle
+(data of form 0, field 0); 2053 a call's marker (data, field 8); 3 a
+plain copy; 10 a lift; 40 a place that is not the interface (28).
 
 === apply_forces call_args_unforced
-no operator classed a call's, so that an operator collecting a call's
-arguments forces a handle it meets and the call turns strict
+no operator classed a call's, so that an operator taking a call's last
+value forces a handle it meets and the call turns strict
 --- kprim.bend
-  nk.k(U32.is_eq(rk(ha), 9) && apply_fam(fld(ha)), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 +++
-  nk.k(U32.is_eq(rk(ha), 99) && apply_fam(fld(ha)), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+  nk.k(U32.is_eq(rk(ha), 99) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 >>> witness call_args_unforced
 ha = 2313
 hb = 5
 
-=== calls_stop_at_calls call_args_unforced
-a call's operator stopping at a call's marker, as before .linear, so
+=== last_stops_at_calls call_args_unforced
+the operator taking a call's last value stopping at a call's marker, so
 that every call collected is made a cell whether or not it is shared
 --- kprim.bend
     case NkCall{}:
@@ -31,29 +31,43 @@ that every call collected is made a cell whether or not it is shared
 ha = 2313
 hb = 2053
 
-=== apply_unmarked apply_entry
-a function value still collecting held as a plain entry, field 0, so
-that the operator made of it forces what it collects
+=== more_takes_calls more_stops_at_calls
+an operator short of more values taking a call's marker unforced, so
+that a function value holds a call, which every rule copying a payload
+then copies, the call run once a copy
 --- kprim.bend
-    case True{} _:
+    case NkMore{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
++++
+    case NkMore{}:
+      False{}
+>>> witness more_stops_at_calls
+ha = 2569
+hb = 2053
+
+=== apply_unmarked apply_entry
+a function value taking its last value held as one short of more, so
+that its operator stops at a call it could take unforced
+--- kprim.bend
+    case True{} True{}:
       apply_fld()
 +++
-    case True{} _:
-      0
+    case True{} True{}:
+      more_fld()
 >>> witness apply_entry
 need = 1
 
-=== holder_unmarked holder_entry
-a function value holding a call held as one that holds none, so that a
-copy takes it and each copy runs the calls it holds
+=== more_unmarked more_entry
+a function value short of more held as one taking its last value, so
+that its operator collects a call unforced and holds it
 --- kprim.bend
-    case False{} True{}:
-      holder_fld()
+    case True{} False{}:
+      more_fld()
 +++
-    case False{} True{}:
+    case True{} False{}:
       apply_fld()
->>> witness holder_entry
-need = 1
+>>> witness more_entry
+need = 2
 
 === collected_spliced collected_call_kept
 the apply family's exemption dropped from the splice's test, so that a
@@ -65,7 +79,7 @@ does its work at once, the call turned strict
   U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || U32.is_eq(rk(hd), 9)
 >>> witness collected_call_kept
 top = 40
-hd = 2313
+hd = 2569
 
 === held_spliced held_call_shared
 any node but a call's operator taking a call's value at once, so that a
@@ -92,13 +106,15 @@ is made a cell there whatever the node beneath it does with the value
 ha = 10
 hb = 2053
 
-=== copies_take_holders held_value_copied
-a copy stopping at a call's marker but taking a value holding one, so
-that each copy runs the calls the value holds
+=== copies_take_calls copies_stop_at_calls
+a copy taking a call's marker as it takes other data, so that each copy
+runs the call
 --- kprim.bend
-      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), holder_fld()))
-+++
+    case NkCopy{}:
       table_data(hb) && U32.is_eq(fld(hb), marker_fld())
->>> witness held_value_copied
++++
+    case NkCopy{}:
+      False{}
+>>> witness copies_stop_at_calls
 ha = 3
-hb = 2565
+hb = 2053
