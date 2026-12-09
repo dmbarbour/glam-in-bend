@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`CallSafety_2026-12-09.md`](CallSafety_2026-12-09.md): the two
+  doubts left by `.linear`: the splice beneath an operator, argued and
+  tested unobservable (E1, 2,278 programs), on two premises no law
+  holds; the conversion of held calls, incomplete four ways, one older
+  than `.linear`; holders dropped and calls converted at the serve
+  recommended; the agent and Fable together.
+- [`CallSafetyFable_2026-12-09.md`](CallSafetyFable_2026-12-09.md): the
+  second reviewer's reading of the call-safety doubts, by a Fable
+  sub-agent, kept as written beside `CallSafety_2026-12-09.md`.
 - [`CallSplice_2026-12-09.md`](CallSplice_2026-12-09.md): calls spliced
   or made cells by the node meeting their marker, against a summary of
   the walk and five alternatives: every costly cell a collected
