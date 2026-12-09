@@ -225,3 +225,12 @@ of items 2 and 4.
    certain to demand be evaluated before the callee's body runs, when
    both may emit reflection tasks (`early-evaluation-optimization`:
    "Divergence or reflection tasks would be blockers")?
+
+Answered by the maintainer (2026-12-09), recorded as
+`evaluation-tuned-modulo-reflection`: "Q1. We're free to tune
+evaluation strategies within observable equivalence modulo reflection.
+Reflection is runtime-dependent and free to observe differences.
+Divergence is observable only through reflection. Q2. na". So the
+linear marker is permitted (`cells-freeze.templates.apply.linear`,
+planned), and strictness facts are dropped
+(`cells-freeze.templates.apply.strict`).

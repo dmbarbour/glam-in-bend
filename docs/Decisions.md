@@ -329,6 +329,10 @@ where the shared lazy state that Bend cannot hold goes.
   evaluation ahead of demand is an optimization only; fuel stops it
   before it can diverge, and a reflection task blocks it; what it
   leaves stays lazy.
+- [`evaluation-tuned-modulo-reflection`](decisions/evaluation-tuned-modulo-reflection.md):
+  evaluation strategies are tuned freely within observable equivalence
+  modulo reflection; divergence, and how a failure to yield is
+  reported, are reflection's to observe.
 - [`packed-texts-and-binaries`](decisions/packed-texts-and-binaries.md):
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared
