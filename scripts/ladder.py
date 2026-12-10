@@ -31,7 +31,9 @@ runs again with `--apply` (cells-freeze.templates.apply.sharing): the
 same bytes, and a use costing at most SLACK_ITRS interactions more than
 linked, cursor interactions counted but not the nodes a splice makes, a
 call's splice being the call itself; a mark written `shares/loss` gives
-the plain run's, then the `--apply` run's.
+the plain run's, then the `--apply` run's, and `loss:N` a known loss
+that a use may cost N interactions at most, so that what a step bought
+is not lost unseen while the loss stands.
 Then the growth families of glam/growth.txt: each sample's prefix,
 applied to a parenthesized argument, nested 16, 32 and 64 times under
 results/growth/, each size writing what the sample writes, and from 32
@@ -231,8 +233,9 @@ def run_one(rung, path):
 
 
 def families():
-    """(step, path, known loss, known loss under --apply, prefix) for each
-    line of glam/sharing.txt, a mark `plain/apply` or one for both"""
+    """(step, path, known loss, known loss under --apply or its bound,
+    prefix) for each line of glam/sharing.txt, a mark `plain/apply` or one
+    for both; a loss `loss:N` under --apply its bound N"""
     out = []
     with open(SHARING) as f:
         for line in f:
@@ -241,7 +244,9 @@ def families():
                 continue
             step, path, mark, prefix = line.split(None, 3)
             plain, _, applied = mark.partition("/")
-            out.append((step, path, plain == "loss", (applied or plain) == "loss", prefix))
+            applied = applied or plain
+            aloss = (int(applied[5:]) if applied.startswith("loss:") else applied == "loss")
+            out.append((step, path, plain == "loss", aloss, prefix))
     return out
 
 
@@ -393,6 +398,8 @@ def family_applied(step, path, loss, prefix):
     said = f"with --apply a use costs {itrs:g} interactions in {splices:g} splices; {linked:g} linked"
     if shares and loss:
         return f"FAIL {step} {path}: marked a loss with --apply, but it shares ({said}): remove its mark"
+    if loss is not True and loss and itrs > loss:
+        return f"FAIL {step} {path}: a known loss with --apply bounded at {loss}, past it ({said})"
     if not shares and not loss:
         return f"FAIL {step} {path}: does not share with --apply ({said})"
     return ("known loss" if loss else "ok") + f" {step} {path}: {said}"

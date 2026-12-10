@@ -6,8 +6,9 @@ language g0
 # runs once, in `g`'s source, shared by every use, as linked. The
 # stopgap lift takes only calls of two arguments or more
 # (glam/lift.bend), and under --apply a function value is a recipe
-# spliced whole at each call, so each use runs it again, until the work
-# is floated out of the lambda (cells-freeze.templates.apply.float).
+# spliced whole at each call, so each use would run it again: the work
+# is floated out of the lambda to a value of its own
+# (cells-freeze.templates.apply.float, glam/float.bend).
 h s = s ++ ""
 mk u = \f -> f (h (h (h (h (h (h (h (h "!"))))))))
 g = mk ""

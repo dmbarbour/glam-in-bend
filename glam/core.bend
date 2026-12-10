@@ -13,6 +13,7 @@ import ./splice_copy.bend as SC
 import ./entry_check.bend as EC
 import ./lift.bend as LF
 import ./values.bend as VF
+import ./float.bend as FL
 import ./objects.bend as O
 import ../spike/tpl.bend as T
 import ../spike/net.bend as N
@@ -1905,19 +1906,25 @@ def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
         case Dd{ds, es}:
           dput.ds(rest, Dd{Con{d, ds}, es})
 
-# the lifted definitions, in value form where calls apply function values
-# (--apply; glam/values.bend)
-def vforms(+ap: Bool, +fns: List<&2, LF.Ar>, ds: List<&2, G.Def>) -> List<&2, G.Def>:
-  match ap:
-    case True{}:
-      VF.defs(ds, fns)
-    case False{}:
-      ds
+# the module's definitions, lifted, put in value form where calls apply
+# function values (--apply; glam/values.bend), their work floated out of
+# lambdas first (glam/float.bend): floating stages a function for every
+# partial application of it in the module, so that both run on the whole
+# module, the functions staging makes among those the values pass counts
+def vforms.k(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+  VF.defs(ds, List.append(&2, LF.Ar, FL.ars(ds), fns))
+
+def vforms(+ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
+  match ap a:
+    case True{} Dd{ds, es}:
+      Dd{vforms.k(FL.defs(ds, fns), fns), es}
+    case False{} _:
+      a
 
 def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
   match r:
     case D.DOk{e}:
-      dput.ds(vforms(ap, fns, LF.defs(line, path, e, gs, ars)), a)
+      dput.ds(LF.defs(line, path, e, gs, ars), a)
     case D.DErr{d}:
       match a:
         case Dd{ds, es}:
@@ -3101,7 +3108,7 @@ def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
 def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match ad:
     case LF.Ad{+ars, +defs}:
-      start.d(dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
+      start.d(vforms(ap, VF.fnames(defs), dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}})), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
