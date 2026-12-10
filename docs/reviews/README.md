@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`NetDataStructures_2026-12-10.md`](NetDataStructures_2026-12-10.md):
+  NetData as structures with ports, against cells, cheaper cells and a
+  heap and an index: only the closed design a candidate, general only if
+  calls hold ports; the serve's square found to be the freeze's probe;
+  under `--apply` a partial call's work repeated at every call, floating
+  at lowering proposed; three questions; the agent and Fable.
+- [`NetDataStructuresFable_2026-12-10.md`](NetDataStructuresFable_2026-12-10.md):
+  the second reviewer's analysis of structures with ports, by a Fable
+  sub-agent, kept as written beside `NetDataStructures_2026-12-10.md`.
 - [`Linearity_2026-12-09.md`](Linearity_2026-12-09.md): the direction
   after `.linear.last`, which is positional, not linear: a cell a lazy
   field, a constant factor on lazy data at scale; three ways to hold a
