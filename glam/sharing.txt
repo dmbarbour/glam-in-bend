@@ -8,15 +8,19 @@
 # most 8 interactions more than it does linked, each node a serve copies
 # or a splice makes counted as one. A `loss` is known not to share until
 # its step is built; it fails the check once it shares, until its mark
-# is removed.
+# is removed. Each runs again with --apply, a use there at most 8
+# interactions more than linked, cursor interactions counted, the nodes
+# a splice makes not (cells-freeze.templates.apply.sharing): a mark
+# `plain/apply` gives each run's, one mark both.
 cells-freeze.templates.lift samples/sharing/closed_work.g shares f
 cells-freeze.cells samples/sharing/partial_in_cell.g shares use
 cells-splice.templates samples/sharing/partial_in_net.g shares g id
 cells-data.root samples/sharing/data_in_cell.g shares f
 cells-freeze.nested samples/sharing/nested_sources.g shares g{i} x
-cells-freeze.nested.host.splice.single samples/sharing/erased_args.g shares use
-cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_dup_args.g shares use
-cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_first_use.g shares use
+cells-freeze.nested.host.splice.single samples/sharing/erased_args.g shares/loss use
+cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_dup_args.g shares/loss use
+cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_first_use.g shares/loss use
 cells-freeze.templates.families samples/sharing/never_whole.g shares g
 cells-freeze.templates.families samples/sharing/closed_one_arg.g loss f
-cells-freeze.templates.apply.samples samples/sharing/closed_box_arg.g shares g
+cells-freeze.templates.apply.samples samples/sharing/closed_box_arg.g shares/loss g
+cells-freeze.templates.apply.sharing samples/sharing/closed_in_lambda.g shares/loss use

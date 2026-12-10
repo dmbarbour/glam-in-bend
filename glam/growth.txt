@@ -11,7 +11,10 @@
 # costs N or less, until its mark is removed. A bound `N/xR` adds that an
 # element's instructions from 32 to 64 cost at most R times what they
 # cost from 16 to 32, for a cost no count sees (a lookup walking a whole
-# table, cells-freeze.probe).
+# table, cells-freeze.probe). Each family runs again with --apply, an
+# element from 32 to 64 within the bound, the nodes a splice makes not
+# counted (cells-freeze.templates.apply.sharing); a mark is the plain
+# run's.
 cells-recursion.depth samples/hello/hello_scott_walk.g 38 cons ""
 cells-freeze.templates.families samples/sharing/walk_source.g loss:38 cons ""
 cells-freeze.templates.apply.samples samples/sharing/partial_walk.g loss:39 cons ""

@@ -26,7 +26,12 @@ maintainer, 2026-11-13), and a node a splice makes, as the linked run's
 fans pay an interaction a node copied (cells-freeze.sharing.copies).
 Work that needs no argument is done once, however many times it is
 used. A family marked `loss` is known not to share until its step is
-built, and fails once it shares, until the mark is removed.
+built, and fails once it shares, until the mark is removed. Each family
+runs again with `--apply` (cells-freeze.templates.apply.sharing): the
+same bytes, and a use costing at most SLACK_ITRS interactions more than
+linked, cursor interactions counted but not the nodes a splice makes, a
+call's splice being the call itself; a mark written `shares/loss` gives
+the plain run's, then the `--apply` run's.
 Then the growth families of glam/growth.txt: each sample's prefix,
 applied to a parenthesized argument, nested 16, 32 and 64 times under
 results/growth/, each size writing what the sample writes, and from 32
@@ -35,7 +40,10 @@ sharing families count: a recursion's cost growing with its depth
 (cells-recursion.depth) fails it. A bound may add `/xR`: an element's
 instructions (scripts/count.sh) from 32 to 64 then cost at most R times
 what they cost from 16 to 32, for a cost growing in work no count sees,
-such as a lookup walking a whole table (cells-freeze.probe).
+such as a lookup walking a whole table (cells-freeze.probe). Each
+family runs again with `--apply`, writing the same, an element from 32
+to 64 within the bound, the nodes a splice makes not counted
+(cells-freeze.templates.apply.sharing); its mark is the plain run's.
 
 Every sample runs once more with `--apply`, calls applying function
 values, each a cell (the Cells plan's cells-freeze.templates.apply), until
@@ -223,7 +231,8 @@ def run_one(rung, path):
 
 
 def families():
-    """(step, path, known loss, prefix) for each line of glam/sharing.txt"""
+    """(step, path, known loss, known loss under --apply, prefix) for each
+    line of glam/sharing.txt, a mark `plain/apply` or one for both"""
     out = []
     with open(SHARING) as f:
         for line in f:
@@ -231,7 +240,8 @@ def families():
             if not line or line.startswith("#"):
                 continue
             step, path, mark, prefix = line.split(None, 3)
-            out.append((step, path, mark == "loss", prefix))
+            plain, _, applied = mark.partition("/")
+            out.append((step, path, plain == "loss", (applied or plain) == "loss", prefix))
     return out
 
 
@@ -303,10 +313,10 @@ def grown(path, prefix, n):
     return out
 
 
-def counted(path, linked):
+def counted(path, linked, apply=False):
     """(stdout, interactions, splices, serves, cursor interactions, nodes
     spliced) of a run with --count; None on failure"""
-    args = [EXE, "-f", path, "--count"] + (["--link"] if linked else [])
+    args = [EXE, "-f", path, "--count"] + (["--link"] if linked else []) + (["--apply"] if apply else [])
     r = subprocess.run(args, capture_output=True)
     m = re.search(rb"(\d+) interactions, (\d+) splices, \d+ values forced, (\d+) serves", r.stderr)
     cp = re.search(rb"(\d+) cursor interactions, (\d+) nodes spliced", r.stderr)
@@ -364,6 +374,30 @@ def family(step, path, loss, prefix):
     return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
 
 
+def family_applied(step, path, loss, prefix):
+    """the family's report under --apply, as `family`'s plain one: its
+    nested copies written already"""
+    runs = {}
+    for n in USES:
+        src = nested(path, prefix, n)
+        t, l = counted(src, False, True), counted(src, True)
+        if t is None or l is None:
+            return f"FAIL {step} {path}: the run at {n} uses with --apply failed"
+        if t[0] != l[0]:
+            return f"FAIL {step} {path}: at {n} uses with --apply it writes {t[0]!r}, linked {l[0]!r}"
+        runs[n] = (t[1] + t[4], l[1] + l[4] + l[5], t[2])
+    a, b = runs[USES[-2]], runs[USES[-1]]
+    per = USES[-1] - USES[-2]
+    itrs, linked, splices = (b[0] - a[0]) / per, (b[1] - a[1]) / per, (b[2] - a[2]) / per
+    shares = itrs <= linked + SLACK_ITRS
+    said = f"with --apply a use costs {itrs:g} interactions in {splices:g} splices; {linked:g} linked"
+    if shares and loss:
+        return f"FAIL {step} {path}: marked a loss with --apply, but it shares ({said}): remove its mark"
+    if not shares and not loss:
+        return f"FAIL {step} {path}: does not share with --apply ({said})"
+    return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
+
+
 def growth(step, path, bound, loss, prefix, ratio):
     """the family's report, FAIL first where it went wrong"""
     want = counted(os.path.join(ROOT, path), False)
@@ -400,6 +434,23 @@ def growth(step, path, bound, loss, prefix, ratio):
     if loss:
         return f"known loss {step} {path}: {said}"
     return ("ok" if within else "FAIL") + f" {step} {path}: {said}"
+
+
+def growth_applied(step, path, bound, prefix):
+    """the family's report under --apply: its grown copies written already"""
+    want = counted(os.path.join(ROOT, path), False)
+    runs = {}
+    for n in SIZES[-2:]:
+        t = counted(grown(path, prefix, n), False, True)
+        if t is None or want is None:
+            return f"FAIL {step} {path}: the run at {n} with --apply failed"
+        if t[0] != want[0]:
+            return f"FAIL {step} {path}: at {n} with --apply it writes {t[0]!r}, the sample {want[0]!r}"
+        runs[n] = t[1] + t[4]
+    a, b = SIZES[-2], SIZES[-1]
+    per = (runs[b] - runs[a]) / (b - a)
+    said = f"with --apply an element costs {per:g} interactions from {a} to {b}, at most {bound}"
+    return ("ok" if per <= bound else "FAIL") + f" {step} {path}: {said}"
 
 
 def unit_test(path):
@@ -512,13 +563,13 @@ def main(args):
             print(f"ok {rung} {path}")
     fs = families()
     bad_fs, losses = 0, 0
-    for step, path, loss, prefix in fs:
-        said = family(step, path, loss, prefix)
-        print(said)
-        if said.startswith("FAIL"):
-            bad_fs += 1
-        elif loss:
-            losses += 1
+    for step, path, loss, aloss, prefix in fs:
+        for said in (family(step, path, loss, prefix), family_applied(step, path, aloss, prefix)):
+            print(said)
+            if said.startswith("FAIL"):
+                bad_fs += 1
+            elif said.startswith("known loss"):
+                losses += 1
     gs = growths()
     bad_gs, g_losses = 0, 0
     for step, path, bound, loss, prefix, ratio in gs:
@@ -528,6 +579,10 @@ def main(args):
             bad_gs += 1
         elif loss:
             g_losses += 1
+        said = growth_applied(step, path, bound, prefix)
+        print(said)
+        if said.startswith("FAIL"):
+            bad_gs += 1
     bad_ts = 0
     for t in TESTS:
         said = unit_test(t)
