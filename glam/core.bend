@@ -74,8 +74,27 @@ type Bt is Data:
   BtLeaf{e: Ent}
   BtNode{l: Bt, r: Bt}
 
+# The cells calls make at run time (cells-freeze.templates.apply.cheap.book)
+# apart from the module's entries, its templates and cells, which the tree
+# holds, so that a run's cells never deepen a function's template: a
+# skew-binary list of complete trees, the smallest first, each preorder,
+# the newest entry first (Okasaki's random-access list), so that an entry
+# j entries older than the newest is reached in about log j steps. A call's
+# cell is added, needed, made busy and valued while it is among the
+# newest: in the tree, as deep as the run had made cells, it took four
+# walks of the full depth.
+type Sk is Data:
+  SkLeaf{e: Ent}
+  SkNode{e: Ent, l: Sk, r: Sk}
+
+type Bl is Data:
+  BlNil{}
+  BlCon{+w: U32, t: Sk, rest: Bl}
+
+# the module's n0 entries in the tree of depth d, all n in all, the run's
+# in s
 type Book is Data:
-  Book{+n: U32, +d: Nat, t: Bt}
+  Book{+n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl}
 
 # The live sources, a net each, linear as nets are: the book is copied
 # freely and holds none. A frame takes its source out for a step and puts
@@ -327,7 +346,7 @@ def counted(o: Out, c: Cn) -> Out:
 
 def book_n(b: Book) -> U32:
   match b:
-    case Book{+n, +d, t}:
+    case Book{+n0, +d, t, +n, s}:
       n
 
 # the bit of handle k that picks a side at a tree of depth d, d > 0
@@ -360,17 +379,66 @@ def bt.get(+d: Nat, t: Bt, +k: U32) -> Maybe<&2, Ent>:
         case _:
           None{}
 
-def book_get.in(+in: Bool, +d: Nat, t: Bt, +k: U32) -> Maybe<&2, Ent>:
-  match in:
+def ent.or(a: Maybe<&2, Ent>, b: Maybe<&2, Ent>) -> Maybe<&2, Ent>:
+  match a:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      b
+
+def ent.here(+hit: Bool, e: Ent) -> Maybe<&2, Ent>:
+  match hit:
     case True{}:
-      bt.get(d, t, k)
+      Some{e}
     case False{}:
       None{}
 
+# entry i of a tree of w entries, preorder, where go: a tree of 2h + 1
+# its root, then h on the left, h on the right; f fuel past its height
+def sk.get(f: Nat, +go: Bool, +w: U32, +i: U32, t: Sk) -> Maybe<&2, Ent>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match t:
+            case SkLeaf{e}:
+              ent.here(U32.is_eq(i, 0), e)
+            case SkNode{e, l, r}:
+              +h = (w >> 1n : U32)
+              ent.or(ent.here(U32.is_eq(i, 0), e), ent.or(sk.get(g, U32.is_gt(i, 0) && U32.is_le(i, h), h, (i - 1 : U32), l), sk.get(g, U32.is_gt(i, h), h, ((i - 1 : U32) - h : U32), r)))
+
+# entry i of the list, the newest 0, where go
+def sl.get(f: Nat, +go: Bool, +i: U32, s: Bl) -> Maybe<&2, Ent>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match s:
+            case BlNil{}:
+              None{}
+            case BlCon{+w, t, rest}:
+              ent.or(sk.get(33n, U32.is_lt(i, w), w, i, t), sl.get(g, U32.is_ge(i, w), (i - w : U32), rest))
+
+# a module's entry from the tree, a run's from the list
+def book_get.k(+module: Bool, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32) -> Maybe<&2, Ent>:
+  match module:
+    case True{}:
+      bt.get(d, t, k)
+    case False{}:
+      sl.get(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), s)
+
 def book_get(b: Book, +k: U32) -> Maybe<&2, Ent>:
   match b:
-    case Book{+n, +d, t}:
-      book_get.in(U32.is_lt(k, n), d, t, k)
+    case Book{+n0, +d, t, +n, s}:
+      book_get.k(U32.is_lt(k, n0), d, t, n, s, k)
 
 # the node rebuilt about its side x set, the other side kept
 def bt.join(+right: Bool, l: Bt, r: Bt, x: Bt) -> Bt:
@@ -391,46 +459,116 @@ def bt.set(+d: Nat, t: Bt, +k: U32, e: Ent) -> Bt:
         case _:
           bt.join(bt.bit(k, d), BtNone{}, BtNone{}, bt.set(p, BtNone{}, k, e))
 
-def book_set.in(+in: Bool, +n: U32, +d: Nat, t: Bt, +k: U32, e: Ent) -> Book:
-  match in:
+def ent.pick(+hit: Bool, e: Ent, x: Ent) -> Ent:
+  match hit:
     case True{}:
-      Book{n, d, bt.set(d, t, k, e)}
+      e
     case False{}:
-      Book{n, d, t}
+      x
+
+# the tree with entry i set to e, where go
+def sk.set(f: Nat, +go: Bool, +w: U32, +i: U32, +e: Ent, t: Sk) -> Sk:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case SkLeaf{x}:
+              SkLeaf{ent.pick(U32.is_eq(i, 0), e, x)}
+            case SkNode{x, l, r}:
+              +h = (w >> 1n : U32)
+              SkNode{ent.pick(U32.is_eq(i, 0), e, x), sk.set(g, U32.is_gt(i, 0) && U32.is_le(i, h), h, (i - 1 : U32), e, l), sk.set(g, U32.is_gt(i, h), h, ((i - 1 : U32) - h : U32), e, r)}
+
+def sl.set(f: Nat, +go: Bool, +i: U32, +e: Ent, s: Bl) -> Bl:
+  match f:
+    case 0n:
+      s
+    case 1n+ +g:
+      match go:
+        case False{}:
+          s
+        case True{}:
+          match s:
+            case BlNil{}:
+              BlNil{}
+            case BlCon{+w, t, rest}:
+              BlCon{w, sk.set(33n, U32.is_lt(i, w), w, i, e, t), sl.set(g, U32.is_ge(i, w), (i - w : U32), e, rest)}
+
+def book_set.k(+module: Bool, +n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32, e: Ent) -> Book:
+  match module:
+    case True{}:
+      Book{n0, d, bt.set(d, t, k, e), n, s}
+    case False{}:
+      Book{n0, d, t, n, sl.set(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), e, s)}
 
 def book_set(b: Book, +k: U32, e: Ent) -> Book:
   match b:
-    case Book{+n, +d, t}:
-      book_set.in(U32.is_lt(k, n), n, d, t, k, e)
+    case Book{+n0, +d, t, +n, s}:
+      book_set.k(U32.is_lt(k, n0), n0, d, t, n, s, k, e)
 
-def book_grow(+full: Bool, +n: U32, +d: Nat, t: Bt) -> Book:
-  match full:
+# e put first: the two smallest trees, alike, joined under it, or a
+# tree of one
+def sl.cons.k(+same: Bool, e: Ent, +w1: U32, t1: Sk, +w2: U32, t2: Sk, rest: Bl) -> Bl:
+  match same:
     case True{}:
-      Book{n, Nat.add(d, 1n), BtNode{t, BtNone{}}}
+      BlCon{((2 * w1 : U32) + 1 : U32), SkNode{e, t1, t2}, rest}
     case False{}:
-      Book{n, d, t}
+      BlCon{1, SkLeaf{e}, BlCon{w1, t1, BlCon{w2, t2, rest}}}
 
-def book_add.at(b: Book, e: Ent) -> Book:
-  match b:
-    case Book{+n, +d, t}:
-      Book{(n + 1 : U32), d, bt.set(d, t, n, e)}
+def sl.cons(e: Ent, s: Bl) -> Bl:
+  match s:
+    case BlCon{+w1, t1, s2}:
+      match s2:
+        case BlCon{+w2, t2, rest}:
+          sl.cons.k(U32.is_eq(w1, w2), e, w1, t1, w2, t2, rest)
+        case BlNil{}:
+          BlCon{1, SkLeaf{e}, BlCon{w1, t1, BlNil{}}}
+    case BlNil{}:
+      BlCon{1, SkLeaf{e}, BlNil{}}
 
-# entry e added, its handle the count before it
+# entry e added at run time, its handle the count before it
 def book_add(b: Book, e: Ent) -> Book:
   match b:
-    case Book{+n, +d, t}:
-      book_add.at(book_grow(U32.is_eq(n, (1 << d : U32)), n, d, t), e)
+    case Book{+n0, +d, t, +n, s}:
+      Book{n0, d, t, (n + 1 : U32), sl.cons(e, s)}
 
-def book_of.go(es: List<&2, Ent>, b: Book) -> Book:
+# The module's entries, in the tree: a level deeper when full
+type Bm is Data:
+  Bm{+n: U32, +d: Nat, t: Bt}
+
+def bm.grow(+full: Bool, +n: U32, +d: Nat, t: Bt) -> Bm:
+  match full:
+    case True{}:
+      Bm{n, Nat.add(d, 1n), BtNode{t, BtNone{}}}
+    case False{}:
+      Bm{n, d, t}
+
+def bm.add.at(b: Bm, e: Ent) -> Bm:
+  match b:
+    case Bm{+n, +d, t}:
+      Bm{(n + 1 : U32), d, bt.set(d, t, n, e)}
+
+def bm.add(b: Bm, e: Ent) -> Bm:
+  match b:
+    case Bm{+n, +d, t}:
+      bm.add.at(bm.grow(U32.is_eq(n, (1 << d : U32)), n, d, t), e)
+
+def book_of.go(es: List<&2, Ent>, b: Bm) -> Book:
   match es:
     case Nil{}:
-      b
+      match b:
+        case Bm{+n, +d, t}:
+          Book{n, d, t, n, BlNil{}}
     case Con{e, rest}:
-      book_of.go(rest, book_add(b, e))
+      book_of.go(rest, bm.add(b, e))
 
 # the book of the entries built, in the order of their handles
 def book_of(es: List<&2, Ent>) -> Book:
-  book_of.go(es, Book{0, 0n, BtNone{}})
+  book_of.go(es, Bm{0, 0n, BtNone{}})
 
 # Aliases: a cell whose value is a handle stands for that handle's entry,
 # chased at most as many hops as there are entries, past which the
@@ -3231,10 +3369,24 @@ def refrozen.bt(t: Bt) -> Bt:
     case BtNode{l, r}:
       BtNode{refrozen.bt(l), refrozen.bt(r)}
 
+def refrozen.sk(t: Sk) -> Sk:
+  match t:
+    case SkLeaf{e}:
+      SkLeaf{refrozen.e(e)}
+    case SkNode{e, l, r}:
+      SkNode{refrozen.e(e), refrozen.sk(l), refrozen.sk(r)}
+
+def refrozen.sl(s: Bl) -> Bl:
+  match s:
+    case BlNil{}:
+      BlNil{}
+    case BlCon{+w, t, rest}:
+      BlCon{w, refrozen.sk(t), refrozen.sl(rest)}
+
 def refrozen.b(b: Book) -> Book:
   match b:
-    case Book{+n, +d, t}:
-      Book{n, d, refrozen.bt(t)}
+    case Book{+n0, +d, t, +n, s}:
+      Book{n0, d, refrozen.bt(t), n, refrozen.sl(s)}
 
 def refrozen.m(m: Mv) -> Mv:
   match m:
