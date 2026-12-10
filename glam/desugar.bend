@@ -304,14 +304,23 @@ def nm.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Nm) -> Maybe<&2, Nd
               +c = ord3(h, h2)
               nm.or(nm.here(U32.is_eq(c, 2), n, es), nm.or(nm.get(g, U32.is_eq(c, 0), h, n, l), nm.get(g, U32.is_eq(c, 1), h, n, r)))
 
-def nds(bs: List<&2, G.Bd>, +group: List<&2, List<&2, U32>>, +k: Nat, t: Nm) -> Nm:
+# the names of ns that are among the group's, gs the set of them: where
+# testing each against the group's list cost a chain of n definitions n^2
+def only.s(ns: List<&2, List<&2, U32>>, +k: Nat, +gs: Ns) -> List<&2, List<&2, U32>>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{+n, rest}:
+      only.k(in_set(k, n, gs), n, only.s(rest, k, gs))
+
+def nds(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
   match bs:
     case Nil{}:
       t
     case Con{b, rest}:
       match b:
         case G.Bd{+l, +n, +v}:
-          nds(rest, group, k, nm.put(k, True{}, nhash(n), Nd{n, only(fv(v), group), G.Bd{l, n, v}}, t))
+          nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, only.s(fv(v), k, gs), G.Bd{l, n, v}}, t))
 
 def nd.needs(m: Maybe<&2, Nd>) -> List<&2, List<&2, U32>>:
   match m:
@@ -545,8 +554,9 @@ def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +
 
 # a desugared chain to the lambdas and applications it stands for
 def group.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
-  +nd = nds(bs, group, k, NmLeaf{})
-  +ns0 = only(fv(body), group)
+  +gs = set_of(group, k, NsLeaf{})
+  +nd = nds(bs, gs, k, NmLeaf{})
+  +ns0 = only.s(fv(body), k, gs)
   group.l(grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, k)
 
 def group(r: Ds) -> Ds:
