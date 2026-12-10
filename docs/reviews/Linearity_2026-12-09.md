@@ -142,3 +142,20 @@ Fable's three, which the agent shares:
 3. By "a specialized representation/kind in the net", a kind of datum
    (closed, held by value, F4's fail-closed form) or a structure with
    ports (a partial call as nodes, by wire)?
+
+Answered by the maintainer (2026-12-10): "Q1. It's a cost goal. If we
+could make cells very cheap, or support efficient linear cells (e.g. as
+migrating between net heaps), that would be an alternative to
+optimizing at this layer. Q2. IIUC, this depends on what is feasible,
+simple, and efficient. The idea of NetData is representing partial
+dicts and lists as structures in the node heap, with wires to lazy
+computations. Lazy values might become a shared heap and index pair.
+But we haven't reviewed this idea robustly yet. I expect trouble for
+sharing, indexing, GC, but how well it compares needs a thorough
+analysis. Q3. I meant a structure with ports." Q1 is recorded as
+`linearity-a-cost-goal`. Q2 and Q3 put the by-wire direction, which
+both reviewers judged would reopen the levels' costs, to a thorough
+analysis before anything is built toward it or away from it
+(`netdata-structures.analysis`, the NetData plan). Meanwhile `.linear.last`
+stays the floor, holders are not pursued as a property, and
+`.linear.census` waits on that analysis.

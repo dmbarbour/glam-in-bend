@@ -333,6 +333,9 @@ where the shared lazy state that Bend cannot hold goes.
   evaluation strategies are tuned freely within observable equivalence
   modulo reflection; divergence, and how a failure to yield is
   reported, are reflection's to observe.
+- [`linearity-a-cost-goal`](decisions/linearity-a-cost-goal.md): a cell
+  only where work is shared is a cost goal, not a property; cheaper or
+  linear cells are as good an answer as a rule at the call layer.
 - [`packed-texts-and-binaries`](decisions/packed-texts-and-binaries.md):
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared
