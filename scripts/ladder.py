@@ -32,7 +32,10 @@ applied to a parenthesized argument, nested 16, 32 and 64 times under
 results/growth/, each size writing what the sample writes, and from 32
 to 64 an element costing at most the line's bound, counted as the
 sharing families count: a recursion's cost growing with its depth
-(cells-recursion.depth) fails it.
+(cells-recursion.depth) fails it. A bound may add `/xR`: an element's
+instructions (scripts/count.sh) from 32 to 64 then cost at most R times
+what they cost from 16 to 32, for a cost growing in work no count sees,
+such as a lookup walking a whole table (cells-freeze.probe).
 
 Every sample runs once more with `--apply`, calls applying function
 values, each a cell (the Cells plan's cells-freeze.templates.apply), until
@@ -263,8 +266,9 @@ def nested(path, prefix, n):
 
 
 def growths():
-    """(step, path, bound, known loss, prefix) for each line of
-    glam/growth.txt, a bound written `loss:N` a known loss"""
+    """(step, path, bound, known loss, prefix, instructions' ratio or None)
+    for each line of glam/growth.txt, a bound written `loss:N` a known
+    loss, `N/xR` with a ratio"""
     out = []
     with open(GROWTH) as f:
         for line in f:
@@ -273,7 +277,9 @@ def growths():
                 continue
             step, path, bound, prefix = line.split(None, 3)
             loss = bound.startswith("loss:")
-            out.append((step, path, int(bound[5:] if loss else bound), loss, prefix))
+            body = bound[5:] if loss else bound
+            n, _, ratio = body.partition("/x")
+            out.append((step, path, int(n), loss, prefix, float(ratio) if ratio else None))
     return out
 
 
@@ -358,12 +364,12 @@ def family(step, path, loss, prefix):
     return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
 
 
-def growth(step, path, bound, loss, prefix):
+def growth(step, path, bound, loss, prefix, ratio):
     """the family's report, FAIL first where it went wrong"""
     want = counted(os.path.join(ROOT, path), False)
     if want is None:
         return f"FAIL {step} {path}: the sample's run failed"
-    runs = {}
+    runs, ins = {}, {}
     for n in SIZES:
         src = grown(path, prefix, n)
         if src is None:
@@ -374,15 +380,26 @@ def growth(step, path, bound, loss, prefix):
         if t[0] != want[0]:
             return f"FAIL {step} {path}: at {n} it writes {t[0]!r}, the sample {want[0]!r}"
         runs[n] = t[1] + t[4] + t[5]
+        if ratio is not None:
+            m = measured_file(src)
+            if m is None:
+                return f"FAIL {step} {path}: no count of instructions at {n}"
+            ins[n] = m[1]
     a, b = SIZES[-2], SIZES[-1]
     per = (runs[b] - runs[a]) / (b - a)
     said = (f"an element costs {per:g} interactions from {a} to {b}, at most {bound}; "
             + ", ".join(f"{runs[n]} at {n}" for n in SIZES))
-    if loss and per <= bound:
+    within = per <= bound
+    if ratio is not None:
+        z = SIZES[-3]
+        rise = ((ins[b] - ins[a]) / (b - a)) / ((ins[a] - ins[z]) / (a - z))
+        said += f"; its instructions from {a} to {b} {rise:.3f} times those from {z} to {a}, at most {ratio:g}"
+        within = within and rise <= ratio
+    if loss and within:
         return f"FAIL {step} {path}: marked a loss, but within its bound ({said}): remove its mark"
     if loss:
         return f"known loss {step} {path}: {said}"
-    return ("ok" if per <= bound else "FAIL") + f" {step} {path}: {said}"
+    return ("ok" if within else "FAIL") + f" {step} {path}: {said}"
 
 
 def unit_test(path):
@@ -418,7 +435,12 @@ CREEP_LIMIT = 1.10
 def measured(path):
     """(interactions, instructions) of a hello sample's plain run, None
     where either is not reported"""
-    r = subprocess.run([os.path.join(HERE, "count.sh"), EXE, "-f", os.path.join(ROOT, path), "--count"],
+    return measured_file(os.path.join(ROOT, path))
+
+
+def measured_file(src):
+    """(interactions, instructions) of a plain run of the file at src"""
+    r = subprocess.run([os.path.join(HERE, "count.sh"), EXE, "-f", src, "--count"],
                        capture_output=True)
     i = re.search(rb"(\d+) interactions", r.stderr)
     n = re.search(rb"count\.sh: (\d+) instructions", r.stderr)
@@ -499,8 +521,8 @@ def main(args):
             losses += 1
     gs = growths()
     bad_gs, g_losses = 0, 0
-    for step, path, bound, loss, prefix in gs:
-        said = growth(step, path, bound, loss, prefix)
+    for step, path, bound, loss, prefix, ratio in gs:
+        said = growth(step, path, bound, loss, prefix, ratio)
         print(said)
         if said.startswith("FAIL"):
             bad_gs += 1

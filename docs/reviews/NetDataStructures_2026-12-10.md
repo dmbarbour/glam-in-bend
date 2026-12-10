@@ -231,3 +231,20 @@ Fable's three, which the agent shares; none blocks steps 1 to 5.
    such a heap can be freed while positions are named outside it. If a
    stream read once must run in constant memory, that takes wires and
    erasers, or members read out as they finish.
+
+Answered by the maintainer (2026-12-10): "Q1. We could support a node
+kind or form for calls where arguments are held by wires or NetData.
+Q2. If we decide we want NetData at all, I think the point would be
+the entangled case. But if there's a clear benefit for the closed form,
+we could look into it. Q3. Ideally, heaps are garbage collected before
+resized." And: "Fixing those faults should be high priority", the
+probe (N1) and the work repeated under `--apply` (N2), with the ideas
+(a serve's finished data read back as Bend data; the lazy dict) put on
+the docket. So calls holding ports are open to the design, not ruled
+in; NetData, if wanted, is for the entangled case, its price the
+levels' and its remedy words, the closed form only on a clear benefit;
+and a heap shared by positions is collected before it grows, as a net
+is (`early-evaluation-optimization`), so the positions named outside it
+are its collection's roots. Steps in the plans: `cells-freeze.probe`,
+`cells-freeze.templates.apply.sharing` and `.float` first;
+`cells-freeze.readback`; `netdata-structures.model`, `.pair`, `.dict`.

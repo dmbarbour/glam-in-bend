@@ -8,10 +8,14 @@
 # spliced counted alike as the sharing families count them: a cost that
 # grows with the size, a quadratic, shows as an element costing more. A
 # bound written `loss:N` marks a known loss: it fails once an element
-# costs N or less, until its mark is removed.
+# costs N or less, until its mark is removed. A bound `N/xR` adds that an
+# element's instructions from 32 to 64 cost at most R times what they
+# cost from 16 to 32, for a cost no count sees (a lookup walking a whole
+# table, cells-freeze.probe).
 cells-recursion.depth samples/hello/hello_scott_walk.g 38 cons ""
 cells-freeze.templates.families samples/sharing/walk_source.g loss:38 cons ""
 cells-freeze.templates.apply.samples samples/sharing/partial_walk.g loss:39 cons ""
 pairing-overhead.stacks samples/sharing/nontail_walk.g loss:50 cons ""
 netdata-explore.experiments.trace samples/sharing/stream_tails.g loss:50 tail
 netdata-explore.experiments.folds samples/sharing/emit_left.g loss:64 more
+cells-freeze.probe samples/sharing/source_twice.g 90/x1.15 cons2 (lit "")
