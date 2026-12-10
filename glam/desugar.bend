@@ -151,57 +151,242 @@ def fv(e: G.Expr) -> List<&2, List<&2, U32>>:
     case _:
       Nil{}
 
-# a binding's needs in its group, its value's free names among the
-# group's, each as often as used: found once, where each step of the
-# ordering found them again from the value (a group of n definitions,
-# each needing the next, cost n^4 instructions; cells-freeze.groups)
-type Nd is Data:
-  Nd{n: List<&2, U32>, needs: List<&2, List<&2, U32>>}
+# A group's names by hash (cells-freeze.defs): a binding's needs and
+# itself found by its name, the names grown and placed held as sets, so
+# that a group of n bindings each needing the next costs n log n where
+# walking lists of them cost n^2 (1,224M instructions at 512); the order
+# and every diagnostic as with the lists. A tree spreads names by their
+# hashes mixed (G.mix); k, the group's size and one, its searches' fuel.
 
-def nds(bs: List<&2, G.Bd>, +group: List<&2, List<&2, U32>>) -> List<&2, Nd>:
-  match bs:
-    case Nil{}:
-      Nil{}
-    case Con{b, rest}:
-      match b:
-        case G.Bd{+l, n, v}:
-          Con{Nd{n, only(fv(v), group)}, nds(rest, group)}
+def nhash(+n: List<&2, U32>) -> U32:
+  G.mix(G.hash.b(n, 0))
 
-def needs.if(more: Unit -> List<&2, List<&2, U32>>, +hit: Bool, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+def pick3(+hit: Bool, +a: U32, +b: U32) -> U32:
   match hit:
     case True{}:
+      a
+    case False{}:
+      b
+
+def ord3(+h: U32, +h2: U32) -> U32:
+  pick3(U32.is_lt(h, h2), 0, pick3(U32.is_gt(h, h2), 1, 2))
+
+# a set of names
+type Ns is Data:
+  NsLeaf{}
+  NsNode{+h: U32, ns: List<&2, List<&2, U32>>, l: Ns, r: Ns}
+
+def ns.has(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Ns) -> Bool:
+  match f:
+    case 0n:
+      False{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          False{}
+        case True{}:
+          match t:
+            case NsLeaf{}:
+              False{}
+            case NsNode{+h2, ns, l, r}:
+              +c = ord3(h, h2)
+              (U32.is_eq(c, 2) && has(n, ns)) || ns.has(g, U32.is_eq(c, 0), h, n, l) || ns.has(g, U32.is_eq(c, 1), h, n, r)
+
+def ns.cons(+hit: Bool, n: List<&2, U32>, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match hit:
+    case True{}:
+      Con{n, ns}
+    case False{}:
       ns
+
+def ns.put(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Ns) -> Ns:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case NsLeaf{}:
+              NsNode{h, [n], NsLeaf{}, NsLeaf{}}
+            case NsNode{+h2, ns, l, r}:
+              +c = ord3(h, h2)
+              NsNode{h2, ns.cons(U32.is_eq(c, 2), n, ns), ns.put(g, U32.is_eq(c, 0), h, n, l), ns.put(g, U32.is_eq(c, 1), h, n, r)}
+
+def in_set(+k: Nat, +n: List<&2, U32>, t: Ns) -> Bool:
+  ns.has(k, True{}, nhash(n), n, t)
+
+def to_set(+k: Nat, +n: List<&2, U32>, t: Ns) -> Ns:
+  ns.put(k, True{}, nhash(n), n, t)
+
+# a binding's needs in its group, its value's free names among the
+# group's, each as often as used, and the binding itself: found once,
+# where each step of the ordering found them again from the value (a
+# group of n definitions, each needing the next, cost n^4 instructions;
+# cells-freeze.groups)
+type Nd is Data:
+  Nd{n: List<&2, U32>, needs: List<&2, List<&2, U32>>, b: G.Bd}
+
+# the group's bindings by name, a node's of one hash in the group's
+# order, so that the first of a name is found
+type Nm is Data:
+  NmLeaf{}
+  NmNode{+h: U32, es: List<&2, Nd>, l: Nm, r: Nm}
+
+def nm.app(+hit: Bool, e: Nd, es: List<&2, Nd>) -> List<&2, Nd>:
+  match hit:
+    case True{}:
+      List.append(&2, Nd, es, [e])
+    case False{}:
+      es
+
+def nm.put(f: Nat, +go: Bool, +h: U32, +e: Nd, t: Nm) -> Nm:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case NmLeaf{}:
+              NmNode{h, [e], NmLeaf{}, NmLeaf{}}
+            case NmNode{+h2, es, l, r}:
+              +c = ord3(h, h2)
+              NmNode{h2, nm.app(U32.is_eq(c, 2), e, es), nm.put(g, U32.is_eq(c, 0), h, e, l), nm.put(g, U32.is_eq(c, 1), h, e, r)}
+
+def nd.first.if(more: Unit -> Maybe<&2, Nd>, +hit: Bool, e: Nd) -> Maybe<&2, Nd>:
+  match hit:
+    case True{}:
+      Some{e}
     case False{}:
       more(Unit{})
 
-# the needs of the binding named n, the first so named
-def needs_of(+n: List<&2, U32>, nd: List<&2, Nd>) -> List<&2, List<&2, U32>>:
-  match nd:
+def nd.first(+n: List<&2, U32>, es: List<&2, Nd>) -> Maybe<&2, Nd>:
+  match es:
     case Nil{}:
-      Nil{}
-    case Con{x, rest}:
-      match x:
-        case Nd{m, ns}:
-          needs.if(u => needs_of(n, rest), G.bytes_eq(n, m), ns)
+      None{}
+    case Con{+e, rest}:
+      match e:
+        case Nd{+m, +ns, +b}:
+          nd.first.if(u => nd.first(n, rest), G.bytes_eq(n, m), Nd{m, ns, b})
 
-def needs_all(ns: List<&2, List<&2, U32>>, +nd: List<&2, Nd>) -> List<&2, List<&2, U32>>:
+def nm.or(a: Maybe<&2, Nd>, b: Maybe<&2, Nd>) -> Maybe<&2, Nd>:
+  match a:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      b
+
+def nm.here(+hit: Bool, +n: List<&2, U32>, es: List<&2, Nd>) -> Maybe<&2, Nd>:
+  match hit:
+    case True{}:
+      nd.first(n, es)
+    case False{}:
+      None{}
+
+def nm.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Nm) -> Maybe<&2, Nd>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match t:
+            case NmLeaf{}:
+              None{}
+            case NmNode{+h2, es, l, r}:
+              +c = ord3(h, h2)
+              nm.or(nm.here(U32.is_eq(c, 2), n, es), nm.or(nm.get(g, U32.is_eq(c, 0), h, n, l), nm.get(g, U32.is_eq(c, 1), h, n, r)))
+
+def nds(bs: List<&2, G.Bd>, +group: List<&2, List<&2, U32>>, +k: Nat, t: Nm) -> Nm:
+  match bs:
+    case Nil{}:
+      t
+    case Con{b, rest}:
+      match b:
+        case G.Bd{+l, +n, +v}:
+          nds(rest, group, k, nm.put(k, True{}, nhash(n), Nd{n, only(fv(v), group), G.Bd{l, n, v}}, t))
+
+def nd.needs(m: Maybe<&2, Nd>) -> List<&2, List<&2, U32>>:
+  match m:
+    case Some{e}:
+      match e:
+        case Nd{n, ns, b}:
+          ns
+    case None{}:
+      Nil{}
+
+# the needs of the binding named n, the first so named
+def needs_of(+n: List<&2, U32>, +k: Nat, nd: Nm) -> List<&2, List<&2, U32>>:
+  nd.needs(nm.get(k, True{}, nhash(n), n, nd))
+
+def needs_all(ns: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
   match ns:
     case Nil{}:
       Nil{}
     case Con{n, rest}:
-      List.append(&2, List<&2, U32>, needs_of(n, nd), needs_all(rest, nd))
+      List.append(&2, List<&2, U32>, needs_of(n, k, nd), needs_all(rest, k, nd))
+
+# a's names, then b's not among them put first, the set of a's names
+# kept beside it, and how many were put
+type Un is Data:
+  Un{a: List<&2, List<&2, U32>>, s: Ns, +c: U32}
+
+def un.k(+seen: Bool, +n: List<&2, U32>, +k: Nat, u: Un) -> Un:
+  match seen u:
+    case True{} Un{a, s, +c}:
+      Un{a, s, c}
+    case False{} Un{a, s, +c}:
+      Un{Con{n, a}, to_set(k, n, s), (c + 1 : U32)}
+
+def un(b: List<&2, List<&2, U32>>, +k: Nat, u: Un) -> Un:
+  match b:
+    case Nil{}:
+      u
+    case Con{+n, rest}:
+      match u:
+        case Un{a, +s, +c}:
+          un(rest, k, un.k(in_set(k, n, s), n, k, Un{a, s, c}))
+
+def un.a(+u: Un) -> List<&2, List<&2, U32>>:
+  match u:
+    case Un{a, s, +c}:
+      a
+
+def un.s(+u: Un) -> Ns:
+  match u:
+    case Un{a, s, +c}:
+      s
+
+def un.c(+u: Un) -> U32:
+  match u:
+    case Un{a, s, +c}:
+      c
 
 # ns and the group's names they need, through each other, k rounds: a
 # round adds the needs not yet among ns of all of them, so only those of
-# the names the last round added (fr, ns's prefix, union putting new
-# names first), the others' being among ns already
-def grow(k: Nat, +ns: List<&2, List<&2, U32>>, +fr: List<&2, List<&2, U32>>, +nd: List<&2, Nd>) -> List<&2, List<&2, U32>>:
-  match k:
+# the names the last round added (fr, ns's prefix, new names put first),
+# the others' being among ns already; s the set of ns's names
+def grow(f: Nat, +ns: List<&2, List<&2, U32>>, +s: Ns, +fr: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
+  match f:
     case 0n:
       ns
     case 1n+p:
-      +ns2 = union(needs_all(fr, nd), ns)
-      grow(p, ns2, List.take(&2, List<&2, U32>, ns2, U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, ns2)) - U32.from_nat(List.length(&2, List<&2, U32>, ns)) : U32))), nd)
+      +u = un(needs_all(fr, k, nd), k, Un{ns, s, 0})
+      grow(p, un.a(u), un.s(u), List.take(&2, List<&2, U32>, un.a(u), U32.to_nat(un.c(u))), k, nd)
+
+def set_of(ns: List<&2, List<&2, U32>>, +k: Nat, t: Ns) -> Ns:
+  match ns:
+    case Nil{}:
+      t
+    case Con{+n, rest}:
+      set_of(rest, k, to_set(k, n, t))
 
 def line_of.if(more: Unit -> U32, +hit: Bool, +l: U32) -> U32:
   match hit:
@@ -227,24 +412,24 @@ def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +n: List<&2, U32>, +l:
       more(Unit{})
 
 # the first live binding that needs itself, through the group
-def cycles(live: List<&2, List<&2, U32>>, +k: Nat, +nd: List<&2, Nd>, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
+def cycles(live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
   match live:
     case Nil{}:
       None{}
     case Con{+n, rest}:
-      cycle.if(u => cycles(rest, k, nd, bs), has(n, grow(k, needs_of(n, nd), needs_of(n, nd), nd)), n, line_of(n, bs))
+      cycle.if(u => cycles(rest, k, nd, bs), has(n, grow(k, needs_of(n, k, nd), set_of(needs_of(n, k, nd), k, NsLeaf{}), needs_of(n, k, nd), k, nd)), n, line_of(n, bs))
 
-def all_in(ns: List<&2, List<&2, U32>>, +of: List<&2, List<&2, U32>>) -> Bool:
+def all_in(ns: List<&2, List<&2, U32>>, +k: Nat, +of: Ns) -> Bool:
   match ns:
     case Nil{}:
       True{}
     case Con{+n, rest}:
-      has(n, of) && all_in(rest, of)
+      in_set(k, n, of) && all_in(rest, k, of)
 
 # no cycle where the ordering placed every live binding, one placed only
 # once all it needs is: the search for the first that needs itself run
 # only where some are left
-def cycles.if(+placed_all: Bool, +live: List<&2, List<&2, U32>>, +k: Nat, +nd: List<&2, Nd>, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
+def cycles.if(+placed_all: Bool, +live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
   match placed_all:
     case True{}:
       None{}
@@ -258,55 +443,71 @@ def ready.if(more: Unit -> Maybe<&2, List<&2, U32>>, +ok: Bool, n: List<&2, U32>
     case False{}:
       more(Unit{})
 
-# the first of rest, the live bindings not placed yet in live's order,
-# whose needs all are placed
-def ready(rest: List<&2, List<&2, U32>>, +placed: List<&2, List<&2, U32>>, +nd: List<&2, Nd>) -> Maybe<&2, List<&2, U32>>:
+# the first of rest, in live's order, not placed and whose needs all are
+def ready(rest: List<&2, List<&2, U32>>, +k: Nat, +placed: Ns, +nd: Nm) -> Maybe<&2, List<&2, U32>>:
   match rest:
     case Nil{}:
       None{}
     case Con{+n, more}:
-      ready.if(u => ready(more, placed, nd), all_in(needs_of(n, nd), placed), n)
+      ready.if(u => ready(more, k, placed, nd), Bool.not(in_set(k, n, placed)) && all_in(needs_of(n, k, nd), k, placed), n)
 
-def place(m: Maybe<&2, List<&2, U32>>, +placed: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match m:
-    case Some{n}:
-      List.append(&2, List<&2, U32>, placed, [n])
-    case None{}:
-      placed
+# the placed, newest first, and their set
+type Pl is Data:
+  Pl{ps: List<&2, List<&2, U32>>, s: Ns}
+
+def place(m: Maybe<&2, List<&2, U32>>, +k: Nat, p: Pl) -> Pl:
+  match m p:
+    case Some{+n} Pl{ps, s}:
+      Pl{Con{n, ps}, to_set(k, n, s)}
+    case None{} Pl{ps, s}:
+      Pl{ps, s}
+
+def drop1.k(+hit: Bool, n: List<&2, U32>, rest: List<&2, List<&2, U32>>, more: Unit -> List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match hit:
+    case True{}:
+      rest
+    case False{}:
+      Con{n, more(Unit{})}
+
+# rest without the first x
+def drop1(rest: List<&2, List<&2, U32>>, +x: List<&2, U32>) -> List<&2, List<&2, U32>>:
+  match rest:
+    case Nil{}:
+      Nil{}
+    case Con{+n, +more}:
+      drop1.k(G.bytes_eq(n, x), n, more, u => drop1(more, x))
 
 def unplace(m: Maybe<&2, List<&2, U32>>, +rest: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match m:
     case Some{n}:
-      without(rest, n)
+      drop1(rest, n)
     case None{}:
       rest
 
+def pl.s(+p: Pl) -> Ns:
+  match p:
+    case Pl{ps, s}:
+      s
+
 # the live bindings in the order of their needs, one placed a step: the
-# first in live's order not placed whose needs all are, rest the others
-# not placed, so that no step looks again at those placed
-def order(k: Nat, +rest: List<&2, List<&2, U32>>, +placed: List<&2, List<&2, U32>>, +nd: List<&2, Nd>) -> List<&2, List<&2, U32>>:
-  match k:
+# first in live's order not placed whose needs all are, rest those not
+# yet placed but for names placed again further on, which are skipped
+def order(f: Nat, +rest: List<&2, List<&2, U32>>, +p: Pl, +k: Nat, +nd: Nm) -> Pl:
+  match f:
     case 0n:
-      placed
-    case 1n+p:
-      +m = ready(rest, placed, nd)
-      order(p, unplace(m, rest), place(m, placed), nd)
+      p
+    case 1n+q:
+      +m = ready(rest, k, pl.s(p), nd)
+      order(q, unplace(m, rest), place(m, k, p), k, nd)
 
-def bind_of.if(more: Unit -> Maybe<&2, G.Bd>, +hit: Bool, b: G.Bd) -> Maybe<&2, G.Bd>:
-  match hit:
-    case True{}:
-      Some{b}
-    case False{}:
-      more(Unit{})
-
-def bind_of(+n: List<&2, U32>, bs: List<&2, G.Bd>) -> Maybe<&2, G.Bd>:
-  match bs:
-    case Nil{}:
+def bind_of.m(m: Maybe<&2, Nd>) -> Maybe<&2, G.Bd>:
+  match m:
+    case Some{e}:
+      match e:
+        case Nd{n, ns, b}:
+          Some{b}
+    case None{}:
       None{}
-    case Con{b, rest}:
-      match b:
-        case G.Bd{+l, +m, v}:
-          bind_of.if(u => bind_of(n, rest), G.bytes_eq(n, m), G.Bd{l, m, v})
 
 def nest.one(m: Maybe<&2, G.Bd>, acc: G.Expr) -> G.Expr:
   match m:
@@ -317,13 +518,14 @@ def nest.one(m: Maybe<&2, G.Bd>, acc: G.Expr) -> G.Expr:
     case None{}:
       acc
 
-# the body inside the bindings' lambdas, the last placed innermost
-def nest(rev: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, acc: G.Expr) -> G.Expr:
+# the body inside the bindings' lambdas, the last placed innermost: rev
+# the placed newest first
+def nest(rev: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, acc: G.Expr) -> G.Expr:
   match rev:
     case Nil{}:
       acc
-    case Con{n, rest}:
-      nest(rest, bs, nest.one(bind_of(n, bs), acc))
+    case Con{+n, rest}:
+      nest(rest, k, nd, nest.one(bind_of.m(nm.get(k, True{}, nhash(n), n, nd)), acc))
 
 def checked(d: Maybe<&2, G.Diag>, more: Unit -> Ds) -> Ds:
   match d:
@@ -332,15 +534,20 @@ def checked(d: Maybe<&2, G.Diag>, more: Unit -> Ds) -> Ds:
     case None{}:
       more(Unit{})
 
-def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: List<&2, Nd>, +k: Nat) -> Ds:
-  +ord = order(k, live, Nil{}, nd)
-  checked(cycles.if(all_in(live, ord), live, k, nd, bs), u =>
-    DOk{nest(List.reverse(&2, List<&2, U32>, ord), bs, body)})
+def group.o(p: Pl, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +k: Nat) -> Ds:
+  match p:
+    case Pl{+ps, +s}:
+      checked(cycles.if(all_in(live, k, s), live, k, nd, bs), u =>
+        DOk{nest(ps, k, nd, body)})
+
+def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +k: Nat) -> Ds:
+  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), live, bs, body, nd, k)
 
 # a desugared chain to the lambdas and applications it stands for
 def group.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
-  +nd = nds(bs, group)
-  group.l(grow(k, only(fv(body), group), only(fv(body), group), nd), bs, body, nd, k)
+  +nd = nds(bs, group, k, NmLeaf{})
+  +ns0 = only(fv(body), group)
+  group.l(grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, k)
 
 def group(r: Ds) -> Ds:
   match r:

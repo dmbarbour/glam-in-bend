@@ -460,44 +460,50 @@ def growth_applied(step, path, bound, prefix):
     return ("ok" if per <= bound else "FAIL") + f" {step} {path}: {said}"
 
 
-# A chain of n top-level definitions, each needing the next, asm.result
-# needing the first, at 16, 32 and 64: the binding group the core links
-# around asm.result is ordered by its needs (glam/desugar.bend), which
-# cost n^4 instructions until each binding's needs were found once
-# (cells-freeze.groups). A definition's instructions from 32 to 64 may
-# cost at most DEF_CHAIN_RATIO times those from 16 to 32: n^2 is twice,
-# the old n^4 twelve times and more.
-DEF_CHAIN_RATIO = 2.5
+# Modules of n top-level definitions at 16, 32 and 64, what the front end
+# costs a definition: a chain, each needing the next, asm.result the
+# first, ordered as one binding group by the needs (glam/desugar.bend;
+# cells-freeze.groups, n^4 until each binding's needs were found once),
+# and as many none of which asm.result needs, each checked against those
+# before it for a second definition and counted for versions
+# (cells-freeze.defs, n^2 until both went by hash). A definition's
+# instructions from 32 to 64 may cost at most DEF_RATIO times those from
+# 16 to 32: n^2 is twice, n log n near once.
+DEF_RATIO = 1.6
 
 
-def def_chain_file(n):
-    lines = ["language g0", ""] + [f'x{i} = "a" ++ x{i + 1}' for i in range(n)]
-    lines += [f'x{n} = ""', 'asm.result = "Hello, World!" ++ x0']
+def def_file(kind, n):
+    if kind == "chain":
+        lines = [f'x{i} = "a" ++ x{i + 1}' for i in range(n)] + [f'x{n} = ""']
+        lines.append('asm.result = "Hello, World!" ++ x0')
+    else:
+        lines = [f'x{i} = "a"' for i in range(n)] + ['asm.result = "Hello, World!" ++ x0']
     os.makedirs(GROWN, exist_ok=True)
-    out = os.path.join(GROWN, f"def_chain_{n}.g")
+    out = os.path.join(GROWN, f"def_{kind}_{n}.g")
     with open(out, "w") as f:
-        f.write("\n".join(lines) + "\n")
+        f.write("\n".join(["language g0", ""] + lines) + "\n")
     return out
 
 
-def def_chain():
-    """the def chain's report, FAIL first where it went wrong"""
+def def_family(kind):
+    """the definitions family's report, FAIL first where it went wrong"""
+    step = "cells-freeze.groups" if kind == "chain" else "cells-freeze.defs"
     ins = {}
     for n in SIZES:
-        src = def_chain_file(n)
+        src = def_file(kind, n)
         r = subprocess.run([EXE, "-f", src], capture_output=True)
-        want = b"Hello, World!" + b"a" * n
+        want = b"Hello, World!" + b"a" * (n if kind == "chain" else 1)
         if r.returncode != 0 or r.stdout.strip() != want:
-            return f"FAIL cells-freeze.groups def chain: at {n} it writes {r.stdout[:80]!r}"
+            return f"FAIL {step} def {kind}: at {n} it writes {r.stdout[:80]!r}"
         m = measured_file(src)
         if m is None:
-            return f"FAIL cells-freeze.groups def chain: no count of instructions at {n}"
+            return f"FAIL {step} def {kind}: no count of instructions at {n}"
         ins[n] = m[1]
     z, a, b = SIZES
     rise = ((ins[b] - ins[a]) / (b - a)) / ((ins[a] - ins[z]) / (a - z))
     said = (f"a definition's instructions from {a} to {b} {rise:.3f} times those from {z} to {a}, "
-            f"at most {DEF_CHAIN_RATIO:g}; " + ", ".join(f"{ins[n]} at {n}" for n in SIZES))
-    return ("ok" if rise <= DEF_CHAIN_RATIO else "FAIL") + f" cells-freeze.groups def chain: {said}"
+            f"at most {DEF_RATIO:g}; " + ", ".join(f"{ins[n]} at {n}" for n in SIZES))
+    return ("ok" if rise <= DEF_RATIO else "FAIL") + f" {step} def {kind}: {said}"
 
 
 def unit_test(path):
@@ -630,10 +636,11 @@ def main(args):
         print(said)
         if said.startswith("FAIL"):
             bad_gs += 1
-    said = def_chain()
-    print(said)
-    if said.startswith("FAIL"):
-        bad_gs += 1
+    for kind in ("chain", "unused"):
+        said = def_family(kind)
+        print(said)
+        if said.startswith("FAIL"):
+            bad_gs += 1
     bad_ts = 0
     for t in TESTS:
         said = unit_test(t)

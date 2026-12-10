@@ -2287,22 +2287,68 @@ def vc.inc(cs: List<&2, VC>, +x: List<&2, U32>) -> List<&2, VC>:
         case VC{+m, +n}:
           vc.inc.k(G.bytes_eq(m, x), m, n, rest, vc.inc(rest, x))
 
-def vtot.p(m: Maybe<&2, List<&2, U32>>, acc: List<&2, VC>) -> List<&2, VC>:
-  match m:
-    case Some{n}:
-      vc.inc(acc, n)
-    case None{}:
+# how many definitions each name with versions has, those an override
+# defines again, any other name having one (cells-freeze.defs: counting
+# every name walked a list of them all at each definition, n^2, 36M
+# instructions at 128)
+def ov.keep(+seen: Bool, n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match seen:
+    case True{}:
+      acc
+    case False{}:
+      Con{n, acc}
+
+def ov.name.k(+ov: Bool, m: Maybe<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match ov m:
+    case True{} Some{+n}:
+      ov.keep(D.has(n, acc), n, acc)
+    case _ _:
       acc
 
-# how many definitions each name has
-def vtot(ds: List<&2, G.Def>, acc: List<&2, VC>) -> List<&2, VC>:
+# the names an override defines again, each once
+def ov.names(ds: List<&2, G.Def>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match ds:
     case Nil{}:
       acc
     case Con{d, rest}:
       match d:
+        case G.Def{+line, path, +body}:
+          ov.names(rest, ov.name.k(G.is_over(body), one_name(path), acc))
+
+def ov.one(+hit: Bool) -> U32:
+  match hit:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def ov.count.k(m: Maybe<&2, List<&2, U32>>, +n: List<&2, U32>) -> U32:
+  match m:
+    case Some{x}:
+      ov.one(G.bytes_eq(x, n))
+    case None{}:
+      0
+
+# how many definitions name n has
+def ov.count(ds: List<&2, G.Def>, +n: List<&2, U32>) -> U32:
+  match ds:
+    case Nil{}:
+      0
+    case Con{d, rest}:
+      match d:
         case G.Def{+line, path, body}:
-          vtot(rest, vtot.p(one_name(path), acc))
+          (ov.count.k(one_name(path), n) + ov.count(rest, n) : U32)
+
+def ov.tot(ns: List<&2, List<&2, U32>>, +ds: List<&2, G.Def>) -> List<&2, VC>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{+n, rest}:
+      Con{VC{n, ov.count(ds, n)}, ov.tot(rest, ds)}
+
+# the counts of the names with versions, from the module's definitions
+def vtot.ov(+ds: List<&2, G.Def>) -> List<&2, VC>:
+  ov.tot(ov.names(ds, Nil{}), ds)
 
 def decimal.if(more: Unit -> List<&2, U32>, +last: Bool, +k: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match last:
@@ -2355,68 +2401,96 @@ def prior.k(+c: U32, m: List<&2, U32>, +tot: U32, x: List<&2, U32>) -> List<&2, 
     case _:
       vname(m, (c - 1 : U32), tot)
 
-def prior.m(mm: Maybe<&2, List<&2, U32>>, x: List<&2, U32>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, U32>:
+# m's versions before this definition, and in all: counted where m has
+# versions; otherwise one in all, and one before where m was defined
+def prior.c(+t: U32, +m: List<&2, U32>, x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match t:
+    case 0:
+      prior.k(ov.one(D.has(m, seen)), m, 1, x)
+    case _:
+      prior.k(vc.get(cur, m), m, t, x)
+
+def prior.m(mm: Maybe<&2, List<&2, U32>>, x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, U32>:
   match mm:
     case Some{+m}:
-      prior.k(vc.get(cur, m), m, vc.get(tot, m), x)
+      prior.c(vc.get(tot, m), m, x, cur, seen)
     case None{}:
       x
 
-def rn.x(+b: Bool, +x: List<&2, U32>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, U32>:
+def rn.x(+b: Bool, +x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, U32>:
   match b:
     case True{}:
       x
     case False{}:
-      prior.m(under(x), x, cur, tot)
+      prior.m(under(x), x, cur, seen, tot)
 
-def rn.head(+bound: List<&2, List<&2, U32>>, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
+def rn.head(+bound: List<&2, List<&2, U32>>, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
   match path:
     case Con{+x, rest}:
-      Con{rn.x(W.has_key(x, bound), x, cur, tot), rest}
+      Con{rn.x(W.has_key(x, bound), x, cur, seen, tot), rest}
     case Nil{}:
       Nil{}
 
 # each free `_m` renamed to m's version before this definition
-def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> G.Expr:
+def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> G.Expr:
   match e:
     case G.EName{+l, path}:
-      G.EName{l, rn.head(bound, path, cur, tot)}
+      G.EName{l, rn.head(bound, path, cur, seen, tot)}
     case G.EOp2{+l, op, a, b}:
-      G.EOp2{l, op, rn(a, bound, cur, tot), rn(b, bound, cur, tot)}
+      G.EOp2{l, op, rn(a, bound, cur, seen, tot), rn(b, bound, cur, seen, tot)}
     case G.ELet{+l, g}:
-      G.ELet{l, rn(g, bound, cur, tot)}
+      G.ELet{l, rn(g, bound, cur, seen, tot)}
     case G.EBind{+l, n, v, rest}:
-      G.EBind{l, n, rn(v, bound, cur, tot), rn(rest, bound, cur, tot)}
+      G.EBind{l, n, rn(v, bound, cur, seen, tot), rn(rest, bound, cur, seen, tot)}
     case G.EIn{b}:
-      G.EIn{rn(b, bound, cur, tot)}
+      G.EIn{rn(b, bound, cur, seen, tot)}
     case G.ELam{+l, +x, body}:
-      G.ELam{l, x, rn(body, Con{x, bound}, cur, tot)}
+      G.ELam{l, x, rn(body, Con{x, bound}, cur, seen, tot)}
     case G.EApp{+l, f, x}:
-      G.EApp{l, rn(f, bound, cur, tot), rn(x, bound, cur, tot)}
+      G.EApp{l, rn(f, bound, cur, seen, tot), rn(x, bound, cur, seen, tot)}
     case G.EDict{+l, ms}:
-      G.EDict{l, rn(ms, bound, cur, tot)}
+      G.EDict{l, rn(ms, bound, cur, seen, tot)}
     case G.EMem{m, rest}:
-      G.EMem{rn(m, bound, cur, tot), rn(rest, bound, cur, tot)}
+      G.EMem{rn(m, bound, cur, seen, tot), rn(rest, bound, cur, seen, tot)}
     case G.ETag{+l, k, v}:
-      G.ETag{l, rn(k, bound, cur, tot), rn(v, bound, cur, tot)}
+      G.ETag{l, rn(k, bound, cur, seen, tot), rn(v, bound, cur, seen, tot)}
     case G.ESection{+l, k}:
-      G.ESection{l, rn(k, bound, cur, tot)}
+      G.ESection{l, rn(k, bound, cur, seen, tot)}
     case G.EIndex{+l, x, k}:
-      G.EIndex{l, rn(x, bound, cur, tot), rn(k, bound, cur, tot)}
+      G.EIndex{l, rn(x, bound, cur, seen, tot), rn(k, bound, cur, seen, tot)}
     case G.EOver{x}:
-      G.EOver{rn(x, bound, cur, tot)}
+      G.EOver{rn(x, bound, cur, seen, tot)}
     case _:
       e
 
+# the definitions renamed so far, the versions so far of the names with
+# versions, the names defined so far
 type Vw is Data:
-  Vw{ds: List<&2, G.Def>, cur: List<&2, VC>}
+  Vw{ds: List<&2, G.Def>, cur: List<&2, VC>, seen: List<&2, List<&2, U32>>}
+
+def vers.cur(+t: U32, +cur: List<&2, VC>, +n: List<&2, U32>) -> List<&2, VC>:
+  match t:
+    case 0:
+      cur
+    case _:
+      vc.inc(cur, n)
+
+# the version's name: its count so far of its total, a name without
+# versions one of one, keeping its name
+def vers.name(+t: U32, +n: List<&2, U32>, +cur: List<&2, VC>) -> List<&2, U32>:
+  match t:
+    case 0:
+      n
+    case _:
+      vname(n, vc.get(cur, n), t)
 
 def vers.p(m: Maybe<&2, List<&2, U32>>, +line: U32, path: List<&2, List<&2, U32>>, body: G.Expr, +tot: List<&2, VC>, w: Vw) -> Vw:
   match m w:
-    case Some{+n} Vw{ds, +cur}:
-      Vw{Con{G.Def{line, [vname(n, vc.get(cur, n), vc.get(tot, n))], rn(unover(body), Nil{}, cur, tot)}, ds}, vc.inc(cur, n)}
-    case None{} Vw{ds, +cur}:
-      Vw{Con{G.Def{line, path, rn(unover(body), Nil{}, cur, tot)}, ds}, cur}
+    case Some{+n} Vw{ds, +cur, +seen}:
+      +t = vc.get(tot, n)
+      Vw{Con{G.Def{line, [vers.name(t, n, cur)], rn(unover(body), Nil{}, cur, seen, tot)}, ds}, vers.cur(t, cur, n), Con{n, seen}}
+    case None{} Vw{ds, +cur, +seen}:
+      Vw{Con{G.Def{line, path, rn(unover(body), Nil{}, cur, seen, tot)}, ds}, cur, seen}
 
 def vers.go(ds: List<&2, G.Def>, +tot: List<&2, VC>, w: Vw) -> Vw:
   match ds:
@@ -2429,11 +2503,11 @@ def vers.go(ds: List<&2, G.Def>, +tot: List<&2, VC>, w: Vw) -> Vw:
 
 def vers.out(w: Vw) -> List<&2, G.Def>:
   match w:
-    case Vw{ds, cur}:
+    case Vw{ds, cur, seen}:
       List.reverse(&2, G.Def, ds)
 
 def vers(+ds: List<&2, G.Def>) -> List<&2, G.Def>:
-  vers.out(vers.go(ds, vtot(ds, Nil{}), Vw{Nil{}, Nil{}}))
+  vers.out(vers.go(ds, vtot.ov(ds), Vw{Nil{}, Nil{}, Nil{}}))
 
 # Objects at load (glam/objects.bend)
 # ===================================

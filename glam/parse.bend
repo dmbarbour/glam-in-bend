@@ -1939,19 +1939,103 @@ def decls(gs: List<&2, List<&2, L.Tok>>, a: Da) -> Da:
     case Con{g, rest}:
       decls(rest, decls.put(decl(g), a))
 
-# a path defined twice: `=` introduces, and refuses what is defined
-def dups.in(+p: List<&2, List<&2, U32>>, ds: List<&2, Def>) -> Bool:
-  match ds:
+# a path's hash, so that paths are compared only where theirs agree
+def hash.b(bs: List<&2, U32>, +h: U32) -> U32:
+  match bs:
+    case Nil{}:
+      h
+    case Con{+b, rest}:
+      hash.b(rest, ((h * 31 : U32) + (b + 1 : U32) : U32))
+
+def hash.p(ps: List<&2, List<&2, U32>>, +h: U32) -> U32:
+  match ps:
+    case Nil{}:
+      h
+    case Con{x, rest}:
+      hash.p(rest, hash.b(x, ((h * 37 : U32) + 7 : U32)))
+
+def mix.s(+h: U32, +k: Nat) -> U32:
+  (h .^. (h >> k : U32) : U32)
+
+# a hash's bits mixed, so that names alike but for their last characters
+# spread over the tree (murmur3's finalizer)
+def mix(+h: U32) -> U32:
+  mix.s((mix.s((mix.s(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+# the paths defined so far, a tree by their hashes: a node a hash's
+# paths, those of lesser hashes to its left; hashes spread so that a
+# path is found or put in about log n steps
+type Ht is Data:
+  HLeaf{}
+  HNode{+h: U32, ps: List<&2, List<&2, List<&2, U32>>>, l: Ht, r: Ht}
+
+def any_eq(+p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> Bool:
+  match ps:
     case Nil{}:
       False{}
-    case Con{e, rest}:
-      match e:
-        case Def{+l2, p2, b2}:
-          path_eq(p, p2) || dups.in(p, rest)
+    case Con{p2, rest}:
+      path_eq(p, p2) || any_eq(p, rest)
 
-# the definitions seen, and the diagnostics so far reversed
+def u.pick(+hit: Bool, +k: U32, +other: U32) -> U32:
+  match hit:
+    case True{}:
+      k
+    case False{}:
+      other
+
+# 0 below, 1 above, 2 equal
+def ht.cmp(+h: U32, +h2: U32) -> U32:
+  u.pick(U32.is_lt(h, h2), 0, u.pick(U32.is_gt(h, h2), 1, 2))
+
+# whether path p, of hash h, is in the tree: go where the search leads,
+# f fuel past the tree's depth
+def ht.has(f: Nat, +go: Bool, +h: U32, +p: List<&2, List<&2, U32>>, t: Ht) -> Bool:
+  match f:
+    case 0n:
+      False{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          False{}
+        case True{}:
+          match t:
+            case HLeaf{}:
+              False{}
+            case HNode{+h2, ps, l, r}:
+              +c = ht.cmp(h, h2)
+              (U32.is_eq(c, 2) && any_eq(p, ps)) || ht.has(g, U32.is_eq(c, 0), h, p, l) || ht.has(g, U32.is_eq(c, 1), h, p, r)
+
+def ht.ps(+hit: Bool, p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match hit:
+    case True{}:
+      Con{p, ps}
+    case False{}:
+      ps
+
+# the tree with path p, of hash h, put where the search leads
+def ht.put(f: Nat, +go: Bool, +h: U32, +p: List<&2, List<&2, U32>>, t: Ht) -> Ht:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case HLeaf{}:
+              HNode{h, [p], HLeaf{}, HLeaf{}}
+            case HNode{+h2, ps, l, r}:
+              +c = ht.cmp(h, h2)
+              HNode{h2, ht.ps(U32.is_eq(c, 2), p, ps), ht.put(g, U32.is_eq(c, 0), h, p, l), ht.put(g, U32.is_eq(c, 1), h, p, r)}
+
+# the paths defined so far, and the diagnostics so far reversed: each
+# definition looks among those before it, by its path's hash, where
+# comparing it with every path before it, held in whole definitions with
+# their bodies, cost n^2 instructions in a module's definitions, 31M at
+# 256 (cells-freeze.defs)
 type Du is Data:
-  Du{seen: List<&2, Def>, es: List<&2, Diag>}
+  Du{seen: Ht, es: List<&2, Diag>}
 
 def is_over(e: Expr) -> Bool:
   match e:
@@ -1960,31 +2044,33 @@ def is_over(e: Expr) -> Bool:
     case _:
       False{}
 
-def dups.put(+dup: Bool, +ov: Bool, d: Def, a: Du) -> Du:
+def dups.put(+dup: Bool, +ov: Bool, +f: Nat, +h: U32, d: Def, a: Du) -> Du:
   match dup ov d a:
     case True{} False{} Def{+line, path, body} Du{seen, es}:
       Du{seen, Con{Diag{line, path_str(path) ++ " is already defined; := overrides"}, es}}
     case False{} True{} Def{+line, path, body} Du{seen, es}:
       Du{seen, Con{Diag{line, path_str(path) ++ " is not defined yet; := overrides a definition"}, es}}
-    case _ _ Def{+line, path, body} Du{seen, es}:
-      Du{Con{Def{line, path, body}, seen}, es}
+    case _ _ Def{+line, +path, body} Du{seen, es}:
+      Du{ht.put(f, True{}, h, path, seen), es}
 
-def dups.step(d: Def, a: Du) -> Du:
+def dups.step(d: Def, +f: Nat, a: Du) -> Du:
   match d a:
     case Def{+line, +path, +body} Du{+seen, es}:
-      dups.put(dups.in(path, seen), is_over(body), Def{line, path, body}, Du{seen, es})
+      +h = mix(hash.p(path, 0))
+      dups.put(ht.has(f, True{}, h, path, seen), is_over(body), f, h, Def{line, path, body}, Du{seen, es})
 
-def dups.go(ds: List<&2, Def>, a: Du) -> List<&2, Diag>:
+def dups.go(ds: List<&2, Def>, +f: Nat, a: Du) -> List<&2, Diag>:
   match ds:
     case Nil{}:
       match a:
         case Du{seen, es}:
           List.reverse(&2, Diag, es)
     case Con{d, rest}:
-      dups.go(rest, dups.step(d, a))
+      dups.go(rest, f, dups.step(d, f, a))
 
-def dups(ds: List<&2, Def>) -> List<&2, Diag>:
-  dups.go(ds, Du{Nil{}, Nil{}})
+# f the search's fuel, past any depth the tree of n paths can reach
+def dups(+ds: List<&2, Def>) -> List<&2, Diag>:
+  dups.go(ds, Nat.add(List.length(&2, Def, ds), 1n), Du{HLeaf{}, Nil{}})
 
 def def_line.k(+hit: Bool, +l: U32, +more: U32) -> U32:
   match hit:
