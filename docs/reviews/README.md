@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Linearity_2026-12-09.md`](Linearity_2026-12-09.md): the direction
+  after `.linear.last`, which is positional, not linear: a cell a lazy
+  field, a constant factor on lazy data at scale; three ways to hold a
+  pending call, by value, wire or reference; `.linear.last` kept as the
+  floor, cheaper cells and a measurement before an exact rule; three
+  questions; the agent and Fable.
+- [`LinearityFable_2026-12-09.md`](LinearityFable_2026-12-09.md): the
+  second reviewer's reading of the linearity direction, by a Fable
+  sub-agent, kept as written beside `Linearity_2026-12-09.md`.
 - [`CallSafety_2026-12-09.md`](CallSafety_2026-12-09.md): the two
   doubts left by `.linear`: the splice beneath an operator, argued and
   tested unobservable (E1, 2,278 programs), on two premises no law
