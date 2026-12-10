@@ -320,16 +320,26 @@ def dunion.k(+dup: Bool, r: Val) -> Val:
     case False{}:
       r
 
-# b's entries after acc's, each key new (dict-literals-introduce-in-order:
-# a union is shallow)
-def dunion(b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
+# whether some key of b is one of a's
+def dclash(b: List<&2, Ent>, +a: List<&2, Ent>) -> Bool:
   match b:
     case Nil{}:
-      VDict{acc}
+      False{}
     case Con{e, rest}:
       match e:
-        case Ent{+k, v}:
-          dunion.k(dhas(acc, k), dunion(rest, List.append(&2, Ent, acc, [Ent{k, v}])))
+        case Ent{k, v}:
+          dhas.k(dhas(a, k), dclash(rest, a))
+
+# b's entries after acc's, each key new (dict-literals-introduce-in-order:
+# a union is shallow). Each operand's keys are distinct already, a dict
+# being made only so (a tag's one entry, a literal refused a key twice at
+# lowering, an object's members, a union), so b's keys are looked for
+# among acc's alone and b appended once: a union costs |acc|·|b| key
+# comparisons, where looking each of b's among all before it, appended
+# one at a time, cost |b|·(|acc| + |b|), and a literal of n members
+# joined from the right n³ (the Cells plan's cells-freeze.dicts)
+def dunion(+b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
+  dunion.k(dclash(b, acc), VDict{List.append(&2, Ent, acc, b)})
 
 # a value that may key a dict: a number, a list, a dict, unit
 def comparable(v: Val) -> Bool:

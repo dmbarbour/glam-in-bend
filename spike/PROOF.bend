@@ -1313,13 +1313,7 @@ def dunion_k_ok(+b: Bool, +t: Bool, +r: V.Val, ih: {Bool.or(b, V.clean(r)) == Tr
       ih
 
 def dunion_ok(+b: Bool, +bs: List<&2, V.Ent>, +acc: List<&2, V.Ent>) -> {Bool.or(b, V.clean(V.dunion(bs, acc))) == True{} : Bool}:
-  match bs:
-    case Nil{}:
-      or_true(b)
-    case Con{+e, +rest}:
-      match e:
-        case V.Ent{+k, +v}:
-          dunion_k_ok(b, V.dhas(acc, k), V.dunion(rest, List.append(&2, V.Ent, acc, [V.Ent{k, v}])), dunion_ok(b, rest, List.append(&2, V.Ent, acc, [V.Ent{k, v}])))
+  dunion_k_ok(b, V.dclash(bs, acc), V.VDict{List.append(&2, V.Ent, acc, bs)}, or_true(b))
 
 def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.get.l(args, x))) == True{} : Bool}:
   match args:
