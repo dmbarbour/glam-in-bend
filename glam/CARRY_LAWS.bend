@@ -12,7 +12,7 @@ import ../spike/kprim.bend as P
 import ../spike/kmodel.bend as KMd
 import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 import ./index_model.bend as IM
 import ../spike/knet.bend as KN
 import ../spike/net.bend as N

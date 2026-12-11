@@ -9,7 +9,7 @@ import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
 import ./ring.bend as RN
 import ../spike/tpl.bend as T
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: a lookup finds a key along its path (copied-set.serve.links.find):
 # in a table full at depth 1 + e, below 32, a key b whose slot lies d

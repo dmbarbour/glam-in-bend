@@ -11,16 +11,16 @@ import ./kprim.bend as P
 import ./freelist.bend as FL
 import ./wiring.bend as W
 import ./kplace.bend as KP
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MNat
-import 0x8ae61ec3a6615abd35f196c07232ad28/u32.bend as MU
+import ../vendor/bend-mathlib-full/nat.bend as MNat
+import ../vendor/bend-mathlib-full/u32.bend as MU
 import ./kmem_grow.bend as KM
 import ./kmodel.bend as KMd
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/lawful-arrays/LAWS.bend as LA
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-arrays/proof_base.bend as LAB
 
 def add_succ(a: Nat, -b: Nat) -> {1n+Nat.add(a, b) == Nat.add(a, 1n+b) : Nat}:
   match a:

@@ -12,7 +12,7 @@ import ../spike/tpl.bend as T
 import ../spike/kmodel.bend as KMd
 import ./splice_copy.bend as S
 import ./splice_model.bend as SM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: the splice's node pass, its fresh nodes ns the free list's first
 # ones (KMd.chain), laid out apart and past the header's words a splice

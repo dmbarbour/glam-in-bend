@@ -2,7 +2,7 @@ import Base
 import ./kprim.bend as P
 import ./kmem_grow.bend as KM
 import ./val.bend as V
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # The heap's words as the laws name them (cells-freeze.nested.host.repr,
 # docs/reviews/Refs_2026-11-18.md): no code calls these; laws in spike/

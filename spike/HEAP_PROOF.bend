@@ -3,16 +3,16 @@
 
 import Base
 import ./HEAP_LAWS.bend as Laws
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
+import ../vendor/lawful-arrays/LAWS.bend as LA
 import ./val.bend as V
 import ./kprim.bend as P
 import ./kmem_grow.bend as KM
 import ./kmodel.bend as KMd
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-arrays/proof_base.bend as LAB
 
 def alloc_pop(+t: LAT.Tree<U32>, -a: Array<V.Val>, +fh: U32,
   hfh: {Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, t), P.at_fh())) == fh : U32},

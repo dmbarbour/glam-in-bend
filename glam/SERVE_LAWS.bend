@@ -17,7 +17,7 @@ import ./splice_model.bend as SM
 import ./serve.bend as SC
 import ./serve_model.bend as SV
 import ./index_model.bend as IM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: the copy leaves the pending placeholders' invariant over the index
 # (RG.px.ok): before it none pending, the live nodes Con{s, t}, the free

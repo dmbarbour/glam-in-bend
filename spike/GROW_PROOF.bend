@@ -12,20 +12,20 @@ import ./kprim.bend as P
 import ./kmodel.bend as KMd
 import ./val.bend as V
 import ./grow_model.bend as GM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as AB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_index.bend as AI
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_nat.bend as WN
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x96ab58f86121cb4f3fb48b3c8a045989/PROOF.bend as WLP
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_bytes.bend as WY
-import 0x96ab58f86121cb4f3fb48b3c8a045989/defs.bend as WD
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
+import ../vendor/lawful-arrays/LAWS.bend as LA
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_base.bend as AB
+import ../vendor/lawful-arrays/proof_index.bend as AI
+import ../vendor/lawful-words/proof_nat.bend as WN
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-words/LAWS.bend as WL
+import ../vendor/lawful-words/PROOF.bend as WLP
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/lawful-words/proof_bytes.bend as WY
+import ../vendor/lawful-words/defs.bend as WD
+import ../vendor/bend-mathlib-full/equal.bend as ME
+import ../vendor/bend-mathlib-full/bool.bend as MB
 
 # Nat's order, as the copy's indices need it
 def lt_le_ne(a: Nat, b: Nat, +hle: {Nat.is_le(a, b) == True{} : Bool}, +hne: {Nat.is_eq(a, b) == False{} : Bool}) -> {Nat.is_lt(a, b) == True{} : Bool}:

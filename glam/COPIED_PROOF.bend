@@ -12,7 +12,7 @@
 #   proof file is imported ("an unfilled law is a dead claim"), and a
 #   third file keeps either's verdict from carrying the other.
 import Base
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_nat.bend as WN
+import ../vendor/lawful-words/proof_nat.bend as WN
 import ./materialize.bend as M
 import ./index.bend as X
 import ./COPIED_LAWS.bend as Laws
@@ -20,8 +20,8 @@ import ../spike/kprim.bend as P
 import ../spike/kmodel.bend as KMd
 import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/equal.bend as ME
 import ../vendor/bend-mathlib/u32_eq.bend as MS
 import ./TABLE_LAWS.bend as TL
 import ./FREEZE_LAWS.bend as FL
@@ -29,7 +29,7 @@ import ./WALK_LAWS.bend as WAL
 import ../spike/WIRED_LAWS.bend as WI
 import ../spike/wired_model.bend as WR
 import ../spike/krules.bend as KR
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_u32.bend as WU
+import ../vendor/lawful-words/proof_u32.bend as WU
 import ./FREEZE_PROOF.bend as FP
 import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
@@ -45,14 +45,14 @@ import ./TABLE_PROOF.bend as TP
 import ./proofgen/align/ALIGN.bend as AL
 import ../spike/knet.bend as KN
 import ./witness_nets.bend as WT
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_index.bend as LAI
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-words/LAWS.bend as WL
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/lawful-arrays/LAWS.bend as LA
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/proof_index.bend as LAI
+import ../vendor/lawful-arrays/proof_base.bend as LAB
+import ../vendor/lawful-arrays/defs.bend as AD
 import ./KINDS_LAWS.bend as KL
 import ./KINDS_PROOF.bend as KP
 import ./INDEX_LAWS.bend as XL

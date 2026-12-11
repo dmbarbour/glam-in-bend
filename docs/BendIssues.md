@@ -4,7 +4,8 @@ Where Bend 2 falls short of what glam-in-bend needs: our need, the upstream
 issue if one exists, our evidence, the workaround, and when to revisit. None
 is a stopper. Commenting upstream waits for whole-system performance
 tuning, by the maintainer or at their request (`host-bend2`). States are as
-of 2026-10-26, Bend 2.0.39.
+of 2026-10-26, Bend 2.0.39, where not dated later; Bend 2.0.41 is pinned
+since 2026-12-11.
 
 ## Nice to have
 
@@ -169,7 +170,7 @@ of 2026-10-26, Bend 2.0.39.
   over its imports' kept verdicts (searched 2026-12-04). Bend stores
   nothing between runs by policy; caches live outside it:
   - [#2045](https://github.com/bendlang/bend/pull/2045), merged, in
-    2.0.40 (we pin 2.0.39): `tools/bend-cache`, `--check-only` with a
+    2.0.40 (we pinned 2.0.39 then): `tools/bend-cache`, `--check-only` with a
     proof cache, a definition skipped where nothing its check read has
     changed. For Bend's check, not the verdict; a submission gate's
     check could use it.
@@ -302,6 +303,42 @@ of 2026-10-26, Bend 2.0.39.
   is kept abstract beside 2^32, entered by `pow_lt` under a
   substitution (`dl.sz.k`, `glam/TABLE_PROOF.bend`).
 - **Revisit:** when #957 or #1832 lands.
+
+### Base changes that break published proofs
+
+- **Need:** the hub packages glam's proofs import (bend-mathlib,
+  lawful-words, lawful-arrays) checking under each Bend release, or a
+  fix within a line or two where one does not.
+- **Upstream:** none found (searched 2026-12-11: the change's own pull
+  request, surjective pairing, eta for pairs, hub breakage). The change
+  is [#2173](https://github.com/bendlang/bend/pull/2173), merged
+  2026-11-18 for performance: one native division where there were two.
+  A report is drafted (`results/bend241/upstream/issue_hub_div.md`, out
+  of git), not raised (`host-bend2`).
+- **Evidence:** Bend 2.0.41's Base defines `Nat.div` and `Nat.mod`
+  through `Nat.div.go` and `Nat.mod.go`, which take `Nat.divmod`'s pair
+  apart by a destructuring let, where 2.0.39's took its `Pair.fst` and
+  `Pair.snd`. The checker has no surjective pairing: a destructuring and
+  a projection of a variable pair do not convert, under 2.0.39 as under
+  2.0.41. So a proof that unfolds `Nat.div` to the pair and hands on a
+  lemma stated over `Pair.fst` stops checking. bend-mathlib 0.8.1.0's
+  `nat.bend` needs a dozen such proofs changed (0.8.2.0, the latest,
+  alike), lawful-words 0.1.0.1's `proof_nat.bend` two, and lawful-arrays
+  0.1.0.1 imports lawful-words by name; 20 of glam's and the spike's
+  proof files failed through them. bend-mathlib's `string.bend` fails
+  too, through #2130's `String.eq`; nothing here imports it. 2.0.41 also
+  ends each error with its location as an absolute path, and notes which
+  side of an equality is expected: Blend's refused samples compare
+  errors by text, and now drop the location.
+- **Workaround:** vendored, patched copies (`vendored-sources`;
+  `vendor/bend-mathlib-full`, `vendor/lawful-words`,
+  `vendor/lawful-arrays`): two lemmas, `Pair.fst(p) == Nat.div.go(p)`
+  and `Pair.snd(p) == Nat.mod.go(p)` by a match on the pair, and a
+  rewrite at each proof needing one, no law changed. Blend vendors its
+  own copy of bend-mathlib's.
+- **Revisit:** at each release, and when the hub carries releases of
+  the three that check under the Bend pinned; then imports by hash
+  again.
 
 ### Run-time code generation
 
@@ -537,11 +574,11 @@ of 2026-10-26, Bend 2.0.39.
   emits the same C, byte for byte, and builds the kernel at 2.8 to
   3.0 GB in three runs of four (the fourth 6.2 GB), 30 s; the rest of
   the gap to 2.0.39 is untraced.
-- **Workaround:** stay on 2.0.39. When taking a later release:
-  `spike/tools/inline_build.sh` forces `spin_` functions inline by
-  number (`spin_\d+`), and 2.0.40 names them for their functions
-  (`spin_vs_has`), so its forced-inline build would force none; the
-  `NEXT_FILL` patch no longer applies, and is no longer needed.
+- **Workaround:** none needed since 2.0.41, taken 2026-12-11. Until
+  then, 2.0.39. 2.0.40 and 2.0.41 name the C's `spin_` functions for
+  their functions (`spin_vs_has`) where 2.0.39 numbered them; the tools
+  match either (`spin_\w+`). The `NEXT_FILL` patch no longer applies,
+  and is no longer needed.
 - **Revisit:** at each release, by building the kernel under
   `CAPPED_REPORT=1 scripts/capped.sh`. Checked 2026-11-07: #2076 open,
   no comment, 2.0.40 still the latest release. Checked 2026-12-11: #2076
@@ -550,14 +587,15 @@ of 2026-10-26, Bend 2.0.39.
   4,344 MB in 80 s, and runs every sample alike in output, exit and
   counts in five modes; instructions 2% to 6% fewer on the call, lazy
   data, serve and dict workloads, 2% more on the hello samples (store run
-  396). Not taken: its Base defines `Nat.div` and `Nat.mod` through
-  `Nat.div.go` and `Nat.mod.go`, so that two hub packages' proofs no
-  longer check (`lawful-words` 0.1.0.1's `proof_nat.bend` `div_mod`, and
-  `0x8ae61ec3a6615abd35f196c07232ad28/nat.bend` `div_mod_eq`, still the
-  latest on the hub), and with them the 23 proof files importing them;
-  Blend's gate fails too, its refused samples expecting the old error
-  text. 2.0.41 names the C's `spin_` functions for their functions, as
-  2.0.40 did; the tools now match either (`spin_\w+`).
+  396). Taken the same day, once its Base's break of three hub
+  packages' proofs was patched in vendored copies ("Base changes that
+  break published proofs", below). Its verdicts peak higher: the full
+  gate's largest, `glam/CARRY_PROOF.bend` at 4,887 MB and
+  `glam/MATERIALIZE_PROOF.bend` at 4,797 MB, against 3.7 GB the largest
+  under 2.0.39 on 2026-11-25 (the proofs grown since, so not a clean
+  comparison). A gate packing verdicts by peaks its failed runs had left
+  overran the container; `scripts/verdicts.py` now caps each run near
+  its own peak and runs one that outgrows it again alone.
 
 ## Watch
 

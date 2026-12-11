@@ -37,11 +37,11 @@ import ./splice_copy.bend as S
 import ./splice_model.bend as SM
 import ./serve.bend as SC
 import ./serve_model.bend as SV
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/equal.bend as ME
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/proof_base.bend as LAB
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # --- a value's serve keeps the copied set's facts (vc.*;
 # copied-set.loop.compose.host.value): the source's and the host's arrays

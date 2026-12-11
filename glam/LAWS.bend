@@ -12,7 +12,7 @@ import ./ring.bend as R
 import ./ring_model.bend as RG
 import ../spike/kmodel.bend as KMd
 import ./index_model.bend as IM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: two cursors x and y of the index joined (R.join), on join_pend's
 # premises, leave every word as it was but the tracked nodes' (N: the

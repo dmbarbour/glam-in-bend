@@ -16,19 +16,19 @@ import ../spike/net.bend as N
 import ../spike/kmodel.bend as KMd
 import ./splice_copy.bend as S
 import ./splice_model.bend as SM
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
+import ../vendor/bend-mathlib-full/bool.bend as MB
 import ../vendor/bend-mathlib/u32_eq.bend as MS
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x8ae61ec3a6615abd35f196c07232ad28/list.bend as ML
-import 0x8ae61ec3a6615abd35f196c07232ad28/u32.bend as MU
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x96ab58f86121cb4f3fb48b3c8a045989/PROOF.bend as WP
+import ../vendor/bend-mathlib-full/equal.bend as ME
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/bend-mathlib-full/list.bend as ML
+import ../vendor/bend-mathlib-full/u32.bend as MU
+import ../vendor/lawful-arrays/LAWS.bend as LA
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/proof_base.bend as LAB
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-words/LAWS.bend as WL
+import ../vendor/lawful-words/PROOF.bend as WP
 
 # any heap in its parts
 def heta(h: P.H) -> {P.H{KM.MG{KMd.words(h)}, KMd.vals(h)} == h : P.H}:

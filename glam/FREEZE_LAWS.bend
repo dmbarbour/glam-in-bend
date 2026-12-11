@@ -13,7 +13,7 @@ import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
 import ./splice_model.bend as SM
 import ./serve_model.bend as SV
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: the write phase's count (cursor-laws.materializer.template.emit.counts):
 # writing the nodes reached (F.fz.emits) keeps the template's next index

@@ -11,10 +11,10 @@ import ./kprim.bend as P
 import ./freelist.bend as FL
 import ./wiring.bend as W
 import ./kplace.bend as KP
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MNat
+import ../vendor/bend-mathlib-full/nat.bend as MNat
 import ./kmem_grow.bend as KM
 import ./kmodel.bend as KMd
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: every interaction rule links a positive port to a negative one, so
 # reduction keeps a polarized net polarized.

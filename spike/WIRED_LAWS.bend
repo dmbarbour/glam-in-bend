@@ -10,7 +10,7 @@ import ./knet.bend as KN
 import ./krules.bend as KR
 import ./kmodel.bend as KMd
 import ./wired_model.bend as WR
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: a net the wiring's audit passes (KN.wired_ok, the premise the
 # materializer's laws take) has each live node's port below its kind's

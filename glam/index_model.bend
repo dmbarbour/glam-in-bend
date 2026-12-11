@@ -2,7 +2,7 @@ import Base
 import ../spike/kprim.bend as P
 import ../spike/kmodel.bend as KMd
 import ./index.bend as X
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # The model of a copy's index (glam/index.bend; the Cells plan's
 # cells-freeze.sharing.cursors.index.laws): its tree as a value, the

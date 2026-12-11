@@ -4,9 +4,16 @@ minutes: every staged Bend file typechecks (bend --check-only), and where a
 staged file is a PROOF.bend or among what one imports, that proof checks
 by bend (the gate rechecks it by the proven kernel, --verdict).
 
+They run as the gate's verdicts do (scripts/verdicts.py, its `check:`
+form): a pass kept for unchanged inputs, or where the gate's verdict
+passed on them (scripts/kept.py), and side by side only as far as
+memory holds them, each capped near the peak it last reached. They
+once ran one per CPU, uncapped and never kept: a commit staging 89
+files started some 25 proof checks of up to 4 GB together and overran
+the container, killing the session (2026-12-11).
+
     check_staged.py
 """
-import concurrent.futures
 import os
 import re
 import subprocess
@@ -18,7 +25,7 @@ os.environ["BEND_NO_TELEMETRY"] = "1"
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                       check=True).stdout.strip()
-BEND = os.environ.get("BEND") or "bend"
+HERE = os.path.dirname(os.path.abspath(__file__))
 IMPORT = re.compile(r"^import\s+\./(\S+\.bend)\b", re.M)
 
 
@@ -41,27 +48,30 @@ def closure(path):
     return seen
 
 
-def check(job):
-    args, label = job
-    r = subprocess.run([BEND] + args, cwd=ROOT, capture_output=True, text=True)
-    if r.returncode != 0:
-        return f"{label}:\n" + "\n".join((r.stdout + r.stderr).strip().splitlines()[-20:])
-    return None
-
-
 def main():
     files = staged()
-    jobs = [([f, "--check-only"], f) for f in files if not f.endswith(("LAWS.bend", "PROOF.bend"))]
+    jobs = [f for f in files if not f.endswith(("LAWS.bend", "PROOF.bend"))]
     proofs = subprocess.run(["git", "ls-files", "--", "*PROOF.bend", ":!bench/"], cwd=ROOT, capture_output=True,
                             text=True, check=True).stdout.split()
-    jobs += [([proof], proof) for proof in proofs if set(files) & closure(proof)]
-    # side by side, so that a commit staging several files stays near a dozen
-    # seconds
-    with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        failures = [f for f in pool.map(check, jobs) if f]
+    jobs += [proof for proof in proofs if set(files) & closure(proof)]
+    failures = []
+    if jobs:
+        # the gate's directory, so that the peaks it learned pack these too
+        vdir = os.path.join(ROOT, "results", "gate-verdicts")
+        subprocess.run([sys.executable, "-I", os.path.join(HERE, "verdicts.py"), vdir, "1"] +
+                       ["check:" + j for j in jobs], cwd=ROOT)
+        for j in jobs:
+            n = j.replace("/", "_")
+            try:
+                ok = open(f"{vdir}/{n}.status").read().strip() == "0"
+                log = open(f"{vdir}/{n}.log").read()
+            except OSError:
+                ok, log = False, "no result written"
+            if not ok:
+                failures.append(f"{j}:\n" + "\n".join(log.strip().splitlines()[-20:]))
     for f in failures:
         print(f)
-    print(f"staged Bend files: {'failed' if failures else 'ok'} ({len(files)} staged)")
+    print(f"staged Bend files: {'failed' if failures else 'ok'} ({len(files)} staged, {len(jobs)} checked or kept)")
     return 1 if failures else 0
 
 
