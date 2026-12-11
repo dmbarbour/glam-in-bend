@@ -102,14 +102,28 @@ def str(bs: List<&2, U32>) -> String:
     case Nil{}:
       SNil{}
 
-def bytes_eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
+# names compared up to their first difference (cells-freeze.defs.bytes):
+# Bend's && evaluates both sides (blend/docs/Proving.md; still so under
+# 2.0.41, blend/bench/andor.bend), so that `U32.is_eq(x, y) && rest`
+# walked both names to the end, every node a shared match, where most
+# compared names differ at their first byte. `same` the bytes before
+# alike; the lists matched first, as Bend's order of matches asks, so
+# that a difference costs one node more of each, not the rest
+def bytes_eq.go(a: List<&2, U32>, b: List<&2, U32>, +same: Bool) -> Bool:
   match a b:
     case Con{+x, xs} Con{+y, ys}:
-      U32.is_eq(x, y) && bytes_eq(xs, ys)
+      match same:
+        case True{}:
+          bytes_eq.go(xs, ys, U32.is_eq(x, y))
+        case False{}:
+          False{}
     case Nil{} Nil{}:
-      True{}
+      same
     case _ _:
       False{}
+
+def bytes_eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
+  bytes_eq.go(a, b, True{})
 
 def path_eq(a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Bool:
   match a b:

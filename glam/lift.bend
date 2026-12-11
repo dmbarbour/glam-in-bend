@@ -115,14 +115,30 @@ def pick(+hit: Bool, +k: U32, +other: U32) -> U32:
     case False{}:
       other
 
-def arity(ars: List<&2, Ar>, +n: List<&2, U32>) -> U32:
+# a global's arity, 0 for none: the first entry named n
+# (cells-freeze.defs.bytes), the walk stopping one entry past it, where
+# `pick(hit, k, arity(rest, n))` walked the whole list, the rest's scan
+# an argument evaluated whatever the hit; `hit` and `k0` the entry before
+def arity.go(ars: List<&2, Ar>, +n: List<&2, U32>, +hit: Bool, +k0: U32) -> U32:
   match ars:
     case Nil{}:
-      0
+      pick(hit, k0, 0)
     case Con{r, rest}:
       match r:
         case Ar{m, +k}:
-          pick(G.bytes_eq(n, m), k, arity(rest, n))
+          match hit:
+            case True{}:
+              k0
+            case False{}:
+              arity.go(rest, n, G.bytes_eq(n, m), k)
+
+def arity(ars: List<&2, Ar>, +n: List<&2, U32>) -> U32:
+  arity.go(ars, n, False{}, 0)
+
+# a spine of k arguments saturating a global of arity a, two at least,
+# the arity looked up once
+def sat.a(+a: U32, +k: U32) -> Bool:
+  U32.is_ge(k, a) && (U32.is_gt(a, 0) && U32.is_ge(k, 2))
 
 # whether e's spine, k arguments given, ends in a global function given
 # them all, two at least: a saturated call, work, where a call short of
@@ -140,7 +156,7 @@ def sat(e: G.Expr, +k: U32, +ars: List<&2, Ar>) -> Bool:
         case Con{+n, more}:
           match more:
             case Nil{}:
-              U32.is_ge(k, arity(ars, n)) && (U32.is_gt(arity(ars, n), 0) && U32.is_ge(k, 2))
+              sat.a(arity(ars, n), k)
             case _:
               False{}
         case Nil{}:
@@ -252,12 +268,15 @@ type Sm is Data:
 def sm.none() -> Sm:
   Sm{Nil{}, 0, Nil{}, False{}}
 
+def sm.sat.a(+a: U32, +k: U32) -> Bool:
+  U32.is_ge(k, a) && U32.is_gt(a, 0)
+
 # a saturated call of two arguments at least, its arity looked up only
-# then (most spines have one)
+# then (most spines have one), once
 def sm.sat.k(+two: Bool, +k: U32, +h: List<&2, U32>, +ars: List<&2, Ar>) -> Bool:
   match two:
     case True{}:
-      U32.is_ge(k, arity(ars, h)) && U32.is_gt(arity(ars, h), 0)
+      sm.sat.a(arity(ars, h), k)
     case False{}:
       False{}
 
