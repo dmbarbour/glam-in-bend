@@ -40,6 +40,12 @@ package importing a patched one by name or hash.
 - Changes to vendored code are kept to what is needed, each listed in
   its `SOURCE.md`; a copy is replaced by a package once one carries it,
   a patched copy once the hub's release checks under the Bend pinned.
+- A vendored package's laws are upstream's, not the product's: they are
+  outside the law history and its `Law:` trailers, as samples' are, and
+  a change to one is listed in its `SOURCE.md` (the maintainer,
+  2026-12-11, asked whether 104 laws vendored with lawful-words and
+  lawful-arrays should be named at the merge: "Leave vendored laws
+  out.").
 - The gate typechecks vendored Bend files with the rest and checks the
   links of `vendor/`'s Markdown.
 

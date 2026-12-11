@@ -7,6 +7,8 @@ uses it. A package on the Bend hub is imported by its hash instead, which
 pins it as well as a copy would, unless importing it costs far more than
 the code taken from it, or it does not check under the Bend glam pins:
 then it is copied and patched, and so is any package importing it.
+A copy's laws are upstream's: outside glam's law history
+(`scripts/check_laws.py`), a change to one listed in its `SOURCE.md`.
 
 | Directory | Source | License | Used by |
 |---|---|---|---|

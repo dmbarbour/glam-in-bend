@@ -11,7 +11,10 @@ changing or removing one is a law change. A sample's laws are none: a
 file under a directory named `samples` is a fixture, held to what it
 prints or the error it must raise, and only the product's laws, Blend's
 and glam's, ask the maintainer's approval (2026-11-07); one under a
-directory named `invalid` neither (2026-11-04). Each commit on main's first-parent
+directory named `invalid` neither (2026-11-04); nor one under `vendor/`, a
+third-party package's laws copied with it, upstream's and not the
+product's, a change to one listed in its SOURCE.md instead (2026-12-11,
+`vendored-sources`). Each commit on main's first-parent
 history that changes laws must name every one of them in `Law: <name>`
 trailers. Side branches are free: land law work on main with a merge
 (`--no-ff`) or squash commit that names the laws.
@@ -120,6 +123,12 @@ def sample(path):
     return invalid(path) or "samples" in pathlib.PurePosixPath(path).parts[:-1]
 
 
+def vendored(path):
+    """Whether a path is a vendored package's, under `vendor/`: its laws
+    are upstream's, no law history here (`vendored-sources`)."""
+    return pathlib.PurePosixPath(path).parts[:1] == ("vendor",)
+
+
 def laws_file(path):
     """Whether a path is a laws file: LAWS.bend, or X_LAWS.bend beside
     X_PROOF.bend."""
@@ -138,7 +147,7 @@ def tree_laws(tree):
         paths = git("ls-tree", "-r", "--name-only", tree).stdout.split()
     found = {}
     for path in paths:
-        read = (None if sample(path) else laws if laws_file(path)
+        read = (None if sample(path) or vendored(path) else laws if laws_file(path)
                 else blend_laws if path.endswith(".blend") else None)
         if read:
             # the path relative to here, as git lists it
@@ -203,7 +212,7 @@ def check_citations():
     listed = git("ls-files", "--cached", "--others", "--exclude-standard", "--",
                  ":(glob)**/*LAWS.bend", ":(glob)**/*.blend").stdout.split()
     for path in [pathlib.Path(p) for p in listed if pathlib.Path(p).exists()]:
-        if invalid(path.as_posix()):
+        if invalid(path.as_posix()) or vendored(path.as_posix()):
             continue
         for number, line in enumerate(path.read_text().splitlines(), 1):
             citation = CITATION.search(line)

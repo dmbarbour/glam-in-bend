@@ -19,5 +19,7 @@ them too: "Yes". A laws file is `LAWS.bend` or `X_LAWS.bend`.
 - The hook and the history check read every laws file.
 - The rule against weakening a law on main without approval is enforced
   for every laws file, not `LAWS.bend` alone.
+- Except samples' (fixtures) and vendored packages' (upstream's laws,
+  their changes listed in each `SOURCE.md`; `vendored-sources`).
 
 **Rule lives in:** `scripts/check_laws.py`, `laws_file`.
