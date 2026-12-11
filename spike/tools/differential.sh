@@ -16,8 +16,10 @@
 # The test program, spike/runterms.bend, is built once and reads each
 # set's nets from a file (heap-strategies.measure.loader), where a
 # program with its nets compiled in took a minute to build per set. The
-# sets are then written and run side by side, JOBS at once (all the
-# cores by default), and recorded in order once all are done.
+# sets are then written and run side by side, JOBS at once (by default
+# all the cores, or as many 4000 MB caps as the free memory holds where
+# fewer: eight at once once could ask for 32 GB in a 12 GiB container),
+# and recorded in order once all are done.
 set -u
 # no update check: Bend's notice of a newer release would print beside
 # what this reads, as scripts/check.sh has it
@@ -65,7 +67,10 @@ sets() {
     done
   done
 }
-sets | xargs -P "${JOBS:-$(nproc)}" -L 1 sh "$0" --one "$T" "$OUT" "$COUNT"
+fit=$(( $(python3 -I "$ROOT/scripts/mem_avail.py") / 4000 ))
+[ "$fit" -ge 1 ] || fit=1
+[ "$fit" -le "$(nproc)" ] || fit=$(nproc)
+sets | xargs -P "${JOBS:-$fit}" -L 1 sh "$0" --one "$T" "$OUT" "$COUNT"
 sets | while read -r tail mode seed; do
   D=$OUT/$tail/$mode/s$seed
   if [ "$(cat "$D/status" 2>/dev/null)" = ran ]; then
