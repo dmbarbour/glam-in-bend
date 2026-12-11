@@ -311,12 +311,18 @@ since 2026-12-11.
 - **Need:** the hub packages glam's proofs import (bend-mathlib,
   lawful-words, lawful-arrays) checking under each Bend release, or a
   fix within a line or two where one does not.
-- **Upstream:** none found (searched 2026-12-11: the change's own pull
-  request, surjective pairing, eta for pairs, hub breakage). The change
-  is [#2173](https://github.com/bendlang/bend/pull/2173), merged
-  2026-11-18 for performance: one native division where there were two.
-  A report is drafted (`results/bend241/upstream/issue_hub_div.md`, out
-  of git), not raised (`host-bend2`).
+- **Upstream:** the packages', not Bend's: Bend makes no promise that a
+  hub package's proofs survive a release (the maintainer, 2026-12-11).
+  The change is [#2173](https://github.com/bendlang/bend/pull/2173),
+  merged 2026-11-18 for performance, one native division where there
+  were two. bend-mathlib lives in
+  [bendlib/bendlib](https://github.com/bendlib/bendlib), whose nightly
+  opened [#31](https://github.com/bendlib/bendlib/issues/31) for 2.0.41
+  (2026-12-10), as it did for 2.0.39 and 2.0.40, each fixed within
+  days; lawful-words and lawful-arrays live in luiscleto's repositories
+  of those names, with no issue open. A comment on #31 with the cause and
+  our patch, and an issue for lawful-words with its patch, are drafted
+  (`results/bend241/upstream/`, out of git), not posted.
 - **Evidence:** Bend 2.0.41's Base defines `Nat.div` and `Nat.mod`
   through `Nat.div.go` and `Nat.mod.go`, which take `Nat.divmod`'s pair
   apart by a destructuring let, where 2.0.39's took its `Pair.fst` and

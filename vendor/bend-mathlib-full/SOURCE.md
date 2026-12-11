@@ -31,4 +31,5 @@
   package by hash (`glam/*_PROOF.bend`, `spike/*PROOF.bend`,
   `spike/LAWS.bend`, the generator inputs in `glam/proofgen/`).
 - **Replaced** by an import by hash once the hub carries a release that
-  checks under the Bend glam pins.
+  checks under the Bend glam pins: bendlib/bendlib#31, its nightly's
+  report of 2.0.41's break, open since 2026-12-10.
