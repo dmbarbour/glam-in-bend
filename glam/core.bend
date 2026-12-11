@@ -1077,58 +1077,10 @@ def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U3
 # template is spliced at level 0; the call's value is the new cell's
 # handle, so that whatever copies the call shares the cell.
 
-def rc.datas(xs: List<&2, V.Val>) -> List<&2, T.TNode>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{x, rest}:
-      Con{T.TN{RU.KData{}, V.PVal{x}}, rc.datas(rest)}
-
-def rc.aps(k: Nat) -> List<&2, T.TNode>:
-  match k:
-    case 0n:
-      Nil{}
-    case 1n+p:
-      Con{X.apl(0), rc.aps(p)}
-
-def rc.prev(+first: Bool, +i: U32) -> T.TEnd:
-  match first:
-    case True{}:
-      T.TE{0, 0}
-    case False{}:
-      T.TE{(i - 1 : U32), 2}
-
-# the applications i to n: each one's function the last's result (the
-# first's, the function's leaf, node 0), its argument the data node n + i
-def rc.links(k: Nat, +i: U32, +n: U32) -> List<&2, T.TLink>:
-  match k:
-    case 0n:
-      Nil{}
-    case 1n+p:
-      Con{T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}, Con{T.TL{T.TE{i, 1}, T.TE{(n + i : U32), 0}}, rc.links(p, (i + 1 : U32), n)}}
-
-def rc.tpl.n(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  Some{T.Tpl{Con{T.TN{RU.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}}
-
-def rc.tpl.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  match none:
-    case True{}:
-      None{}
-    case False{}:
-      rc.tpl.n(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
-
-# the recipe of a call that gathered `args`, the function's handle first
-def rc.tpl(args: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  match args:
-    case Nil{}:
-      None{}
-    case Con{f, +rest}:
-      rc.tpl.k(List.is_empty(&2, V.Val, rest), f, rest)
-
 def mk.args(v: V.Val) -> Maybe<&2, T.Tpl>:
   match v:
     case V.VFun{+op, +need, args}:
-      rc.tpl(args)
+      S.rc.tpl(args)
     case _:
       None{}
 
@@ -1242,17 +1194,37 @@ def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U3
     case False{}:
       name
 
-def call.spliced(m: Maybe<&2, T.Tpl>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
-  match m:
-    case Some{+t}:
-      +m = tpl.size(t)
-      go(S.splice(d, t), cell, low, b, cn.splice.n(c, m), ss)
-    case None{}:
+# a call taken at once written straight into the heap, its recipe not
+# built (cells-freeze.templates.apply.cheap.recipes): S.splice.call makes
+# what S.splice of S.rc.tpl(args) made, its count of nodes made the
+# recipe's size, 2k + 1; the values' count read first, so that the write
+# takes them alone
+def call.w.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match none:
+    case True{}:
+      err("a call made of no function")
+    case False{}:
+      +k = List.length(&2, V.Val, rest)
+      +m = ((2 * U32.from_nat(k) : U32) + 1 : U32)
+      go(S.splice.call(d, f, rest, k), cell, low, b, cn.splice.n(c, m), ss)
+
+def call.w(args: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match args:
+    case Nil{}:
+      err("a call made of no function")
+    case Con{f, +rest}:
+      call.w.k(List.is_empty(&2, V.Val, rest), f, rest, d, cell, low, b, c, ss)
+
+def call.wv(v: V.Val, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match v:
+    case V.VFun{+op, +need, args}:
+      call.w(args, d, cell, low, b, c, ss)
+    case _:
       err("a call made of no function")
 
 def call.sp(r: KD.D & V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, v) = r
-  call.spliced(mk.args(v), d, cell, low, b, c, ss)
+  call.wv(v, d, cell, low, b, c, ss)
 
 def call.now(+now: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match now:
