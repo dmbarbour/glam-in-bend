@@ -427,6 +427,31 @@ of 2026-10-26, Bend 2.0.39.
   design in the default and the forced-inline builds both.
 - **Revisit:** with "Inlining left to the C compiler".
 
+### A value named twice makes every cell its walk takes shared
+
+- **Need:** a value read for a cheap fact (its size, its head) and also
+  walked whole by another consumer, as a fresh template is spliced and
+  counted.
+- **Upstream:** not searched; the behaviour follows from the runtime's
+  design (a count a cell, a shared match bumping its fields), so the ask
+  would be a borrow or a use-site order, not a fix.
+- **Evidence:** Bend 2.0.39. A `+` value's second reference, pending
+  while the first consumer walks it, keeps the root's count at two, and
+  a match on a shared cell bumps every field's count (`span_fade`), so
+  that each next cell is shared in turn: the whole walk crosses shared
+  cells, each a count bumped and dropped, where with one reference each
+  match would free its cell. A call's fresh recipe spliced and then
+  measured for its size (`call.spliced`, glam/core.bend) cost the Church
+  workload 8.7% and the tails family 7.5%; reading the size first, so
+  that the splice took the template with one reference, removed it, the
+  output and every count alike (store run 394,
+  `cells-freeze.templates.apply.cheap.order`).
+- **Workaround:** take a value's cheap reads first, in a `let` before
+  the walk, so that the walk takes it last and alone; where a value must
+  be shared, prefer that its consumers read it shallowly.
+- **Revisit:** if Bend gains borrowed parameters or orders a call's
+  arguments by their cost.
+
 ### Array creation fills word by word
 
 - **Need:** the node store doubles as a net grows; each doubling makes a

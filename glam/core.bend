@@ -1245,7 +1245,8 @@ def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U3
 def call.spliced(m: Maybe<&2, T.Tpl>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{+t}:
-      go(S.splice(d, t), cell, low, b, cn.splice.n(c, tpl.size(t)), ss)
+      +m = tpl.size(t)
+      go(S.splice(d, t), cell, low, b, cn.splice.n(c, m), ss)
     case None{}:
       err("a call made of no function")
 
