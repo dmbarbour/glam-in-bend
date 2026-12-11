@@ -16,4 +16,5 @@
   package by hash, and the vendored lawful-arrays
   ([../lawful-arrays/SOURCE.md](../lawful-arrays/SOURCE.md)).
 - **Replaced** by an import by hash once the hub carries a release that
-  checks under the Bend glam pins.
+  checks under the Bend glam pins: luiscleto/lawful-words#1, raised
+  2026-12-11.

@@ -320,9 +320,11 @@ since 2026-12-11.
   opened [#31](https://github.com/bendlib/bendlib/issues/31) for 2.0.41
   (2026-12-10), as it did for 2.0.39 and 2.0.40, each fixed within
   days; lawful-words and lawful-arrays live in luiscleto's repositories
-  of those names, with no issue open. A comment on #31 with the cause and
-  our patch, and an issue for lawful-words with its patch, are drafted
-  (`results/bend241/upstream/`, out of git), not posted.
+  of those names. Raised by the maintainer (2026-12-11): a comment on
+  #31 with the cause and our patch, and
+  [luiscleto/lawful-words#1](https://github.com/luiscleto/lawful-words/issues/1)
+  with its patch, asking too for a lawful-arrays release importing the
+  fixed lawful-words.
 - **Evidence:** Bend 2.0.41's Base defines `Nat.div` and `Nat.mod`
   through `Nat.div.go` and `Nat.mod.go`, which take `Nat.divmod`'s pair
   apart by a destructuring let, where 2.0.39's took its `Pair.fst` and

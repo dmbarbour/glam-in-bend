@@ -16,5 +16,6 @@
   changed.
 - **Used by:** glam's and the spike's models and proof files that
   imported the package by hash.
-- **Replaced** by an import by hash once the hub's lawful-words checks
-  under the Bend glam pins.
+- **Replaced** by an import by hash once the hub carries a release
+  importing a lawful-words that checks under the Bend glam pins
+  (luiscleto/lawful-words#1, raised 2026-12-11, asks for it).
