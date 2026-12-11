@@ -169,3 +169,14 @@ and asked again. Q4: no low-hanging fruit in Bend's shared match was
 seen (its count is atomic and its fade generic, both upstream); the work
 goes to the sites in our own code (N2).
 
+Q1 restated at the design level (whether a program's compiled
+definitions are an immutable value any number of evaluations share, or
+a resource one evaluation owns at a time), answered by the maintainer
+(2026-12-11) with a life cycle rather than a choice, recorded as
+`shared-work-then-cheap-templates`: a definition shared as a cell while
+shared lazy work remains, then a template cheap to share once none
+does, reached sooner by quota-bounded early evaluation or an annotation.
+So a finished template, immutable, may be copied once into each
+evaluation's own store in a form cheap to read, and only unfinished
+work stays a value shared in place.
+

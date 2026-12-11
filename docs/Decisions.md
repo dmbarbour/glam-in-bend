@@ -340,6 +340,10 @@ where the shared lazy state that Bend cannot hold goes.
   an optimization the evaluator chooses is easy to see where it
   applies, robust to refactoring, bounded in its worst case; otherwise
   an annotation asks for it.
+- [`shared-work-then-cheap-templates`](decisions/shared-work-then-cheap-templates.md):
+  a definition is a shared cell while it holds shared lazy work, then a
+  finished template in a form cheap to share; early evaluation or an
+  annotation reaches that shape sooner.
 - [`packed-texts-and-binaries`](decisions/packed-texts-and-binaries.md):
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared
