@@ -1,0 +1,60 @@
+Mutations of the direct write (glam/splice.bend's S.splice.call), each
+naming the laws of glam/CALL_LAWS.bend it should fail (docs/Proving.md;
+the gate runs scripts/one_law.py --mutants on this file). None has a
+witness: an instance wants a demand stopped at a call's marker in a heap
+the loader builds, and both sides then walk the demand on, so that each
+is caught by its proof alone, as the laws' statements equate two heaps
+the checker builds as terms. The proof's plain check peaks near 1100 MB:
+cap: 2000 300
+
+=== ports_swapped call_one call_two
+each application's function and argument ports swapped as they are
+linked: its function port faces its value, its argument port the last
+result
+--- splice.bend
+          cw.links(more, vmore, P.link_xx(P.link_xx(h, (ap + 0 : U32), at), (ap + 1 : U32), (v + 0 : U32)), (ap + 2 : U32))
++++
+          cw.links(more, vmore, P.link_xx(P.link_xx(h, (ap + 1 : U32), at), (ap + 0 : U32), (v + 0 : U32)), (ap + 2 : U32))
+
+=== reverse_dropped call_two
+the applications and values taken newest first, as the lists hold them,
+so that the first value meets the last application (one value alike
+either way, so call_one holds)
+--- splice.bend
+      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 0 : U32)), path, top, depth, n)
++++
+      cw.root(cw.links(aps, vals, h, (r0 + 0 : U32)), path, top, depth, n)
+
+=== first_function_port call_one call_two
+the first application's function port linked to the function value's
+port 1, not its principal port
+--- splice.bend
+      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 0 : U32)), path, top, depth, n)
++++
+      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 1 : U32)), path, top, depth, n)
+
+=== root_wrong call_one call_two
+demand's application linked to the last application's argument port,
+not its result
+--- splice.bend
+  (h, +x) = q
+  KD.d.go(P.link_xx(h, top, x), path, top, depth, n)
++++
+  (h, +x) = q
+  KD.d.go(P.link_xx(h, top, (x - 1 : U32)), path, top, depth, n)
+
+=== application_level call_one call_two
+each application made at level 1 before the raise, not 0, one above
+the recipe's
+--- splice.bend
+          cw.aps(p, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KAp{}, V.PLvl{0}}, by), rs), by)
++++
+          cw.aps(p, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KAp{}, V.PLvl{1}}, by), rs), by)
+
+=== function_value_lost call_one call_two
+the function's value written as the unit, its node made but the call's
+function lost
+--- splice.bend
+  cw.first(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{f}}, by), k, rest, path, top, depth, n, by)
++++
+  cw.first(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{V.VUnit{}}}, by), k, rest, path, top, depth, n, by)

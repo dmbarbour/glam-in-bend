@@ -446,6 +446,19 @@ it alone taught. Add to this file what a new proof teaches.
   constructor before the comparison computes. `Nat.sub` does too:
   `Nat.sub(1n+a, 1n)` stops at `Nat.sub(a, 0n)` for a symbolic `a`,
   rewritten by a two-case lemma (`sub0`, `glam/FREEZE_PROOF.bend`).
+- **A fast version that makes the specification's writes in its order
+  is proved equal by computation.** The direct write of a call
+  (`S.splice.call`) makes the recipe splice's own writes in its order,
+  so that each side reduces to the other's terms except where a heap
+  read or a node made on a symbolic heap gives a pair nothing takes
+  apart: one helper a step, matching that pair and passing the next on,
+  states both sides as the code leaves them there. At a closed count the
+  splice's map of indices is an array literal, and its reads at literal
+  indices compute in the checker, so the last step, every link and the
+  root read back through the map, is `{==}` (glam/CALL_PROOF.bend, the
+  verdict a minute). Ordering the fast version's writes as the
+  specification's cost 0.9% of the 11.4% it saved; writes reordered
+  would want laws that they commute.
 - **A def is opaque before its definition.** A lemma whose premise
   names a def written later in the file sees it unreduced ("expected
   `FM.lks.far(...)`, observed `inv.jl(...)`"): define the predicate
