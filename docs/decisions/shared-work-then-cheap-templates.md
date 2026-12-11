@@ -37,3 +37,16 @@ work with lazy cells and eventually replace the cell by a value."
   lists the laws speak of: laws over the lists as the meaning, an
   encoder with laws that it encodes consistently (the maintainer,
   2026-12-11, the review's answers).
+- Not only whole: the maintainer (2026-12-11), on the same question:
+  "for templates, there seems to be a clear opportunity for incremental
+  approaches, i.e. we can sort of have fragmented templates binding a
+  cache of partial templates to whatever we'd load at an individual
+  cursor. This could make it cheap to share a partially-evaluated
+  function when most calls conditionally miss some embedded
+  computation." The life cycle runs per finished fragment, not only per
+  definition: a source's finished trees, cached at their positions
+  (`finished-trees-cached`), are spliced as templates, their holes
+  cursors into the shared source; a call that never reaches a hole never
+  touches the source, so a function whose rarely taken branch holds
+  unfinished shared work is shared nearly as cheaply as a finished one.
+
