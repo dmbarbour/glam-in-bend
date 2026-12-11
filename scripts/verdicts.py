@@ -42,7 +42,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UNKNOWN_MB = 4000
-RESERVE_MB = 500
+# the session and editor beside the gate grow while it runs: a gigabyte
+# kept for them, where 500 MB once was
+RESERVE_MB = 1000
 # a run's cap beside others: its last peak, a quarter more, and a little
 MARGIN = 1.25
 SLACK_MB = 256

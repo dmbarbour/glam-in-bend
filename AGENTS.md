@@ -239,8 +239,9 @@ random corpora are for finding them, not the main test.
 
 The commit-msg hook in `.githooks/` checks `Plan-Step:` and `Law:` trailers
 before a commit is recorded, and the pre-commit hook runs the gate's quick
-checks, a dozen seconds at most (the docs, the law history, the generated
-files, the staged Bend files and the proofs they touch); the gate still
+checks, a dozen seconds where the gate has run (the docs, the law history,
+the generated files, the staged Bend files and the proofs they touch, as
+memory holds them, a pass kept); the gate still
 runs before every commit. Enable it once per clone with
 `git config core.hooksPath .githooks`.
 

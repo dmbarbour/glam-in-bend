@@ -1,4 +1,7 @@
 import Base
+# glam-in-bend's change (SOURCE.md): the two imports below name the
+# vendored, patched lawful-words, where the package names
+# lawful-words@0.1.0.1 on the hub
 import ../lawful-words/proof_nat.bend as WN
 import ../lawful-words/proof_u32.bend as WU
 

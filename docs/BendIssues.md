@@ -212,10 +212,12 @@ since 2026-12-11.
   capacities, offsets, the stack's bound, the data table's links).
   Proved as laws, they would replace run-time audits and checks; the
   maintainer judges many could go (2026-10-29).
-- **Upstream:** #1850 (open), laws relating `U32` to `Nat` so that proofs
+- **Upstream:** #1850, laws relating `U32` to `Nat` so that proofs
   can move into `Nat` arithmetic and back: 41 proven in another project
   (order, subtraction without underflow, conversions, shifts, division),
-  the issue asking whether they belong in Base or a hub package.
+  the issue asking whether they belong in Base or a hub package; closed
+  2026-10-31, the laws taken into bend-mathlib (vendored here, patched,
+  since Bend 2.0.41: `vendor/bend-mathlib-full`).
 - **Evidence:** `U32` is defined over `Word` bits, so its operations do not
   reduce on symbolic values: a `case _` after `U32` literal cases leaves
   the value symbolic, and a function matching on it never reduces in a
@@ -469,9 +471,24 @@ since 2026-12-11.
 - **Need:** a value read for a cheap fact (its size, its head) and also
   walked whole by another consumer, as a fresh template is spliced and
   counted.
-- **Upstream:** not searched; the behaviour follows from the runtime's
-  design (a count a cell, a shared match bumping its fields), so the ask
-  would be a borrow or a use-site order, not a fix.
+- **Upstream:** the ask is a borrow, not a fix: the behaviour follows
+  from the runtime's design (a count a cell, a shared match bumping its
+  fields). [#2392](https://github.com/bendlang/bend/issues/2392), open
+  (2026-12-11, 2.0.41): a field read through a def on a held value costs
+  ~12x, the walk counting every level, `Map.get` the commonest case;
+  [#2073](https://github.com/bendlang/bend/issues/2073), open:
+  `String.cmp` rebuilding both strings. The general fixes were closed
+  unmerged (2026-11-24), kept in the Bend maintainer's fork until they
+  can be accepted: #2134, our cascade exactly (a walk meeting a shared
+  cell bumps its tail, "so every later step pays the same"; a borrowed
+  copy of the walk switched to at the first shared cell), #2135 (a def
+  answering a borrowed part of its argument) and #2148 (a def borrowing
+  a parameter its caller keeps, our case).
+  [#2081](https://github.com/bendlang/bend/issues/2081), open: since
+  2.0.40 every take of a shared node on the CPU is a far call to
+  `span_fade`, some 10% more instructions on a list walk. A comment adding our case to #2392 is drafted
+  (`results/bend241/upstream/comment_2392.md`, out of git), not posted:
+  it wants a standalone repro under 2.0.41 first.
 - **Evidence:** Bend 2.0.39. A `+` value's second reference, pending
   while the first consumer walks it, keeps the root's count at two, and
   a match on a shared cell bumps every field's count (`span_fade`), so
@@ -587,7 +604,9 @@ since 2026-12-11.
   4,344 MB in 80 s, and runs every sample alike in output, exit and
   counts in five modes; instructions 2% to 6% fewer on the call, lazy
   data, serve and dict workloads, 2% more on the hello samples (store run
-  396). Taken the same day, once its Base's break of three hub
+  396). Bend's check of a proof file peaks as before
+  (`glam/CARRY_PROOF.bend` 3,988 MB against 3,963, `MATERIALIZE_PROOF`
+  3,775 MB against 3,875). Taken the same day, once its Base's break of three hub
   packages' proofs was patched in vendored copies ("Base changes that
   break published proofs", below). Its verdicts peak higher: the full
   gate's largest, `glam/CARRY_PROOF.bend` at 4,887 MB and
