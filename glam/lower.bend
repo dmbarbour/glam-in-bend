@@ -651,6 +651,131 @@ def ref_of(rs: List<&2, Ref>, +n: List<&2, U32>) -> Maybe<&2, Ref>:
         case Ref{+m, +id, +ar}:
           ref_of.if(u => ref_of(rest, n), G.bytes_eq(m, n), Ref{m, id, ar})
 
+# The module's names by hash, built once for all its definitions
+# (cells-freeze.defs.names): each name's use looked up in about log n
+# steps, where a list of every function and a list of every value name,
+# walked at each use, cost a module of n definitions n^2 (a literal of
+# 256 calls, its work floated into 512 definitions, 499M instructions).
+# The functions by name, the first of a name found first; the value
+# names a set (glam/parse.bend's tree by hash); k the searches' fuel.
+type Rt is Data:
+  RtLeaf{}
+  RtNode{+h: U32, rs: List<&2, Ref>, l: Rt, r: Rt}
+
+def rpick(+hit: Bool, +a: U32, +b: U32) -> U32:
+  match hit:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def rcmp(+h: U32, +h2: U32) -> U32:
+  rpick(U32.is_lt(h, h2), 0, rpick(U32.is_gt(h, h2), 1, 2))
+
+def rhash(+n: List<&2, U32>) -> U32:
+  G.mix(G.hash.b(n, 0))
+
+def rt.app(+hit: Bool, r: Ref, rs: List<&2, Ref>) -> List<&2, Ref>:
+  match hit:
+    case True{}:
+      List.append(&2, Ref, rs, [r])
+    case False{}:
+      rs
+
+def rt.put(f: Nat, +go: Bool, +h: U32, +r: Ref, t: Rt) -> Rt:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case RtLeaf{}:
+              RtNode{h, [r], RtLeaf{}, RtLeaf{}}
+            case RtNode{+h2, rs, l, rr}:
+              +c = rcmp(h, h2)
+              RtNode{h2, rt.app(U32.is_eq(c, 2), r, rs), rt.put(g, U32.is_eq(c, 0), h, r, l), rt.put(g, U32.is_eq(c, 1), h, r, rr)}
+
+def rt.or(a: Maybe<&2, Ref>, b: Maybe<&2, Ref>) -> Maybe<&2, Ref>:
+  match a:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      b
+
+def rt.here(+hit: Bool, +n: List<&2, U32>, rs: List<&2, Ref>) -> Maybe<&2, Ref>:
+  match hit:
+    case True{}:
+      ref_of(rs, n)
+    case False{}:
+      None{}
+
+def rt.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Rt) -> Maybe<&2, Ref>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match t:
+            case RtLeaf{}:
+              None{}
+            case RtNode{+h2, rs, l, rr}:
+              +c = rcmp(h, h2)
+              rt.or(rt.here(U32.is_eq(c, 2), n, rs), rt.or(rt.get(g, U32.is_eq(c, 0), h, n, l), rt.get(g, U32.is_eq(c, 1), h, n, rr)))
+
+def rt.of(rs: List<&2, Ref>, +k: Nat, t: Rt) -> Rt:
+  match rs:
+    case Nil{}:
+      t
+    case Con{r, rest}:
+      match r:
+        case Ref{+m, +id, +ar}:
+          rt.of(rest, k, rt.put(k, True{}, rhash(m), Ref{m, id, ar}, t))
+
+def vs.of(ns: List<&2, List<&2, U32>>, +k: Nat, t: G.Ht) -> G.Ht:
+  match ns:
+    case Nil{}:
+      t
+    case Con{+n, rest}:
+      vs.of(rest, k, G.ht.put(k, True{}, G.mix(G.hash.p([n], 0)), [n], t))
+
+# the names as lists where few, as trees where many (past 32: a tree's
+# lookups cost a small module more than the walk of its lists)
+type Gm is Data:
+  GmFew{rs: List<&2, Ref>, vals: List<&2, List<&2, U32>>}
+  GmMany{t: Rt, vs: G.Ht, +k: Nat}
+
+def gm.mk(+many: Bool, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>, +k: Nat) -> Gm:
+  match many:
+    case True{}:
+      GmMany{rt.of(rs, k, RtLeaf{}), vs.of(vals, k, G.HLeaf{}), k}
+    case False{}:
+      GmFew{rs, vals}
+
+# the module's functions rs and value names vals
+def gm.of(+rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>) -> Gm:
+  +k = Nat.add(Nat.add(List.length(&2, Ref, rs), List.length(&2, List<&2, U32>, vals)), 1n)
+  gm.mk(Nat.is_gt(k, 33n), rs, vals, k)
+
+def gm.ref(+gm: Gm, +n: List<&2, U32>) -> Maybe<&2, Ref>:
+  match gm:
+    case GmFew{rs, vals}:
+      ref_of(rs, n)
+    case GmMany{t, vs, +k}:
+      rt.get(k, True{}, rhash(n), n, t)
+
+def gm.val(+gm: Gm, +n: List<&2, U32>) -> Bool:
+  match gm:
+    case GmFew{rs, vals}:
+      has_key(n, vals)
+    case GmMany{t, vs, +k}:
+      G.ht.has(k, True{}, G.mix(G.hash.p([n], 0)), [n], vs)
+
 # a name no template answers: a value definition used inside a function
 # needs a cell, not built yet; any other name is undefined
 def unres(+val: Bool, n: List<&2, U32>, +l: U32) -> G.Diag:
@@ -683,24 +808,24 @@ type Rs is Data:
   ROk{leaves: List<&2, T.TNode>, links: List<&2, T.TLink>, +size: U32}
   RErr{d: G.Diag}
 
-def res.k(m: Maybe<&2, Ref>, at: T.TEnd, n: List<&2, U32>, +l: U32, +val: Bool, r: Rs) -> Rs:
+def res.k(m: Maybe<&2, Ref>, at: T.TEnd, +n: List<&2, U32>, +l: U32, +gm: Gm, r: Rs) -> Rs:
   match m r:
     case Some{rf} ROk{leaves, links, +size}:
       ROk{Con{leaf.r(rf), leaves}, Con{T.TL{T.TE{size, 0}, at}, links}, (size + 1 : U32)}
     case None{} ROk{leaves, links, +size}:
-      RErr{unres(val, n, l)}
+      RErr{unres(gm.val(gm, n), n, l)}
     case _ RErr{d}:
       RErr{d}
 
 # each use left pending, a leaf for the function it names
-def res(us: List<&2, Use>, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>, r: Rs) -> Rs:
+def res(us: List<&2, Use>, +gm: Gm, r: Rs) -> Rs:
   match us:
     case Nil{}:
       r
     case Con{u, rest}:
       match u:
         case Use{+n, +l, at, +d, bx}:
-          res(rest, rs, vals, res.k(ref_of(rs, n), at, n, l, has_key(n, vals), r))
+          res(rest, gm, res.k(gm.ref(gm, n), at, n, l, gm, r))
 
 def tg.done(r: Rs, nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, e: T.TEnd) -> Top:
   match r:
@@ -710,31 +835,31 @@ def tg.done(r: Rs, nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, e: T.TEnd
       TErr{d}
 
 # a net that is a name alone: a leaf, if a function's
-def tg.var(m: Maybe<&2, Ref>, n: List<&2, U32>, +l: U32, +val: Bool) -> Top:
+def tg.var(m: Maybe<&2, Ref>, +n: List<&2, U32>, +l: U32, +gm: Gm) -> Top:
   match m:
     case Some{rf}:
       TOk{T.Tpl{[leaf.r(rf)], Nil{}, T.TE{0, 0}, 1}}
     case None{}:
-      TErr{unres(val, n, l)}
+      TErr{unres(gm.val(gm, n), n, l)}
 
-def tg.s(s: Sub, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>) -> Top:
+def tg.s(s: Sub, +gm: Gm) -> Top:
   match s:
     case Sub{nodes, links, +size, root, uses}:
       match root:
         case REnd{e}:
-          tg.done(res(uses, rs, vals, ROk{Nil{}, Nil{}, size}), nodes, links, e)
+          tg.done(res(uses, gm, ROk{Nil{}, Nil{}, size}), nodes, links, e)
         case RVar{+l, +n, +d, bx}:
-          tg.var(ref_of(rs, n), n, l, has_key(n, vals))
+          tg.var(gm.ref(gm, n), n, l, gm)
 
-def tg.w(w: Lw, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>) -> Top:
+def tg.w(w: Lw, +gm: Gm) -> Top:
   match w:
     case LOk{b, r}:
-      tg.s(finish(b, r), rs, vals)
+      tg.s(finish(b, r), gm)
     case LErr{d}:
       TErr{d}
 
-# a desugared expression to its net, each name in rs answered by a leaf
-# holding its handle; a name in vals, a value definition, reported as
-# needing cells
-def top_g(e: G.Expr, +line: U32, rs: List<&2, Ref>, vals: List<&2, List<&2, U32>>) -> Top:
-  tg.w(expr(e, line, 0, Nil{}, Nil{}, start()), rs, vals)
+# a desugared expression to its net, each function's name answered by a
+# leaf holding its handle; a value definition's name reported as needing
+# cells; gm the module's names (gm.of)
+def top_g(e: G.Expr, +line: U32, +gm: Gm) -> Top:
+  tg.w(expr(e, line, 0, Nil{}, Nil{}, start()), gm)

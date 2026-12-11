@@ -2145,7 +2145,7 @@ def binds(ds: List<&2, G.Def>, body: G.Expr) -> G.Expr:
 def linked(r: D.Ds, +line: U32, rs: List<&2, W.Ref>, b: Book) -> Run:
   match r:
     case D.DOk{e}:
-      lowered(W.top_g(e, line, rs, Nil{}), b)
+      lowered(W.top_g(e, line, W.gm.of(rs, Nil{})), b)
     case D.DErr{d}:
       RDone{OErrs{[d]}}
 
@@ -2287,6 +2287,30 @@ def pick(ds: List<&2, G.Def>, +ks: List<&2, List<&2, U32>>, r: Pt) -> Pt:
         case G.Def{+line, +path, +body}:
           pick(rest, ks, pick.k(W.has_key(fname(path), ks), G.Def{line, path, body}, r))
 
+# the names among ns that are in the set ks, and the definitions whose
+# names are in it apart from the others, each reversed: membership in a
+# tree by hash (glam/parse.bend's ht), k its fuel, where testing each name
+# against a list of them all cost a module of n value definitions n^2 a
+# round (cells-freeze.defs.names)
+def in_ks(+k: Nat, +n: List<&2, U32>, +ks: G.Ht) -> Bool:
+  G.ht.has(k, True{}, G.mix(G.hash.p([n], 0)), [n], ks)
+
+def among.s(ns: List<&2, List<&2, U32>>, +k: Nat, +ks: G.Ht) -> List<&2, List<&2, U32>>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{+n, rest}:
+      among.k(in_ks(k, n, ks), n, among.s(rest, k, ks))
+
+def pick.s(ds: List<&2, G.Def>, +k: Nat, +ks: G.Ht, r: Pt) -> Pt:
+  match ds:
+    case Nil{}:
+      r
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +body}:
+          pick.s(rest, k, ks, pick.k(in_ks(k, fname(path), ks), G.Def{line, path, body}, r))
+
 def picked(r: Pt) -> List<&2, G.Def>:
   match r:
     case Pt{a, b}:
@@ -2308,18 +2332,40 @@ def cells.fix.n(+n0: Nat, +next: List<&2, List<&2, U32>>, more: List<&2, List<&2
 # the values' names reached from the templates: at most as many rounds
 # as there are values, stopping at the fixpoint (ladder-measure.names:
 # every round once ran, cubic in values)
-def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
   match k:
     case 0n:
       acc
     case 1n+p:
-      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)), n => cells.fix(p, vs, vnames, named0, n))
+      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among.s(fvs(picked(pick.s(vs, kf, W.vs.of(acc, kf, G.HLeaf{}), Pt{Nil{}, Nil{}}))), kf, vset)), n => cells.fix(p, vs, vset, named0, n, kf))
 
-def cell_names.n(+vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  cells.fix(List.length(&2, G.Def, vs), vs, vnames, named0, named0)
+# kf the sets' fuel: past any count of names they hold, every value's
+# name and every name a template's body reads
+def cell_names.n(+vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  cells.fix(List.length(&2, G.Def, vs), vs, vset, named0, named0, kf)
+
+def cell_names.k(+vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  cell_names.n(vs, W.vs.of(globals(vs), kf, G.HLeaf{}), among.s(fv, kf, W.vs.of(globals(vs), kf, G.HLeaf{})), kf)
+
+# the lists' fixpoint where values are few, the sets' where many (past 32)
+def cells.fixl(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match k:
+    case 0n:
+      acc
+    case 1n+p:
+      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)), n => cells.fixl(p, vs, vnames, named0, n))
+
+def cell_names.m(+many: Bool, +vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  match many:
+    case True{}:
+      cell_names.k(vs, fv, kf)
+    case False{}:
+      cells.fixl(List.length(&2, G.Def, vs), vs, globals(vs), among(fv, globals(vs)), among(fv, globals(vs)))
 
 def cell_names(fs: List<&2, G.Def>, +vs: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
-  cell_names.n(vs, globals(vs), among(fvs(fs), globals(vs)))
+  +fv = fvs(fs)
+  +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, fv)), 1n)
+  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, fv, kf)
 
 # The book: the templates, then the cells' recipes, in the order of their
 # handles, or the first trouble lowering one
@@ -2350,19 +2396,19 @@ def book.tk(w: W.Top, +line: U32, +ar: U32, name: List<&2, U32>, r: Bk) -> Bk:
 
 # a template lowered from its body, its arity the lambdas the body begins
 # with, counted as the lift counts them (glam/lift.bend)
-def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>, rest: Bk) -> Bk:
+def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
   match r:
     case LF.Ln{+n, e}:
-      book.tk(W.top_g(e, line, rs, vals), line, n, name, rest)
+      book.tk(W.top_g(e, line, gm), line, n, name, rest)
 
-def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
+def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match fs:
     case Nil{}:
       BkOk{Nil{}}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.tl(LF.lams(body, 0), line, fname(path), rs, vals, book.t(rest, rs, vals))
+          book.tl(LF.lams(body, 0), line, fname(path), gm, book.t(rest, gm))
 
 def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
   match w r:
@@ -2373,14 +2419,14 @@ def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
     case W.TOk{t} BkErr{d}:
       BkErr{d}
 
-def book.c(cs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
+def book.c(cs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match cs:
     case Nil{}:
       BkOk{Nil{}}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.ck(W.top_g(body, line, rs, vals), fname(path), book.c(rest, rs, vals))
+          book.ck(W.top_g(body, line, gm), fname(path), book.c(rest, gm))
 
 def bk.cat(a: Bk, b: Bk) -> Bk:
   match a b:
@@ -3273,7 +3319,8 @@ def len(xs: List<&2, G.Def>) -> U32:
 def start.ly(es: List<&2, G.Diag>, +rs: List<&2, W.Ref>, fs: List<&2, G.Def>, mts: List<&2, G.Def>, cs: List<&2, G.Def>, mcs: List<&2, G.Def>, ivs: List<&2, V.Val>, +ls: List<&2, G.Def>) -> Run:
   match es:
     case Nil{}:
-      start.b(bk.cat(bk.cat(book.t(fs, rs, globals(ls)), book.t(mts, rs, globals(ls))), bk.cat(bk.cat(book.c(cs, rs, globals(ls)), book.c(mcs, rs, globals(ls))), BkOk{ev.all(ivs)})), ls, rs)
+      +gm = W.gm.of(rs, globals(ls))
+      start.b(bk.cat(bk.cat(book.t(fs, gm), book.t(mts, gm)), bk.cat(bk.cat(book.c(cs, gm), book.c(mcs, gm)), BkOk{ev.all(ivs)})), ls, rs)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
@@ -3299,8 +3346,20 @@ def start.cs(r: Pt, +fs: List<&2, G.Def>, +mts: List<&2, G.Def>, obs: List<&2, O
     case Pt{+cs, ls}:
       start.ids(len(fs), len(mts), len(List.reverse(&2, G.Def, cs)), fs, mts, List.reverse(&2, G.Def, cs), List.reverse(&2, G.Def, ls), obs, ap)
 
+# the values whose names are among the cells', apart from the others
+def pick.cm(+many: Bool, +vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>, +kf: Nat) -> Pt:
+  match many:
+    case True{}:
+      pick.s(vs, kf, W.vs.of(cs, kf, G.HLeaf{}), Pt{Nil{}, Nil{}})
+    case False{}:
+      pick(vs, cs, Pt{Nil{}, Nil{}})
+
+def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
+  +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, cs)), 1n)
+  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, cs, kf)
+
 def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
-  start.cs(pick(vs, cell_names(List.append(&2, G.Def, fs, mts), vs), Pt{Nil{}, Nil{}}), fs, mts, obs, ap)
+  start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)
 
 def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
   start.mt(mt.all(obs, Nil{}), fs, vs, obs, ap)
