@@ -186,7 +186,7 @@ def cmd_compare(base, out, program="runmode.bend"):
 # the functions with two call sites or more in the sources.
 
 BASE_BEND = os.path.expanduser("~/.bend/bend2/base.bend")
-SPIN = re.compile(r"^(?:INLINE|DFAR) Term (spin_\d+)\(", re.M)
+SPIN = re.compile(r"^(?:INLINE|DFAR) Term (spin_\w+)\(", re.M)
 SEG = re.compile(r"^WL_FN (WL_FID_\w+)\(", re.M)
 
 
@@ -262,7 +262,7 @@ def c_spins(c_src):
         for nm, _ in sorted(ps, key=lambda t: int(t[1])):
             if not names or names[-1] != nm:
                 names.append(nm)
-        callees = set(re.findall(r"\b(spin_\d+|WL_FID_\w+)\(", body[body.index("{"):])) - {name}
+        callees = set(re.findall(r"\b(spin_\w+|WL_FID_\w+)\(", body[body.index("{"):])) - {name}
         out[name] = (tuple(names), callees, body.count("\n"))
     return out
 

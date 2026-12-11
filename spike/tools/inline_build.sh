@@ -58,7 +58,7 @@ fi
 python3 -I -c '
 import re, sys
 s = open(sys.argv[1]).read()
-open(sys.argv[2], "w").write(re.sub(r"^INLINE Term (spin_\d+)\(", r"static inline __attribute__((always_inline)) Term \1(", s, flags=re.M))
+open(sys.argv[2], "w").write(re.sub(r"^INLINE Term (spin_\w+)\(", r"static inline __attribute__((always_inline)) Term \1(", s, flags=re.M))
 ' "$OUT.c" "${OUT}_ai.c"
 CC="clang $PRE"
 # compile the jobs given as "SOURCE TARGET [FLAGS]" side by side, failing

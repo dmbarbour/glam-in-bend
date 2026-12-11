@@ -544,7 +544,20 @@ of 2026-10-26, Bend 2.0.39.
   `NEXT_FILL` patch no longer applies, and is no longer needed.
 - **Revisit:** at each release, by building the kernel under
   `CAPPED_REPORT=1 scripts/capped.sh`. Checked 2026-11-07: #2076 open,
-  no comment, 2.0.40 still the latest release.
+  no comment, 2.0.40 still the latest release. Checked 2026-12-11: #2076
+  closed 2026-11-10; 2.0.41 (released 2026-12-10) builds the assembler
+  (`glam/main.bend`) at a peak of 3,110 MB in 61 s against 2.0.39's
+  4,344 MB in 80 s, and runs every sample alike in output, exit and
+  counts in five modes; instructions 2% to 6% fewer on the call, lazy
+  data, serve and dict workloads, 2% more on the hello samples (store run
+  396). Not taken: its Base defines `Nat.div` and `Nat.mod` through
+  `Nat.div.go` and `Nat.mod.go`, so that two hub packages' proofs no
+  longer check (`lawful-words` 0.1.0.1's `proof_nat.bend` `div_mod`, and
+  `0x8ae61ec3a6615abd35f196c07232ad28/nat.bend` `div_mod_eq`, still the
+  latest on the hub), and with them the 23 proof files importing them;
+  Blend's gate fails too, its refused samples expecting the old error
+  text. 2.0.41 names the C's `spin_` functions for their functions, as
+  2.0.40 did; the tools now match either (`spin_\w+`).
 
 ## Watch
 
