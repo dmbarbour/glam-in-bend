@@ -57,7 +57,7 @@ type Out is Data:
 # (cells-freeze.templates.apply.arity): a template's, the lambdas its
 # desugared body begins with; a source's, 1, its net not read for it
 type Ent is Data:
-  ETpl{t: T.Tpl, +ar: U32, name: List<&2, U32>}
+  ETpl{t: T.Tpl, +ar: U32, +made: U32, name: List<&2, U32>}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
   EValue{v: V.Val}
@@ -306,11 +306,26 @@ def tpl.made(t: T.Tpl) -> U32:
     case T.Tpl{nodes, links, root, +size}:
       tpl.made.l(nodes, 0)
 
-# a template spliced, its nodes counted
-def cn.splice(c: Cn, t: T.Tpl) -> Cn:
+# a template spliced, its nodes counted: `made` of them, counted where its
+# entry was made (a function's template, ETpl) or known by its shape (a
+# call's recipe, all its nodes made), so that a splice does not walk its
+# template a second time for its count (the Cells plan's
+# cells-freeze.templates.apply.cheap.count)
+def cn.splice.n(c: Cn, +made: U32) -> Cn:
   match c:
     case Cn{+itrs, +sp, +fo, +sv, +st, +rw, +cp, +sn}:
-      Cn{itrs, (sp + 1 : U32), fo, sv, st, rw, cp, (sn + tpl.made(t) : U32)}
+      Cn{itrs, (sp + 1 : U32), fo, sv, st, rw, cp, (sn + made : U32)}
+
+# a template spliced, its nodes counted by walking it: a source's,
+# whole once
+def cn.splice(c: Cn, t: T.Tpl) -> Cn:
+  cn.splice.n(c, tpl.made(t))
+
+# a recipe's nodes, all made: its size
+def tpl.size(+t: T.Tpl) -> U32:
+  match t:
+    case T.Tpl{nodes, links, root, +size}:
+      size
 
 def cn.force(c: Cn) -> Cn:
   match c:
@@ -1185,7 +1200,7 @@ def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
   match m:
     case Some{e}:
       match e:
-        case ETpl{t, +ar, name}:
+        case ETpl{t, +ar, +made, name}:
           upto(name)
         case _:
           [99, 97, 108, 108]
@@ -1230,7 +1245,7 @@ def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U3
 def call.spliced(m: Maybe<&2, T.Tpl>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{+t}:
-      go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
+      go(S.splice(d, t), cell, low, b, cn.splice.n(c, tpl.size(t)), ss)
     case None{}:
       err("a call made of no function")
 
@@ -1267,8 +1282,8 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +ar, name}:
-          go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
+        case ETpl{+t, +ar, +made, name}:
+          go(S.splice(d, t), cell, low, b, cn.splice.n(c, made), ss)
         case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
@@ -1392,8 +1407,8 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +ar, name}:
-          frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice(c, t), ss)
+        case ETpl{+t, +ar, +made, name}:
+          frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice.n(c, made), ss)
         case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
@@ -2316,10 +2331,10 @@ type Bk is Data:
 # check where the compiler's templates enter, a stopgap until a law on
 # what lowering builds replaces it (splice-frame-premises), as freeze's
 # templates have theirs (tpl_ok)
-def book.ent(+ok: Bool, +line: U32, +ar: U32, name: List<&2, U32>, t: T.Tpl, es: List<&2, Ent>) -> Bk:
+def book.ent(+ok: Bool, +line: U32, +ar: U32, name: List<&2, U32>, +t: T.Tpl, es: List<&2, Ent>) -> Bk:
   match ok:
     case True{}:
-      BkOk{Con{ETpl{t, ar, name}, es}}
+      BkOk{Con{ETpl{t, ar, tpl.made(t), name}, es}}
     case False{}:
       BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
 
@@ -3347,10 +3362,14 @@ def refrozen.r(r: P.H & T.Tpl) -> T.Tpl:
 def refrozen.t(t: T.Tpl) -> T.Tpl:
   refrozen.r(F.freeze(KN.load(t)))
 
+# a template refrozen, its nodes counted again
+def refrozen.etpl(+t: T.Tpl, +ar: U32, name: List<&2, U32>) -> Ent:
+  ETpl{t, ar, tpl.made(t), name}
+
 def refrozen.e(e: Ent) -> Ent:
   match e:
-    case ETpl{t, +ar, name}:
-      ETpl{refrozen.t(t), ar, name}
+    case ETpl{t, +ar, +made, name}:
+      refrozen.etpl(refrozen.t(t), ar, name)
     case ERecipe{t, name}:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:

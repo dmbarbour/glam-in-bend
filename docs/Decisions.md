@@ -336,6 +336,10 @@ where the shared lazy state that Bend cannot hold goes.
 - [`linearity-a-cost-goal`](decisions/linearity-a-cost-goal.md): a cell
   only where work is shared is a cost goal, not a property; cheaper or
   linear cells are as good an answer as a rule at the call layer.
+- [`implicit-optimizations-least-surprise`](decisions/implicit-optimizations-least-surprise.md):
+  an optimization the evaluator chooses is easy to see where it
+  applies, robust to refactoring, bounded in its worst case; otherwise
+  an annotation asks for it.
 - [`packed-texts-and-binaries`](decisions/packed-texts-and-binaries.md):
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared

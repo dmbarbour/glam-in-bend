@@ -145,3 +145,27 @@ Fable's four, which the agent shares, sharpened by the counts:
    match can be made cheaper in Bend itself (a borrow, a count not
    atomic, an array shared), every site in N2 shrinks with no form
    changed; the counts here are the agent's material for it.
+
+Answered by the maintainer (2026-12-11): "Q1. This question isn't at
+the right abstraction level for me. The words 'run' and 'book' and the
+distinction from 'sources' are your internal implementation jargon. Can
+you rephrase this at the design level? Q2. I don't mind a concept of
+codecs or similar if you can make it work, i.e. laws over semantic
+representations of a more-efficient encoding, coupled with laws to
+ensure consistent encoding. I'm not sure how much is feasible with Bend
+or what sort of premises are needed. Q3. ... I'm not opposed to
+implicit optimizations under a principle of least surprise ... If
+optimization would lead to surprises, explicit guidance by annotations
+should be favored. Q4. If you or Fable sees some low-hanging fruit for
+cheaper shared match, we can discuss it. Otherwise, proceed with what
+we can control." Q3 is recorded as
+`implicit-optimizations-least-surprise`; a call's applications written
+straight into the heap change no cost visibly and need no analysis, so
+they are internal and go ahead (`.cheap.recipes`). Q2 makes codecs the
+route for any flat form: laws over the lists as the semantic
+representation, an encoder with laws that it is consistent, a decoding
+or a refinement law joining them. Q1 is rephrased in the agent's report
+and asked again. Q4: no low-hanging fruit in Bend's shared match was
+seen (its count is atomic and its fade generic, both upstream); the work
+goes to the sites in our own code (N2).
+
