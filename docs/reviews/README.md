@@ -17,6 +17,15 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`FlatTemplates_2026-12-10.md`](FlatTemplates_2026-12-10.md): flat
+  templates and the splice's laws; Bend's reference counting counted by
+  call site in the assembler, the template walk a third of it; a list of
+  words worse than today's, an owned array the lever, the lists kept as
+  the specification behind refinement laws; recipes written directly
+  first; four questions; the agent and Fable.
+- [`FlatTemplatesFable_2026-12-10.md`](FlatTemplatesFable_2026-12-10.md):
+  the second reviewer's reading of flat templates, by a Fable sub-agent,
+  kept as written beside `FlatTemplates_2026-12-10.md`.
 - [`NetDataStructures_2026-12-10.md`](NetDataStructures_2026-12-10.md):
   NetData as structures with ports, against cells, cheaper cells and a
   heap and an index: only the closed design a candidate, general only if
