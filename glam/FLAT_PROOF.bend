@@ -2187,3 +2187,183 @@ def sp.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, wa: Ar
 
 def Laws.flat_splice(d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he):
   sp.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he, LAT.mirror(U32, ix))
+
+# The keep's laws
+# ===============
+#
+# The arena's operations keeping its invariant (FL.ar.esp, FL.ar.ok): the
+# index's other entries kept by a write to one (ix.keep), growth keeping
+# the fill (wfn, wmn), the cursors after the links and the value cursor
+# after the nodes (fl.j, fl.jv, tn.o2, fn.jv), the values' count at most
+# the nodes' (nvl.le), a copy's state read back as its offset (o3.*), then
+# the laws by the code's paths. Generated (glam/proofgen/flat/gen_kl.py).
+
+# a U32 order true, as the order of the values
+def u32.lt(+a: U32, +b: U32, h: {U32.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  %MU.u32_is_lt_to_nat(a, b) : {_ == True{} : Bool}
+  h
+
+# two handles apart, as values
+def ne.u32(+j: U32, +k: U32, h: {U32.is_eq(j, k) == False{} : Bool}) -> {Nat.is_eq(U32.to_nat(k), U32.to_nat(j)) == False{} : Bool}:
+  %MN.is_eq_comm(U32.to_nat(j), U32.to_nat(k)) : {_ == False{} : Bool}
+  %MU.u32_is_eq_to_nat(j, k) : {_ == False{} : Bool}
+  h
+
+# the index's other entries kept by a write to entry k: their slots apart
+# below the index's capacity
+def ix.keep(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +s: U32, +di: Nat, +hf: {AD.full(U32, LAT.fromT(U32, tix), di) == True{} : Bool}, +hdi: {Nat.is_le(di, 30n) == True{} : Bool}, +hj: {U32.is_lt(j, U32.from_nat(Nat.pow(2n, di))) == True{} : Bool}, +hk: {U32.is_lt(k, U32.from_nat(Nat.pow(2n, di))) == True{} : Bool}, +hne: {U32.is_eq(j, k) == False{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, LAT.fromT(U32, tix), k, s), j)) == Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), j)) : U32}:
+  LA.get_set_other(U32, LAT.fromT(U32, tix), di, k, j, s, hf, MN.lt_of_le_of_lt(di, 30n, 32n, hdi, {==}), apart(k, j, di, U32.from_nat(Nat.pow(2n, di)), cap.le(Nat.pow(2n, di)), u32.lt(k, U32.from_nat(Nat.pow(2n, di)), hk), u32.lt(j, U32.from_nat(Nat.pow(2n, di)), hj), ne.u32(j, k, hne)))
+
+# growth keeps a U32 array's fill
+def wfn.U(fuel: Nat, -a: Array<U32>, +n: U32, +cap: U32, +dd: Nat, +f: Bool, +m: U32) -> {Laws.wf.n(U32, FW.w.room(~U32, fuel, FW.WF{f, FW.Ws{a, n, cap, dd}}, m, 0)) == n : U32}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+q:
+      match f:
+        case True{}:
+          {==}
+        case False{}:
+          wfn.U(q, FW.w.copy(~U32, U32.to_nat(n), 0, FW.WC{a, Array.new(U32, Nat.add(dd, 1n), 0)}), n, U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n))), Nat.add(dd, 1n), (U32.is_le(n, U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n)))) && U32.is_le(m, (U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n))) - n : U32))), m)
+
+def wmn.U(-a: Array<U32>, +n: U32, +cap: U32, +dd: Nat, +m: U32) -> {Laws.wf.n(U32, FW.w.make(~U32, FW.Ws{a, n, cap, dd}, m, 0)) == n : U32}:
+  wfn.U(Nat.sub(30n, dd), a, n, cap, dd, (U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32))), m)
+
+# growth keeps a V.Val array's fill
+def wfn.V(fuel: Nat, -a: Array<V.Val>, +n: U32, +cap: U32, +dd: Nat, +f: Bool, +m: U32) -> {Laws.wf.n(V.Val, FW.w.room(~V.Val, fuel, FW.WF{f, FW.Ws{a, n, cap, dd}}, m, V.VUnit{})) == n : U32}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+q:
+      match f:
+        case True{}:
+          {==}
+        case False{}:
+          wfn.V(q, FW.w.copy(~V.Val, U32.to_nat(n), 0, FW.WC{a, Array.new(V.Val, Nat.add(dd, 1n), V.VUnit{})}), n, U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n))), Nat.add(dd, 1n), (U32.is_le(n, U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n)))) && U32.is_le(m, (U32.from_nat(Nat.pow(2n, Nat.add(dd, 1n))) - n : U32))), m)
+
+def wmn.V(-a: Array<V.Val>, +n: U32, +cap: U32, +dd: Nat, +m: U32) -> {Laws.wf.n(V.Val, FW.w.make(~V.Val, FW.Ws{a, n, cap, dd}, m, V.VUnit{})) == n : U32}:
+  wfn.V(Nat.sub(30n, dd), a, n, cap, dd, (U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32))), m)
+
+# the cursor and the value cursor after the links
+def fl.j(ls: List<&2, T.TLink>, c: FW.Fc) -> {Laws.fc.j(FW.fc.links(ls, c)) == Laws.o2(ls, Laws.fc.j(c)) : U32}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +rest}:
+      match l:
+        case T.TL{+a, +b}:
+          match c:
+            case FW.Fc{A, AV, +j, +jv}:
+              fl.j(rest, FW.Fc{Array.set(U32, Array.set(U32, A, j, FW.enc.end(a)), (j + 1 : U32), FW.enc.end(b)), AV, (j + 2 : U32), jv})
+
+def fl.jv(ls: List<&2, T.TLink>, c: FW.Fc) -> {Laws.fc.jv(FW.fc.links(ls, c)) == Laws.fc.jv(c) : U32}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +rest}:
+      match l:
+        case T.TL{+a, +b}:
+          match c:
+            case FW.Fc{A, AV, +j, +jv}:
+              fl.jv(rest, FW.Fc{Array.set(U32, Array.set(U32, A, j, FW.enc.end(a)), (j + 1 : U32), FW.enc.end(b)), AV, (j + 2 : U32), jv})
+
+def tn.o2(ls: List<&2, T.TLink>, +c: U32, +cap: U32, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), Laws.lwd(ls)), U32.to_nat(cap)) == True{} : Bool}) -> {U32.to_nat(Laws.o2(ls, c)) == Nat.add(U32.to_nat(c), Laws.lwd(ls)) : Nat}:
+  match ls:
+    case Nil{}:
+      Equal.sym(Nat, Nat.add(U32.to_nat(c), 0n), U32.to_nat(c), MN.add_zero(U32.to_nat(c)))
+    case Con{l, +rest}:
+      %MN.add_assoc(U32.to_nat(c), 2n, Laws.lwd(rest)) : {U32.to_nat(Laws.o2(rest, (c + 2 : U32))) == _ : Nat}
+      %tn.add(c, 2, cap, Nat.add(2n, Laws.lwd(rest)), MN.le_add_right(2n, Laws.lwd(rest)), hb) : {U32.to_nat(Laws.o2(rest, (c + 2 : U32))) == Nat.add(_, Laws.lwd(rest)) : Nat}
+      tn.o2(rest, (c + 2 : U32), cap, step.b(c, (c + 2 : U32), 2n, Laws.lwd(rest), cap, tn.add(c, 2, cap, Nat.add(2n, Laws.lwd(rest)), MN.le_add_right(2n, Laws.lwd(rest)), hb), hb))
+
+# the value cursor past a value's node
+def jvn.e1(+cv: U32, +Rm: Nat, +vcap: U32, +hvb: {Nat.is_le(Nat.add(U32.to_nat(cv), 1n+Rm), U32.to_nat(vcap)) == True{} : Bool}) -> {Nat.add(U32.to_nat((cv + 1 : U32)), Rm) == Nat.add(U32.to_nat(cv), 1n+Rm) : Nat}:
+  %Equal.sym(Nat, U32.to_nat((cv + 1 : U32)), Nat.add(U32.to_nat(cv), 1n), tn.add(cv, 1, vcap, 1n+Rm, MN.le_add_right(1n, Rm), hvb)) : {Nat.add(_, Rm) == Nat.add(U32.to_nat(cv), 1n+Rm) : Nat}
+  MN.add_assoc(U32.to_nat(cv), 1n, Rm)
+
+# the value cursor past a node: its start plus the node's value count
+def jvn.e.k(+era: Bool, +p: V.Pay, +cv: U32, +Rm: Nat, +vcap: U32, +hvb: {Nat.is_le(Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc.k(era, p), Rm)), U32.to_nat(vcap)) == True{} : Bool}) -> {Nat.add(U32.to_nat(Laws.nd.jv.k(era, p, cv)), Rm) == Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc.k(era, p), Rm)) : Nat}:
+  match era:
+    case True{}:
+      {==}
+    case False{}:
+      match p:
+        case V.PNone{}:
+          {==}
+        case V.PVal{x}:
+          jvn.e1(cv, Rm, vcap, hvb)
+        case V.PFan{f}:
+          {==}
+        case V.PLvl{+n}:
+          {==}
+        case V.PLift{+n, +up, +by}:
+          {==}
+
+def jvn.e(+t: T.TNode, +cv: U32, +Rm: Nat, +vcap: U32, +hvb: {Nat.is_le(Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc(t), Rm)), U32.to_nat(vcap)) == True{} : Bool}) -> {Nat.add(U32.to_nat(Laws.nd.jv(t, cv)), Rm) == Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc(t), Rm)) : Nat}:
+  match t:
+    case T.TN{k, p}:
+      jvn.e.k(FW.enc.era(T.TN{k, p}), p, cv, Rm, vcap, hvb)
+    case T.TF{k, +site, +lvl}:
+      {==}
+
+# the value cursor after the nodes: its start plus their values' count
+def fn.jv(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +vcap: U32, +hvb: {Nat.is_le(Nat.add(U32.to_nat(cv), Laws.nvl(ts)), U32.to_nat(vcap)) == True{} : Bool}) -> {U32.to_nat(Laws.fc.jv(FW.fc.nodes(ts, FW.Fc{A, AV, c, cv}))) == Nat.add(U32.to_nat(cv), Laws.nvl(ts)) : Nat}:
+  match ts:
+    case Nil{}:
+      Equal.sym(Nat, Nat.add(U32.to_nat(cv), 0n), U32.to_nat(cv), MN.add_zero(U32.to_nat(cv)))
+    case Con{+t, +rest}:
+      %Equal.sym(FW.Fc, FW.fc.node(t, FW.Fc{A, AV, c, cv}), FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, A, c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv)}, sh.node(t, A, AV, c, cv)) : {U32.to_nat(Laws.fc.jv(FW.fc.nodes(rest, _))) == Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc(t), Laws.nvl(rest))) : Nat}
+      Equal.trans(Nat, U32.to_nat(Laws.fc.jv(FW.fc.nodes(rest, FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, A, c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv)}))), Nat.add(U32.to_nat(Laws.nd.jv(t, cv)), Laws.nvl(rest)), Nat.add(U32.to_nat(cv), Nat.add(Laws.nd.vc(t), Laws.nvl(rest))), fn.jv(rest, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, A, c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv), vcap, jvn.b(t, cv, Laws.nvl(rest), vcap, hvb)), jvn.e(t, cv, Laws.nvl(rest), vcap, hvb))
+
+# a node's value count at most one; the values' count at most the nodes'
+def vc.le1.k(+era: Bool, +p: V.Pay) -> {Nat.is_le(Laws.nd.vc.k(era, p), 1n) == True{} : Bool}:
+  match era:
+    case True{}:
+      {==}
+    case False{}:
+      match p:
+        case V.PNone{}:
+          {==}
+        case V.PVal{x}:
+          {==}
+        case V.PFan{f}:
+          {==}
+        case V.PLvl{+n}:
+          {==}
+        case V.PLift{+n, +up, +by}:
+          {==}
+
+def vc.le1(+t: T.TNode) -> {Nat.is_le(Laws.nd.vc(t), 1n) == True{} : Bool}:
+  match t:
+    case T.TN{k, p}:
+      vc.le1.k(FW.enc.era(T.TN{k, p}), p)
+    case T.TF{k, +site, +lvl}:
+      {==}
+
+def nvl.le(ts: List<&2, T.TNode>) -> {Nat.is_le(Laws.nvl(ts), List.length(&2, T.TNode, ts)) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +rest}:
+      MN.le_trans(Nat.add(Laws.nd.vc(t), Laws.nvl(rest)), Nat.add(Laws.nd.vc(t), List.length(&2, T.TNode, rest)), Nat.add(1n, List.length(&2, T.TNode, rest)), MN.add_le_add_left(Laws.nvl(rest), List.length(&2, T.TNode, rest), Laws.nd.vc(t), nvl.le(rest)), MN.add_le_add_right(Laws.nd.vc(t), 1n, List.length(&2, T.TNode, rest), vc.le1(t)))
+
+# a copy's index state, its offset plus 3: past 2, and its offset read back
+def o3.le3(+o: U32, e3: {U32.to_nat((o + 3 : U32)) == Nat.add(U32.to_nat(o), 3n) : Nat}) -> MN.le(3n, U32.to_nat((o + 3 : U32))):
+  %Equal.sym(Nat, U32.to_nat((o + 3 : U32)), Nat.add(U32.to_nat(o), 3n), e3) : MN.le(3n, _)
+  %MN.add_comm(3n, U32.to_nat(o)) : MN.le(3n, _)
+  MN.le_add_right(3n, U32.to_nat(o))
+
+def o3.tn(+o: U32, +cap: U32, +R: Nat, +hb: {Nat.is_le(Nat.add(U32.to_nat(o), Nat.add(3n, R)), U32.to_nat(cap)) == True{} : Bool}) -> {U32.to_nat(((o + 3 : U32) - 3 : U32)) == U32.to_nat(o) : Nat}:
+  +e3 = tn.add(o, 3, cap, Nat.add(3n, R), MN.le_add_right(3n, R), hb)
+  %Equal.sym(Nat, U32.to_nat(((o + 3 : U32) - 3 : U32)), Nat.sub(U32.to_nat((o + 3 : U32)), 3n), MU.u32_sub_exact((o + 3 : U32), 3, o3.le3(o, e3))) : {_ == U32.to_nat(o) : Nat}
+  %Equal.sym(Nat, U32.to_nat((o + 3 : U32)), Nat.add(U32.to_nat(o), 3n), e3) : {Nat.sub(_, 3n) == U32.to_nat(o) : Nat}
+  MN.add_sub_cancel(U32.to_nat(o), 3n)
+
+def o3.sub(+o: U32, +cap: U32, +R: Nat, +hb: {Nat.is_le(Nat.add(U32.to_nat(o), Nat.add(3n, R)), U32.to_nat(cap)) == True{} : Bool}) -> {((o + 3 : U32) - 3 : U32) == o : U32}:
+  WL.to_nat_inj(((o + 3 : U32) - 3 : U32), o, o3.tn(o, cap, R, hb))
+
+def o3.gt(+o: U32, +cap: U32, +R: Nat, +hb: {Nat.is_le(Nat.add(U32.to_nat(o), Nat.add(3n, R)), U32.to_nat(cap)) == True{} : Bool}) -> {U32.is_gt((o + 3 : U32), 2) == True{} : Bool}:
+  %Equal.sym(Bool, U32.is_gt((o + 3 : U32), 2), Nat.is_gt(U32.to_nat((o + 3 : U32)), U32.to_nat(2)), MU.u32_is_gt_to_nat((o + 3 : U32), 2)) : {_ == True{} : Bool}
+  %Equal.sym(Nat, U32.to_nat((o + 3 : U32)), Nat.add(U32.to_nat(o), 3n), tn.add(o, 3, cap, Nat.add(3n, R), MN.le_add_right(3n, R), hb)) : {Nat.is_gt(_, 2n) == True{} : Bool}
+  %MN.add_comm(3n, U32.to_nat(o)) : {Nat.is_gt(_, 2n) == True{} : Bool}
+  {==}

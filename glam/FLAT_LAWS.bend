@@ -458,6 +458,14 @@ def ar.esp(a: FW.Ar, +j: U32, t: T.Tpl, +m: U32) -> Data:
             case FW.Ws{av, +vn, +vcap, +vd}:
               ar.esp.k(U32.is_lt(j, icap), Pair.snd(Array<U32>, U32, Array.get(U32, ix, j)), t, m, wa, av, n, vn)
 
+# the fill a room's answer holds
+def wf.n(-T: Data, r: FW.WF<T>) -> U32:
+  match r:
+    case FW.WF{+f, w}:
+      match w:
+        case FW.Ws{a, +n, +cap, +d}:
+          n
+
 def as.esp(r: FW.AS, +j: U32, t: T.Tpl, +m: U32) -> Data:
   match r:
     case FW.AS{d, a}:

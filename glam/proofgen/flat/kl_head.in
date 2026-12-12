@@ -1,0 +1,9 @@
+# The keep's laws
+# ===============
+#
+# The arena's operations keeping its invariant (FL.ar.esp, FL.ar.ok): the
+# index's other entries kept by a write to one (ix.keep), growth keeping
+# the fill (wfn, wmn), the cursors after the links and the value cursor
+# after the nodes (fl.j, fl.jv, tn.o2, fn.jv), the values' count at most
+# the nodes' (nvl.le), a copy's state read back as its offset (o3.*), then
+# the laws by the code's paths. Generated (glam/proofgen/flat/gen_kl.py).

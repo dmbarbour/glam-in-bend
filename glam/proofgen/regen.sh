@@ -69,6 +69,7 @@ run cut.py
 run flat/gen_enc.py
 run flat/gen_join.py
 run flat/gen_keep.py
+run flat/gen_kl.py
 run flat/flat.py
 
 cd "$root"
