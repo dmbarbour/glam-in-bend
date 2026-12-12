@@ -217,3 +217,25 @@ a copy's index entry written as its offset plus 2, as before the refused state
           as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
 +++
           as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+
+=== copy_short flat_keep
+growth copying one entry fewer than the fill, so that the last word of the
+last template copied is lost
+--- flat.bend
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
++++
+      Ws{w.copy(~T, U32.to_nat((n - 1 : U32)), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
+
+=== index_neighbour flat_keep
+a copy's index entry written at the next handle's place, over its entry
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, (k + 1 : U32), (o + 3 : U32)), icap)
+
+=== write_overlap flat_keep
+a template's words started one word early, over the last template's last word
+--- flat.bend
+          enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, n, vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
++++
+          enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, (n - 1 : U32), vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)

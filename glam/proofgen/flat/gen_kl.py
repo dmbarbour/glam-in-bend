@@ -437,7 +437,7 @@ CS=lambda r: f'Laws.as.ok({r}, di)'
 out+=skel('kh', CS, '', '', LS)
 # the shape law: the template matched, the arrays mirrored
 AR=f'FW.Ar{{ix, {CAP("di")}, FW.Ws{{wa, n, {CAP("dd")}, dd}}, FW.Ws{{av, vn, {CAP("vd")}, vd}}}}'
-def top(px, C, XP0, XA0, XPT, hkT, hk0=False):
+def top(px, C, XP0, XA0, XPT, hkT, hk0=False, hj=False):
     TOPP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, -ix: Array<U32>, +di: Nat, -wa: Array<U32>, +n: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vd: Nat, '
           f'hix: {{AD.full(U32, ix, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, hf: {{AD.full(U32, wa, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
           f'hvf: {{AD.full(V.Val, av, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
@@ -445,6 +445,8 @@ def top(px, C, XP0, XA0, XPT, hkT, hk0=False):
     ARg=lambda i,w,v: f'FW.Ar{{{i}, {CAP("di")}, FW.Ws{{{w}, n, {CAP("dd")}, dd}}, FW.Ws{{{v}, vn, {CAP("vd")}, vd}}}}'
     SP=lambda a: f'FW.ar.splice({a}, d, {TPL}, k, made)'
     HK=f'LAB.subst(Array<V.Val>, y => Laws.ar.esp({ARg(TIX,TA,"y")}, k, {TPL}, made), av, {TV}, Equal.sym(Array<V.Val>, {TV}, av, eav), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg(TIX,"y","av")}, k, {TPL}, made), wa, {TA}, Equal.sym(Array<U32>, {TA}, wa, ewa), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg("y","wa","av")}, k, {TPL}, made), ix, {TIX}, Equal.sym(Array<U32>, {TIX}, ix, eix), hk)))'
+    HJ=HK.replace(', k, {TPL}, made)'.format(TPL=TPL), ', j, tj, mj)').replace('hk)))', 'hj)))')
+    XPT2=(f", j, tj, mj, hne, {HJ}" if hj else "")+XPT
     return f"""# the arena's arrays mirrored once, the code's paths over their trees
 def {px}.top({TOPP}, mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mav: LAT.Mirror(V.Val, av)) -> {C(SP(AR))}:
   (+tix, +eix) = mix
@@ -456,7 +458,7 @@ def {px}.top({TOPP}, mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mav: LA
   %eix : {C(SP(ARg("_","wa","av")))}
   %ewa : {C(SP(ARg(TIX,"_","av")))}
   %eav : {C(SP(ARg(TIX,TA,"_")))}
-  {px}.in(d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hixt, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he, U32.is_lt(k, {CAP("di")}), {{==}}, {HK}{(", "+HK) if hk0 else ""}{XPT})"""
+  {px}.in(d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hixt, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he, U32.is_lt(k, {CAP("di")}), {{==}}, {HK}{(", "+HK) if hk0 else ""}{XPT2})"""
 out.append(top('kh', CS, '', '', '', ''))
 out.append(f"""def Laws.flat_keep_shape(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
   match t:
@@ -542,4 +544,103 @@ out.append(f"""def Laws.flat_keep_self(d, t, made, k, ix, di, wa, n, dd, av, vn,
               match q:
                 case (+er1, he):
                   ks.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+# ===== every other entry after the splice
+XJ=snd(TIX,'j')
+AEK=lambda b,x,t,m,A,AV,nf,nvf: f'Laws.ar.esp.k({b}, {x}, {t}, {m}, {A}, {AV}, {nf}, {nvf})'
+ESK=lambda b,x,t,m,A,AV,nf,nvf: f'Laws.esp.k({b}, {x}, {t}, {m}, {A}, {AV}, {nf}, {nvf})'
+SETJ=lambda sv: snd(f'Array.set(U32, {TIX}, k, {sv})','j')
+out.append(f"""# another entry's state kept by the write to k's, their slots apart
+def kj.set.k(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, +jin: Bool, +hjin: {{U32.is_lt(j, {CAP("di")}) == jin : Bool}}, hj0: {AEK("jin",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK("jin",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
+  match jin:
+    case False{{}}:
+      Unit{{}}
+    case True{{}}:
+      %Equal.sym(U32, {SETJ("sv")}, {XJ}, ix.keep(tix, j, k, sv, di, hix, hdi, hjin, hin, hne)) : {AEK("True{}","_","tj","mj","A","AV","nf","nvf")}
+      hj0
+
+def kj.set(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, hj0: {AEK(f"U32.is_lt(j, {CAP('di')})",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK(f"U32.is_lt(j, {CAP('di')})",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
+  kj.set.k(tix, j, k, sv, di, A, AV, nf, nvf, tj, mj, hix, hdi, hin, hne, U32.is_lt(j, {CAP("di")}), {{==}}, hj0)""")
+# --- across growth
+OPAg='ta, tv, n, vn, dd, vd, m, nn, hft, hvft, hd, hvd, hfill, hvfill'
+OPPg=(f'+ta: LAT.Tree<U32>, +tv: LAT.Tree<V.Val>, +n: U32, +vn: U32, +dd: Nat, +vd: Nat, +m: U32, +nn: U32, '
+      f'+hft: {{AD.full(U32, {TA}, dd) == True{{}} : Bool}}, +hvft: {{AD.full(V.Val, {TV}, vd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hvd: {LE("vd","30n")}, '
+      f'+hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}')
+A2g=f'FP.wf.a(U32, FW.w.make(~U32, FW.Ws{{{TA}, n, {CAP("dd")}, dd}}, m, 0))'
+AV2g=f'FP.wf.a(V.Val, FW.w.make(~V.Val, FW.Ws{{{TV}, vn, {CAP("vd")}, vd}}, nn, V.VUnit{{}}))'
+O4P='((x - 3 : U32) + 4 : U32)'
+RRj='Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))'
+def lt4(F, sp1): 
+    HB5o=f'FP.b.head((x - 3 : U32), 5n, {RRj}, {F}, {sp1})'
+    return f'FP.pos.lt((x - 3 : U32), {F}, 4n, 5n, {O4P}, FP.tn.add((x - 3 : U32), 4, {F}, 5n, {{==}}, {HB5o}), {{==}}, {HB5o})'
+def carry(nm, OPP, OPA, A2, AV2, F, FV, trtpl, KWmade, nf, nvf, NFP, SPW, SPV):
+    """an entry's soundness carried across an operation: its template by the
+    transport, its count of nodes made by the operation's keep, its spans"""
+    return f"""# another entry carried across {nm}
+def kj.{nm}2(+have: Bool, +x: U32, +tj: T.Tpl, +mj: U32, {OPP}{NFP}, h: {ESK("have","x","tj","mj",TA,TV,F,FV)}) -> {ESK("have","x","tj","mj",A2,AV2,nf,nvf)}:
+  match have:
+    case False{{}}:
+      Unit{{}}
+    case True{{}}:
+      match tj:
+        case T.Tpl{{+ns2, +ls2, root2, +sz2}}:
+          match root2:
+            case T.TE{{+rn2, +rp2}}:
+              match h:
+                case (+jv, q1):
+                  match q1:
+                    case (tok, q2):
+                      match q2:
+                        case (mw, q3):
+                          match q3:
+                            case (+sp1, +sp2):
+                              (jv, ({trtpl}, (Equal.trans(U32, {snd(A2,O4P)}, {snd(TA,O4P)}, mj, {KWmade}, mw), ({SPW}, {SPV}))))
+
+def kj.{nm}(+b: Bool, +x: U32, +tj: T.Tpl, +mj: U32, {OPP}{NFP}, h: {AEK("b","x","tj","mj",TA,TV,F,FV)}) -> {AEK("b","x","tj","mj",A2,AV2,nf,nvf)}:
+  match b:
+    case False{{}}:
+      Unit{{}}
+    case True{{}}:
+      kj.{nm}2(U32.is_gt(x, 2), x, tj, mj, {OPA}{', nf, nvf, hnf, hnvf' if NFP else ''}, h)"""
+out.append(carry('g', OPPg, OPAg, A2g, AV2g, 'n', 'vn', f'FP.tr.g.tpl({OPAg}, ns2, ls2, rn2, rp2, sz2, (x - 3 : U32), jv, sp1, sp2, tok)', f'FP.gm.U({TA}, n, dd, m, hft, hd, hfill, {O4P}, {lt4("n","sp1")})', 'n', 'vn', '', 'sp1', 'sp2'))
+# --- across the copy-in's writes
+ENCg=f'FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr({FC(TA,TV,"n","vn")}, {NN}, {NL}, FW.enc.end(T.TE{{rn, rp}}), size, made)))'
+OPPe=(f'+ta: LAT.Tree<U32>, +tv: LAT.Tree<V.Val>, +n: U32, +vn: U32, +cap: U32, +d: Nat, +vcap: U32, +vd: Nat, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, '
+      f'+hft: {{AD.full(U32, {TA}, d) == True{{}} : Bool}}, +hd: {LT("d","32n")}, +hc: {LE(TN("cap"),"Nat.pow(2n, d)")}, +hvft: {{AD.full(V.Val, {TV}, vd) == True{{}} : Bool}}, +hvd: {LT("vd","32n")}, +hvc: {LE(TN("vcap"),"Nat.pow(2n, vd)")}, '
+      f'+hb: {LE(f"Nat.add({TN("n")}, Nat.add(5n, {RR}))", TN("cap"))}, +hvb: {LE(f"Nat.add({TN("vn")}, {LN})", TN("vcap"))}')
+OPAe='ta, tv, n, vn, cap, d, vcap, vd, nodes, links, rn, rp, size, made, hft, hd, hc, hvft, hvd, hvc, hb, hvb'
+NFPe=f', +nf: U32, +nvf: U32, +hnf: {LE(TN("n"),TN("nf"))}, +hnvf: {LE(TN("vn"),TN("nvf"))}'
+SPWe=f'MN.le_trans(Nat.add({TN("(x - 3 : U32)")}, Nat.add(5n, {RRj})), {TN("n")}, {TN("nf")}, sp1, hnf)'
+SPVe=f'MN.le_trans(Nat.add({TN("jv")}, Laws.nvl(ns2)), {TN("vn")}, {TN("nvf")}, sp2, hnvf)'
+out.append(carry('e', OPPe, OPAe, f'Laws.fc.words({ENCg})', f'Laws.fc.vals({ENCg})', 'n', 'vn', f'FP.tr.e.tpl({OPAe}, ns2, ls2, rn2, rp2, sz2, (x - 3 : U32), jv, sp1, sp2, tok)', f'FP.kw.enc({OPAe}, {O4P}, {lt4("n","sp1")})', 'nf', 'nvf', NFPe, SPWe, SPVe))
+# --- the others' leaves
+FILLS=lambda A,AV,body: f'LAB.subst(U32, y => {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj",A,AV,"n1","y")}, vn, vn2, Equal.sym(U32, vn2, vn, hn2), LAB.subst(U32, y => {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj",A,AV,"y","vn")}, n, n1, Equal.sym(U32, n1, n, hn1), {body}))'
+VD2LT='MN.lt_of_le_of_lt(vd2, 30n, 32n, hvd2, {==})'; VC2LE='FP.cap.of(vcap2, vd2, hvc2)'
+HJ1=f'LAB.subst(Array<V.Val>, y => {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj",TA1,"y","n","vn")}, av2, {TV1}, Equal.sym(Array<V.Val>, {TV1}, av2, ev1), LAB.subst(Array<U32>, y => {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj","y","av2","n","vn")}, a1, {TA1}, Equal.sym(Array<U32>, {TA1}, a1, ea1), hjg))'
+NLE1=f'LAB.subst(Nat, q => {LE(TN("n1"),"q")}, {EQRHS}, {TN(f"Laws.fc.j({ENC1})")}, Equal.sym(Nat, {TN(f"Laws.fc.j({ENC1})")}, {EQRHS}, fj.eq(nodes, links, rn, rp, size, made, ta1, tv1, n1, vn2, cap1, {HBCx})), MN.le_add_right({TN("n1")}, Nat.add(5n, {RR})))'
+NVLE1=f'LAB.subst(Nat, q => {LE(TN("vn2"),"q")}, Nat.add({TN("vn2")}, Laws.nvl(nodes)), {TN(f"Laws.fc.jv({ENC1})")}, Equal.sym(Nat, {TN(f"Laws.fc.jv({ENC1})")}, Nat.add({TN("vn2")}, Laws.nvl(nodes)), fjv.eq(nodes, links, rn, rp, size, made, ta1, tv1, n1, vn2, vcap2, {HVBCx})), MN.le_add_right({TN("vn2")}, Laws.nvl(nodes)))'
+HJE=f'kj.e(U32.is_lt(j, {CAP("di")}), {XJ}, tj, mj, ta1, tv1, n1, vn2, cap1, d1, vcap2, vd2, nodes, links, rn, rp, size, made, hft1, {D1LT}, {C1LE}, hvft1, {VD2LT}, {VC2LE}, {HBCx}, {HVBCx}, Laws.fc.j({ENC1}), Laws.fc.jv({ENC1}), {NLE1}, {NVLE1}, {FILLS(TA1,TV1,HJ1)})'
+LKO={'same': 'hj0',
+     'set1': f'kj.set(tix, j, k, 1, di, {TA}, {TV}, n, vn, tj, mj, hix, hdi, hin, hne, hj0)',
+     'set2': f'kj.set(tix, j, k, 2, di, {TA}, {TV}, n, vn, tj, mj, hix, hdi, hin, hne, hj0)',
+     'roomref': f'kj.set(tix, j, k, 2, di, a1, av2, n1, vn2, tj, mj, hix, hdi, hin, hne, {FILLS("a1","av2","hjg")})',
+     'copy': f'kj.set(tix, j, k, (n1 + 3 : U32), di, Laws.fc.words({ENC1}), Laws.fc.vals({ENC1}), Laws.fc.j({ENC1}), Laws.fc.jv({ENC1}), tj, mj, hix, hdi, hin, hne, {HJE})'}
+CO=lambda r: f'Laws.as.esp({r}, j, tj, mj)'
+XPo=f', +j: U32, +tj: T.Tpl, +mj: U32, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, +hj0: {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj",TA,TV,"n","vn")}'
+XAo=', j, tj, mj, hne, hj0'
+XPRo=f', +hjg: {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj","FP.wf.a(U32, r1)","FP.wf.a(V.Val, r2)","n","vn")}'
+XAKo=f', kj.g(U32.is_lt(j, {CAP("di")}), {XJ}, tj, mj, ta, tv, n, vn, dd, vd, {M}, {NN}, hft, hvft, hd, hvd, hfill, hvfill, hj0)'
+XACo=', hjg'
+XPCo=f', +hjg: {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj","a1","av2","n","vn")}'
+out+=skel('ko', CO, XPo, XAo, LKO, XPR=XPRo, XAK=XAKo, XAC=XACo, XPC=XPCo)
+out.append(top('ko', CO, f', +j: U32, +tj: T.Tpl, +mj: U32, +hj: Laws.ar.esp({AR}, j, tj, mj), +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}', '', '', '', hj=True))
+out.append(f"""def Laws.flat_keep(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk, j, tj, mj, hj, hne):
+  match t:
+    case T.Tpl{{+nodes, +links, root, +size}}:
+      match root:
+        case T.TE{{+rn, +rp}}:
+          match ht:
+            case (+er0, q):
+              match q:
+                case (+er1, he):
+                  ko.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, j, tj, mj, hj, hne, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 open(OUT,'w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')
