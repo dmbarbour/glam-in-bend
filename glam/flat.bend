@@ -265,13 +265,13 @@ def enc.room(r: WF<U32>, rv: WF<V.Val>, +nodes: List<&2, T.TNode>, +links: List<
 
 # t's words written past the arena's fill, its values past the values',
 # room made for all of them first, a value at most a node: the arena and
-# the offset; room not made, the arena, perhaps grown. The counts bounded
-# first, below 2^28, so that the words' count does not wrap and the
-# counts read back.
-def enc.tpl.b(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32) -> EncR:
+# the offset; room not made, the arena, perhaps grown. The words' count
+# computed in Nat and taken to U32 only where it reads back, so that no
+# count wraps and the counts read back, with no bound written as a
+# constant (the checker keeps a Nat unary).
+def enc.tpl.b(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32, +m: U32) -> EncR:
   match ok:
     case True{}:
-      +m = (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)
       enc.room(w.make(~U32, w, m, 0), w.make(~V.Val, v, nn, V.VUnit{}), nodes, links, enc.end(root), size, made, nn, nl)
     case False{}:
       EncNo{w, v}
@@ -281,7 +281,9 @@ def enc.tpl.k(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
     case T.Tpl{+nodes, +links, +root, +size}:
       +ln = List.length(&2, T.TNode, nodes)
       +ll = List.length(&2, T.TLink, links)
-      enc.tpl.b(Nat.is_lt(ln, 268435456n) && Nat.is_lt(ll, 268435456n), w, v, nodes, links, root, size, made, U32.from_nat(ln), U32.from_nat(ll))
+      +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))
+      +m = U32.from_nat(need)
+      enc.tpl.b(Nat.is_eq(U32.to_nat(m), need), w, v, nodes, links, root, size, made, U32.from_nat(ln), U32.from_nat(ll), m)
 
 def enc.tpl(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
   enc.tpl.k(t, w, v, made)

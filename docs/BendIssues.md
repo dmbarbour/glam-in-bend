@@ -283,7 +283,18 @@ since 2026-12-11.
   through a motive written with `4n` where the law has `Nat.pow(2n, 2n)`;
   and a bit of `P.base`'s mask, `WD.bit(4294967292, k)`, read through
   the literal's `U32.to_nat`.
-- **Workaround:** the one #1291 suggests: each lemma reasons under a
+  The flat law's room (2026-12-12) met it three ways more: a bound
+  written unfolded, `{Nat.is_lt(x, Nat.pow(2n, 32n)) == True}`, checked
+  against the hub's folded `MNat.lt(x, Nat.pow(2n, 32n))`, overflows
+  where the folded form checks; a rewrite whose goal names the power
+  overflows even with `x` a variable; and a count of five successors
+  plus a sum compared against the power is peeled, expanding it.
+- **Workaround:** state a bound against a power folded as the hub states
+  it (`MNat.lt`), abstract the power as a variable `P` with
+  `{Nat.pow(2n, 32n) == P}` passed `{==}` (the hub's own form), and take
+  the `U32` word, not `U32.to_nat(U32.from_nat(k))`, as the variable a
+  bound is about (`results/flat_law/join/arith.bend`, `lt.u`). The one
+  #1291 suggests: each lemma reasons under a
   variable bound and is applied at the power where both forms match
   exactly; a goal holding a power changes only by rewrites under a hole,
   each equation proved by `{==}` where no power appears; a closed fact
