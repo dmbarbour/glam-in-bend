@@ -25,7 +25,9 @@ import ./splice.bend as S
 # template's words equal to the splice of its lists, is the step's next.
 #
 # A template's words at its offset: the node count, the link count, the
-# root (n * 4 + port), the size; then four words a node, [kind * 8 + tag,
+# root (n * 4 + port), the size, the nodes a splice makes (its entry's
+# count, so that a need answered from the arena counts as the entry's
+# splice would); then four words a node, [kind * 8 + tag,
 # a, b, c] (tag 0 no payload, 1 a value, its index in the value table, 2
 # a fan's id (site, instance, level), 3 a level, 4 a lift (n, up, by), 5
 # a fan node (site, level), 6 an eraser, which makes no node); then two
@@ -174,15 +176,20 @@ def enc.links(ls: List<&2, T.TLink>, s: Fe) -> Fe:
           enc.links(rest, enc.w2(s, enc.end(a), enc.end(b)))
 
 # t's words appended: the arena's parts and the offset
-def enc.tpl.k(+t: T.Tpl, w: W, v: P.DT, +o: U32) -> Fe & U32:
+def enc.w1(s: Fe, +a: U32) -> Fe:
+  match s:
+    case Fe{w, v}:
+      Fe{w.app(w, a), v}
+
+def enc.tpl.k(+t: T.Tpl, w: W, v: P.DT, +o: U32, +made: U32) -> Fe & U32:
   match t:
     case T.Tpl{+nodes, +links, +root, +size}:
-      (enc.links(links, enc.nodes(nodes, enc.w4(Fe{w, v}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), enc.end(root), size))), o)
+      (enc.links(links, enc.nodes(nodes, enc.w1(enc.w4(Fe{w, v}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), enc.end(root), size), made))), o)
 
-def enc.tpl(+t: T.Tpl, w: W, v: P.DT) -> Fe & U32:
+def enc.tpl(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
   match w:
     case W{a, +n, +cap, +d}:
-      enc.tpl.k(t, W{a, n, cap, d}, v, n)
+      enc.tpl.k(t, W{a, n, cap, d}, v, n, made)
 
 # Decoding into the splice
 # ========================
@@ -323,7 +330,7 @@ def fl.walk(f: Fr, +root: U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> F
       FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root % 4 : U32)}, path, top, depth, n), w, v}
 
 def fl.copy(h: P.H, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +size: U32, +o: U32) -> FlR:
-  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 4 : U32)}, by)), root, path, top, depth, n)
+  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 5 : U32)}, by)), root, path, top, depth, n)
 
 def fl.h3(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +o: U32) -> FlR:
   (a, +size) = r
@@ -381,34 +388,85 @@ def as.new(r: Fe & U32, d: KD.D, ix: Array<U32>, +icap: U32, +k: U32) -> AS:
     case Fe{w, v}:
       as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
 
-def as.hit(+have: Bool, +once: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: W, v: P.DT, +k: U32, +o2: U32) -> AS:
+def as.hit(+have: Bool, +once: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: W, v: P.DT, +k: U32, +o2: U32, +made: U32) -> AS:
   match have:
     case True{}:
       as.fin(fl.splice(d, w, v, (o2 - 2 : U32)), ix, icap)
     case False{}:
       match once:
         case True{}:
-          as.new(enc.tpl(t, w, v), d, ix, icap, k)
+          as.new(enc.tpl(t, w, v, made), d, ix, icap, k)
         case False{}:
           AS{S.splice(d, t), Ar{Array.set(U32, ix, k, 1), icap, w, v}}
 
-def as.ix(r: Array<U32> & U32, +t: T.Tpl, d: KD.D, +icap: U32, w: W, v: P.DT, +k: U32) -> AS:
+def as.ix(r: Array<U32> & U32, +t: T.Tpl, d: KD.D, +icap: U32, w: W, v: P.DT, +k: U32, +made: U32) -> AS:
   (ix, +o2) = r
-  as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2)
+  as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
 
-def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32) -> AS:
+def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
   match inside:
     case True{}:
       match a:
         case Ar{ix, +icap, w, v}:
-          as.ix(Array.get(U32, ix, k), t, d, icap, w, v, k)
+          as.ix(Array.get(U32, ix, k), t, d, icap, w, v, k, made)
     case False{}:
       AS{S.splice(d, t), a}
 
 # entry k's template t spliced where d waits: from the arena's words,
 # copied in on the first splice; a handle past the arena's index spliced
 # from the lists
-def ar.splice(a: Ar, d: KD.D, +t: T.Tpl, +k: U32) -> AS:
+def ar.splice(a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
   match a:
     case Ar{ix, +icap, w, v}:
-      as.in(U32.is_lt(k, icap), Ar{ix, icap, w, v}, d, t, k)
+      as.in(U32.is_lt(k, icap), Ar{ix, icap, w, v}, d, t, k, made)
+
+# A need answered from the arena (cells-freeze.templates.apply.cheap.flat.lookup)
+# =====================================================================
+#
+# A handle whose template the arena holds is a template entry still, no
+# handle's template changing once the run steps (above), so that a need of
+# it is spliced from its words with no lookup in the book and no chase: its
+# count of nodes made from the words' header. Any other need, the demand
+# and the arena handed back as they were.
+
+type AN is Type:
+  AnHit{d: KD.D, a: Ar, +made: U32}
+  AnMiss{d: KD.D, a: Ar}
+
+def an.fin(r: FlR, ix: Array<U32>, +icap: U32, +made: U32) -> AN:
+  match r:
+    case FlR{d, w, v}:
+      AnHit{d, Ar{ix, icap, w, v}, made}
+
+def an.made(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, d: KD.D, ix: Array<U32>, +icap: U32, +o: U32) -> AN:
+  (wa, +made) = r
+  an.fin(fl.splice(d, W{wa, wn, cap, wd}, v, o), ix, icap, made)
+
+def an.k(+have: Bool, d: KD.D, ix: Array<U32>, +icap: U32, w: W, v: P.DT, +o2: U32) -> AN:
+  match have:
+    case True{}:
+      match w:
+        case W{wa, +wn, +cap, +wd}:
+          an.made(Array.get(U32, wa, (o2 + 2 : U32)), wn, cap, wd, v, d, ix, icap, (o2 - 2 : U32))
+    case False{}:
+      AnMiss{d, Ar{ix, icap, w, v}}
+
+def an.st(r: Array<U32> & U32, d: KD.D, +icap: U32, w: W, v: P.DT) -> AN:
+  (ix, +o2) = r
+  an.k(U32.is_gt(o2, 1), d, ix, icap, w, v, o2)
+
+def an.in(+inside: Bool, a: Ar, d: KD.D, +k: U32) -> AN:
+  match inside:
+    case True{}:
+      match a:
+        case Ar{ix, +icap, w, v}:
+          an.st(Array.get(U32, ix, k), d, icap, w, v)
+    case False{}:
+      AnMiss{d, a}
+
+# the need of handle k, d stopped at its leaf (state 2): spliced from the
+# arena where it holds k's template, else handed back
+def ar.need(a: Ar, d: KD.D, +k: U32) -> AN:
+  match a:
+    case Ar{ix, +icap, w, v}:
+      an.in(U32.is_lt(k, icap), Ar{ix, icap, w, v}, d, k)

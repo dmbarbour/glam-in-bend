@@ -633,19 +633,19 @@ def fl.go.r(r: FW.AS, xs: Srcs, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
     case FW.AS{d, a}:
       go(d, cell, low, b, c, SrsCon{SrcAr{a}, xs})
 
-def fl.go.x(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +k: U32, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
+def fl.go.x(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +k: U32, +made: U32, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
   match x0:
     case SrcAr{a}:
-      fl.go.r(FW.ar.splice(a, d, t, k), xs, cell, low, b, c)
+      fl.go.r(FW.ar.splice(a, d, t, k, made), xs, cell, low, b, c)
     case _:
       go(S.splice(d, t), cell, low, b, c, SrsCon{x0, xs})
 
-def fl.go(d: KD.D, +t: T.Tpl, +k: U32, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
+def fl.go(d: KD.D, +t: T.Tpl, +k: U32, +made: U32, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
   match ss:
     case SrsNil{}:
       go(S.splice(d, t), cell, low, b, c, SrsNil{})
     case SrsCon{x0, xs}:
-      fl.go.x(x0, xs, d, t, k, cell, low, b, c)
+      fl.go.x(x0, xs, d, t, k, made, cell, low, b, c)
 
 def err(msg: String) -> Run:
   RDone{OErrs{[G.Diag{0, msg}]}}
@@ -1333,7 +1333,7 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
     case Some{e}:
       match e:
         case ETpl{+t, +ar, +made, name}:
-          fl.go(d, t, k, cell, low, b, cn.splice.n(c, made), ss)
+          fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
         case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
@@ -1383,12 +1383,36 @@ def is_mark(v: V.Val) -> Bool:
 def mk.cell(+v: V.Val, +b: Book) -> Cv1:
   mk.cell.k(is_mark(v), v, b)
 
+# a need answered from the arena where it holds the handle's template,
+# no lookup in the book and no chase; else chased as before
+# (cells-freeze.templates.apply.cheap.flat.lookup)
+def needed.an(r: FW.AN, xs: Srcs, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AnHit{d, a, +made}:
+      go(d, cell, low, b, cn.splice.n(c, made), SrsCon{SrcAr{a}, xs})
+    case FW.AnMiss{d, a}:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsCon{SrcAr{a}, xs})
+
+def needed.fx(x0: Src, xs: Srcs, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      needed.an(FW.ar.need(a, d, k), xs, k, cell, low, b, c)
+    case _:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsCon{x0, xs})
+
+def needed.fl(d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      needed.fx(x0, xs, d, k, cell, low, b, c)
+
 def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match mk:
     case True{}:
       call.at(d, cell, low, b, c, ss)
     case False{}:
-      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, ss)
+      needed.fl(d, k, cell, low, b, c, ss)
 
 # demand stopped at a leaf (state 2), or at a call's marker
 def needed(r: KD.D & U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -1437,20 +1461,20 @@ def frame.keep.flr(r: FW.AS, xs: Srcs, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b:
     case FW.AS{d, a}:
       frame.keep(d, cx, k, nc, pos, b, c, SrsCon{SrcAr{a}, xs})
 
-def frame.keep.fx(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +h: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+def frame.keep.fx(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +h: U32, +made: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match x0:
     case SrcAr{a}:
-      frame.keep.flr(FW.ar.splice(a, d, t, h), xs, cx, k, nc, pos, b, c)
+      frame.keep.flr(FW.ar.splice(a, d, t, h, made), xs, cx, k, nc, pos, b, c)
     case _:
       frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsCon{x0, xs})
 
 # a template entry h spliced from the arena's words (cheap.flat)
-def frame.keep.fl(d: KD.D, +t: T.Tpl, +h: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+def frame.keep.fl(d: KD.D, +t: T.Tpl, +h: U32, +made: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match ss:
     case SrsNil{}:
       frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsNil{})
     case SrsCon{x0, xs}:
-      frame.keep.fx(x0, xs, d, t, h, cx, k, nc, pos, b, c)
+      frame.keep.fx(x0, xs, d, t, h, made, cx, k, nc, pos, b, c)
 
 def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book) -> Run:
   match r:
@@ -1479,7 +1503,7 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
     case Some{e}:
       match e:
         case ETpl{+t, +ar, +made, name}:
-          frame.keep.fl(d, t, h2, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+          frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
         case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
@@ -1502,12 +1526,35 @@ def frame.need.mk(r: KD.D & Book, cx: Cx, +k: U32, +nc: U32, +pos: U32, c: Cn, s
   (d, b) = r
   frame.keep(d, cx, k, nc, pos, b, c, ss)
 
+# a frame's need answered from the arena where it holds the handle's
+# template (cheap.flat.lookup), else chased as before
+def frame.need.an(r: FW.AN, xs: Srcs, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AnHit{d, a, +made}:
+      frame.keep(d, cx, k, nc, pos, b, cn.splice.n(c, made), SrsCon{SrcAr{a}, xs})
+    case FW.AnMiss{d, a}:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsCon{SrcAr{a}, xs})
+
+def frame.need.fx(x0: Src, xs: Srcs, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      frame.need.an(FW.ar.need(a, d, h2), xs, h2, depth, cx, i, name, k, nc, pos, b, c)
+    case _:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsCon{x0, xs})
+
+def frame.need.fl(d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      frame.need.fx(x0, xs, d, h2, depth, cx, i, name, k, nc, pos, b, c)
+
 def frame.need.m(+mk: Bool, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match mk:
     case True{}:
       frame.need.mk(call.made(mk.val(d), b), cx, k, nc, pos, c, ss)
     case False{}:
-      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, ss)
+      frame.need.fl(d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
 
 def frame.need.l(r: KD.D & U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +h2) = r
