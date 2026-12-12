@@ -1,12 +1,13 @@
 # glam/proofgen
 
-The program that writes `glam/PROOF.bend`, `glam/SERVE_PROOF.bend` and
-`glam/JOIN_PROOF.bend`, kept in git beside the files it writes
+The program that writes `glam/PROOF.bend`, `glam/SERVE_PROOF.bend`,
+`glam/JOIN_PROOF.bend` and `glam/FLAT_PROOF.bend` (the last by the stages
+in `flat/`, its own README), kept in git beside the files it writes
 (`generated-outputs-checked-in`).
 Building and checking glam want Bend alone, since the generated files
 are committed. This directory matters to whoever changes those proofs.
 
-    glam/proofgen/regen.sh          write the three files
+    glam/proofgen/regen.sh          write the four files
     glam/proofgen/regen.sh --check  compare them, writing nothing in glam/
 
 `scripts/check_generated.sh` runs the check, so the gate and the

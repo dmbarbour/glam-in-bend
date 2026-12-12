@@ -1,0 +1,88 @@
+import Base
+import ../../glam/flat.bend as FW
+import ../../vendor/bend-mathlib-full/nat.bend as MN
+import ../../vendor/bend-mathlib-full/u32.bend as MU
+import ../../vendor/lawful-arrays/LAWS.bend as LA
+import ../../vendor/lawful-arrays/PROOF.bend as LAP
+import ../../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../../vendor/lawful-arrays/proof_base.bend as LAB
+import ../../vendor/lawful-arrays/defs.bend as AD
+
+# a comparison below is no equality
+def cmp.lt.ne(+c: Cmp, h: {Cmp.is_lt(c) == True{} : Bool}) -> {Cmp.is_eq(c) == False{} : Bool}:
+  match c:
+    case LT{}:
+      {==}
+    case EQ{}:
+      Empty.absurd({Cmp.is_eq(EQ{}) == False{} : Bool}, LAB.true_ne_false(Equal.sym(Bool, False{}, True{}, h)))
+    case GT{}:
+      Empty.absurd({Cmp.is_eq(GT{}) == False{} : Bool}, LAB.true_ne_false(Equal.sym(Bool, False{}, True{}, h)))
+
+def lt.ne(+a: Nat, +b: Nat, h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_eq(a, b) == False{} : Bool}:
+  cmp.lt.ne(Nat.cmp(a, b), h)
+
+# a shared summand on the left leaves the comparison
+def cmp.shift(+n: Nat, +a: Nat, +b: Nat) -> {Nat.cmp(Nat.add(n, a), Nat.add(n, b)) == Nat.cmp(a, b) : Cmp}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      cmp.shift(p, a, b)
+
+# a cursor plus a small constant, below the cap, in Nat
+def tn.add(+j: U32, +k: U32, +cap: U32, +R: Nat, hk: {Nat.is_le(U32.to_nat(k), R) == True{} : Bool}, hb: {Nat.is_le(Nat.add(U32.to_nat(j), R), U32.to_nat(cap)) == True{} : Bool}) -> {U32.to_nat((j + k : U32)) == Nat.add(U32.to_nat(j), U32.to_nat(k)) : Nat}:
+  MU.u32_add_exact(j, k, MN.lt_of_le_of_lt(Nat.add(U32.to_nat(j), U32.to_nat(k)), U32.to_nat(cap), Nat.pow(2n, 32n), MN.le_trans(Nat.add(U32.to_nat(j), U32.to_nat(k)), Nat.add(U32.to_nat(j), R), U32.to_nat(cap), MN.add_le_add_left(U32.to_nat(k), R, U32.to_nat(j), hk), hb), MU.u32_to_nat_lt(cap)))
+
+# a comparison of sums sharing a left summand, from their right ones'
+def sh.lt(+n: Nat, +a: Nat, +b: Nat, h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_lt(Nat.add(n, a), Nat.add(n, b)) == True{} : Bool}:
+  %Equal.sym(Cmp, Nat.cmp(Nat.add(n, a), Nat.add(n, b)), Nat.cmp(a, b), cmp.shift(n, a, b)) : {Cmp.is_lt(_) == True{} : Bool}
+  h
+
+def sh.ne(+n: Nat, +a: Nat, +b: Nat, h: {Nat.is_eq(a, b) == False{} : Bool}) -> {Nat.is_eq(Nat.add(n, a), Nat.add(n, b)) == False{} : Bool}:
+  %Equal.sym(Cmp, Nat.cmp(Nat.add(n, a), Nat.add(n, b)), Nat.cmp(a, b), cmp.shift(n, a, b)) : {Cmp.is_eq(_) == False{} : Bool}
+  h
+
+# a position at the cursor plus k, k below the budget R, under the cap
+def pos.lt(+j: U32, +cap: U32, +k: Nat, +R: Nat, +p: U32, e: {U32.to_nat(p) == Nat.add(U32.to_nat(j), k) : Nat}, hk: {Nat.is_lt(k, R) == True{} : Bool}, hb: {Nat.is_le(Nat.add(U32.to_nat(j), R), U32.to_nat(cap)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(p), U32.to_nat(cap)) == True{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat(p), Nat.add(U32.to_nat(j), k), e) : {Nat.is_lt(_, U32.to_nat(cap)) == True{} : Bool}
+  MN.lt_of_lt_of_le(Nat.add(U32.to_nat(j), k), Nat.add(U32.to_nat(j), R), U32.to_nat(cap), sh.lt(U32.to_nat(j), k, R, hk), hb)
+
+def sl.lt(+p: U32, +d: Nat, +cap: U32, hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, hp: {Nat.is_lt(U32.to_nat(p), U32.to_nat(cap)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(p), Nat.pow(2n, d)) == True{} : Bool}:
+  MN.lt_of_lt_of_le(U32.to_nat(p), U32.to_nat(cap), Nat.pow(2n, d), hp, hc)
+
+# two positions' slots apart: below the cap, 2^d, their values apart
+def apart(+p: U32, +q: U32, +d: Nat, +cap: U32, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, hp: {Nat.is_lt(U32.to_nat(p), U32.to_nat(cap)) == True{} : Bool}, hq: {Nat.is_lt(U32.to_nat(q), U32.to_nat(cap)) == True{} : Bool}, hne: {Nat.is_eq(U32.to_nat(p), U32.to_nat(q)) == False{} : Bool}) -> {Nat.is_eq(AD.slot(p, d), AD.slot(q, d)) == False{} : Bool}:
+  %Equal.sym(Nat, AD.slot(p, d), U32.to_nat(p), LA.slot_small(p, d, sl.lt(p, d, cap, hc, hp))) : {Nat.is_eq(_, AD.slot(q, d)) == False{} : Bool}
+  %Equal.sym(Nat, AD.slot(q, d), U32.to_nat(q), LA.slot_small(q, d, sl.lt(q, d, cap, hc, hq))) : {Nat.is_eq(U32.to_nat(p), _) == False{} : Bool}
+  hne
+
+# two positions at the cursor plus a and b, a and b apart
+def ne.pos(+j: U32, +a: Nat, +b: Nat, +p: U32, +q: U32, ep: {U32.to_nat(p) == Nat.add(U32.to_nat(j), a) : Nat}, eq: {U32.to_nat(q) == Nat.add(U32.to_nat(j), b) : Nat}, h: {Nat.is_eq(a, b) == False{} : Bool}) -> {Nat.is_eq(U32.to_nat(p), U32.to_nat(q)) == False{} : Bool}:
+  %Equal.sym(Nat, U32.to_nat(p), Nat.add(U32.to_nat(j), a), ep) : {Nat.is_eq(_, U32.to_nat(q)) == False{} : Bool}
+  %Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(j), b), eq) : {Nat.is_eq(Nat.add(U32.to_nat(j), a), _) == False{} : Bool}
+  sh.ne(U32.to_nat(j), a, b, h)
+
+# the encoder's four writes at the cursor read back: word 0
+def w4.rd0(+tw: LAT.Tree<U32>, +j: U32, +cap: U32, +d: Nat, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +hf: {AD.full(U32, LAT.fromT(U32, tw), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(j), 4n), U32.to_nat(cap)) == True{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), j)) == x0 : U32}:
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), j)), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), j)), LA.get_set_other(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), d, (j + 3 : U32), j, x3, LA.set_full(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), d, (j + 2 : U32), x2, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf))), hd, apart((j + 3 : U32), j, d, cap, hc, pos.lt(j, cap, 3n, 4n, (j + 3 : U32), tn.add(j, 3, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 0n, 4n, j, Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==}, hb), ne.pos(j, 3n, 0n, (j + 3 : U32), j, tn.add(j, 3, cap, 4n, {==}, hb), Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==})))) : {_ == x0 : U32}
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), j)), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), j)), LA.get_set_other(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), d, (j + 2 : U32), j, x2, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf)), hd, apart((j + 2 : U32), j, d, cap, hc, pos.lt(j, cap, 2n, 4n, (j + 2 : U32), tn.add(j, 2, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 0n, 4n, j, Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==}, hb), ne.pos(j, 2n, 0n, (j + 2 : U32), j, tn.add(j, 2, cap, 4n, {==}, hb), Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==})))) : {_ == x0 : U32}
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), j)), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), j)), LA.get_set_other(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), j, x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf), hd, apart((j + 1 : U32), j, d, cap, hc, pos.lt(j, cap, 1n, 4n, (j + 1 : U32), tn.add(j, 1, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 0n, 4n, j, Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==}, hb), ne.pos(j, 1n, 0n, (j + 1 : U32), j, tn.add(j, 1, cap, 4n, {==}, hb), Equal.sym(Nat, Nat.add(U32.to_nat(j), 0n), U32.to_nat(j), MN.add_zero(U32.to_nat(j))), {==})))) : {_ == x0 : U32}
+  LA.get_set_same(U32, LAT.fromT(U32, tw), j, x0)
+
+# the encoder's four writes at the cursor read back: word 1
+def w4.rd1(+tw: LAT.Tree<U32>, +j: U32, +cap: U32, +d: Nat, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +hf: {AD.full(U32, LAT.fromT(U32, tw), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(j), 4n), U32.to_nat(cap)) == True{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), (j + 1 : U32))) == x1 : U32}:
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), (j + 1 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 1 : U32))), LA.get_set_other(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), d, (j + 3 : U32), (j + 1 : U32), x3, LA.set_full(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), d, (j + 2 : U32), x2, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf))), hd, apart((j + 3 : U32), (j + 1 : U32), d, cap, hc, pos.lt(j, cap, 3n, 4n, (j + 3 : U32), tn.add(j, 3, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 1n, 4n, (j + 1 : U32), tn.add(j, 1, cap, 4n, {==}, hb), {==}, hb), ne.pos(j, 3n, 1n, (j + 3 : U32), (j + 1 : U32), tn.add(j, 3, cap, 4n, {==}, hb), tn.add(j, 1, cap, 4n, {==}, hb), {==})))) : {_ == x1 : U32}
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 1 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 1 : U32))), LA.get_set_other(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), d, (j + 2 : U32), (j + 1 : U32), x2, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf)), hd, apart((j + 2 : U32), (j + 1 : U32), d, cap, hc, pos.lt(j, cap, 2n, 4n, (j + 2 : U32), tn.add(j, 2, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 1n, 4n, (j + 1 : U32), tn.add(j, 1, cap, 4n, {==}, hb), {==}, hb), ne.pos(j, 2n, 1n, (j + 2 : U32), (j + 1 : U32), tn.add(j, 2, cap, 4n, {==}, hb), tn.add(j, 1, cap, 4n, {==}, hb), {==})))) : {_ == x1 : U32}
+  LA.get_set_same(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1)
+
+# the encoder's four writes at the cursor read back: word 2
+def w4.rd2(+tw: LAT.Tree<U32>, +j: U32, +cap: U32, +d: Nat, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +hf: {AD.full(U32, LAT.fromT(U32, tw), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(j), 4n), U32.to_nat(cap)) == True{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), (j + 2 : U32))) == x2 : U32}:
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), (j + 2 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 2 : U32))), LA.get_set_other(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), d, (j + 3 : U32), (j + 2 : U32), x3, LA.set_full(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), d, (j + 2 : U32), x2, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), d, (j + 1 : U32), x1, LA.set_full(U32, LAT.fromT(U32, tw), d, j, x0, hf))), hd, apart((j + 3 : U32), (j + 2 : U32), d, cap, hc, pos.lt(j, cap, 3n, 4n, (j + 3 : U32), tn.add(j, 3, cap, 4n, {==}, hb), {==}, hb), pos.lt(j, cap, 2n, 4n, (j + 2 : U32), tn.add(j, 2, cap, 4n, {==}, hb), {==}, hb), ne.pos(j, 3n, 2n, (j + 3 : U32), (j + 2 : U32), tn.add(j, 3, cap, 4n, {==}, hb), tn.add(j, 2, cap, 4n, {==}, hb), {==})))) : {_ == x2 : U32}
+  LA.get_set_same(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2)
+
+# the encoder's four writes at the cursor read back: word 3
+def w4.rd3(+tw: LAT.Tree<U32>, +j: U32, +cap: U32, +d: Nat, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +hf: {AD.full(U32, LAT.fromT(U32, tw), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(j), 4n), U32.to_nat(cap)) == True{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), (j + 3 : U32))) == x3 : U32}:
+  LA.get_set_same(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3)
+
+def main() -> U32:
+  0

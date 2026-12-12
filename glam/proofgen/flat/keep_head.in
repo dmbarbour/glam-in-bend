@@ -1,0 +1,10 @@
+# The keep's machinery: an entry's soundness carried across an operation
+# ======================================================================
+#
+# Per-read transport: an induction over an entry's template rewriting each
+# read by the operation's keep lemma, generated once per operation, a
+# later template's writes past the fills (kw.enc, kv.enc; tr.e.*) and
+# growth (gm.U, gm.V through the copy's keeps ck.lo, ck.in; tr.g.*). A
+# proof function cannot be used twice, so each keep is a lemma called at
+# each read. Generated (glam/proofgen/flat/gen_keep.py); the
+# keep's law is to use it.

@@ -1,0 +1,76 @@
+# the nodes' writes keep a word below the cursor
+def kn.w(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +p: U32, +cap: U32, +d: Nat, hf: {AD.full(U32, A, d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), Laws.nwd(ts)), U32.to_nat(cap)) == True{} : Bool}, +hp: {Nat.is_lt(U32.to_nat(p), U32.to_nat(c)) == True{} : Bool}, m: LAT.Mirror(U32, A)) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.nodes(ts, FW.Fc{A, AV, c, cv})), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, A, p)) : U32}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +rest}:
+      (+tw, +e) = m
+      +hft = LAP.full_t(U32, A, tw, d, e, hf)
+      %e : {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.nodes(Con{t, rest}, FW.Fc{_, AV, c, cv})), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, _, p)) : U32}
+      %Equal.sym(FW.Fc, FW.fc.node(t, FW.Fc{LAT.fromT(U32, tw), AV, c, cv}), FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv)}, sh.node(t, LAT.fromT(U32, tw), AV, c, cv)) : {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.nodes(rest, _)), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), p)) : U32}
+      %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.nodes(rest, FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv)})), p)), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), p)), kn.w(rest, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv), p, cap, d, LA.set_full(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, LAT.fromT(U32, tw), d, c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), hft)))), hd, hc, step.b(c, (c + 4 : U32), 4n, Laws.nwd(rest), cap, tn.add(c, 4, cap, Nat.add(4n, Laws.nwd(rest)), MN.le_add_right(4n, Laws.nwd(rest)), hb), hb), lt.step(p, c, (c + 4 : U32), 4n, tn.add(c, 4, cap, Nat.add(4n, Laws.nwd(rest)), MN.le_add_right(4n, Laws.nwd(rest)), hb), hp), LAT.mirror(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))))))) : {_ == Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), p)) : U32}
+      k4(tw, c, cap, d, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), p, hft, hd, hc, b.head(c, 4n, Laws.nwd(rest), cap, hb), hp)
+
+# the links' writes keep a word below the cursor
+def kl.w.x(ls: List<&2, T.TLink>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +p: U32, +cap: U32, +d: Nat, hf: {AD.full(U32, A, d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), Laws.lwd(ls)), U32.to_nat(cap)) == True{} : Bool}, +hp: {Nat.is_lt(U32.to_nat(p), U32.to_nat(c)) == True{} : Bool}, m: LAT.Mirror(U32, A)) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.links(ls, FW.Fc{A, AV, c, cv})), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, A, p)) : U32}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +rest}:
+      match l:
+        case T.TL{+a, +b}:
+          (+tw, +e) = m
+          +hft = LAP.full_t(U32, A, tw, d, e, hf)
+          %e : {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.links(Con{T.TL{a, b}, rest}, FW.Fc{_, AV, c, cv})), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, _, p)) : U32}
+          %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.links(rest, FW.Fc{Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, FW.enc.end(a)), (c + 1 : U32), FW.enc.end(b)), AV, (c + 2 : U32), cv})), p)), Pair.snd(Array<U32>, U32, Array.get(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, FW.enc.end(a)), (c + 1 : U32), FW.enc.end(b)), p)), kl.w.x(rest, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, FW.enc.end(a)), (c + 1 : U32), FW.enc.end(b)), AV, (c + 2 : U32), cv, p, cap, d, LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), c, FW.enc.end(a)), d, (c + 1 : U32), FW.enc.end(b), LA.set_full(U32, LAT.fromT(U32, tw), d, c, FW.enc.end(a), hft)), hd, hc, step.b(c, (c + 2 : U32), 2n, Laws.lwd(rest), cap, tn.add(c, 2, cap, Nat.add(2n, Laws.lwd(rest)), MN.le_add_right(2n, Laws.lwd(rest)), hb), hb), lt.step(p, c, (c + 2 : U32), 2n, tn.add(c, 2, cap, Nat.add(2n, Laws.lwd(rest)), MN.le_add_right(2n, Laws.lwd(rest)), hb), hp), LAT.mirror(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, FW.enc.end(a)), (c + 1 : U32), FW.enc.end(b))))) : {_ == Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), p)) : U32}
+          k2(tw, c, cap, d, FW.enc.end(a), FW.enc.end(b), p, hft, hd, hc, b.head(c, 2n, Laws.lwd(rest), cap, hb), hp)
+
+def kl.w(ls: List<&2, T.TLink>, c: FW.Fc, +p: U32, +cap: U32, +d: Nat, hf: {AD.full(U32, Laws.fc.words(c), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(Laws.fc.j(c)), Laws.lwd(ls)), U32.to_nat(cap)) == True{} : Bool}, +hp: {Nat.is_lt(U32.to_nat(p), U32.to_nat(Laws.fc.j(c))) == True{} : Bool}) -> {Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(FW.fc.links(ls, c)), p)) == Pair.snd(Array<U32>, U32, Array.get(U32, Laws.fc.words(c), p)) : U32}:
+  match c:
+    case FW.Fc{A, AV, +j, +jv}:
+      kl.w.x(ls, A, AV, j, jv, p, cap, d, hf, hd, hc, hb, hp, LAT.mirror(U32, A))
+
+# the links write no value
+def kl.v(ls: List<&2, T.TLink>, c: FW.Fc) -> {Laws.fc.vals(FW.fc.links(ls, c)) == Laws.fc.vals(c) : Array<V.Val>}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +rest}:
+      match l:
+        case T.TL{+a, +b}:
+          match c:
+            case FW.Fc{A, AV, +j, +jv}:
+              kl.v(rest, FW.Fc{Array.set(U32, Array.set(U32, A, j, FW.enc.end(a)), (j + 1 : U32), FW.enc.end(b)), AV, (j + 2 : U32), jv})
+
+# the cursor after the nodes
+def fn.j(ts: List<&2, T.TNode>, c: FW.Fc) -> {Laws.fc.j(FW.fc.nodes(ts, c)) == Laws.o4(ts, Laws.fc.j(c)) : U32}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +rest}:
+      match c:
+        case FW.Fc{A, AV, +j, +jv}:
+          %Equal.sym(FW.Fc, FW.fc.node(t, FW.Fc{A, AV, j, jv}), FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, A, j, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), nd.av(t, AV, jv), (j + 4 : U32), Laws.nd.jv(t, jv)}, sh.node(t, A, AV, j, jv)) : {Laws.fc.j(FW.fc.nodes(rest, _)) == Laws.o4(rest, (j + 4 : U32)) : U32}
+          fn.j(rest, FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, A, j, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), (j + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, jv)))), nd.av(t, AV, jv), (j + 4 : U32), Laws.nd.jv(t, jv)})
+
+# the cursor after the nodes, in Nat
+def tn.o4(ts: List<&2, T.TNode>, +c: U32, +cap: U32, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), Laws.nwd(ts)), U32.to_nat(cap)) == True{} : Bool}) -> {U32.to_nat(Laws.o4(ts, c)) == Nat.add(U32.to_nat(c), Laws.nwd(ts)) : Nat}:
+  match ts:
+    case Nil{}:
+      Equal.sym(Nat, Nat.add(U32.to_nat(c), 0n), U32.to_nat(c), MN.add_zero(U32.to_nat(c)))
+    case Con{t, +rest}:
+      %MN.add_assoc(U32.to_nat(c), 4n, Laws.nwd(rest)) : {U32.to_nat(Laws.o4(rest, (c + 4 : U32))) == _ : Nat}
+      %tn.add(c, 4, cap, Nat.add(4n, Laws.nwd(rest)), MN.le_add_right(4n, Laws.nwd(rest)), hb) : {U32.to_nat(Laws.o4(rest, (c + 4 : U32))) == Nat.add(_, Laws.nwd(rest)) : Nat}
+      tn.o4(rest, (c + 4 : U32), cap, step.b(c, (c + 4 : U32), 4n, Laws.nwd(rest), cap, tn.add(c, 4, cap, Nat.add(4n, Laws.nwd(rest)), MN.le_add_right(4n, Laws.nwd(rest)), hb), hb))
+
+# the words full after the nodes
+def fn.full(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +d: Nat, hf: {AD.full(U32, A, d) == True{} : Bool}, m: LAT.Mirror(U32, A)) -> {AD.full(U32, Laws.fc.words(FW.fc.nodes(ts, FW.Fc{A, AV, c, cv})), d) == True{} : Bool}:
+  match ts:
+    case Nil{}:
+      hf
+    case Con{+t, +rest}:
+      (+tw, +e) = m
+      +hft = LAP.full_t(U32, A, tw, d, e, hf)
+      %e : {AD.full(U32, Laws.fc.words(FW.fc.nodes(Con{t, rest}, FW.Fc{_, AV, c, cv})), d) == True{} : Bool}
+      %Equal.sym(FW.Fc, FW.fc.node(t, FW.Fc{LAT.fromT(U32, tw), AV, c, cv}), FW.Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv)}, sh.node(t, LAT.fromT(U32, tw), AV, c, cv)) : {AD.full(U32, Laws.fc.words(FW.fc.nodes(rest, _)), d) == True{} : Bool}
+      fn.full(rest, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), nd.av(t, AV, cv), (c + 4 : U32), Laws.nd.jv(t, cv), d, LA.set_full(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), d, (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), LA.set_full(U32, LAT.fromT(U32, tw), d, c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))), hft)))), LAT.mirror(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, tw), c, Laws.nx0(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 1 : U32), Laws.nx1(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 2 : U32), Laws.nx2(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv)))), (c + 3 : U32), Laws.nx3(FW.enc.words(t, FW.enc.era(t), Laws.nd.vi(t, cv))))))

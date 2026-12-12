@@ -1,0 +1,14 @@
+# The join: the arena's copy-in
+# =============================
+#
+# flat_new by the code's own calls: the encoder's count test, true, gives
+# the counts read back (bn.of, bl.of); the room's answers, true, give the
+# room (room, hb.of, hvb.of); the arena's growth keeps its arrays full,
+# its depth 30 at most, its capacity 2^depth's word (wr.U, wr.V);
+# flat_encode then flat_decode, over the mirrors of the arrays written,
+# close the words' branch; every refusal falls to the list splice by
+# computation. Learned: a bound against 2^32 stated folded (MN.lt, as the
+# hub states it); the word, not U32.to_nat(U32.from_nat(k)), the variable
+# a bound is about; a fact about U32.to_nat(U32.from_nat(k)) carried by
+# LAB.subst, where a % rewrite of the same goal normalized it and
+# overflowed. Generated (glam/proofgen/flat/gen_join.py).

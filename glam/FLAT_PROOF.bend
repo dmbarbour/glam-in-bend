@@ -959,6 +959,9 @@ def Laws.flat_decode(d, t, tw, wn, cap, wd, tv, vn, vcap, vd, o, jv, hp):
                                                 case (hn, hl):
                                                   lf.leaf(KS.d.at(h, top), tw, wn, cap, wd, tv, vn, vcap, vd, path, top, depth, kn, nodes, links, rn, rp, size, o, q2 => tp.go(q2, tw, wn, cap, wd, tv, vn, vcap, vd, path, top, depth, kn, nodes, links, rn, rp, size, o, jv, hw0, hw1, hw2, hw3, bn, bl, er0, er1, hn, hl))
 
+def Laws.flat_decode_met(x, y):
+  ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, (({==}, (Unit{}, ({==}, ({==}, ({==}, (Unit{}, ({==}, (Unit{}, ({==}, (Unit{}, ({==}, ({==}, Unit{})))))))))))), ({==}, ({==}, (({==}, {==}), (({==}, {==}), ({==}, ({==}, (({==}, {==}), (({==}, {==}), Unit{})))))))))))))))))
+
 # The encoder
 # ===========
 #
@@ -968,7 +971,7 @@ def Laws.flat_decode(d, t, tw, wn, cap, wd, tv, vn, vcap, vd, o, jv, hp):
 # mirrored at each step as ENTRY_PROOF's kg mirrors its own; positions
 # compared through their values in Nat (tn.add, the hub's
 # u32_add_exact), their slots apart below the capacity (apart, the hub's
-# slot_small). Generated once (results/flat_law/gen_enc.py).
+# slot_small). Generated (glam/proofgen/flat/gen_enc.py).
 
 # a comparison below is no equality
 def cmp.lt.ne(+c: Cmp, h: {Cmp.is_lt(c) == True{} : Bool}) -> {Cmp.is_eq(c) == False{} : Bool}:
@@ -1500,7 +1503,7 @@ def Laws.flat_encode(A, AV, n, vn, cap, d, vcap, vd, nodes, links, rn, rp, size,
 # hub states it); the word, not U32.to_nat(U32.from_nat(k)), the variable
 # a bound is about; a fact about U32.to_nat(U32.from_nat(k)) carried by
 # LAB.subst, where a % rewrite of the same goal normalized it and
-# overflowed. Generated once (results/flat_law/join/gen_join.py).
+# overflowed. Generated (glam/proofgen/flat/gen_join.py).
 
 # the words the nodes and links take, by their counts
 def nwd.len(ts: List<&2, T.TNode>) -> {Laws.nwd(ts) == Nat.mul(List.length(&2, T.TNode, ts), 4n) : Nat}:
@@ -1783,54 +1786,6 @@ def Laws.flat_new(d, t, a, n, dd, av, vn, vd, made, ix, icap, k, hf, hd, hvf, hv
                 case (+er1, he):
                   jb(nodes, links, rn, rp, size, made, d, ix, icap, k, Nat.is_eq(U32.to_nat(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(List.length(&2, T.TNode, nodes), 4n), Nat.mul(List.length(&2, T.TLink, links), 2n))))), Nat.add(5n, Nat.add(Nat.mul(List.length(&2, T.TNode, nodes), 4n), Nat.mul(List.length(&2, T.TLink, links), 2n)))), {==}, a, n, dd, av, vn, vd, hf, hd, hvf, hvd, er0, er1, he, LAT.mirror(U32, a), LAT.mirror(V.Val, av))
 
-# Every splice: an entry's state read
-# ===================================
-#
-# flat_splice: the index read through its mirror, the entry's state
-# split: copied, flat_decode over the arena's arrays; spliced once,
-# flat_new; any other state, or a handle past the index, the lists by
-# computation.
-
-# an entry neither copied nor spliced once: the lists, its state kept or
-# made "spliced once"
-def sp.cold(+never: Bool, -t: T.Tpl, d: KD.D, -ix: Array<U32>, +icap: U32, -w: FW.Ws<U32>, -v: FW.Ws<V.Val>, +k: U32) -> {Laws.as.d(FW.as.cold(never, t, d, ix, icap, w, v, k)) == S.splice(d, t) : KD.D}:
-  match never:
-    case True{}:
-      {==}
-    case False{}:
-      {==}
-
-# the entry's state read: copied, its words; spliced once, the copy-in;
-# else the lists
-def sp.hit(+have: Bool, +once: Bool, +x: U32, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, wa: Array<U32>, +n: U32, +dd: Nat, av: Array<V.Val>, +vn: U32, +vd: Nat, +k: U32, +made: U32, hf: {AD.full(U32, wa, dd) == True{} : Bool}, +hd: {Nat.is_le(dd, 30n) == True{} : Bool}, hvf: {AD.full(V.Val, av, vd) == True{} : Bool}, +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}, ht: Laws.tf.ok(t), he: Laws.ent.ok.k(have, x, t, wa, av)) -> {Laws.as.d(FW.as.hit(have, once, t, d, ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k, x, made)) == S.splice(d, t) : KD.D}:
-  match have:
-    case True{}:
-      match he:
-        case (+jv, hp):
-          %Equal.sym(FW.FlR, FW.fl.splice(d, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, (x - 3 : U32)), FW.FlR{S.splice(d, t), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, flat_decode.arr(d, t, wa, n, U32.from_nat(Nat.pow(2n, dd)), dd, av, vn, U32.from_nat(Nat.pow(2n, vd)), vd, (x - 3 : U32), jv, hp, LAT.mirror(U32, wa), LAT.mirror(V.Val, av))) : {Laws.as.d(FW.as.fin(_, ix, icap)) == S.splice(d, t) : KD.D}
-          {==}
-    case False{}:
-      match once:
-        case True{}:
-          Laws.flat_new(d, t, wa, n, dd, av, vn, vd, made, ix, icap, k, hf, hd, hvf, hvd, ht)
-        case False{}:
-          sp.cold(U32.is_eq(x, 0), t, d, ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k)
-
-# inside the arena's index, the entry read through the index's mirror;
-# past it, the lists
-def sp.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, wa: Array<U32>, +n: U32, +dd: Nat, av: Array<V.Val>, +vn: U32, +vd: Nat, +k: U32, +made: U32, hf: {AD.full(U32, wa, dd) == True{} : Bool}, +hd: {Nat.is_le(dd, 30n) == True{} : Bool}, hvf: {AD.full(V.Val, av, vd) == True{} : Bool}, +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}, ht: Laws.tf.ok(t), he: Laws.ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), t, wa, av), m: LAT.Mirror(U32, ix)) -> {Laws.as.d(FW.as.in(inside, FW.Ar{ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}:
-  match inside:
-    case True{}:
-      (+tix, +e) = m
-      %e : {Laws.as.d(FW.as.in(True{}, FW.Ar{_, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
-      %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tix), k), (LAT.fromT(U32, tix), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k))), LAT.get_pair_t(U32, tix, k)) : {Laws.as.d(FW.as.ix(_, t, d, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k, made)) == S.splice(d, t) : KD.D}
-      sp.hit(U32.is_gt(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), 2), U32.is_eq(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), 1), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), d, t, LAT.fromT(U32, tix), icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, LAB.subst(Array<U32>, y => Laws.ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, y, k)), t, wa, av), ix, LAT.fromT(U32, tix), Equal.sym(Array<U32>, LAT.fromT(U32, tix), ix, e), he))
-    case False{}:
-      {==}
-
-def Laws.flat_splice(d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he):
-  sp.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he, LAT.mirror(U32, ix))
-
 # The keep's machinery: an entry's soundness carried across an operation
 # ======================================================================
 #
@@ -1839,7 +1794,7 @@ def Laws.flat_splice(d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf
 # later template's writes past the fills (kw.enc, kv.enc; tr.e.*) and
 # growth (gm.U, gm.V through the copy's keeps ck.lo, ck.in; tr.g.*). A
 # proof function cannot be used twice, so each keep is a lemma called at
-# each read. Generated once (results/flat_law/keep/gen_keep.py); the
+# each read. Generated (glam/proofgen/flat/gen_keep.py); the
 # keep's law is to use it.
 
 # 5 writes from the cursor keep a word below it
@@ -2185,5 +2140,50 @@ def tr.g.tpl(+ta: LAT.Tree<U32>, +tv: LAT.Tree<V.Val>, +n: U32, +vn: U32, +dd: N
                                     case (hn, hl):
                                       (Equal.trans(U32, Pair.snd(Array<U32>, U32, Array.get(U32, wf.a(U32, FW.w.make(~U32, FW.Ws{LAT.fromT(U32, ta), n, U32.from_nat(Nat.pow(2n, dd)), dd}, m, 0)), o)), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, ta), o)), U32.from_nat(List.length(&2, T.TNode, ns2)), gm.U(LAT.fromT(U32, ta), n, dd, m, hft, hd, hfill, o, pos.lt(o, n, 0n, 5n, o, Equal.sym(Nat, Nat.add(U32.to_nat(o), 0n), U32.to_nat(o), MN.add_zero(U32.to_nat(o))), {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp))), h0), (Equal.trans(U32, Pair.snd(Array<U32>, U32, Array.get(U32, wf.a(U32, FW.w.make(~U32, FW.Ws{LAT.fromT(U32, ta), n, U32.from_nat(Nat.pow(2n, dd)), dd}, m, 0)), (o + 1 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, ta), (o + 1 : U32))), U32.from_nat(List.length(&2, T.TLink, ls2)), gm.U(LAT.fromT(U32, ta), n, dd, m, hft, hd, hfill, (o + 1 : U32), pos.lt(o, n, 1n, 5n, (o + 1 : U32), tn.add(o, 1, n, 5n, {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp)), {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp))), h1), (Equal.trans(U32, Pair.snd(Array<U32>, U32, Array.get(U32, wf.a(U32, FW.w.make(~U32, FW.Ws{LAT.fromT(U32, ta), n, U32.from_nat(Nat.pow(2n, dd)), dd}, m, 0)), (o + 2 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, ta), (o + 2 : U32))), ((rn2 * 4 : U32) + rp2 : U32), gm.U(LAT.fromT(U32, ta), n, dd, m, hft, hd, hfill, (o + 2 : U32), pos.lt(o, n, 2n, 5n, (o + 2 : U32), tn.add(o, 2, n, 5n, {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp)), {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp))), h2), (Equal.trans(U32, Pair.snd(Array<U32>, U32, Array.get(U32, wf.a(U32, FW.w.make(~U32, FW.Ws{LAT.fromT(U32, ta), n, U32.from_nat(Nat.pow(2n, dd)), dd}, m, 0)), (o + 3 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, ta), (o + 3 : U32))), sz2, gm.U(LAT.fromT(U32, ta), n, dd, m, hft, hd, hfill, (o + 3 : U32), pos.lt(o, n, 3n, 5n, (o + 3 : U32), tn.add(o, 3, n, 5n, {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp)), {==}, b.head(o, 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, hsp))), h3), (bn, (bl, (er0, (er1, (tr.g.nodes(ns2, ta, tv, n, vn, dd, vd, m, nn, hft, hvft, hd, hvd, hfill, hvfill, (o + 5 : U32), jv, b.head((o + 5 : U32), Laws.nwd(ns2), Laws.lwd(ls2), n, step.b(o, (o + 5 : U32), 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, tn.add(o, 5, n, Nat.add(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), MN.le_add_right(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), hsp), hsp)), hvsp, hn), tr.g.links(ls2, ta, tv, n, vn, dd, vd, m, nn, hft, hvft, hd, hvd, hfill, hvfill, Laws.o4(ns2, (o + 5 : U32)), step.b((o + 5 : U32), Laws.o4(ns2, (o + 5 : U32)), Laws.nwd(ns2), Laws.lwd(ls2), n, tn.o4(ns2, (o + 5 : U32), n, b.head((o + 5 : U32), Laws.nwd(ns2), Laws.lwd(ls2), n, step.b(o, (o + 5 : U32), 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, tn.add(o, 5, n, Nat.add(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), MN.le_add_right(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), hsp), hsp))), step.b(o, (o + 5 : U32), 5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2)), n, tn.add(o, 5, n, Nat.add(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), MN.le_add_right(5n, Nat.add(Laws.nwd(ns2), Laws.lwd(ls2))), hsp), hsp)), hl))))))))))
 
-def Laws.flat_decode_met(x, y):
-  ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, (({==}, (Unit{}, ({==}, ({==}, ({==}, (Unit{}, ({==}, (Unit{}, ({==}, (Unit{}, ({==}, ({==}, Unit{})))))))))))), ({==}, ({==}, (({==}, {==}), (({==}, {==}), ({==}, ({==}, (({==}, {==}), (({==}, {==}), Unit{})))))))))))))))))
+# Every splice: an entry's state read
+# ===================================
+#
+# flat_splice: the index read through its mirror, the entry's state
+# split: copied, flat_decode over the arena's arrays; spliced once,
+# flat_new; any other state, or a handle past the index, the lists by
+# computation.
+
+# an entry neither copied nor spliced once: the lists, its state kept or
+# made "spliced once"
+def sp.cold(+never: Bool, -t: T.Tpl, d: KD.D, -ix: Array<U32>, +icap: U32, -w: FW.Ws<U32>, -v: FW.Ws<V.Val>, +k: U32) -> {Laws.as.d(FW.as.cold(never, t, d, ix, icap, w, v, k)) == S.splice(d, t) : KD.D}:
+  match never:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# the entry's state read: copied, its words; spliced once, the copy-in;
+# else the lists
+def sp.hit(+have: Bool, +once: Bool, +x: U32, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, wa: Array<U32>, +n: U32, +dd: Nat, av: Array<V.Val>, +vn: U32, +vd: Nat, +k: U32, +made: U32, hf: {AD.full(U32, wa, dd) == True{} : Bool}, +hd: {Nat.is_le(dd, 30n) == True{} : Bool}, hvf: {AD.full(V.Val, av, vd) == True{} : Bool}, +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}, ht: Laws.tf.ok(t), he: Laws.ent.ok.k(have, x, t, wa, av)) -> {Laws.as.d(FW.as.hit(have, once, t, d, ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k, x, made)) == S.splice(d, t) : KD.D}:
+  match have:
+    case True{}:
+      match he:
+        case (+jv, hp):
+          %Equal.sym(FW.FlR, FW.fl.splice(d, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, (x - 3 : U32)), FW.FlR{S.splice(d, t), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, flat_decode.arr(d, t, wa, n, U32.from_nat(Nat.pow(2n, dd)), dd, av, vn, U32.from_nat(Nat.pow(2n, vd)), vd, (x - 3 : U32), jv, hp, LAT.mirror(U32, wa), LAT.mirror(V.Val, av))) : {Laws.as.d(FW.as.fin(_, ix, icap)) == S.splice(d, t) : KD.D}
+          {==}
+    case False{}:
+      match once:
+        case True{}:
+          Laws.flat_new(d, t, wa, n, dd, av, vn, vd, made, ix, icap, k, hf, hd, hvf, hvd, ht)
+        case False{}:
+          sp.cold(U32.is_eq(x, 0), t, d, ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k)
+
+# inside the arena's index, the entry read through the index's mirror;
+# past it, the lists
+def sp.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, wa: Array<U32>, +n: U32, +dd: Nat, av: Array<V.Val>, +vn: U32, +vd: Nat, +k: U32, +made: U32, hf: {AD.full(U32, wa, dd) == True{} : Bool}, +hd: {Nat.is_le(dd, 30n) == True{} : Bool}, hvf: {AD.full(V.Val, av, vd) == True{} : Bool}, +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}, ht: Laws.tf.ok(t), he: Laws.ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), t, wa, av), m: LAT.Mirror(U32, ix)) -> {Laws.as.d(FW.as.in(inside, FW.Ar{ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}:
+  match inside:
+    case True{}:
+      (+tix, +e) = m
+      %e : {Laws.as.d(FW.as.in(True{}, FW.Ar{_, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
+      %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tix), k), (LAT.fromT(U32, tix), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k))), LAT.get_pair_t(U32, tix, k)) : {Laws.as.d(FW.as.ix(_, t, d, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, k, made)) == S.splice(d, t) : KD.D}
+      sp.hit(U32.is_gt(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), 2), U32.is_eq(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), 1), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), d, t, LAT.fromT(U32, tix), icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, LAB.subst(Array<U32>, y => Laws.ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, y, k)), t, wa, av), ix, LAT.fromT(U32, tix), Equal.sym(Array<U32>, LAT.fromT(U32, tix), ix, e), he))
+    case False{}:
+      {==}
+
+def Laws.flat_splice(d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he):
+  sp.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, dd, av, vn, vd, k, made, hf, hd, hvf, hvd, ht, he, LAT.mirror(U32, ix))
