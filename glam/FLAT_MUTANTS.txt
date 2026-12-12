@@ -179,9 +179,9 @@ room tested by a sum that can wrap, as before the tests were made exact
 === capacity_past_depth flat_new
 growth giving a capacity twice the array's
 --- flat.bend
-      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
 +++
-      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 2n))), Nat.add(d, 1n)}
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 2n))), Nat.add(d, 1n)}
 
 === words_undercounted flat_new
 the words' count taking one word a link, not two
