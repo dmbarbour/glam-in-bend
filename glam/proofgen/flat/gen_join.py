@@ -26,6 +26,40 @@ TN=lambda x: f'U32.to_nat({x})'
 LE=lambda a,b: f'{{Nat.is_le({a}, {b}) == True{{}} : Bool}}'
 CAP=lambda d: f'U32.from_nat(Nat.pow(2n, {d}))'
 out=[arith]
+# ===== the ends' test read: each end's code read back
+FIT='(FW.end.fit(T.TE{rn, rp}) && FW.ends.fit(links))'
+HL='MB.eq_true_of_and_left(FW.end.fit(T.TE{rn, rp}), FW.ends.fit(links), h)'
+HR='MB.eq_true_of_and_right(FW.end.fit(T.TE{rn, rp}), FW.ends.fit(links), h)'
+E0=f'fit.e0(rn, rp, {HL})'; E1=f'fit.e1(rn, rp, {HL})'; EE=f'fit.ends(links, {HR})'
+Q4='(((n * 4 : U32) + p : U32) / 4 : U32)'; R4='(((n * 4 : U32) + p : U32) % 4 : U32)'
+out.append(f"""# two words equal as the test finds them
+def u32.eq.t(+a: U32, +b: U32, h: {{U32.is_eq(a, b) == True{{}} : Bool}}) -> {{a == b : U32}}:
+  MU.u32_to_nat_inj(a, b, MN.eq_of_is_eq(U32.to_nat(a), U32.to_nat(b), LAB.subst(Bool, q => {{q == True{{}} : Bool}}, U32.is_eq(a, b), Nat.is_eq(U32.to_nat(a), U32.to_nat(b)), MU.u32_is_eq_to_nat(a, b), h)))
+
+# an end that passes the encoder's test reads back: its node
+def fit.e0(+n: U32, +p: U32, +h: {{FW.end.fit(T.TE{{n, p}}) == True{{}} : Bool}}) -> {{{Q4} == n : U32}}:
+  u32.eq.t({Q4}, n, MB.eq_true_of_and_left(U32.is_eq({Q4}, n), U32.is_eq({R4}, p), h))
+
+# and its port
+def fit.e1(+n: U32, +p: U32, +h: {{FW.end.fit(T.TE{{n, p}}) == True{{}} : Bool}}) -> {{{R4} == p : U32}}:
+  u32.eq.t({R4}, p, MB.eq_true_of_and_right(U32.is_eq({Q4}, n), U32.is_eq({R4}, p), h))
+
+# links that pass the encoder's test: each end's code read back
+def fit.ends(ls: List<&2, T.TLink>, +h: {{FW.ends.fit(ls) == True{{}} : Bool}}) -> Laws.ends.ok(ls):
+  match ls:
+    case Nil{{}}:
+      Unit{{}}
+    case Con{{l, rest}}:
+      match l:
+        case T.TL{{a, b}}:
+          match a:
+            case T.TE{{+an, +ap}}:
+              match b:
+                case T.TE{{+bn, +bp}}:
+                  +ha = MB.eq_true_of_and_left(FW.end.fit(T.TE{{an, ap}}), FW.end.fit(T.TE{{bn, bp}}) && FW.ends.fit(rest), h)
+                  +hr = MB.eq_true_of_and_right(FW.end.fit(T.TE{{an, ap}}), FW.end.fit(T.TE{{bn, bp}}) && FW.ends.fit(rest), h)
+                  +hb = MB.eq_true_of_and_left(FW.end.fit(T.TE{{bn, bp}}), FW.ends.fit(rest), hr)
+                  ((fit.e0(an, ap, ha), fit.e1(an, ap, ha)), ((fit.e0(bn, bp, hb), fit.e1(bn, bp, hb)), fit.ends(rest, MB.eq_true_of_and_right(FW.end.fit(T.TE{{bn, bp}}), FW.ends.fit(rest), hr))))""")
 out.append(f'''# a capacity made from a depth is at most 2^depth, the power abstracted
 # as the hub abstracts it (docs/BendIssues.md, Big constants)
 def cap.le.k(+k: Nat, +m: Nat, +e: {{Nat.pow(2n, 32n) == m : Nat}}) -> MN.le(U32.to_nat(U32.from_nat(k)), k):
@@ -210,14 +244,18 @@ def jb({TPRM}, +ok: Bool, +h: {{Nat.is_eq(U32.to_nat({M}), {NEED}) == ok : Bool}
       %ev : {{Laws.as.d(FW.as.new(FW.enc.tpl.b(True{{}}, {WS(TA,"n",CAP("dd"),"dd")}, {WS("_","vn",CAP("vd"),"vd")}, nodes, links, T.TE{{rn, rp}}, size, made, {NN}, {NL}, {M}), {TPL}, d, ix, icap, k)) == S.splice(d, {TPL}) : KD.D}}
       jk(nodes, links, rn, rp, size, made, d, ix, icap, k, (U32.is_le(n, 1073741824) && U32.is_le({M}, (1073741824 - n : U32))) && (U32.is_le(vn, 1073741824) && U32.is_le({NN}, (1073741824 - vn : U32))), ta, n, dd, tv, vn, vd, hft, hd, hvft, hvd, er0, er1, he, h)
 
-def Laws.flat_new(d, t, a, n, dd, av, vn, vd, made, ix, icap, k, hf, hd, hvf, hvd, ht):
+# the ends' test: the count test next; else the lists
+def jf({TPRM}, +fit: Bool, +h: {{{FIT} == fit : Bool}}, -a: Array<U32>, +n: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vd: Nat, hf: {FULL("U32","a","dd")}, +hd: {LE("dd","30n")}, hvf: {FULL("V.Val","av","vd")}, +hvd: {LE("vd","30n")}, mA: LAT.Mirror(U32, a), mV: LAT.Mirror(V.Val, av)) -> {{Laws.as.d(FW.as.new(FW.enc.fit(fit, {TPL}, {WS("a","n",CAP("dd"),"dd")}, {WS("av","vn",CAP("vd"),"vd")}, made), {TPL}, d, ix, icap, k)) == S.splice(d, {TPL}) : KD.D}}:
+  match fit:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      jb(nodes, links, rn, rp, size, made, d, ix, icap, k, Nat.is_eq(U32.to_nat({M}), {NEED}), {{==}}, a, n, dd, av, vn, vd, hf, hd, hvf, hvd, {E0}, {E1}, {EE}, mA, mV)
+
+def Laws.flat_new(d, t, a, n, dd, av, vn, vd, made, ix, icap, k, hf, hd, hvf, hvd):
   match t:
     case T.Tpl{{+nodes, +links, root, +size}}:
       match root:
         case T.TE{{+rn, +rp}}:
-          match ht:
-            case (+er0, q):
-              match q:
-                case (+er1, he):
-                  jb(nodes, links, rn, rp, size, made, d, ix, icap, k, Nat.is_eq(U32.to_nat({M}), {NEED}), {{==}}, a, n, dd, av, vn, vd, hf, hd, hvf, hvd, er0, er1, he, LAT.mirror(U32, a), LAT.mirror(V.Val, av))""")
+          jf(nodes, links, rn, rp, size, made, d, ix, icap, k, {FIT}, {{==}}, a, n, dd, av, vn, vd, hf, hd, hvf, hvd, LAT.mirror(U32, a), LAT.mirror(V.Val, av))""")
 open(R+'out_join.bend','w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')

@@ -274,3 +274,24 @@ a fresh array's capacity twice its size
   Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, d)), d}
 +++
   Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), d}
+
+=== fit_root_skipped flat_new
+the encoder's ends' test leaving the root out
+--- flat.bend
+      enc.fit(end.fit(root) && ends.fit(links), T.Tpl{nodes, links, root, size}, w, v, made)
++++
+      enc.fit(ends.fit(links), T.Tpl{nodes, links, root, size}, w, v, made)
+
+=== fit_port_unread flat_splice
+the ends' test reading back each end's node but not its port
+--- flat.bend
+      U32.is_eq((((n * 4 : U32) + p : U32) / 4 : U32), n) && U32.is_eq((((n * 4 : U32) + p : U32) % 4 : U32), p)
++++
+      U32.is_eq((((n * 4 : U32) + p : U32) / 4 : U32), n) && True{}
+
+=== fit_first_link_only flat_keep_self
+the ends' test stopping at the first link
+--- flat.bend
+          end.fit(a) && (end.fit(b) && ends.fit(rest))
++++
+          end.fit(a) && end.fit(b)

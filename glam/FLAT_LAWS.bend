@@ -333,22 +333,14 @@ def as.d(r: FW.AS) -> KD.D:
     case FW.AS{d, a}:
       d
 
-# a template's own facts the decoder takes: its root's end and each
-# link's ends read back
-def tf.ok(t: T.Tpl) -> Data:
-  match t:
-    case T.Tpl{nodes, links, root, +size}:
-      match root:
-        case T.TE{+rn, +rp}:
-          +Sigma<{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}, _ => ends.ok(links)>>
-
 # LAW: the arena's first copy of a template (FW.as.new of FW.enc.tpl,
 # the code's own calls) leaves the demand as the list splice leaves it
 # (S.splice), whether the encoder made room and the template was spliced
 # from its words, or not and it was spliced from its lists: the arena as
 # the code keeps it (its arrays full of their depths, those depths 30 at
 # most, its capacities 2^depth, as FW.w.new and FW.w.grow make them),
-# the template's own facts given (tf.ok). Not claimed here: what the
+# whatever the template (one whose ends' codes do not read back refused,
+# FW.enc.fit). Not claimed here: what the
 # arena keeps (the index entry, the fills, the words of other templates),
 # nor its later splices of the template (the keep, the hot path).
 # Record: laws-over-tests
@@ -369,7 +361,6 @@ law flat_new:
   for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
   for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
   for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
-  for ht: tf.ok(t)
   {as.d(FW.as.new(FW.enc.tpl(t, FW.Ws{a, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, made), t, d, ix, icap, k)) == S.splice(d, t) : KD.D}
 
 # The arena's invariant: each entry sound and within the fills
@@ -453,7 +444,7 @@ def as.ok(r: FW.AS, +di: Nat) -> Data:
 # LAW: any splice of handle k's template from the arena (FW.ar.splice, the
 # core's call) leaves the arena's shape (ar.ok) as it found it, from an
 # arena of that shape in its canonical form (each capacity 2^depth's
-# word), k's entry sound (ar.esp) and its template's own facts given.
+# word), and k's entry sound (ar.esp).
 # Record: laws-over-tests
 law flat_keep_shape:
   for d: KD.D
@@ -476,7 +467,6 @@ law flat_keep_shape:
   for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
   for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
   for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
-  for ht: tf.ok(t)
   for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   as.ok(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made), di)
 
@@ -510,7 +500,6 @@ law flat_splice:
   for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
   for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
   for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
-  for ht: tf.ok(t)
   for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   {as.d(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
 
@@ -542,7 +531,6 @@ law flat_keep:
   for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
   for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
   for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
-  for ht: tf.ok(t)
   for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   for +j: U32
   for +tj: T.Tpl
@@ -580,7 +568,6 @@ law flat_keep_self:
   for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
   for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
   for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
-  for ht: tf.ok(t)
   for +hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   as.esp(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made), k, t, made)
 
@@ -654,7 +641,6 @@ law flat_step:
   for a: FW.Ar
   for +di: Nat
   for +ha: ar.ok(a, di)
-  for +ht: tf.ok(t)
   for +hk: ar.esp(a, k, t, made)
   {as.d(FW.ar.splice(a, d, t, k, made)) == S.splice(d, t) : KD.D}
 
@@ -666,7 +652,6 @@ law flat_step_shape:
   for a: FW.Ar
   for +di: Nat
   for +ha: ar.ok(a, di)
-  for +ht: tf.ok(t)
   for +hk: ar.esp(a, k, t, made)
   as.ok(FW.ar.splice(a, d, t, k, made), di)
 
@@ -678,7 +663,6 @@ law flat_step_self:
   for a: FW.Ar
   for +di: Nat
   for +ha: ar.ok(a, di)
-  for +ht: tf.ok(t)
   for +hk: ar.esp(a, k, t, made)
   as.esp(FW.ar.splice(a, d, t, k, made), k, t, made)
 
@@ -690,7 +674,6 @@ law flat_step_other:
   for a: FW.Ar
   for +di: Nat
   for +ha: ar.ok(a, di)
-  for +ht: tf.ok(t)
   for +hk: ar.esp(a, k, t, made)
   for +j: U32
   for +tj: T.Tpl

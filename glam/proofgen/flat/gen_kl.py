@@ -293,6 +293,11 @@ CP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +
     f'+hvft: {{AD.full(V.Val, {TV}, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
     f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, +he: Laws.ends.ok(links)')
 CA='d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hix, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he'
+CP0=CP[:CP.index(', +er0')]; CA0=CA.replace(', er0, er1, he', '')
+FIT='(FW.end.fit(T.TE{rn, rp}) && FW.ends.fit(links))'
+HL='MB.eq_true_of_and_left(FW.end.fit(T.TE{rn, rp}), FW.ends.fit(links), h)'
+HR='MB.eq_true_of_and_right(FW.end.fit(T.TE{rn, rp}), FW.ends.fit(links), h)'
+E0=f'fit.e0(rn, rp, {HL})'; E1=f'fit.e1(rn, rp, {HL})'; EE=f'fit.ends(links, {HR})'
 WSE=f'FW.Ws{{Laws.fc.words({ENC1}), Laws.fc.j({ENC1}), cap1, d1}}'; VSE=f'FW.Ws{{Laws.fc.vals({ENC1}), Laws.fc.jv({ENC1}), vcap2, vd2}}'
 FLATENC=(f'Laws.flat_encode({TA1}, {TV1}, n1, vn2, cap1, d1, vcap2, vd2, nodes, links, rn, rp, size, made, hft1, MN.lt_of_le_of_lt(d1, 30n, 32n, hd1, {{==}}), FP.cap.of(cap1, d1, hc1), hvft1, MN.lt_of_le_of_lt(vd2, 30n, 32n, hvd2, {{==}}), FP.cap.of(vcap2, vd2, hvc2), '
          f'FP.hb.of(n1, cap1, {M}, nodes, links, FP.room(n1, cap1, {M}, Equal.sym(Bool, True{{}}, (U32.is_le(n1, cap1) && U32.is_le({M}, (cap1 - n1 : U32))), hfit1)), MN.eq_of_is_eq(U32.to_nat({M}), {NEED}, htest)), '
@@ -377,8 +382,16 @@ def {px}.b({CP}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +ok: Bo
     case True{{}}:
       {px}.k({LIM}, {CA}, hin, h{XA})
 
+# the ends' test: the count test next, the ends' facts read; else the lists
+def {px}.f({CP0}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +fit: Bool, +h: {{{FIT} == fit : Bool}}{XP}) -> {NEWG(f"FW.enc.fit(fit, {TPL}, {W_T}, {V_T}, made)")}:
+  match fit:
+    case False{{}}:
+      {L['set2']}
+    case True{{}}:
+      {px}.b({CA0}, {E0}, {E1}, {EE}, hin, {TEST}, {{==}}{XA})
+
 # never spliced, made "spliced once"; refused, left
-def {px}.cold(+never: Bool, {CP}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}{XP}) -> {C(f"FW.as.cold(never, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k)")}:
+def {px}.cold(+never: Bool, {CP0}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}{XP}) -> {C(f"FW.as.cold(never, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k)")}:
   match never:
     case True{{}}:
       {L['set1']}
@@ -386,7 +399,7 @@ def {px}.cold(+never: Bool, {CP}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} 
       {L['same']}
 
 # the entry's state: copied, its words; spliced once, the copy-in; else cold
-def {px}.hit({CP}, +have: Bool, +once: Bool, +x: U32, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, hk: Laws.esp.k(have, x, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.hit(have, once, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k, x, made)")}:
+def {px}.hit({CP0}, +have: Bool, +once: Bool, +x: U32, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, hk: Laws.esp.k(have, x, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.hit(have, once, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k, x, made)")}:
   match have:
     case True{{}}:
       match hk:
@@ -398,18 +411,18 @@ def {px}.hit({CP}, +have: Bool, +once: Bool, +x: U32, +hin: {{U32.is_lt(k, {CAP(
     case False{{}}:
       match once:
         case True{{}}:
-          {px}.b({CA}, hin, {TEST}, {{==}}{XA})
+          {px}.f({CA0}, hin, {FIT}, {{==}}{XA})
         case False{{}}:
-          {px}.cold(U32.is_eq(x, 0), {CA}, hin{XA})
+          {px}.cold(U32.is_eq(x, 0), {CA0}, hin{XA})
 
 # inside the index, the entry read; past it, the lists
-def {px}.in({CP}, +inside: Bool, +hin: {{U32.is_lt(k, {CAP("di")}) == inside : Bool}}, hk: Laws.ar.esp.k(inside, {XK}, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.in(inside, {AR_T}, d, {TPL}, k, made)")}:
+def {px}.in({CP0}, +inside: Bool, +hin: {{U32.is_lt(k, {CAP("di")}) == inside : Bool}}, hk: Laws.ar.esp.k(inside, {XK}, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.in(inside, {AR_T}, d, {TPL}, k, made)")}:
   match inside:
     case False{{}}:
       {L['same']}
     case True{{}}:
       %Equal.sym(Array<U32> & U32, Array.get(U32, {TIX}, k), ({TIX}, {XK}), LAT.get_pair_t(U32, tix, k)) : {C(f"FW.as.ix(_, {TPL}, d, {CAP('di')}, {W_T}, {V_T}, k, made)")}
-      {px}.hit({CA}, U32.is_gt({XK}, 2), U32.is_eq({XK}, 1), {XK}, hin, hk{XA})""")
+      {px}.hit({CA0}, U32.is_gt({XK}, 2), U32.is_eq({XK}, 1), {XK}, hin, hk{XA})""")
     return o
 # --- the shape's leaves
 def SHP(ixf, wf, dle, capeq, fill, vf, vdle, vcapeq, vfill):
@@ -441,7 +454,7 @@ def top(px, C, XP0, XA0, XPT, hkT, hk0=False, hj=False):
     TOPP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, -ix: Array<U32>, +di: Nat, -wa: Array<U32>, +n: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vd: Nat, '
           f'hix: {{AD.full(U32, ix, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, hf: {{AD.full(U32, wa, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
           f'hvf: {{AD.full(V.Val, av, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
-          f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, +he: Laws.ends.ok(links), +hk: Laws.ar.esp({AR}, k, {TPL}, made){XP0}')
+          f'+hk: Laws.ar.esp({AR}, k, {TPL}, made){XP0}')
     ARg=lambda i,w,v: f'FW.Ar{{{i}, {CAP("di")}, FW.Ws{{{w}, n, {CAP("dd")}, dd}}, FW.Ws{{{v}, vn, {CAP("vd")}, vd}}}}'
     SP=lambda a: f'FW.ar.splice({a}, d, {TPL}, k, made)'
     HK=f'LAB.subst(Array<V.Val>, y => Laws.ar.esp({ARg(TIX,TA,"y")}, k, {TPL}, made), av, {TV}, Equal.sym(Array<V.Val>, {TV}, av, eav), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg(TIX,"y","av")}, k, {TPL}, made), wa, {TA}, Equal.sym(Array<U32>, {TA}, wa, ewa), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg("y","wa","av")}, k, {TPL}, made), ix, {TIX}, Equal.sym(Array<U32>, {TIX}, ix, eix), hk)))'
@@ -458,18 +471,14 @@ def {px}.top({TOPP}, mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mav: LA
   %eix : {C(SP(ARg("_","wa","av")))}
   %ewa : {C(SP(ARg(TIX,"_","av")))}
   %eav : {C(SP(ARg(TIX,TA,"_")))}
-  {px}.in(d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hixt, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he, U32.is_lt(k, {CAP("di")}), {{==}}, {HK}{(", "+HK) if hk0 else ""}{XPT2})"""
+  {px}.in(d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hixt, hdi, hft, hd, hfill, hvft, hvd, hvfill, U32.is_lt(k, {CAP("di")}), {{==}}, {HK}{(", "+HK) if hk0 else ""}{XPT2})"""
 out.append(top('kh', CS, '', '', '', ''))
-out.append(f"""def Laws.flat_keep_shape(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
+out.append(f"""def Laws.flat_keep_shape(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk):
   match t:
     case T.Tpl{{+nodes, +links, root, +size}}:
       match root:
         case T.TE{{+rn, +rp}}:
-          match ht:
-            case (+er0, q):
-              match q:
-                case (+er1, he):
-                  kh.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+          kh.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 # ===== k's own entry after the splice
 RR2=f'Nat.add(2n, {RR})'
 Q3='((n1 + 3 : U32) - 3 : U32)'
@@ -534,16 +543,12 @@ CK=lambda r: f'Laws.as.esp({r}, k, {TPLx}, made)'
 HK0=f', +hk0: Laws.ar.esp.k(U32.is_lt(k, {CAP("di")}), {XK}, {TPLx}, made, {TA}, {TV}, n, vn)'
 out+=skel('ks', CK, HK0, ', hk0', LKS)
 out.append(top('ks', CK, '', '', '', '', hk0=True))
-out.append(f"""def Laws.flat_keep_self(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
+out.append(f"""def Laws.flat_keep_self(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk):
   match t:
     case T.Tpl{{+nodes, +links, root, +size}}:
       match root:
         case T.TE{{+rn, +rp}}:
-          match ht:
-            case (+er0, q):
-              match q:
-                case (+er1, he):
-                  ks.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+          ks.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 # ===== every other entry after the splice
 XJ=snd(TIX,'j')
 AEK=lambda b,x,t,m,A,AV,nf,nvf: f'Laws.ar.esp.k({b}, {x}, {t}, {m}, {A}, {AV}, {nf}, {nvf})'
@@ -633,31 +638,23 @@ XACo=', hjg'
 XPCo=f', +hjg: {AEK(f"U32.is_lt(j, {CAP("di")})",XJ,"tj","mj","a1","av2","n","vn")}'
 out+=skel('ko', CO, XPo, XAo, LKO, XPR=XPRo, XAK=XAKo, XAC=XACo, XPC=XPCo)
 out.append(top('ko', CO, f', +j: U32, +tj: T.Tpl, +mj: U32, +hj: Laws.ar.esp({AR}, j, tj, mj), +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}', '', '', '', hj=True))
-out.append(f"""def Laws.flat_keep(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk, j, tj, mj, hj, hne):
+out.append(f"""def Laws.flat_keep(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk, j, tj, mj, hj, hne):
   match t:
     case T.Tpl{{+nodes, +links, root, +size}}:
       match root:
         case T.TE{{+rn, +rp}}:
-          match ht:
-            case (+er0, q):
-              match q:
-                case (+er1, he):
-                  ko.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, j, tj, mj, hj, hne, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+          ko.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk, j, tj, mj, hj, hne, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 # ===== the demand of every splice: the list splice
 LKD={'same':'{==}','set1':'{==}','set2':'{==}','roomref':'{==}','copy':'{==}'}
 CD=lambda r: f'{{Laws.as.d({r}) == S.splice(d, {TPLx}) : KD.D}}'
 out+=skel('kd', CD, '', '', LKD)
 out.append(top('kd', CD, '', '', '', ''))
-out.append(f"""def Laws.flat_splice(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
+out.append(f"""def Laws.flat_splice(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk):
   match t:
     case T.Tpl{{+nodes, +links, root, +size}}:
       match root:
         case T.TE{{+rn, +rp}}:
-          match ht:
-            case (+er0, q):
-              match q:
-                case (+er1, he):
-                  kd.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+          kd.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 # ===== the lookup
 TW='LAT.fromT(U32, tw)'
 WSn=lambda a: f'FW.Ws{{{a}, n, cap, dd}}'
@@ -747,8 +744,8 @@ def stepl(nm, law, C, xargs, xsubst):
     body=(f'LAB.subst(U32, y => {MOT("y","cap","vcap")}, {CAP("di")}, icap, Equal.sym(U32, icap, {CAP("di")}, hicap), '
           f'LAB.subst(U32, y => {MOT(CAP("di"),"y","vcap")}, {CAP("dd")}, cap, Equal.sym(U32, cap, {CAP("dd")}, hcap), '
           f'LAB.subst(U32, y => {MOT(CAP("di"),CAP("dd"),"y")}, {CAP("vd")}, vcap, Equal.sym(U32, vcap, {CAP("vd")}, hvcap), '
-          f'{law}(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, {HKC("hk", KC)}{XJ}))))')
-    params='d, t, made, k, a, di, ha, ht, hk' + (', j, tj, mj, hj, hne' if xsubst else '')
+          f'{law}(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, {HKC("hk", KC)}{XJ}))))')
+    params='d, t, made, k, a, di, ha, hk' + (', j, tj, mj, hj, hne' if xsubst else '')
     return f"""def Laws.{nm}({params}):
   match a:
     case FW.Ar{{ix, +icap, w, v}}:

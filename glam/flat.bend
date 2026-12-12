@@ -311,8 +311,38 @@ def enc.tpl.k(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
       +m = U32.from_nat(need)
       enc.tpl.b(Nat.is_eq(U32.to_nat(m), need), w, v, nodes, links, root, size, made, U32.from_nat(ln), U32.from_nat(ll), m)
 
+# each end's code read back, its node and its port: the word enc.end
+# writes, its quarter and its remainder, which a port past 3 or a node
+# past 2^30 would not give; a template whose ends do not all read back is
+# refused, served from the lists, as one too large for the room is. A
+# template is encoded once a run, so the pass is cheap; the book's own
+# checks (EC.ok, freeze's tpl_ok) bound neither the root nor, freeze's
+# reading slots, every end's node
+def end.fit(+e: T.TEnd) -> Bool:
+  match e:
+    case T.TE{+n, +p}:
+      U32.is_eq((((n * 4 : U32) + p : U32) / 4 : U32), n) && U32.is_eq((((n * 4 : U32) + p : U32) % 4 : U32), p)
+
+def ends.fit(ls: List<&2, T.TLink>) -> Bool:
+  match ls:
+    case Nil{}:
+      True{}
+    case Con{l, rest}:
+      match l:
+        case T.TL{+a, +b}:
+          end.fit(a) && (end.fit(b) && ends.fit(rest))
+
+def enc.fit(+ok: Bool, +t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
+  match ok:
+    case True{}:
+      enc.tpl.k(t, w, v, made)
+    case False{}:
+      EncNo{w, v}
+
 def enc.tpl(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
-  enc.tpl.k(t, w, v, made)
+  match t:
+    case T.Tpl{+nodes, +links, +root, +size}:
+      enc.fit(end.fit(root) && ends.fit(links), T.Tpl{nodes, links, root, size}, w, v, made)
 
 # Decoding into the splice
 # ========================
