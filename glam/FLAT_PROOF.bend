@@ -1485,8 +1485,8 @@ def enc.top(-A: Array<U32>, -AV: Array<V.Val>, +n: U32, +vn: U32, +cap: U32, +d:
 def Laws.flat_encode(A, AV, n, vn, cap, d, vcap, vd, nodes, links, rn, rp, size, made, hf, hd, hc, hvf, hvd, hvc, hb, hvb, bn, bl, er0, er1, he):
   enc.top(A, AV, n, vn, cap, d, vcap, vd, nodes, links, rn, rp, size, made, hf, hd, hc, hvf, hvd, hvc, hb, hvb, bn, bl, er0, er1, he, LAT.mirror(U32, A), LAT.mirror(V.Val, AV))
 
-# The join: the arena's first splice
-# ===================================
+# The join: the arena's copy-in
+# =============================
 #
 # flat_new by the code's own calls: the encoder's count test, true, gives
 # the counts read back (bn.of, bl.of); the room's answers, true, give the

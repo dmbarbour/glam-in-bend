@@ -293,7 +293,7 @@ since 2026-12-11.
   it (`MNat.lt`), abstract the power as a variable `P` with
   `{Nat.pow(2n, 32n) == P}` passed `{==}` (the hub's own form), and take
   the `U32` word, not `U32.to_nat(U32.from_nat(k))`, as the variable a
-  bound is about (`results/flat_law/join/arith.bend`, `lt.u`). The one
+  bound is about (`glam/FLAT_PROOF.bend`, `lt.u`). The one
   #1291 suggests: each lemma reasons under a
   variable bound and is applied at the power where both forms match
   exactly; a goal holding a power changes only by rewrites under a hole,

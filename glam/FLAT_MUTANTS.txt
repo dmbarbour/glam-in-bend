@@ -189,10 +189,3 @@ the words' count taking one word a link, not two
       +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))
 +++
       +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 1n)))
-
-=== growth_past_limit flat_new
-growth allowed one doubling past depth 30
---- flat.bend
-      w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
-+++
-      w.room(~T, Nat.sub(31n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)

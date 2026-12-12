@@ -2,8 +2,8 @@
 # the parts of the law that the flat splice from a template's words is
 # the splice of its lists, each a law as it is proved: one node's codec;
 # the decoder, a template's words and values being as the encoder writes
-# them; the encoder's writes making them so; the arena's first splice of
-# a template, whichever way it goes, the list splice.
+# them; the encoder's writes making them so; the arena's copy-in of a
+# template (its second splice), whichever way it goes, the list splice.
 
 import Base
 import ./flat.bend as FW
@@ -295,8 +295,8 @@ law flat_encode:
   for he: ends.ok(links)
   tpl.ok(T.Tpl{nodes, links, T.TE{rn, rp}, size}, fc.words(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), fc.vals(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), n, vn)
 
-# The arena's first splice of a template: the list splice
-# ========================================================
+# The arena's copy-in of a template: the list splice
+# ==================================================
 
 def as.d(r: FW.AS) -> KD.D:
   match r:
@@ -318,8 +318,9 @@ def tf.ok(t: T.Tpl) -> Data:
 # from its words, or not and it was spliced from its lists: the arena as
 # the code keeps it (its arrays full of their depths, those depths 30 at
 # most, its capacities 2^depth, as FW.w.new and FW.w.grow make them),
-# the template's own facts given (tf.ok). Not claimed here: the arena's
-# later splices of the template (the keep).
+# the template's own facts given (tf.ok). Not claimed here: what the
+# arena keeps (the index entry, the fills, the words of other templates),
+# nor its later splices of the template (the keep, the hot path).
 # Record: laws-over-tests
 law flat_new:
   for d: KD.D
