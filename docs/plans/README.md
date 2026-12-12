@@ -8,9 +8,14 @@ and the reasons behind decisions live in [`../Decisions.md`](../Decisions.md).
 
 ## Lifecycle
 
-1. **Draft** `docs/plans/<Topic>_<YYYY-MM-DD>.md` and list it under Active
-   Plans. A plan the maintainer should see before building says so at its
-   top.
+1. **Draft** `docs/plans/<Topic>_<YYYY-MM-DD>.md` and list it by its
+   state below: Active Plans, work under way; Future Plans, drafted or
+   accepted and waiting; Settling, its work done or overtaken, to retire
+   once its open items have homes elsewhere. Move it as its state
+   changes. A plan the maintainer should see before building says so at
+   its top. Which milestones the work serves is the Bridge plan's to say,
+   and this list's to show; AGENTS.md names none (the maintainer,
+   2026-12-12).
 2. **Edit as work proceeds.** Mark each step built, with its date and what
    it found; record decisions in `docs/decisions/` as they are made, and
    keep open questions current.
@@ -41,32 +46,64 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   maintainer's or agreed with them, waiting its turn (the maintainer,
   2026-11-01). A trailer names the deepest step advanced; `git log -F --grep
   'Plan-Step: heap-strategies'` finds a step and its sub-steps.
+- Steps nest as deep as the work needs, with no threshold; when a plan's
+  steps grow unwieldy, reorganize them as seems reasonable at the time,
+  moving steps or splitting a plan off, in a commit of its own (the
+  maintainer, 2026-12-12).
 
 ## Active Plans
 
-- [`Architecture_2026-10-26.md`](Architecture_2026-10-26.md): `arch-` steps
-  for the assembler's larger structure on Bend 2: the shell and
-  concurrency, values and large structures, the store and reclamation,
-  parallelism. Drafted for the maintainer's review.
-- [`Blend_2026-11-04.md`](Blend_2026-11-04.md): `blend-` steps moving the
-  kernel's strategy families onto Blend, our preprocessor of static
-  objects for Bend. Blend's own plans, the tool's among them, live with
-  it ([`blend/docs/plans/`](../../blend/docs/plans/README.md),
-  `blend-own-repository`). Reviewed by the maintainer, 2026-11-04.
+- [`Cells_2026-11-09.md`](Cells_2026-11-09.md): `cells-` steps for the
+  assembler's definitions as cells: shared evaluation, function values
+  frozen and spliced at their application's level, recursion, objects,
+  and modules as objects with `.link` files. Under way:
+  `cells-freeze.templates.apply`, calls as cells under `--apply`.
+- [`NetData_2026-11-02.md`](NetData_2026-11-02.md): `netdata-` steps for
+  data in nets: a net's limits, the reference word and its immediates,
+  numbers, the table, borrowed and shared heaps, remote lazies,
+  collection, structured data. Drafted for the maintainer's review.
+- [`NetPairing_2026-10-26.md`](NetPairing_2026-10-26.md): `pairing-` steps
+  for how copy fans pair: traced reduction, labels where they suffice, a
+  GAL adaptation tested then proved in Lean, and polarity preservation.
+  Approved; under way: `pairing-overhead.stacks`; `pairing-lean` and
+  `pairing-verdict` to come.
+- [`LawUtility_2026-12-05.md`](LawUtility_2026-12-05.md): `law-utility`
+  steps following the laws' utility review: the redundant laws retired,
+  the marks' laws, the table's mutants, a real state meeting the tops'
+  premises, then the copy's content once freeze's design is reviewed.
+- [`HelloLadder_2026-11-09.md`](HelloLadder_2026-11-09.md): `ladder-`
+  steps running `samples/hello/` end to end, in the order of the syntax
+  each sample introduces, the parser, lowering, cells and shell growing a
+  rung at a time. Drafted for the maintainer's review.
+- [`Codegen_2026-11-04.md`](Codegen_2026-11-04.md): `codegen-` steps for
+  generation and specialization: how Bend compiles our code, an audit of
+  the kernel's sharing, what must be specialized and by which vehicle.
+  Drafted for the maintainer's review.
 - [`Bridge_2026-11-09.md`](Bridge_2026-11-09.md): `bridge-` steps from
   the ladder to program search and verification, the maintainer's
   targets: milestones that sequence the other plans' steps, the few
   steps none has, and where each open design question gets decided.
   Drafted for the maintainer's review before building.
-- [`Cells_2026-11-09.md`](Cells_2026-11-09.md): `cells-` steps for the
-  assembler's definitions as cells: shared evaluation, function values
-  frozen and spliced at their application's level, recursion, objects,
-  and modules as objects with `.link` files. Drafted for the
-  maintainer's review before building.
-- [`Codegen_2026-11-04.md`](Codegen_2026-11-04.md): `codegen-` steps for
-  generation and specialization: how Bend compiles our code, an audit of
-  the kernel's sharing, what must be specialized and by which vehicle.
-  Drafted for the maintainer's review.
+
+## Future Plans
+
+- [`KernelRefine_2026-11-24.md`](KernelRefine_2026-11-24.md): `kernel-refine`
+  steps showing the kernel's heap does what the wiring model does, so
+  that the materializer's premises on the source's wiring are discharged
+  (`net-obvious-errors`). Drafted for the maintainer's
+  review before building.
+- [`Blend_2026-11-04.md`](Blend_2026-11-04.md): `blend-` steps moving the
+  kernel's strategy families onto Blend, our preprocessor of static
+  objects for Bend. Blend's own plans, the tool's among them, live with
+  it ([`blend/docs/plans/`](../../blend/docs/plans/README.md),
+  `blend-own-repository`). Reviewed by the maintainer, 2026-11-04.
+- [`Architecture_2026-10-26.md`](Architecture_2026-10-26.md): `arch-` steps
+  for the assembler's larger structure on Bend 2: the shell and
+  concurrency, values and large structures, the store and reclamation,
+  parallelism. Drafted for the maintainer's review.
+
+## Settling
+
 - [`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md): `copied-set`
   steps carrying, across a materialization's serves, the source nodes a
   copy has copied, so that a serve's crossings are none of the index's
@@ -81,37 +118,17 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   by disposition. A rough plan, drafted at the maintainer's request; the
   arc closed 2026-12-05, `.alloc.collect` and `.frame.adopt` planned
   past it.
-- [`LawUtility_2026-12-05.md`](LawUtility_2026-12-05.md): `law-utility`
-  steps following the laws' utility review: the redundant laws retired,
-  the marks' laws, the table's mutants, a real state meeting the tops'
-  premises, then the copy's content once freeze's design is reviewed.
-- [`KernelRefine_2026-11-24.md`](KernelRefine_2026-11-24.md): `kernel-refine`
-  steps showing the kernel's heap does what the wiring model does, so
-  that the materializer's premises on the source's wiring are discharged
-  (`net-obvious-errors`). Drafted for the maintainer's
-  review before building.
 - [`EvalSpike_2026-10-26.md`](EvalSpike_2026-10-26.md): `spike-` steps
   measuring how Bend 2 hosts glam's interaction-net evaluation (the store,
   sharing and fixpoints, parallelism, fast paths), ending in a
   representation decision. Approved; paused after `spike-net-rules` for
-  NetPairing.
-- [`HelloLadder_2026-11-09.md`](HelloLadder_2026-11-09.md): `ladder-`
-  steps running `samples/hello/` end to end, in the order of the syntax
-  each sample introduces, the parser, lowering, cells and shell growing a
-  rung at a time. Drafted for the maintainer's review.
+  NetPairing, its kernel since the evaluator (`lambdas-lower-to-nets`);
+  left: `spike-verdict`.
 - [`HeapModel_2026-10-27.md`](HeapModel_2026-10-27.md): `heap-` steps for
   where glam's shared lazy state lives: nets live and frozen, thunk and net
   cells, forcing by demand, application by splicing copies. Drafted for
-  the maintainer's review.
-- [`NetData_2026-11-02.md`](NetData_2026-11-02.md): `netdata-` steps for
-  data in nets: a net's limits, the reference word and its immediates,
-  numbers, the table, borrowed and shared heaps, remote lazies,
-  collection, structured data. Drafted for the maintainer's review.
-- [`NetPairing_2026-10-26.md`](NetPairing_2026-10-26.md): `pairing-` steps
-  for how copy fans pair: traced reduction, labels where they suffice, a
-  GAL adaptation tested then proved in Lean, and polarity preservation.
-  Approved; first, since the Rust bootstrap's history pairing is wrong
-  too.
+  the maintainer's review; overtaken by the Cells plan's live templates,
+  its open strategies parked by the Bridge plan.
 
 ## Retired
 
