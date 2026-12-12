@@ -189,3 +189,17 @@ the words' count taking one word a link, not two
       +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))
 +++
       +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 1n)))
+
+=== hit_old_offset flat_splice
+the hot path decoding at the offset as it was before the refused state
+--- flat.bend
+      as.fin(fl.splice(d, w, v, (o2 - 3 : U32)), ix, icap)
++++
+      as.fin(fl.splice(d, w, v, (o2 - 2 : U32)), ix, icap)
+
+=== refused_taken_copied flat_splice
+a refused entry's state taken for a copy's
+--- flat.bend
+  as.hit(U32.is_gt(o2, 2), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
++++
+  as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)

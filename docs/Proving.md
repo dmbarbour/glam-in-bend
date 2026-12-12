@@ -256,6 +256,14 @@ it alone taught. Add to this file what a new proof teaches.
   `%` rewrite and checked when the fact was carried by `LAB.subst` with
   a motive (`glam/FLAT_PROOF.bend`, `cap.le.k`, `cap.of`); prefer the
   transport where a goal holds a term near a big constant.
+- **Name an array once per type.** BendTT's kernel takes no λ that uses
+  a variable of a type whose fields are not `Data` twice, though the
+  checker does: a premise reading the arena's index twice
+  (`ent.ok(U32.is_gt(x, 2), x, …)`, x a read of the index) and a `subst`
+  motive doing the same passed `--check-only` and were refused by the
+  verdict alone ("out of scope"). Wrap the reads behind one argument
+  (`ent.ok(x, …)` computing the test inside), and run the verdict before
+  a commit, never the check alone.
 - **A spike calling another law imports that law's proof file**, or the
   checker refuses the call as a def without a body.
 - **A spike importing a laws file with open laws** ends "N TODOs found"
