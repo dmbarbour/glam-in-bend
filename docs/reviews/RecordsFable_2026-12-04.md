@@ -255,13 +255,13 @@ is tied to the name by a law?"
   further aux-side fusions"). The same day the demand review proposed a
   *finished* bitmap for the frontier's scan, "a word for 32 nodes as the
   collector's marks are", because "only controls have a free bit"
-  (`docs/reviews/Demand_2026-11-11.md:234-238`); the maintainer: "It's
+  (2026-11-11); the maintainer: "It's
   acceptable. Maybe record bitmap as tail of node heap or in pages?"
   (`:288-289`).
 - 2026-11-11/12: the Joins review and its second reviewer found the two
   other things that touch a copied node, events and the collector; the
   remedy for the collector was "the finished bitmap joined to its marks"
-  (`docs/reviews/Joins_2026-11-11.md:360-363`). The maintainer's three
+  (`copied-nodes-untouched`). The maintainer's three
   sentences are the record's Decision. `b441789` (2026-11-12) wrote the
   record, with the Consequence as it stands: "The marks are a bitmap
   per source, a word for every 32 nodes. They are written when a copy
@@ -274,9 +274,8 @@ is tied to the name by a law?"
 - 2026-11-13: the controls' mark was built in the header
   (`9dd1fb0`; `P.mark`, `P.marked`, `spike/kprim.bend:1194-1205`;
   `fz.copied`, `glam/freeze.bend:200-211`). The hierarchy review asked
-  to build the bitmap first (`HierarchyFable_2026-11-13.md:434-441`);
-  the agent withdrew that order because "a bitmap built now would have
-  no reader" (`Hierarchy_2026-11-13.md:272-279`), on the belief that
+  to build the bitmap first; the agent withdrew that order
+  (`cells-freeze.nested.self`), on the belief that
   sources run no events.
 - 2026-11-21: that belief was wrong. The erasers review's X1
   (`docs/reviews/Erasers_2026-11-21.md:18-29`): "Plain demand runs
@@ -400,7 +399,7 @@ fusion should read it too or keep the header bit.
   features, then review performance; a +40% needs immediate attention;
   no confident policy beyond that.**" The agent then added its own
   working rule, labelled as such
-  (`docs/reviews/Direction_2026-11-09.md:287-294`): "A starting point,
+  (the direction review at 827d1c8:287-294): "A starting point,
   not a ruling: the spot check still runs at each kernel change and its
   counts go to the store; a movement past 10% on demand or the eager run
   is looked into before the commit, as the 40% was; smaller movements

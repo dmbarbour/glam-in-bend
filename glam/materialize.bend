@@ -10,8 +10,8 @@ import ./position.bend as Q
 import ./ring.bend as R
 import ./serve.bend as SC
 
-# Materializing (the Cells plan's cells-freeze.cursors.materialize, the
-# design in docs/reviews/Joins_2026-11-11.md): a copy's cursor served
+# Materializing (the Cells plan's cells-freeze.cursors.materialize): a
+# copy's cursor served
 # from its live source, the newly finished nodes copied into the host
 # and every wire leaving them joined.
 #

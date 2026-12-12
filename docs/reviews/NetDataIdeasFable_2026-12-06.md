@@ -48,7 +48,7 @@ encoding from pairs is closer to a Scott encoding. A clever encoding of
 a list I've used is probably one based on free writer monads,
 convenient for concatenation (a join) and procedural generation."
 
-**Nets as heaps.** The maintainer's idea (Heap_2026-11-09.md:24-27):
+**Nets as heaps.** The maintainer's idea (`netdata-structures`):
 "lists, dicts, perhaps bignums as net structures, specialized node
 kinds, reference-counted data nodes as allocations within a net", and
 "a node that captures lowered data into a `Data(Net)` node". The

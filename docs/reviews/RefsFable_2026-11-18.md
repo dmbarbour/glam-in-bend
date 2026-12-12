@@ -390,8 +390,8 @@ writes.** `join_keeps`, `join1_keeps`, `leave_keeps` (above) and
 `link_keeps` (`spike/LAWS.bend:457-475`, whose comment says "unless y is
 static" but whose premises `hy`, `hz` do not) exclude from their
 guarantee the slot of `face + 1` for a static face. Today that slot is
-the head's, excluded by `hjh` anyway (`JoinLawsFable_2026-11-14.md`, F3:
-"harmless"), so the laws are weaker than meant but not wrong; under any
+the head's, excluded by `hjh` anyway (found harmless, 2026-11-14), so
+the laws are weaker than meant but not wrong; under any
 other era they would exclude a real word. `crossings_keeps` got the fix
 (`RG.off.ports`, 90b9d3c); the proofs already carry the guarded form,
 `lx_keeps.s` (`glam/PROOF.bend:4121-4139`, premise

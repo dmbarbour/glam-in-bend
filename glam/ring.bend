@@ -5,7 +5,7 @@ import ../spike/val.bend as V
 import ./index.bend as X
 
 # A copy's cursors and their joins (the Cells plan's
-# cells-freeze.cursors.materialize; docs/reviews/Joins_2026-11-11.md),
+# cells-freeze.cursors.materialize),
 # out of glam/materialize.bend, which uses them, so that their laws
 # (glam/LAWS.bend) import the heap's primitives and the index alone: a
 # copy's cursors are the leaves of a crit-bit index of the net's own

@@ -140,8 +140,8 @@ and the map's `full`, with one step lemma per template-node shape
 (`sp.tn`'s four arms, `sp.fan`), each a `put_keeps`/`err_keeps` (section
 4) before a `node_keeps`. Comparable to `crossings_keeps`'s induction
 (`Cells:1636-1660`), simpler for having no ring: I would expect it the
-size of `join_keeps`'s composition and steps (47 + 199 lines,
-`JoinLaws_2026-11-14.md`, the table), not `crossings_pend`'s 239 defs.
+size of `join_keeps`'s composition and steps (47 + 199 lines, measured
+2026-11-14), not `crossings_pend`'s 239 defs.
 What it leaves missing, to list in the plan: the premise itself (the
 free list's words spell `ns`, `ns` laid out, past the header), growth
 (`alloc.grow`, `:506`: the reserve tap writes `at_rsv` and `at_tap`,
@@ -206,8 +206,9 @@ first so that the step lemma for `sp.tn` is uniform.
 **Q1.7 What would change my mind.** (i) If the maintainer wants the
 splice law free of any heap premise: then `ns` would have to be
 *computed* by walking the free list (`fl.walk`, `kprim.bend:640`), the
-list sharing the walk's reads, which is the JoinLaws lesson the ruling
-cites ("a list computed by the code's own reads claims nothing of those
+list sharing the walk's reads, which is the lesson
+`serve-write-sets-hybrid` cites ("a list computed by the code's own
+reads claims nothing of those
 reads"); I would still argue for the premise. (ii) If `.host.path` turns
 out to be next and needs "fresh nodes off the path" soon: then Q1.5 is
 on the critical path and should start right after the splice law, but

@@ -176,8 +176,9 @@ law serve_pend:
 # list's), the header's a value or an error writes, and the link words of
 # the ports the live nodes faced; under copy_pend's premises and the
 # crossings' (RG.cxs.ok, over the index and the free list the copy leaves)
-# (cells-freeze.sharing.cursors.index.ring.leave). The bound the
-# Hierarchy review asked of a serve, what the demand's walk resumed may
+# (cells-freeze.sharing.cursors.index.ring.leave). The bound
+# cells-freeze.nested.host asks of a serve, what the demand's walk
+# resumed may
 # read past. At the source's root the served cursor leaves after
 # (R.leave), serve_root_keeps.
 # Stated over SC.serve, the materializer's own composition

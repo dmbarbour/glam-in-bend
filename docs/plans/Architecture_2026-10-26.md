@@ -11,7 +11,7 @@ Bend's runtime paper (`paper/BendRT.pdf` in bendlang/bend).
 **Pending review against the bridge**
 ([`Bridge_2026-11-09.md`](Bridge_2026-11-09.md), 2026-11-09): its store,
 pages and rounds, collection and parallelism wait for `bridge-parallel`,
-where the heap review's questions are decided from search workloads.
+where the heap's questions are decided from search workloads.
 
 ## Layers
 

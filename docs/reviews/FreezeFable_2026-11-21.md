@@ -818,8 +818,8 @@ piece by piece is quadratic in its frontier. The agent's reading that a
 serve's cost "does not grow with the copies" is right, but it grows
 with the copy's own open cursors, and a cached fragment's crossings are
 found the same way. Measure ring lengths and finds per serve before
-fixing the cache's design; if rings are long, the source-numbered
-frontier of `CursorsFable_2026-11-10.md`, idea 3, gives an array lookup
+fixing the cache's design; if rings are long, a frontier the source
+numbers (dense ids, 2026-11-10) gives an array lookup
 per crossing.
 
 **B6. The root placeholder is avoidable.** Off the root, the tree's

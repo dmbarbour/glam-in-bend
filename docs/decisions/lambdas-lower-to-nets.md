@@ -9,8 +9,8 @@ The standing docs read two ways on how the lambda calculus is evaluated:
 as a lazy machine of its own, nets a performance tool behind lambda-style
 interfaces, or through nets ("Lambda calculus becomes a design pattern
 within interaction nets"). The spike took the second reading
-(EvalSpike), as the Rust bootstrap had, and the direction review asked
-which was meant (`docs/reviews/Direction_2026-11-09.md`, F9). The Rust
+(EvalSpike), as the Rust bootstrap had, and a review of the project's
+direction asked which was meant. The Rust
 bootstrap also made lambdas part of its core, for a convenient start,
 and took a week to disentangle and undo that.
 

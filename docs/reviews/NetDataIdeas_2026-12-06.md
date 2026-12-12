@@ -25,12 +25,12 @@ out of git, each sample and its counts there.
 - **What NetData was for.** "structured data within a net, to pipeline
   lists or compute local fixpoints over dictionaries" (the NetData
   plan's opening, 2026-11-02); "nets *as* heaps ... net-structured lists,
-  dicts, perhaps bignums" (2026-11-09, `docs/reviews/Heap_2026-11-09.md`).
+  dicts, perhaps bignums" (2026-11-09, `netdata-structures`).
 - **What is ruled.** Small local work may be duplicated, expensive work
   and reflection tasks not (`bounded-duplication`); evaluation ahead of
   demand is an optimization (`early-evaluation-optimization`); partial
   data in the net and final data as Bend data is "a valid option. I
-  won't say 'should' here" (the heap review's answers).
+  won't say 'should' here" (`bridge-parallel`).
 - **What calls need** (`docs/reviews/NetDataCalls_2026-12-06.md`):
   values cross calls; a lazy value is data reading no binder not yet
   applied, wherever it lives.

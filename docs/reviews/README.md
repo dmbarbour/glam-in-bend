@@ -151,146 +151,6 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
   second reviewer's review of the same question, by a Fable sub-agent,
   kept as written beside `Interface_2026-11-30.md`, which summarizes it.
 
-- [`Direction_2026-11-09.md`](Direction_2026-11-09.md): the direction
-  glam-in-bend has taken, the spike against the path to the product, and
-  what to do or stop doing to get there; drafted for the maintainer at
-  their request.
-- [`Heap_2026-11-09.md`](Heap_2026-11-09.md): the heap's options and
-  intentions toward high parallelism, where the current plans hinder
-  it, and alternatives free of the Rust bootstrap and the sketch: heaps
-  per net, nets as heaps; two reviewers, the agent and Fable; drafted
-  for the maintainer at their request.
-- [`HeapFable_2026-11-09.md`](HeapFable_2026-11-09.md): the second
-  reviewer's review of the same question, by a Fable sub-agent, kept as
-  written beside `Heap_2026-11-09.md`, which summarizes it.
-- [`InsideData_2026-11-10.md`](InsideData_2026-11-10.md): the design
-  round of `cells-lazy-data`, on how data holds a function's net, frozen
-  or live. Revised after three rounds of the maintainer's answers.
-  - The first draft's closures are withdrawn because they lost the work
-    of partial applications.
-  - The build already loses that work in two places (measured).
-  - A function in data is a live template, the maintainer's batch
-    materialization: finished parts frozen, unprocessed ones behind
-    cursors in the source.
-  - Whole copies first are dropped. Within a net, the agent reads the
-    third round as cursors with linear moves, which awaits the
-    maintainer's confirmation, as does the cursor design.
-
-  Drafted for the maintainer.
-- [`Cursors_2026-11-10.md`](Cursors_2026-11-10.md): how a live
-  template's copy joins its cursors, which the maintainer raised with the
-  identity function's aux-to-aux wire. A brainstorm by the agent,
-  compared with the second reviewer's. Recommended: finished as a
-  fixpoint, a copy made nodes then links, and placeholders by polarity
-  threaded per copy, after laws for monotone finishedness; five
-  questions. Drafted for the maintainer.
-- [`CursorsFable_2026-11-10.md`](CursorsFable_2026-11-10.md): the second
-  reviewer's brainstorm on the same question, by a Fable sub-agent, kept
-  as written beside `Cursors_2026-11-10.md`, which compares the two.
-- [`Demand_2026-11-11.md`](Demand_2026-11-11.md): demand for copying and
-  fusion, at the maintainer's request: what demand does by polarity and
-  scoping, what demand through a value's negative auxiliaries would
-  mean, fans, positioned demand for live templates. Compared with the
-  second reviewer's opinion. Recommended:
-  - demand to weak head normal form at the root, unchanged;
-  - positioned demand at cursors;
-  - bounded head demand as early evaluation, before a source's first
-    copy.
-
-  Six questions. Drafted for the maintainer.
-- [`DemandFable_2026-11-11.md`](DemandFable_2026-11-11.md): the second
-  reviewer's opinion on the same question, by a Fable sub-agent, kept as
-  written beside `Demand_2026-11-11.md`.
-- [`HeadDemandFable_2026-11-11.md`](HeadDemandFable_2026-11-11.md): the
-  second reviewer's analysis of head demand without fuel, by a Fable
-  sub-agent, kept as written; compared in `Demand_2026-11-11.md`'s
-  second round.
-- [`Positions_2026-11-11.md`](Positions_2026-11-11.md): busy state and
-  tracking for the positions a live template's copies demand, at the
-  maintainer's request. Two investigations compared. Proposed:
-  - busy as a task at the position, nothing stored in the source;
-  - a suspended walk keeping no path and walking again from its
-    position;
-  - cursors as handles served like needs, each copy pulling its own
-    result.
-
-  Drafted for the maintainer.
-- [`PositionsFable_2026-11-11.md`](PositionsFable_2026-11-11.md): the
-  second reviewer's investigation, by a Fable sub-agent, kept as
-  written.
-- [`Joins_2026-11-11.md`](Joins_2026-11-11.md): how a live template's
-  copy joins its cursors.
-  - A ring of cursor nodes for each copy in the host's heap, with two
-    rules: copy fans wait at negative cursors, and positive cursors
-    never interact.
-  - Joins at any outstanding cursor of the copy, cursor to cursor
-    included.
-  - Reviewed in depth by the second reviewer, who confirms the copy's
-    side but finds that events and the sweep break the stability of
-    positions in a source.
-
-  Six questions. Drafted for the maintainer.
-- [`JoinsFable_2026-11-11.md`](JoinsFable_2026-11-11.md): the second
-  reviewer's review of that design, by a Fable sub-agent, kept as
-  written.
-- [`Levels_2026-11-12.md`](Levels_2026-11-12.md): what to prove to be
-  confident in GAL levels across cursors, and how it fits a
-  formalization of GAL over polarized nets, at the maintainer's request.
-  - Shift equivariance of the rule table comes first, in Bend: the
-    unproved premise of templates spliced at level too.
-  - Probes found a source reduced at its own levels and copied whole
-    agreeing with its recipe on every program tried. They also found
-    the samples blind to controls.
-  - The second reviewer adds the splice premise, fans pairing by level
-    alone with no check of their identities, and an unguarded drop.
-
-  A combined order of tests and proofs. Drafted for the maintainer.
-- [`LevelsFable_2026-11-12.md`](LevelsFable_2026-11-12.md): the second
-  reviewer's review of the same question, by a Fable sub-agent, kept as
-  written.
-- [`Hierarchy_2026-11-13.md`](Hierarchy_2026-11-13.md): live sources
-  holding copies of sources, set beside the maintainer's hierarchical
-  heaps, at the maintainer's request: a glossary both ways, re-entry and
-  cycles, the kept walk under an inner frame's writes (docketed for a
-  proof), and copies counted as cursor interactions. Compared with the
-  second reviewer's: the finished mark and the stack as segments before
-  the self copy, the proof as a path law and a write-set law, copies
-  folded into the families' check. Drafted for the maintainer.
-- [`HierarchyFable_2026-11-13.md`](HierarchyFable_2026-11-13.md): the
-  second reviewer's review of the same question, by a Fable sub-agent,
-  kept as written.
-- [`ArrayLaws_2026-11-13.md`](ArrayLaws_2026-11-13.md): what other
-  users have proven about Bend's arrays and words, for the proof ladder
-  of `cells-freeze.nested.host`, at the maintainer's request:
-  `lawful-arrays` proves its first rung and `lawful-words` the word
-  arithmetic, both checked under glam's Bend with `--verdict`; what no
-  package proves; deficiencies to present, by package. Drafted for the
-  maintainer.
-
-- [`JoinLaws_2026-11-14.md`](JoinLaws_2026-11-14.md): the join laws
-  `join_keeps` and `join1_keeps`, explained word by word on a worked
-  ring, at the maintainer's request. Their write set is coarser than a
-  serve's next steps bear (a sharper law proved, a mutation and its
-  witness to show it); cursors left listed after a join break the model
-  at the next serve; the premises taken and how to derive them; set
-  beside the second reviewer's, which adds the materializer's own joins
-  and the positive laws missing. Four questions, answered; exact write
-  sets then sketched and proved in a worktree for their tradeoffs.
-  Drafted for the maintainer.
-- [`JoinLawsFable_2026-11-14.md`](JoinLawsFable_2026-11-14.md): the
-  second reviewer's review of the same laws, by a Fable sub-agent, kept
-  as written.
-
-- [`JoinExact_2026-11-14.md`](JoinExact_2026-11-14.md): `join_exact`'s
-  fourteen premises, at the maintainer's request: sorted by cause,
-  membership in place of splits, the walk's fuel taken from the heap,
-  the model taught its nodes and their ports; set beside the second
-  reviewer's, which adds the interference of rings, the materializer's
-  other walks and joins, and the model route for nodes the agent then
-  takes. Four questions. Drafted for the maintainer.
-- [`JoinExactFable_2026-11-14.md`](JoinExactFable_2026-11-14.md): the
-  second reviewer's review of the same law, by a Fable sub-agent, kept
-  as written.
 - [`Refs_2026-11-18.md`](Refs_2026-11-18.md): how references are
   encoded (statics at port bits `00`, a node's ports at `01` to `11`,
   the maintainer's question) and how far the laws state the encoding.
@@ -425,6 +285,94 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Retired
 
+- `Direction_2026-11-09.md`: the project's direction against the path to
+  the product, ten findings and eight recommendations; its decisions in
+  `lambdas-lower-to-nets` and `cost-as-low-as-feasible`, its slice built
+  as the HelloLadder plan and sequenced by the Bridge plan; last commit
+  94c2b92.
+- `Heap_2026-11-09.md`: the heap toward high parallelism, heaps per net
+  and nets as heaps; its decision in `bounded-duplication`, the Cells
+  plan re-scoped (`bridge-recursion`, `cells-data.root`) and the cycle
+  rule built, its options and the maintainer's answers in
+  `bridge-parallel`, nets as heaps in `netdata-structures`; last commit
+  94c2b92.
+- `HeapFable_2026-11-09.md`: the second reviewer's review of the heap
+  toward parallelism; its busy cell a cycle in the Cells plan's item 6,
+  its duplication precondition in `bounded-duplication`, its cache keys
+  in `cells-freeze.format`; last commit 94c2b92.
+- `InsideData_2026-11-10.md`: the design round of `cells-lazy-data`, how
+  data holds a function's net; its decisions in
+  `copy-reduced-function-nets` and `early-evaluation-optimization`, its
+  losses the families of `cells-freeze.sharing`, ports against cursors
+  in `cells-lazy-data.cursors`; last commit 94c2b92.
+- `Cursors_2026-11-10.md`: how a live template's copy joins its cursors,
+  two brainstorms compared; its recommendations and the maintainer's
+  answers in `cells-freeze.cursors`, built as `.finished`, `.kinds` and
+  `.positioned`, its records `cursors-face-finished` and
+  `copied-controls-unfused`; last commit 94c2b92.
+- `CursorsFable_2026-11-10.md`: the second reviewer's brainstorm on
+  joining cursors; its pull built (`cells-freeze.cursors.finished`,
+  `.kinds`), its cached fragments `finished-trees-cached`; last commit
+  94c2b92.
+- `Positions_2026-11-11.md`: busy state and tracking for a live
+  template's positions, two investigations compared; built as busy at a
+  position (`cells-freeze.cells`), a waiting frame walking again
+  (`cells-freeze.rewalk`) and the cursor a node kind
+  (`cells-freeze.cursors.kinds`); last commit 94c2b92.
+- `PositionsFable_2026-11-11.md`: the second reviewer's investigation of
+  busy positions; built as `cells-freeze.cells` and
+  `cells-freeze.rewalk`; last commit 94c2b92.
+- `Demand_2026-11-11.md`: demand for copying and fusion over four
+  rounds; weak head normal form kept (`net-demand-whnf`), positioned
+  demand built (`cells-freeze.cursors.positioned`), head demand without
+  fuel, the annotations as copy barriers, `net_arity` guiding `seq`,
+  `const` and the arity annotation in `cells-freeze.demand` and
+  `cells-freeze.arity`; last commit 94c2b92.
+- `DemandFable_2026-11-11.md`: the second reviewer's opinion on demand
+  for copying and fusion; in `cells-freeze.demand`; last commit 94c2b92.
+- `HeadDemandFable_2026-11-11.md`: the second reviewer's analysis of
+  head demand without fuel; its argument and tests in
+  `cells-freeze.demand`, busy per position built in
+  `cells-freeze.cells`; last commit 94c2b92.
+- `Joins_2026-11-11.md`: how a copy joins its cursors, a ring per copy
+  and two rules; its decisions in `copied-nodes-untouched`, later
+  `cursors-indexed`, built as `cells-freeze.cursors.kinds`,
+  `.materialize`, `cells-freeze.deadop` and `cells-freeze.nested`; last
+  commit 94c2b92.
+- `JoinsFable_2026-11-11.md`: the second reviewer's review of the join
+  design, which found position stability missing; in
+  `copied-nodes-untouched`, built as `cells-freeze.cursors.materialize`;
+  last commit 94c2b92.
+- `Levels_2026-11-12.md`: what to prove for GAL levels across cursors,
+  with probes; its order in `cells-freeze.levels`, built as
+  `.levels.shift` and `.levels.drop` (`drops-stop-at-index`), the rest
+  under NetPairing's `pairing-lean`; last commit 94c2b92.
+- `LevelsFable_2026-11-12.md`: the second reviewer's reading of levels
+  across cursors; the splice premise and fan pairing in
+  `cells-freeze.levels` and `pairing-lean`, the drop in
+  `drops-stop-at-index`; last commit 94c2b92.
+- `Hierarchy_2026-11-13.md`: live sources holding copies beside the
+  maintainer's hierarchical heaps; built as
+  `cells-freeze.sharing.copies`, `.nested.self` and `.nested.segments`,
+  the proof in `.nested.host`, the maintainer's heap answers in
+  `bridge-parallel`; last commit 94c2b92.
+- `HierarchyFable_2026-11-13.md`: the second reviewer's reading of
+  hierarchical heaps; built in `.nested.segments`, `.nested.self`,
+  `.nested.host` and `.sharing.copies`; last commit 94c2b92.
+- `ArrayLaws_2026-11-13.md`: what other users had proven of Bend's
+  arrays and words; its decision `hub-laws-reused`, the packages' gaps
+  listed in `cells-freeze.nested.host.array`; last commit 94c2b92.
+- `JoinExact_2026-11-14.md`: `join_exact`'s fourteen premises; taken in
+  `.host.ring.exact` and `corruption-reported-when-cheap`, since
+  superseded by `cursors-indexed`; last commit 94c2b92.
+- `JoinExactFable_2026-11-14.md`: the second reviewer's reading of
+  `join_exact`; built in `.host.ring.exact`; last commit 94c2b92.
+- `JoinLaws_2026-11-14.md`: the join laws worked word by word; in
+  `.host.join`, `.host.ring.exact`, `.host.join.self`,
+  `serve-write-sets-hybrid` and `docs/Proving.md`; last commit 94c2b92.
+- `JoinLawsFable_2026-11-14.md`: the second reviewer's reading of the
+  join laws; built in `.host.join`, `.host.ring.exact` and
+  `cursor-laws.loop.wires`; last commit 94c2b92.
 - `Records_2026-11-25.md`: the decision records read for the when beside
   their why, 35 cleaned by six rules and one folded at the maintainer's
   word; its rule in `docs/Decisions.md` (the why, not the when), built

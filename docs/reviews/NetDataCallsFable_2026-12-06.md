@@ -38,15 +38,15 @@ until we're ready to look into NetData" (NetData_2026-11-02.md:172-179).
 cells as a global resource outside our nets"; the alternative a
 "hierarchical, fractal structure. Each net has a heap"; and nets as
 heaps, with "a node that captures lowered data into a `Data(Net)`
-node" (reviews/Heap_2026-11-09.md:16-27). On partial data in the net
+node" (2026-11-09, `netdata-structures`). On partial data in the net
 and final data as Bend data: "a valid option. I won't say 'should'
 here"; final data used linearly may be better kept as a net, and
 leveraging that "may require flagging duplication"
-(Heap_2026-11-09.md:431-436). On handles: "I don't see any fundamental
+(`bridge-parallel`). On handles: "I don't see any fundamental
 need for a global identity over computations"
-(Heap_2026-11-09.md:443-448). On which local cells come first:
+(`bridge-parallel`). On which local cells come first:
 "Whichever we encounter first, so probably lazies unless we push on
-parallelism" (reviews/Hierarchy_2026-11-13.md:356-358).
+parallelism" (Bridge's `bridge-parallel`).
 
 **Final and partial data** (HeapModel_2026-10-27.md:40-56, the
 maintainer's direction of 2026-10-27 and 28, in the agent's words):
@@ -75,7 +75,7 @@ feasibly introduce an operator to extract a `Data(Net)` from a
 `Data(Fn)` or otherwise splice a function."
 
 **Sharing.** "I'm not willing to give up on sharing work for partial
-applications" (reviews/InsideData_2026-11-10.md:68-70). "I like the
+applications" (`cells-lazy-data`). "I like the
 idea of linear moves ... when we know a function or cell is never
 shared, we could feasibly move it" (InsideData:129-132). "Fix is for
 effect, sharing work"; "we're copying the function into its caller";
@@ -84,7 +84,8 @@ effect, sharing work"; "we're copying the function into its caller";
 shouldn't impact sharing or retention" and "a general arity annotation
 would serve most cases like this, i.e. `anno arity:3 Fn` would wrap a
 function to await three arguments before evaluating anything"
-(reviews/Demand_2026-11-11.md:599-600, 623-625). "We can evaluate early
+(the maintainer, 2026-11-11, `cells-freeze.demand`). "We can evaluate
+early
 as an optimization. Divergence or reflection tasks would be blockers"
 (decisions/early-evaluation-optimization.md:17-18).
 
@@ -186,7 +187,7 @@ lifted to a closed template, the call still spliced, "one or two
 interactions and 9K to 28K instructions per argument"
 (reviews/Apply_2026-12-06.md:141-142). Final Bend data costs
 "nanoseconds per element" against "an interaction per constructor per
-traversal" in a net (Heap_2026-11-09.md:223-225). Not re-measured.
+traversal" in a net (`netdata-structures`). Not re-measured.
 There are three price points for one element of a structure, far
 apart: Bend data, a node of the net, a cell. Where a partial structure
 lives decides which a stream pays.
@@ -240,7 +241,7 @@ question.** A cons with a lazy tail is a data node with a computation
 behind a port; so is a thunk, with one field and no head. The heap
 review named the open part: "A constructor holding lazy fields is a
 box per field when fans copy it, which NetPairing has not covered"
-(Heap_2026-11-09.md:231-233), and ApplyFable's F12 found the same
+(`netdata-structures`), and ApplyFable's F12 found the same
 obstacle from the call's side (a lazy node's contents need a level, an
 operator has none). So the step that decides whether a fired call may
 keep its result in its caller's net is the first step of
@@ -278,7 +279,7 @@ greeting and s6_dict_fn runs. It also gives the boundary-closing the
 maintainer's hierarchical heaps need for a child handed to a parallel
 call ("Each crossing wire is resolved before the child runs: the
 shared subnet promoted to a cell the parent exports, copied, or forced
-first", Heap_2026-11-09.md:198-203): closing a lazy argument is that
+first", 2026-11-09): closing a lazy argument is that
 operation, met first. Inferred.
 
 **F11. What a function's net shares can be stated without naming a
@@ -289,8 +290,8 @@ expression that reads none of the binders still unapplied, once per
 binding of the variables it does read, plus pairs that are no call
 (binds meeting binds, fans, controls). That is the sharing of full
 laziness, which the Demand review already named for its cost in space
-("the classic trade-off of full laziness", Demand_2026-11-11.md:563,
-with the maintainer's `const` and `anno arity:3` as the ways out).
+("the classic trade-off of full laziness", 2026-11-11, with the
+maintainer's `const` and `anno arity:3` as the ways out).
 Stated so, the rule survives any NetData: a live source with cursors,
 a lazy node, a cell and the stopgap lift are four ways to keep it, and
 a splice "changes no sharing" exactly where it moves no such

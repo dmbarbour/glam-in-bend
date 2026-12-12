@@ -37,15 +37,14 @@ in order:
   proper sketch of how we work with shared and borrowed heaps, remote
   lazies and collection, and perhaps structured data within a net, to
   pipeline lists or compute local fixpoints over dictionaries."
-- **Nets as heaps** (2026-11-09, a session, restated in
-  `docs/reviews/Heap_2026-11-09.md`, "The maintainer's ideas"): "Each
+- **Nets as heaps** (2026-11-09, a session; `netdata-structures`): "Each
   net has a heap. This enables the net to allocate locally, process
   locally. ... We can feasibly view nets *as* heaps. We can model
   net-structured lists, dicts, perhaps bignums. ... Data and
   expressions can be broadly understood as closed subnet exposing one
   positive-polarity port, so we could feasibly introduce a node that
   captures lowered data into a `Data(Net)` node."
-- **The heap review's answers** (2026-11-09, the same review): partial
+- **The heap's answers** (2026-11-09, `bridge-parallel`): partial
   data in the net and final data as Bend data is "a valid option. I
   won't say 'should' here", final data used linearly perhaps "more
   convenient and efficient kept as a net, with no translation", which
@@ -55,7 +54,7 @@ in order:
 - **Duplication** (`bounded-duplication`): "a small, local lazy
   computation could be duplicated"; never a reflection task's emission,
   never expensive work (`(expensive + 42)`).
-- **Linear moves** (2026-11-10, `docs/reviews/InsideData_2026-11-10.md`):
+- **Linear moves** (2026-11-10, `cells-lazy-data.cursors`):
   "when we know a function or cell is never shared, we could feasibly
   move it. This would reduce a count to a lightweight boolean flag."
 - **Lists** (2026-11-13, the NetData plan's step 9): "we'll defer

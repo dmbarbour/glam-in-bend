@@ -4,8 +4,8 @@
 
 **Context.** A live template's copies take a source's finished nodes and
 key their cursors by the source's positions: a node a copy took and one
-of its ports (`copy-reduced-function-nets`;
-`docs/reviews/Joins_2026-11-11.md`). A rewrite never touches a finished
+of its ports (`copy-reduced-function-nets`). A rewrite never touches a
+finished
 node, since it is in no active pair. Three other things in the kernel
 do:
 - **fusion** folds a new control into a finished one, which
@@ -16,12 +16,11 @@ do:
   erased into an eraser;
 - **the collector** follows inputs from the interface. It frees a
   finished consumer of the function's variable once the source discards
-  where its output led, though no event touched it (the Joins review,
-  `\x -> k (x v) 5`), and the freed slot is then reused.
+  where its output led, though no event touched it (`\x -> k (x v) 5`),
+  and the freed slot is then reused.
 
 Each changes or frees a node a copy took, so the copy's cursors name
-ports that are gone, renumbered or reused (the second reviewer,
-`JoinsFable_2026-11-11.md`).
+ports that are gone, renumbered or reused.
 
 **Decision.** The maintainer (2026-11-11): "We can forbid eraser nodes
 from modifying finished nodes", and "we'll need to include eraser events

@@ -7,8 +7,8 @@ words of the host a serve may write, so that `.host.path` can show a
 walk's kept path untouched. The join laws say it by regions: no member's
 word 3, the joined cursors' own words, the head, the faced ports' link
 words. At the maintainer's request the agent sketched the other form,
-the exact list of words a step writes, and proved it for a join
-(`docs/reviews/JoinLaws_2026-11-14.md`, question 3): a frame law over
+the exact list of words a step writes, and proved it for a join: a frame
+law over
 an exact list needs no premise on the ring and composes by appending
 lists, but the list is computed by the code's own walks, so it shares
 their faults, and it moves the ring's reasoning to every law that uses

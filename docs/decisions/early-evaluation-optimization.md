@@ -4,7 +4,7 @@
 
 **Context.** The design round on laziness inside data asked whether a
 captured local not yet evaluated may be forced where a function enters
-data, or must stay lazy (`docs/reviews/InsideData_2026-11-10.md`). Other
+data, or must stay lazy. Other
 records already reduce ahead of demand: `copy-reduced-function-nets`
 first reduced a function's net before copying it whole, and the maintainer's answer
 on freezing (2026-11-09) reads "the obvious option is eager evaluation

@@ -841,9 +841,8 @@ one, is tried at `bridge-recursion`.
    and a proper net's reduction is simulated on its unfolding. The
    properties to prove first: a copy meets only deeper nodes, and fans
    meeting at one level are residuals of one duplication. Attempt it, or
-   find the restriction under which it holds. The Levels review
-   (`../reviews/Levels_2026-11-12.md`, with its second reviewer's) lists
-   what live templates add:
+   find the restriction under which it holds. The Cells plan's
+   `cells-freeze.levels` lists what live templates add:
    - shift equivariance, to be proved in Bend first;
    - the splice premise, that a box's content lies deeper than its
      door, kept by every rule;
@@ -853,8 +852,12 @@ one, is tried at `bridge-recursion`.
    Fan pairing is to be proven as part of this larger GAL proof, for
    nets with splices and copies as well as lowered terms (the
    maintainer, 2026-11-12: "we should ensure fan pairings are proven
-   later as part of the larger GAL proof"). The dedicated build of the
-   Levels review only tests it.
+   later as part of the larger GAL proof"). The dedicated build of
+   `cells-freeze.levels` only tests it. Lean's rule table is to be
+   generated from `spike/tools/rules_dump.bend`, with a Bend law that
+   the dump is `R.rule`, so that Lean proves facts of the table the
+   kernel is generated from, not of a copy typed again
+   (`generated-sources`).
 12. `pairing-verdict` — choose how each kind of net pairs (labels, levels),
    and record it.
 13. `pairing-docs` — revise the standing docs to the verdict. Design.md's

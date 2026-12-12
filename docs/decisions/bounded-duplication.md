@@ -5,8 +5,7 @@
 **Context.** HeapModel asks of evaluation that "a thunk forced twice
 computes once". Under parallel evaluation, holding to that makes a task
 needing a lazy value that another task is computing stop and wait: an
-interrupt that breaks Bend's balanced fork-join (the heap review,
-`docs/reviews/Heap_2026-11-09.md`). Evaluation is pure, and
+interrupt that breaks Bend's balanced fork-join. Evaluation is pure, and
 "Assembly-time performance never affects results, only speed"
 (DistilledDesign), so a second evaluation gives an equal value. GHC's
 parallel runtime lets cheap thunks be evaluated twice and locks only
@@ -29,7 +28,7 @@ things may not be:
 - A computation that emits to reflection is either never duplicated or
   publishes its emissions once, whichever copy is kept; which is a
   design question.
-- The heap review's second reviewer raised a question this leaves open:
+- A question raised in weighing the heap is left open:
   a step that mints an identity, `anno 'scope_unique`'s metadata or
   cells made at run time, must mint the same identity in every copy, or
   never be duplicated.

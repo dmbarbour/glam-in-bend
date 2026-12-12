@@ -374,8 +374,8 @@ beside it.
 
 Cost: high. A backward rule is no interaction; its soundness is a
 safe-operator argument (NetPairing :297-300), not in the model. It
-changes what `sp.by` means (`templates-spliced-at-level`), touches L3's
-premise (ii) in docs/reviews/LevelsFable_2026-11-12.md:22, and widens
+changes what `sp.by` means (`templates-spliced-at-level`), touches the
+splice premise's (ii) (`cells-freeze.levels`), and widens
 the splice's write set, which glam/SPLICE_LAWS.bend frames exactly
 (:17-26, :82-90): `nodes_keeps` and the links' frame law would need new
 premises. I would not start here.
@@ -432,7 +432,7 @@ lies behind the node.
 - docs/decisions/lowering-uses-levels.md:22-25: "the controls'
   interactions are part of every count", and dropping levels where a
   function needs none "a later optimization".
-- docs/reviews/LevelsFable_2026-11-12.md:22 (L3): the splice is right
+- `cells-freeze.levels`, the splice premise: the splice is right
   only if the application's level equals the net's root level after the
   controls the handle crossed. H1's Ap_K is the case where the controls
   wait at the application's auxiliaries and the application keeps its
@@ -478,4 +478,4 @@ Inferred, not observed:
 Not read: spike/kdemand.bend's walk beyond its counting sites,
 glam/desugar.bend, spike/net.bend, the body of docs/Proving.md and
 docs/BendIssues.md (required before any proof for fix A), and
-docs/reviews/Levels_2026-11-12.md beyond a skim.
+the levels review (retired) beyond a skim.

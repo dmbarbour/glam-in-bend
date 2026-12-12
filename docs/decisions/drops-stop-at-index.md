@@ -10,8 +10,8 @@ only drops by one, and peeling and fusion took raises only (since
 `drop-runs-fuse` they make drop runs too); rules copy a control's amount
 unchanged. But the loader and the splice
 accept any amount, and the shift law for drops had to assume a bound
-(`raise_lift_down`). The second reviewer of the Levels review found the
-unguarded subtraction (`docs/reviews/LevelsFable_2026-11-12.md`, L8).
+(`raise_lift_down`). A review of levels across cursors found the
+unguarded subtraction.
 Two remedies were offered: define a drop so that it cannot underflow, or
 guard that every drop is a unit and prove that nothing makes another.
 

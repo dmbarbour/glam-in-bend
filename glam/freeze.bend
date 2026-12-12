@@ -23,7 +23,7 @@ import ./ring.bend as RN
 # Frozen finished (`freeze_finished`), only the finished part is: the
 # interface's principal tree, each node whose principal faces the
 # interface or an auxiliary port of a finished node, which no pair can
-# ever reach (the Cursors review). A wire from a finished node to one
+# ever reach (cursors-face-finished). A wire from a finished node to one
 # that is not is a cursor, kept as a placeholder node and listed: the
 # source's reference of the finished node's port, and whether that port
 # is negative (the copy awaits a value there) or positive (the copy

@@ -1,8 +1,8 @@
 # The hello ladder: `.g` samples run end to end — 2026-11-09
 
 **Drafted for the maintainer's review before building.** From the
-direction review (`docs/reviews/Direction_2026-11-09.md`, F1 and
-Recommendation 1) and the maintainer's answer to it: a part of `.g` is
+direction review of 2026-11-09, asking for one sample run end to end,
+and the maintainer's answer to it: a part of `.g` is
 hard to make usable, and the Rust bootstrap's hello samples built the
 syntax up incrementally. So this plan climbs that ladder:
 `samples/hello/` in the order of the syntax each sample introduces, each

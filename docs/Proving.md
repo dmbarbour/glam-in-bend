@@ -94,7 +94,7 @@ it alone taught. Add to this file what a new proof teaches.
   breaks it even where the law stays true of the mutated code (an
   unlink that also clears its predecessor's position breaks
   `join_keeps`'s proof, which allows that word;
-  `docs/reviews/JoinLaws_2026-11-14.md`, F1). So a mutation with a
+  `cells-freeze.nested.host.join`). So a mutation with a
   witness is caught by its witness alone, which the tool runs every
   time, a broken proof beside a witness that holds reported not
   caught. A witness whose mutated code walks out a fuel far past the

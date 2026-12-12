@@ -11,8 +11,8 @@ import ../spike/kdemand.bend as KD
 # ordinary walks, no change to them. Each walk starts at the node whose
 # output the position faces and runs until that node is rewritten, when
 # the walk, at depth 0, goes back to the interface and ends done; the
-# position is then read again (`Positions_2026-11-11.md`: a walk keeps
-# no path across a stop and walks again from its position).
+# position is then read again (cells-freeze.cursors.positioned: no path
+# kept across a stop, the walk again from the position).
 #
 # It ends at one of:
 # - a value: a principal port faces the position, the newly finished

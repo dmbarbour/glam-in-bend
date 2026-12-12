@@ -26,12 +26,11 @@ needs them.
   behind cursors; a template takes neither. So closed work in a
   function's body is done again at every splice, where the linker shared
   it: 147 interactions and 8 splices a use
-  (`docs/reviews/InsideData_2026-11-10.md`, F2, run 312 of the analysis
-  store).
+  (run 312 of the analysis store).
 - The values a template names are root cells, forced once each on a
   task of their own. A value whose outcome is a function, spliced from
   its recipe at each use, would redo the work of the partial
-  application it holds (the same review, F2); its net is kept live and
+  application it holds; its net is kept live and
   copied as `copy-reduced-function-nets` describes, at the level a
   template's splice would take.
 - The raise is `V.raise_pay` in `spike/val.bend`, which the splice and
