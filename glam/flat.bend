@@ -34,23 +34,23 @@ import ./splice.bend as S
 # words a link, each end n * 4 + port. Decoded straight into the calls
 # SC.sp.tn and SC.sp.fan make, no record built.
 
-# Words, growable
-# ===============
+# Growable arrays: the words and the values
+# ==========================================
 
-type W is Type:
-  W{a: Array<U32>, +n: U32, +cap: U32, +d: Nat}
+type Ws<-T: Data> is Type:
+  Ws{a: Array<T>, +n: U32, +cap: U32, +d: Nat}
 
-def w.new(+d: Nat) -> W:
-  W{Array.new(U32, d, 0), 0, U32.from_nat(Nat.pow(2n, d)), d}
+def w.new(~T: Data, +d: Nat, +z: T) -> Ws<T>:
+  Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, d)), d}
 
-type WC is Type:
-  WC{src: Array<U32>, dst: Array<U32>}
+type WC<-T: Data> is Type:
+  WC{src: Array<T>, dst: Array<T>}
 
-def wc.step(r: Array<U32> & U32, dst: Array<U32>, +i: U32) -> WC:
-  (src, +x) = r
-  WC{src, Array.set(U32, dst, i, x)}
+def wc.step(~T: Data, r: Array<T> & T, dst: Array<T>, +i: U32) -> WC<T>:
+  (src, x) = r
+  WC{src, Array.set(T, dst, i, x)}
 
-def w.copy(k: Nat, +i: U32, c: WC) -> Array<U32>:
+def w.copy(~T: Data, k: Nat, +i: U32, c: WC<T>) -> Array<T>:
   match k:
     case 0n:
       match c:
@@ -59,33 +59,51 @@ def w.copy(k: Nat, +i: U32, c: WC) -> Array<U32>:
     case 1n+p:
       match c:
         case WC{src, dst}:
-          w.copy(p, (i + 1 : U32), wc.step(Array.get(U32, src, i), dst, i))
+          w.copy(~T, p, (i + 1 : U32), wc.step(~T, Array.get(T, src, i), dst, i))
 
-def w.grow(w: W) -> W:
+# twice the room, the first cap entries copied
+def w.grow(~T: Data, w: Ws<T>, +z: T) -> Ws<T>:
   match w:
-    case W{a, +n, +cap, +d}:
-      W{w.copy(U32.to_nat(cap), 0, WC{a, Array.new(U32, Nat.add(d, 1n), 0)}), n, (cap * 2 : U32), Nat.add(d, 1n)}
+    case Ws{a, +n, +cap, +d}:
+      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, (cap * 2 : U32), Nat.add(d, 1n)}
 
-def w.put(w: W, +x: U32) -> W:
+# room for m entries past the fill: grown, each a doubling, until they fit
+type WF<-T: Data> is Type:
+  WF{+fits: Bool, w: Ws<T>}
+
+def w.fits(~T: Data, w: Ws<T>, +m: U32) -> WF<T>:
   match w:
-    case W{a, +n, +cap, +d}:
-      W{Array.set(U32, a, n, x), (n + 1 : U32), cap, d}
+    case Ws{a, +n, +cap, +d}:
+      WF{U32.is_le((n + m : U32), cap), Ws{a, n, cap, d}}
+
+def w.room(~T: Data, fuel: Nat, f: WF<T>, +m: U32, +z: T) -> WF<T>:
+  match fuel:
+    case 0n:
+      f
+    case 1n+p:
+      match f:
+        case WF{+fits, w}:
+          match fits:
+            case True{}:
+              WF{True{}, w}
+            case False{}:
+              w.room(~T, p, w.fits(~T, w.grow(~T, w, z), m), m, z)
 
 # The arena: by handle, its template's state: 0 never spliced, 1 spliced
 # once, from its lists, else its words' offset plus 2, copied in at its
 # second splice, so that a template spliced once is never copied; the
 # words; the values
 type Ar is Type:
-  Ar{ix: Array<U32>, +icap: U32, w: W, v: P.DT}
+  Ar{ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>}
 
 def ar.new(+n0: U32) -> Ar:
-  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 0), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(6n), P.dt_new()}
+  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 0), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(~U32, 6n, 0), w.new(~V.Val, 4n, V.VUnit{})}
 
 # Encoding
 # ========
 
 type Fe is Type:
-  Fe{w: W, v: P.DT}
+  Fe{w: Ws<U32>, v: Ws<V.Val>}
 
 def b2u(+b: Bool) -> U32:
   match b:
@@ -94,8 +112,18 @@ def b2u(+b: Bool) -> U32:
     case False{}:
       0
 
-# A node's four words, vi its value's index where it holds a value, as
-# the decoder (fl.mk) reads them: [kind * 8 + tag, a, b, c]
+# whether a template node is an eraser, of which the decoder makes no
+# node, as SC.sp.is_era tells it
+def enc.era(t: T.TNode) -> Bool:
+  match t:
+    case T.TN{k, p}:
+      U32.is_eq((N.kcode(k) .|. 1 : U32), 7)
+    case T.TF{k, +site, +lvl}:
+      False{}
+
+# A node's four words, era whether it is an eraser, vi its value's index
+# where it holds a value, as the decoder (fl.mk) reads them: [kind * 8 +
+# tag, a, b, c]
 type Nw is Data:
   Nw{+x0: U32, +x1: U32, +x2: U32, +x3: U32}
 
@@ -121,60 +149,51 @@ def enc.words.tn(+era: Bool, p: V.Pay, +kc: U32, +vi: U32) -> Nw:
     case False{}:
       enc.words.p(p, kc, vi)
 
-def enc.words.tc(+kc: U32, p: V.Pay, +vi: U32) -> Nw:
-  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 7), p, kc, vi)
-
-def enc.words(t: T.TNode, +vi: U32) -> Nw:
+def enc.words(t: T.TNode, +era: Bool, +vi: U32) -> Nw:
   match t:
     case T.TN{k, p}:
-      enc.words.tc(N.kcode(k), p, vi)
+      enc.words.tn(era, p, N.kcode(k), vi)
     case T.TF{k, +site, +lvl}:
       Nw{((N.kcode(k) * 8 : U32) + 5 : U32), site, lvl, 0}
 
-# the value a node holds put in the table, its index; none for another
-# node or an eraser's, which the decoder makes no node of
-def enc.vi.k(+era: Bool, p: V.Pay, v: P.DT) -> P.DT & U32:
-  match era:
-    case True{}:
-      (v, 0)
-    case False{}:
-      match p:
-        case V.PVal{x}:
-          P.dt_put(v, x)
-        case _:
-          (v, 0)
-
-def enc.vi(t: T.TNode, v: P.DT) -> P.DT & U32:
-  match t:
-    case T.TN{k, p}:
-      enc.vi.k(U32.is_eq((N.kcode(k) .|. 1 : U32), 7), p, v)
-    case T.TF{k, +site, +lvl}:
-      (v, 0)
-
-# The words written at a cursor j, in the steps the decoder reads them
+# The words and the values written at their cursors, j and jv, in the
+# steps the decoder reads them
 type Fc is Type:
-  Fc{a: Array<U32>, v: P.DT, +j: U32}
+  Fc{a: Array<U32>, av: Array<V.Val>, +j: U32, +jv: U32}
 
 def fc.w4(c: Fc, nw: Nw) -> Fc:
   match c:
-    case Fc{a, v, +j}:
+    case Fc{a, av, +j, +jv}:
       match nw:
         case Nw{+x0, +x1, +x2, +x3}:
-          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), v, (j + 4 : U32)}
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
 
 def fc.w2(c: Fc, +x: U32, +y: U32) -> Fc:
   match c:
-    case Fc{a, v, +j}:
-      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), v, (j + 2 : U32)}
+    case Fc{a, av, +j, +jv}:
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 2 : U32), jv}
 
-def fc.node.k(r: P.DT & U32, a: Array<U32>, +t: T.TNode, +j: U32) -> Fc:
-  (v, +vi) = r
-  fc.w4(Fc{a, v, j}, enc.words(t, vi))
+# a node holding a value, no eraser: the value written at the values'
+# cursor, its index that cursor; any other node, its words alone
+def fc.node.v(+era: Bool, p: V.Pay, +t: T.TNode, c: Fc) -> Fc:
+  match era:
+    case True{}:
+      fc.w4(c, enc.words(t, era, 0))
+    case False{}:
+      match p:
+        case V.PVal{x}:
+          match c:
+            case Fc{a, av, +j, +jv}:
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
+        case _:
+          fc.w4(c, enc.words(t, era, 0))
 
 def fc.node(+t: T.TNode, c: Fc) -> Fc:
-  match c:
-    case Fc{a, v, +j}:
-      fc.node.k(enc.vi(t, v), a, t, j)
+  match t:
+    case T.TN{k, p}:
+      fc.node.v(enc.era(t), p, t, c)
+    case T.TF{k, +site, +lvl}:
+      fc.w4(c, enc.words(t, False{}, 0))
 
 def fc.nodes(ts: List<&2, T.TNode>, c: Fc) -> Fc:
   match ts:
@@ -201,70 +220,69 @@ def fc.links(ls: List<&2, T.TLink>, c: Fc) -> Fc:
 # nodes made; five words
 def fc.hdr(c: Fc, +nn: U32, +nl: U32, +root: U32, +size: U32, +made: U32) -> Fc:
   match c:
-    case Fc{a, v, +j}:
-      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), v, (j + 5 : U32)}
+    case Fc{a, av, +j, +jv}:
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
 
-# room for m words past the fill: grown, each a doubling, until they fit
-type WF is Type:
-  WF{+fits: Bool, w: W}
+# what the encoder gives: the arena and the template's offset, or, room
+# not made, the arena as it was
+type EncR is Type:
+  EncOk{f: Fe, +o: U32}
+  EncNo{w: Ws<U32>, v: Ws<V.Val>}
 
-def w.fits(w: W, +m: U32) -> WF:
-  match w:
-    case W{a, +n, +cap, +d}:
-      WF{U32.is_le((n + m : U32), cap), W{a, n, cap, d}}
-
-def w.room(fuel: Nat, f: WF, +m: U32) -> W:
-  match fuel:
-    case 0n:
-      match f:
-        case WF{+fits, w}:
-          w
-    case 1n+p:
-      match f:
-        case WF{+fits, w}:
-          match fits:
-            case True{}:
-              w
-            case False{}:
-              w.room(p, w.fits(w.grow(w), m), m)
-
-# the arena after the words, the fill the cursor's end
-def enc.fin(c: Fc, +cap: U32, +d: Nat, +o: U32) -> Fe & U32:
+def enc.fin(c: Fc, +cap: U32, +d: Nat, +vcap: U32, +vd: Nat, +o: U32) -> EncR:
   match c:
-    case Fc{a, v, +j}:
-      (Fe{W{a, j, cap, d}, v}, o)
+    case Fc{a, av, +j, +jv}:
+      EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, o}
 
-def enc.go(w: W, v: P.DT, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: U32, +size: U32, +made: U32, +nn: U32, +nl: U32) -> Fe & U32:
+def enc.go(w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: U32, +size: U32, +made: U32, +nn: U32, +nl: U32) -> EncR:
   match w:
-    case W{a, +n, +cap, +d}:
-      enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, v, n}, nn, nl, root, size, made))), cap, d, n)
+    case Ws{a, +n, +cap, +d}:
+      match v:
+        case Ws{av, +vn, +vcap, +vd}:
+          enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, n, vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
 
-# t's words written past the arena's fill, room made for all of them
-# first: the arena's parts and the offset
-def enc.tpl.k(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
+def enc.room.k(+both: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: U32, +size: U32, +made: U32, +nn: U32, +nl: U32) -> EncR:
+  match both:
+    case True{}:
+      enc.go(w, v, nodes, links, root, size, made, nn, nl)
+    case False{}:
+      EncNo{w, v}
+
+def enc.room(r: WF<U32>, rv: WF<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: U32, +size: U32, +made: U32, +nn: U32, +nl: U32) -> EncR:
+  match r:
+    case WF{+fits, w}:
+      match rv:
+        case WF{+vfits, v}:
+          enc.room.k(fits && vfits, w, v, nodes, links, root, size, made, nn, nl)
+
+# t's words written past the arena's fill, its values past the values',
+# room made for all of them first, a value at most a node: the arena and
+# the offset; room not made, the arena as it was
+def enc.tpl.k(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
   match t:
     case T.Tpl{+nodes, +links, +root, +size}:
       +nn = U32.from_nat(List.length(&2, T.TNode, nodes))
       +nl = U32.from_nat(List.length(&2, T.TLink, links))
-      enc.go(w.room(32n, w.fits(w, (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)), (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)), v, nodes, links, enc.end(root), size, made, nn, nl)
+      +m = (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)
+      enc.room(w.room(~U32, 32n, w.fits(~U32, w, m), m, 0), w.room(~V.Val, 32n, w.fits(~V.Val, v, nn), nn, V.VUnit{}), nodes, links, enc.end(root), size, made, nn, nl)
 
-def enc.tpl(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
+def enc.tpl(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
   enc.tpl.k(t, w, v, made)
 
 # Decoding into the splice
 # ========================
 
 type Fr is Type:
-  Fr{w: W, v: P.DT, s: SC.Sp, +o: U32}
+  Fr{w: Ws<U32>, v: Ws<V.Val>, s: SC.Sp, +o: U32}
 
 # node i made from its words, as SC.sp.node_at makes a template node:
 # an eraser none, its slot the static; a value put; a level or a lift
 # raised by `by`; a fan node's level raised; any other payload bare
-def fl.val(r: P.DT & V.Val, w: W, s: SC.Sp, +kc: U32, +o: U32, +i: U32) -> Fr:
-  (v, x) = r
+def fl.val(r: Array<V.Val> & V.Val, +vn: U32, +vcap: U32, +vd: Nat, w: Ws<U32>, s: SC.Sp, +kc: U32, +o: U32, +i: U32) -> Fr:
+  (av, x) = r
   match s:
     case SC.Sp{h, map}:
-      Fr{w, v, SC.sp.put(SC.sp.place_pw(True{}, P.put(h, x), 0, kc), map, i), (o + 4 : U32)}
+      Fr{w, Ws{av, vn, vcap, vd}, SC.sp.put(SC.sp.place_pw(True{}, P.put(h, x), 0, kc), map, i), (o + 4 : U32)}
 
 def fl.lift(s: SC.Sp, +kc: U32, +x1: U32, +x2: U32, +x3: U32, +i: U32, +by: U32) -> SC.Sp:
   match s:
@@ -310,26 +328,28 @@ def fl.made.k(+era: Bool, +fan: Bool, +lift: Bool, +lvl: Bool, s: SC.Sp, +kc: U3
                 case False{}:
                   fl.bare(s, kc, i)
 
-def fl.mk(+isval: Bool, w: W, v: P.DT, s: SC.Sp, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +o: U32, +i: U32, +by: U32) -> Fr:
+def fl.mk(+isval: Bool, w: Ws<U32>, v: Ws<V.Val>, s: SC.Sp, +x0: U32, +x1: U32, +x2: U32, +x3: U32, +o: U32, +i: U32, +by: U32) -> Fr:
   match isval:
     case True{}:
-      fl.val(P.dt_get(v, x1), w, s, (x0 / 8 : U32), o, i)
+      match v:
+        case Ws{av, +vn, +vcap, +vd}:
+          fl.val(Array.get(V.Val, av, x1), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
     case False{}:
       Fr{w, v, fl.made.k(U32.is_eq((x0 % 8 : U32), 6), U32.is_eq((x0 % 8 : U32), 5), U32.is_eq((x0 % 8 : U32), 4), U32.is_eq((x0 % 8 : U32), 3), s, (x0 / 8 : U32), x1, x2, x3, i, by), (o + 4 : U32)}
 
-def fl.n3(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +x0: U32, +x1: U32, +x2: U32, +o: U32, +i: U32, +by: U32) -> Fr:
+def fl.n3(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +x0: U32, +x1: U32, +x2: U32, +o: U32, +i: U32, +by: U32) -> Fr:
   (a, +x3) = r
-  fl.mk(U32.is_eq((x0 % 8 : U32), 1), W{a, n, cap, d}, v, s, x0, x1, x2, x3, o, i, by)
+  fl.mk(U32.is_eq((x0 % 8 : U32), 1), Ws{a, n, cap, d}, v, s, x0, x1, x2, x3, o, i, by)
 
-def fl.n2(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +x0: U32, +x1: U32, +o: U32, +i: U32, +by: U32) -> Fr:
+def fl.n2(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +x0: U32, +x1: U32, +o: U32, +i: U32, +by: U32) -> Fr:
   (a, +x2) = r
   fl.n3(Array.get(U32, a, (o + 3 : U32)), n, cap, d, v, s, x0, x1, x2, o, i, by)
 
-def fl.n1(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +x0: U32, +o: U32, +i: U32, +by: U32) -> Fr:
+def fl.n1(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +x0: U32, +o: U32, +i: U32, +by: U32) -> Fr:
   (a, +x1) = r
   fl.n2(Array.get(U32, a, (o + 2 : U32)), n, cap, d, v, s, x0, x1, o, i, by)
 
-def fl.n0(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +o: U32, +i: U32, +by: U32) -> Fr:
+def fl.n0(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +o: U32, +i: U32, +by: U32) -> Fr:
   (a, +x0) = r
   fl.n1(Array.get(U32, a, (o + 1 : U32)), n, cap, d, v, s, x0, o, i, by)
 
@@ -341,7 +361,7 @@ def fl.nodes(k: Nat, +i: U32, f: Fr, +by: U32) -> Fr:
       match f:
         case Fr{w, v, s, +o}:
           match w:
-            case W{a, +n, +cap, +d}:
+            case Ws{a, +n, +cap, +d}:
               fl.nodes(p, (i + 1 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
 
 # a link's ends read through the map as SC.sp.link reads them, the first
@@ -359,11 +379,11 @@ def fl.lk(s: SC.Sp, +e0: U32, +e1: U32) -> SC.Sp:
     case SC.Sp{h, map}:
       fl.lk1(SC.sp.ref(Array.get(U32, map, (e0 / 4 : U32)), (e0 % 4 : U32)), e1, h)
 
-def fl.l1(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +e0: U32, +o: U32) -> Fr:
+def fl.l1(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +e0: U32, +o: U32) -> Fr:
   (a, +e1) = r
-  Fr{W{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 2 : U32)}
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 2 : U32)}
 
-def fl.l0(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: P.DT, s: SC.Sp, +o: U32) -> Fr:
+def fl.l0(r: Array<U32> & U32, +n: U32, +cap: U32, +d: Nat, v: Ws<V.Val>, s: SC.Sp, +o: U32) -> Fr:
   (a, +e0) = r
   fl.l1(Array.get(U32, a, (o + 1 : U32)), n, cap, d, v, s, e0, o)
 
@@ -375,58 +395,58 @@ def fl.links(k: Nat, f: Fr) -> Fr:
       match f:
         case Fr{w, v, s, +o}:
           match w:
-            case W{a, +n, +cap, +d}:
+            case Ws{a, +n, +cap, +d}:
               fl.links(p, fl.l0(Array.get(U32, a, o), n, cap, d, v, s, o))
 
 # The flat splice: the leaf's reads and free as splice's, then the copy
 # =====================================================================
 
 type FlR is Type:
-  FlR{d: KD.D, w: W, v: P.DT}
+  FlR{d: KD.D, w: Ws<U32>, v: Ws<V.Val>}
 
 def fl.walk(f: Fr, +root: U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> FlR:
   match f:
     case Fr{w, v, s, +o}:
       FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root % 4 : U32)}, path, top, depth, n), w, v}
 
-def fl.copy(h: P.H, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +size: U32, +o: U32) -> FlR:
+def fl.copy(h: P.H, w: Ws<U32>, v: Ws<V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +size: U32, +o: U32) -> FlR:
   fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 5 : U32)}, by)), root, path, top, depth, n)
 
-def fl.h3(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +o: U32) -> FlR:
+def fl.h3(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: Ws<V.Val>, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +root: U32, +o: U32) -> FlR:
   (a, +size) = r
-  fl.copy(h, W{a, wn, cap, wd}, v, path, top, depth, n, by, nn, nl, root, size, o)
+  fl.copy(h, Ws{a, wn, cap, wd}, v, path, top, depth, n, by, nn, nl, root, size, o)
 
-def fl.h2(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +o: U32) -> FlR:
+def fl.h2(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: Ws<V.Val>, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +nl: U32, +o: U32) -> FlR:
   (a, +root) = r
   fl.h3(Array.get(U32, a, (o + 3 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, nl, root, o)
 
-def fl.h1(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +o: U32) -> FlR:
+def fl.h1(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: Ws<V.Val>, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +nn: U32, +o: U32) -> FlR:
   (a, +nl) = r
   fl.h2(Array.get(U32, a, (o + 2 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, nl, o)
 
-def fl.h0(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +o: U32) -> FlR:
+def fl.h0(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: Ws<V.Val>, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32, +o: U32) -> FlR:
   (a, +nn) = r
   fl.h1(Array.get(U32, a, (o + 1 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
 
-def fl.top(q: P.H & U32, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +o: U32) -> FlR:
+def fl.top(q: P.H & U32, w: Ws<U32>, v: Ws<V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +o: U32) -> FlR:
   (h, +hd) = q
   match w:
-    case W{a, +wn, +cap, +wd}:
+    case Ws{a, +wn, +cap, +wd}:
       fl.h0(Array.get(U32, a, o), wn, cap, wd, v, h, path, top, depth, n, S.sp.by(hd), o)
 
-def fl.word(q: P.H & U32, +hb: U32, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, +o: U32) -> FlR:
+def fl.word(q: P.H & U32, +hb: U32, w: Ws<U32>, v: Ws<V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, +o: U32) -> FlR:
   (h, +x) = q
   fl.top(P.rd(P.free(P.drop(h, P.form(hb), x), leaf), top), w, v, path, top, depth, n, o)
 
-def fl.hb(q: P.H & U32, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, +o: U32) -> FlR:
+def fl.hb(q: P.H & U32, w: Ws<U32>, v: Ws<V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, +o: U32) -> FlR:
   (h, +hb) = q
   fl.word(P.rd(h, (leaf + 2 : U32)), hb, w, v, path, top, depth, n, leaf, o)
 
-def fl.leaf(q: P.H & U32, w: W, v: P.DT, path: KM.M, +top: U32, +depth: U32, +n: U32, +o: U32) -> FlR:
+def fl.leaf(q: P.H & U32, w: Ws<U32>, v: Ws<V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +o: U32) -> FlR:
   (h, +leaf) = q
   fl.hb(P.rd(h, leaf), w, v, path, top, depth, n, leaf, o)
 
-def fl.splice(d: KD.D, w: W, v: P.DT, +o: U32) -> FlR:
+def fl.splice(d: KD.D, w: Ws<U32>, v: Ws<V.Val>, +o: U32) -> FlR:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       fl.leaf(KS.d.at(h, top), w, v, path, top, depth, n, o)
@@ -442,24 +462,27 @@ def as.fin(r: FlR, ix: Array<U32>, +icap: U32) -> AS:
     case FlR{d, w, v}:
       AS{d, Ar{ix, icap, w, v}}
 
-def as.new(r: Fe & U32, d: KD.D, ix: Array<U32>, +icap: U32, +k: U32) -> AS:
-  (f, +o) = r
-  match f:
-    case Fe{w, v}:
-      as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+def as.new(r: EncR, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, +k: U32) -> AS:
+  match r:
+    case EncOk{f, +o}:
+      match f:
+        case Fe{w, v}:
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+    case EncNo{w, v}:
+      AS{S.splice(d, t), Ar{ix, icap, w, v}}
 
-def as.hit(+have: Bool, +once: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: W, v: P.DT, +k: U32, +o2: U32, +made: U32) -> AS:
+def as.hit(+have: Bool, +once: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32, +o2: U32, +made: U32) -> AS:
   match have:
     case True{}:
       as.fin(fl.splice(d, w, v, (o2 - 2 : U32)), ix, icap)
     case False{}:
       match once:
         case True{}:
-          as.new(enc.tpl(t, w, v, made), d, ix, icap, k)
+          as.new(enc.tpl(t, w, v, made), t, d, ix, icap, k)
         case False{}:
           AS{S.splice(d, t), Ar{Array.set(U32, ix, k, 1), icap, w, v}}
 
-def as.ix(r: Array<U32> & U32, +t: T.Tpl, d: KD.D, +icap: U32, w: W, v: P.DT, +k: U32, +made: U32) -> AS:
+def as.ix(r: Array<U32> & U32, +t: T.Tpl, d: KD.D, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32, +made: U32) -> AS:
   (ix, +o2) = r
   as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
 
@@ -498,20 +521,20 @@ def an.fin(r: FlR, ix: Array<U32>, +icap: U32, +made: U32) -> AN:
     case FlR{d, w, v}:
       AnHit{d, Ar{ix, icap, w, v}, made}
 
-def an.made(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: P.DT, d: KD.D, ix: Array<U32>, +icap: U32, +o: U32) -> AN:
+def an.made(r: Array<U32> & U32, +wn: U32, +cap: U32, +wd: Nat, v: Ws<V.Val>, d: KD.D, ix: Array<U32>, +icap: U32, +o: U32) -> AN:
   (wa, +made) = r
-  an.fin(fl.splice(d, W{wa, wn, cap, wd}, v, o), ix, icap, made)
+  an.fin(fl.splice(d, Ws{wa, wn, cap, wd}, v, o), ix, icap, made)
 
-def an.k(+have: Bool, d: KD.D, ix: Array<U32>, +icap: U32, w: W, v: P.DT, +o2: U32) -> AN:
+def an.k(+have: Bool, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +o2: U32) -> AN:
   match have:
     case True{}:
       match w:
-        case W{wa, +wn, +cap, +wd}:
+        case Ws{wa, +wn, +cap, +wd}:
           an.made(Array.get(U32, wa, (o2 + 2 : U32)), wn, cap, wd, v, d, ix, icap, (o2 - 2 : U32))
     case False{}:
       AnMiss{d, Ar{ix, icap, w, v}}
 
-def an.st(r: Array<U32> & U32, d: KD.D, +icap: U32, w: W, v: P.DT) -> AN:
+def an.st(r: Array<U32> & U32, d: KD.D, +icap: U32, w: Ws<U32>, v: Ws<V.Val>) -> AN:
   (ix, +o2) = r
   an.k(U32.is_gt(o2, 1), d, ix, icap, w, v, o2)
 

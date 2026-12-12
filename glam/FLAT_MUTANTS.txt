@@ -16,9 +16,9 @@ as a lift
 === eraser_test node_codec
 the encoder telling erasers by the wrong code
 --- flat.bend
-  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 7), p, kc, vi)
+      U32.is_eq((N.kcode(k) .|. 1 : U32), 7)
 +++
-  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 5), p, kc, vi)
+      U32.is_eq((N.kcode(k) .|. 1 : U32), 5)
 
 === lift_up_inverted node_codec
 a lift's direction written inverted
