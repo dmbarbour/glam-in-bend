@@ -125,9 +125,10 @@ def main(args):
             text = r.read()
         os.remove(f"{odir}/{name[f]}.raw")
         # killed at its own cap, under all the free memory: it outgrew its
-        # estimate; that cap its peak at least, it runs again alone
+        # estimate; that cap its peak at least, it runs again alone (the
+        # cgroup form says "out of memory", the polling form "at N MB")
         if (proc.returncode == 137 and c < budget and
-                re.search(r"^capped\.sh: killed .*out of memory", text, re.M)):
+                re.search(r"^capped\.sh: killed .*(out of memory|, at \d+ MB \()", text, re.M)):
             peak[f] = max(peak[f], c)
             keep_peak(f, peak[f])
             alone.add(f)
