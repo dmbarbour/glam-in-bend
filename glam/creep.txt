@@ -1,43 +1,45 @@
-# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): each
-# hello sample's interactions and instructions at the last performance
-# review, written by `scripts/ladder.py --rebaseline`, moved by a review
-# alone (cost-as-low-as-feasible). path interactions instructions
-samples/hello/hello_text.g 0 563191
-samples/hello/hello_list.g 12 711567
-samples/hello/hello_mixed.g 4 624153
-samples/hello/hello_where.g 15 754694
-samples/hello/hello_let.g 15 755199
-samples/hello/hello_shared.g 43 1027485
-samples/hello/hello_self.g 104 982530
-samples/hello/hello_lambda.g 20 815308
-samples/hello/hello_names.g 15 757546
+# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): the
+# start-up probe's and each hello sample's interactions and instructions
+# at the last performance review, written by `scripts/ladder.py
+# --rebaseline`, moved by a review alone (cost-as-low-as-feasible).
+# path interactions instructions
+glam/creep_start.g 0 537478
+samples/hello/hello_text.g 0 563190
+samples/hello/hello_list.g 12 711568
+samples/hello/hello_mixed.g 4 624155
+samples/hello/hello_where.g 15 754693
+samples/hello/hello_let.g 15 755198
+samples/hello/hello_shared.g 43 1027488
+samples/hello/hello_self.g 104 982526
+samples/hello/hello_lambda.g 20 815307
+samples/hello/hello_names.g 15 757547
 samples/hello/hello_lambda_sugar.g 20 888145
-samples/hello/hello_recursion.g 10 872950
-samples/hello/hello_mutual.g 15 975059
-samples/hello/hello_recursion_levels.g 19 1026794
-samples/hello/hello_cells.g 12 989675
+samples/hello/hello_recursion.g 10 872948
+samples/hello/hello_mutual.g 15 975060
+samples/hello/hello_recursion_levels.g 19 1026791
+samples/hello/hello_cells.g 12 989671
 samples/hello/hello_live_positions.g 49 1610711
-samples/hello/hello_deep_needs.g 82 1658140
-samples/hello/hello_nested_through.g 12 1153122
-samples/hello/hello_nested_wait.g 31 1905034
-samples/hello/hello_self_copy.g 20 1329688
-samples/hello/hello_lazy_list.g 345 3703035
+samples/hello/hello_deep_needs.g 82 1658142
+samples/hello/hello_nested_through.g 12 1153120
+samples/hello/hello_nested_wait.g 31 1905036
+samples/hello/hello_self_copy.g 20 1329686
+samples/hello/hello_lazy_list.g 345 3703033
 samples/hello/hello_deep_cursors.g 345 3730993
-samples/hello/hello_scott_walk.g 28 1105245
-samples/hello/hello_override.g 8 733386
+samples/hello/hello_scott_walk.g 28 1105246
+samples/hello/hello_override.g 8 733388
 samples/hello/hello_object.g 4 686916
-samples/hello/hello_object_as.g 21 987198
-samples/hello/hello_object_prior.g 13 928545
-samples/hello/hello_object_escape.g 21 1059392
-samples/hello/hello_object_expression.g 17 901240
-samples/hello/hello_object_expression_extends.g 27 1275504
-samples/hello/hello_object_extend.g 13 856843
-samples/hello/hello_dict.g 28 848127
-samples/hello/hello_tagged.g 38 1211205
-samples/hello/hello_lazy_args.g 36 2125809
-samples/hello/hello_church_calls.g 305 1755921
+samples/hello/hello_object_as.g 21 987195
+samples/hello/hello_object_prior.g 13 928549
+samples/hello/hello_object_escape.g 21 1059388
+samples/hello/hello_object_expression.g 17 901241
+samples/hello/hello_object_expression_extends.g 27 1275502
+samples/hello/hello_object_extend.g 13 856845
+samples/hello/hello_dict.g 28 848123
+samples/hello/hello_tagged.g 38 1211204
+samples/hello/hello_lazy_args.g 36 2125811
+samples/hello/hello_church_calls.g 305 1755920
 samples/hello/hello_source_call.g 35 1216310
-samples/hello/hello_over_applied.g 3 902067
+samples/hello/hello_over_applied.g 3 902066
 samples/hello/hello_held_in_source.g 36 1234901
-samples/hello/hello_held_by_lambda.g 95 1601395
-samples/hello/hello_served_call.g 80 1460671
+samples/hello/hello_held_by_lambda.g 95 1601398
+samples/hello/hello_served_call.g 80 1460679

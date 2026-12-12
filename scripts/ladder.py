@@ -67,12 +67,19 @@ frame meeting a need on the spot in its source goes on with its walk.
 Last, the creep check (ladder-measure.creep; cost-as-low-as-feasible):
 each hello sample's instructions (scripts/count.sh, under perf) and
 interactions (--count) against the baseline in glam/creep.txt, kept in
-git from the last performance review. A sample past it by more than 10%
-in either fails (interactions also past SLACK_ITRS, a small sample's
-count being a handful), so that rises too small to chase one at a time cannot
-add up unseen: a performance review looks, and moves the baseline with
+git from the last performance review. Start-up apart from operations
+(the performance review of 2026-12-12: a hello sample is 42% to 79% the
+process starting, Bend's runtime and loader): the start-up is a bare
+probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
+comment's bytes lexed), a sample's operations its count less the
+probe's, each against the baseline's. Past it by more than 10% fails:
+the start-up; a sample's operations (also past SLACK_INS, a small
+sample's operations a few thousand instructions); a sample's
+interactions (also past SLACK_ITRS, a small sample's count being a
+handful); so that rises too small to chase one at a time cannot add up
+unseen: a performance review looks, and moves the baseline with
 `--rebaseline`, in a commit of its own. A sample with no baseline is
-named, not failed.
+named, not failed; a baseline without the probe compares whole counts.
 
 The build is kept while its inputs are unchanged, keyed as scripts/kept.py
 keys a check (the file and every file it imports, and Bend as it stands),
@@ -104,6 +111,8 @@ GROWTH = os.path.join(ROOT, "glam", "growth.txt")
 GROWN = os.path.join(ROOT, "results", "growth")
 SIZES = (16, 32, 64)
 SLACK_ITRS = 8
+# a sample's operations past 10% must rise by this many instructions too
+SLACK_INS = 5000
 EXE = os.path.join(ROOT, "results", "build", "glam")
 HELLO = b"Hello, World!"
 TESTS = [os.path.join(ROOT, "glam", "test_freeze.bend"), os.path.join(ROOT, "glam", "test_cursor.bend"),
@@ -533,6 +542,7 @@ def unit_test(path):
 
 
 CREEP = os.path.join(ROOT, "glam", "creep.txt")
+START = "glam/creep_start.g"
 CREEP_LIMIT = 1.10
 
 
@@ -566,19 +576,32 @@ def creep(ss, rebase):
     """The creep check's lines and failures; with rebase, the baseline
     written from this run instead"""
     hello = [path for rung, path in ss if path.startswith("samples/hello/")]
-    got = {path: measured(path) for path in hello}
+    got = {path: measured(path) for path in [START] + hello}
     if rebase:
         with open(CREEP, "w") as f:
-            f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): each\n"
-                    "# hello sample's interactions and instructions at the last performance\n"
-                    "# review, written by `scripts/ladder.py --rebaseline`, moved by a review\n"
-                    "# alone (cost-as-low-as-feasible). path interactions instructions\n")
-            for path in hello:
+            f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): the\n"
+                    "# start-up probe's and each hello sample's interactions and instructions\n"
+                    "# at the last performance review, written by `scripts/ladder.py\n"
+                    "# --rebaseline`, moved by a review alone (cost-as-low-as-feasible).\n"
+                    "# path interactions instructions\n")
+            for path in [START] + hello:
                 if got[path]:
                     f.write(f"{path} {got[path][0]} {got[path][1]}\n")
-        return [f"creep: the baseline written, {len(hello)} samples"], 0
+        return [f"creep: the baseline written, the start-up probe and {len(hello)} samples"], 0
     base = creep_base()
     lines, bad, worst = [], 0, (0.0, "")
+    # the start-up, and what each sample's count is less: the probe's,
+    # where both the run and the baseline have it, else nothing
+    now0 = got[START][1] if got[START] and START in base else 0
+    was0 = base[START][1] if got[START] and START in base else 0
+    if now0:
+        rise = now0 / was0 if was0 else 1.0
+        if rise > CREEP_LIMIT:
+            bad += 1
+            lines.append(f"FAIL creep start-up ({START}): {now0} instructions against the baseline's {was0}, "
+                         f"+{(rise - 1) * 100:.1f}%: a performance review looks (Bend's runtime and loader, or "
+                         f"the front end's least), and moves the baseline (scripts/ladder.py --rebaseline)")
+        lines.append(f"creep: start-up {now0} instructions against {was0}, {(rise - 1) * 100:+.2f}%")
     for path in hello:
         if got[path] is None:
             lines.append(f"creep: {path} not counted (perf or --count missing)")
@@ -586,12 +609,13 @@ def creep(ss, rebase):
         if path not in base:
             lines.append(f"creep: {path} has no baseline")
             continue
-        for what, now, was in (("interactions", got[path][0], base[path][0]), ("instructions", got[path][1], base[path][1])):
-            rise = now / was if was else 1.0
+        for what, now, was, slack in (("interactions", got[path][0], base[path][0], SLACK_ITRS),
+                                      ("operations" if now0 else "instructions", got[path][1] - now0, base[path][1] - was0,
+                                       SLACK_INS if now0 else 0)):
+            rise = now / was if was > 0 else 1.0
             if rise > worst[0]:
                 worst = (rise, f"{path}'s {what}")
-            # interactions on a small sample are few: past 10% and SLACK_ITRS both
-            if rise > CREEP_LIMIT and (what == "instructions" or now - was > SLACK_ITRS):
+            if rise > CREEP_LIMIT and now - was > slack:
                 bad += 1
                 lines.append(f"FAIL creep {path}: {what} {now} against the baseline's {was}, "
                              f"+{(rise - 1) * 100:.1f}%: a performance review looks, and moves the baseline "

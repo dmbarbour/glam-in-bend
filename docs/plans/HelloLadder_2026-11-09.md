@@ -503,7 +503,15 @@ named, and marked there when a rung is built.
       against `glam/creep.txt`, the baseline written by `--rebaseline`
       from the build of 2026-12-05 (32 samples), moved by the
       performance review of 2026-12-12 to 73a1f13's build (39 samples;
-      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's); a sample past 10% in
+      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's);
+      start-up apart from operations since (the maintainer, 2026-12-12,
+      the review's question 1: "If you think tracking Bend or glam
+      runtime start-up creep separate from operations creep makes sense
+      and isn't difficult, do so."): a bare probe's count
+      (glam/creep_start.g, `asm.result = ""`) the start-up, a sample's
+      count less it its operations, each failing past 10% (operations
+      also past 5,000 instructions); a start-up past 10% is Bend's or the
+      front end's least, an operations past it the assembler's; a sample past 10% in
       either fails the gate (interactions also past the families' slack
       of 8, a small sample's count a handful), a sample with no baseline
       named. It adds about a second to the ladder. A baseline lowered by

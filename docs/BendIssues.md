@@ -355,7 +355,9 @@ since 2026-12-11.
 - **Need:** short runs (the hello samples, the creep check's measure)
   dominated by the assembler's work, not the process's start.
 - **Upstream:** none found; a report is drafted
-  (`results/perf_review/upstream_startup.md`, out of git), not raised.
+  (`results/perf_review/upstream_startup.md`, out of git), left
+  unraised: Bend's start-up is Bend's to tend unless it grows egregious
+  (the maintainer, 2026-12-12).
 - **Evidence:** Bend 2.0.41, callgrind (docs/reviews/Performance_2026-12-12.md,
   P3, P4): of `hello_text.g`'s 625,566 instructions, the dynamic loader
   and its relocations 213K, the allocator's first misses 171K
@@ -364,9 +366,11 @@ since 2026-12-11.
   libc's copies 112K (the banks laid out, the static image copied); the
   program's own work about 130K. Linked without PIE, 31,000 fewer a run;
   linked statically, more.
-- **Workaround:** none; the creep check reads the start-up with the work
-  (the review's question 1).
-- **Revisit:** at each release, by callgrind of `hello_text.g`.
+- **Workaround:** none needed: the creep check counts start-up apart
+  from operations (glam/creep_start.g), so that a runtime change shows
+  on its own line and the samples' operations stay the assembler's.
+- **Revisit:** when the creep check's start-up line fails, or at each
+  release, by callgrind of `hello_text.g`.
 
 ### Run-time code generation
 

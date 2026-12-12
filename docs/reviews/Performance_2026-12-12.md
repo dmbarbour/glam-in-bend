@@ -118,3 +118,15 @@ no commit of the cycle changed; each is owned by its plan step.
    families) beside the samples.
 2. **Report the start-up suggestions upstream?** Linking without PIE,
    and threading the allocator's fresh cells lazily (P4).
+
+Answered by the maintainer (2026-12-12): "Q1. We can track the metrics we
+use. It's just a warning notice. If you think tracking Bend or glam
+runtime start-up creep separate from operations creep makes sense and
+isn't difficult, do so. Q2. No, we'll leave Bend startup to Bend devs
+unless it becomes egregious." Q1 done: the creep check counts a bare
+start-up probe (glam/creep_start.g) and each sample's operations, its
+count less the probe's, each against the baseline (`ladder-measure.creep`);
+the probe bare because the lexer pays for a comment's bytes, a probe
+with four comment lines costing 14,000 instructions more than
+`hello_text`. Q2: the draft stays unposted; the start-up line of the
+creep check watches for the egregious.

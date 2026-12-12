@@ -125,7 +125,8 @@ Lessons carried over from the Rust bootstrap:
   A rise past 10% in the spot check is looked into before its commit; a
   smaller one is noted in the plan, not chased, intermediate code not
   tuned; the creep check forces a review when small rises add up: the
-  ladder fails a hello sample past 10% over `glam/creep.txt`, a
+  ladder fails past 10% over `glam/creep.txt` a start-up probe's count
+  or a hello sample's operations (its count less the probe's), a
   baseline that a performance review alone moves
   (`scripts/ladder.py --rebaseline`, its own commit;
   `ladder-measure.creep`).
