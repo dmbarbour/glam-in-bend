@@ -239,3 +239,24 @@ a template's words started one word early, over the last template's last word
           enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, n, vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
 +++
           enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, (n - 1 : U32), vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
+
+=== need_count_word flat_need
+the lookup reading the count of nodes made one word past the header's fifth
+--- flat.bend
+          an.made(Array.get(U32, wa, (o + 4 : U32)), wn, cap, wd, v, d, ix, icap, o)
++++
+          an.made(Array.get(U32, wa, (o + 5 : U32)), wn, cap, wd, v, d, ix, icap, o)
+
+=== need_refused_copied flat_need
+the lookup taking a refused entry for a copied one
+--- flat.bend
+  an.k(U32.is_gt(o2, 2), d, ix, icap, w, v, o2)
++++
+  an.k(U32.is_gt(o2, 1), d, ix, icap, w, v, o2)
+
+=== need_old_offset flat_need
+the lookup decoding at the offset as it was before the refused state
+--- flat.bend
+          +o = (o2 - 3 : U32)
++++
+          +o = (o2 - 2 : U32)

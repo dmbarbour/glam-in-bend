@@ -583,6 +583,51 @@ law flat_keep_self:
   for +hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   as.esp(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made), k, t, made)
 
+# The arena's lookup: a copied template's need answered by the list splice
+# ========================================================================
+
+# what the lookup should answer: inside the index and copied, the list
+# splice of the entry's template, the arena as it was, its count of nodes
+# made; else a miss, the demand and the arena as they were
+def an.spec.k(+have: Bool, d: KD.D, t: T.Tpl, a: FW.Ar, +m: U32) -> FW.AN:
+  match have:
+    case True{}:
+      FW.AnHit{S.splice(d, t), a, m}
+    case False{}:
+      FW.AnMiss{d, a}
+
+def an.spec(+inside: Bool, +x: U32, d: KD.D, t: T.Tpl, a: FW.Ar, +m: U32) -> FW.AN:
+  match inside:
+    case True{}:
+      an.spec.k(U32.is_gt(x, 2), d, t, a, m)
+    case False{}:
+      FW.AnMiss{d, a}
+
+# LAW: the arena's lookup of handle k (FW.ar.need, the core's call before
+# it looks the handle up in the book) answers a copied entry with the list
+# splice of its template (S.splice), the arena unchanged, and the
+# template's count of nodes made (the header's fifth word), and any other
+# entry with a miss, the demand and the arena as they were; given k's
+# entry sound (ar.esp, the invariant the keep laws keep).
+# Record: laws-over-tests
+law flat_need:
+  for d: KD.D
+  for +t: T.Tpl
+  for +m: U32
+  for +k: U32
+  for ix: Array<U32>
+  for +icap: U32
+  for wa: Array<U32>
+  for +n: U32
+  for +cap: U32
+  for +dd: Nat
+  for av: Array<V.Val>
+  for +vn: U32
+  for +vcap: U32
+  for +vd: Nat
+  for hk: ar.esp(FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, k, t, m)
+  {FW.ar.need(FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, d, k) == an.spec(U32.is_lt(k, icap), Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), d, t, FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+
 # The decoder's premises met by the encoder's own output
 # ======================================================
 

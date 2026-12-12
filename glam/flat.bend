@@ -583,7 +583,8 @@ def an.k(+have: Bool, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.V
     case True{}:
       match w:
         case Ws{wa, +wn, +cap, +wd}:
-          an.made(Array.get(U32, wa, (o2 + 1 : U32)), wn, cap, wd, v, d, ix, icap, (o2 - 3 : U32))
+          +o = (o2 - 3 : U32)
+          an.made(Array.get(U32, wa, (o + 4 : U32)), wn, cap, wd, v, d, ix, icap, o)
     case False{}:
       AnMiss{d, Ar{ix, icap, w, v}}
 

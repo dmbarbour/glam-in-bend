@@ -658,4 +658,50 @@ out.append(f"""def Laws.flat_splice(d, t, made, k, ix, di, wa, n, dd, av, vn, vd
               match q:
                 case (+er1, he):
                   kd.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+# ===== the lookup
+TW='LAT.fromT(U32, tw)'
+WSn=lambda a: f'FW.Ws{{{a}, n, cap, dd}}'
+VSn='FW.Ws{av, vn, vcap, vd}'
+ARn=lambda i,a: f'FW.Ar{{{i}, icap, {WSn(a)}, {VSn}}}'
+XT=snd(TIX,'k')
+O4P='((x - 3 : U32) + 4 : U32)'
+TPLn='T.Tpl{ns, ls, T.TE{rn, rp}, sz}'
+MWv=snd(TW,O4P)
+RHSk=lambda tt: f'Laws.an.spec.k(True{{}}, d, {tt}, {ARn(TIX,TW)}, m)'
+out.append(f"""# a copied entry's lookup: its count read, its template spliced from its words
+def kn.k(+have: Bool, +x: U32, d: KD.D, +t: T.Tpl, +tix: LAT.Tree<U32>, +icap: U32, +tw: LAT.Tree<U32>, +n: U32, +cap: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vcap: U32, +vd: Nat, +m: U32, hk: Laws.esp.k(have, x, t, m, {TW}, av, n, vn), mv: LAT.Mirror(V.Val, av)) -> {{FW.an.k(have, d, {TIX}, icap, {WSn(TW)}, {VSn}, x) == Laws.an.spec.k(have, d, t, {ARn(TIX,TW)}, m) : FW.AN}}:
+  match have:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      match t:
+        case T.Tpl{{+ns, +ls, root, +sz}}:
+          match root:
+            case T.TE{{+rn, +rp}}:
+              match hk:
+                case (+jv, q1):
+                  match q1:
+                    case (tok, q2):
+                      match q2:
+                        case (mw, q3):
+                          %Equal.sym(Array<U32> & U32, Array.get(U32, {TW}, {O4P}), ({TW}, {MWv}), LAT.get_pair_t(U32, tw, {O4P})) : {{FW.an.made(_, n, cap, dd, {VSn}, d, {TIX}, icap, (x - 3 : U32)) == {RHSk(TPLn)} : FW.AN}}
+                          %Equal.sym(FW.FlR, FW.fl.splice(d, {WSn(TW)}, {VSn}, (x - 3 : U32)), FW.FlR{{S.splice(d, {TPLn}), {WSn(TW)}, {VSn}}}, FP.flat_decode.arr(d, {TPLn}, {TW}, n, cap, dd, av, vn, vcap, vd, (x - 3 : U32), jv, tok, LAT.mirror(U32, {TW}), mv)) : {{FW.an.fin(_, {TIX}, icap, {MWv}) == {RHSk(TPLn)} : FW.AN}}
+                          %Equal.sym(U32, {MWv}, m, mw) : {{FW.AnHit{{S.splice(d, {TPLn}), {ARn(TIX,TW)}, _}} == {RHSk(TPLn)} : FW.AN}}
+                          {{==}}
+
+# inside the index, the entry read through the index's mirror; past it, a miss
+def kn.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, -wa: Array<U32>, +n: U32, +cap: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vcap: U32, +vd: Nat, +k: U32, +m: U32, hk: Laws.ar.esp.k(inside, {snd("ix","k")}, t, m, wa, av, n, vn), mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mv: LAT.Mirror(V.Val, av)) -> {{FW.an.in(inside, {ARn("ix","wa")}, d, k) == Laws.an.spec(inside, {snd("ix","k")}, d, t, {ARn("ix","wa")}, m) : FW.AN}}:
+  match inside:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      (+tix, +eix) = mix
+      (+tw, +ew) = mwa
+      %eix : {{FW.an.in(True{{}}, {ARn("_","wa")}, d, k) == Laws.an.spec(True{{}}, {snd("_","k")}, d, t, {ARn("_","wa")}, m) : FW.AN}}
+      %ew : {{FW.an.in(True{{}}, {ARn(TIX,"_")}, d, k) == Laws.an.spec(True{{}}, {XT}, d, t, {ARn(TIX,"_")}, m) : FW.AN}}
+      %Equal.sym(Array<U32> & U32, Array.get(U32, {TIX}, k), ({TIX}, {XT}), LAT.get_pair_t(U32, tix, k)) : {{FW.an.st(_, d, icap, {WSn(TW)}, {VSn}) == Laws.an.spec(True{{}}, {XT}, d, t, {ARn(TIX,TW)}, m) : FW.AN}}
+      kn.k(U32.is_gt({XT}, 2), {XT}, d, t, tix, icap, tw, n, cap, dd, av, vn, vcap, vd, m, LAB.subst(Array<U32>, y => Laws.esp({XT}, t, m, y, av, n, vn), wa, {TW}, Equal.sym(Array<U32>, {TW}, wa, ew), LAB.subst(Array<U32>, y => Laws.esp({snd("y","k")}, t, m, wa, av, n, vn), ix, {TIX}, Equal.sym(Array<U32>, {TIX}, ix, eix), hk)), mv)
+
+def Laws.flat_need(d, t, m, k, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, hk):
+  kn.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, k, m, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 open(OUT,'w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')

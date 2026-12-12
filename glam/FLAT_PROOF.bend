@@ -3092,3 +3092,40 @@ def Laws.flat_splice(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf,
               match q:
                 case (+er1, he):
                   kd.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))
+
+# a copied entry's lookup: its count read, its template spliced from its words
+def kn.k(+have: Bool, +x: U32, d: KD.D, +t: T.Tpl, +tix: LAT.Tree<U32>, +icap: U32, +tw: LAT.Tree<U32>, +n: U32, +cap: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vcap: U32, +vd: Nat, +m: U32, hk: Laws.esp.k(have, x, t, m, LAT.fromT(U32, tw), av, n, vn), mv: LAT.Mirror(V.Val, av)) -> {FW.an.k(have, d, LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}, x) == Laws.an.spec.k(have, d, t, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}:
+  match have:
+    case False{}:
+      {==}
+    case True{}:
+      match t:
+        case T.Tpl{+ns, +ls, root, +sz}:
+          match root:
+            case T.TE{+rn, +rp}:
+              match hk:
+                case (+jv, q1):
+                  match q1:
+                    case (tok, q2):
+                      match q2:
+                        case (mw, q3):
+                          %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tw), ((x - 3 : U32) + 4 : U32)), (LAT.fromT(U32, tw), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), ((x - 3 : U32) + 4 : U32)))), LAT.get_pair_t(U32, tw, ((x - 3 : U32) + 4 : U32))) : {FW.an.made(_, n, cap, dd, FW.Ws{av, vn, vcap, vd}, d, LAT.fromT(U32, tix), icap, (x - 3 : U32)) == Laws.an.spec.k(True{}, d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+                          %Equal.sym(FW.FlR, FW.fl.splice(d, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}, (x - 3 : U32)), FW.FlR{S.splice(d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}), FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, flat_decode.arr(d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}, LAT.fromT(U32, tw), n, cap, dd, av, vn, vcap, vd, (x - 3 : U32), jv, tok, LAT.mirror(U32, LAT.fromT(U32, tw)), mv)) : {FW.an.fin(_, LAT.fromT(U32, tix), icap, Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), ((x - 3 : U32) + 4 : U32)))) == Laws.an.spec.k(True{}, d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+                          %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), ((x - 3 : U32) + 4 : U32))), m, mw) : {FW.AnHit{S.splice(d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}), FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, _} == Laws.an.spec.k(True{}, d, T.Tpl{ns, ls, T.TE{rn, rp}, sz}, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+                          {==}
+
+# inside the index, the entry read through the index's mirror; past it, a miss
+def kn.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, -wa: Array<U32>, +n: U32, +cap: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vcap: U32, +vd: Nat, +k: U32, +m: U32, hk: Laws.ar.esp.k(inside, Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), t, m, wa, av, n, vn), mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mv: LAT.Mirror(V.Val, av)) -> {FW.an.in(inside, FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, d, k) == Laws.an.spec(inside, Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), d, t, FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}:
+  match inside:
+    case False{}:
+      {==}
+    case True{}:
+      (+tix, +eix) = mix
+      (+tw, +ew) = mwa
+      %eix : {FW.an.in(True{}, FW.Ar{_, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, d, k) == Laws.an.spec(True{}, Pair.snd(Array<U32>, U32, Array.get(U32, _, k)), d, t, FW.Ar{_, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+      %ew : {FW.an.in(True{}, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{_, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, d, k) == Laws.an.spec(True{}, Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), d, t, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{_, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+      %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tix), k), (LAT.fromT(U32, tix), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k))), LAT.get_pair_t(U32, tix, k)) : {FW.an.st(_, d, icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}) == Laws.an.spec(True{}, Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), d, t, FW.Ar{LAT.fromT(U32, tix), icap, FW.Ws{LAT.fromT(U32, tw), n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+      kn.k(U32.is_gt(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), 2), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), d, t, tix, icap, tw, n, cap, dd, av, vn, vcap, vd, m, LAB.subst(Array<U32>, y => Laws.esp(Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tix), k)), t, m, y, av, n, vn), wa, LAT.fromT(U32, tw), Equal.sym(Array<U32>, LAT.fromT(U32, tw), wa, ew), LAB.subst(Array<U32>, y => Laws.esp(Pair.snd(Array<U32>, U32, Array.get(U32, y, k)), t, m, wa, av, n, vn), ix, LAT.fromT(U32, tix), Equal.sym(Array<U32>, LAT.fromT(U32, tix), ix, eix), hk)), mv)
+
+def Laws.flat_need(d, t, m, k, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, hk):
+  kn.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, k, m, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))
