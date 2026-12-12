@@ -98,24 +98,59 @@ the link count read from the root's word
 +++
   fl.h1(Array.get(U32, a, (o + 2 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
 
-=== value_index_off flat_decode_met
+=== value_index_off flat_decode_met flat_encode
 the encoder giving a value's node the index past its value
 --- flat.bend
               fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
 +++
               fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, (jv + 1 : U32)))
 
-=== header_counts_swapped flat_decode_met
+=== header_counts_swapped flat_decode_met flat_encode
 the encoder's header writing the link count where the node count goes
 --- flat.bend
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
 +++
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nl), (j + 1 : U32), nn), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
 
-=== value_cursor_kept flat_decode_met
+=== value_cursor_kept flat_decode_met flat_encode
 the encoder's value cursor not advanced past a value, so that the next
 value overwrites it
 --- flat.bend
               fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
 +++
               fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, jv}, enc.words(t, era, jv))
+
+=== node_words_swapped flat_encode flat_decode_met
+a node's third and fourth words written each at the other's place
+--- flat.bend
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
++++
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 3 : U32), x2), (j + 2 : U32), x3), av, (j + 4 : U32), jv}
+
+=== node_stride flat_encode
+the cursor past a node's words one word too far
+--- flat.bend
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
++++
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 5 : U32), jv}
+
+=== link_write_stride flat_encode
+the cursor past a link's words one word too far
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 2 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 3 : U32), jv}
+
+=== header_made_over_size flat_encode
+the header's count of nodes made written over its size
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 3 : U32), made), av, (j + 5 : U32), jv}
+
+=== value_written_ahead flat_encode
+a value written one past the value cursor, its index the cursor
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, (jv + 1 : U32), x), j, (jv + 1 : U32)}, enc.words(t, era, jv))

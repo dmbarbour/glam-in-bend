@@ -233,6 +233,27 @@ it alone taught. Add to this file what a new proof teaches.
   alike: mirror the array (`LAT.mirror`, taken apart in a def of its
   own, a computed mirror not matchable in place) so that the read opens
   (`LAT.get_pair_t`) on both sides (`glam/FLAT_PROOF.bend`, `lk.fl`).
+- **Reads after writes at a cursor.** Compare positions through their
+  values: `U32.to_nat(c + k)` is `Nat.add(U32.to_nat(c), k)` below the
+  capacity (the hub's `u32_add_exact`, bounded by `u32_to_nat_lt` of the
+  capacity word), and two positions below a capacity of 2^d have slots
+  apart when their values differ (`slot_small`). `Nat.add` recurses on
+  its first argument, so keep the cursor's value on the left and compare
+  sums by a shift lemma (`cmp.shift`, by induction on the shared
+  summand). Carry the room left as one premise, the cursor's value plus
+  the words still to write within the capacity, and step it by
+  associativity (`glam/FLAT_PROOF.bend`, `step.b`, `k4`, `kn.w`).
+- **An induction over a state holding arrays takes each array's mirror**
+  as a parameter, takes it apart at each step and passes the next
+  array's mirror on (ENTRY_PROOF's `kg`); a lemma needing a generic state
+  is a wrapper that matches it and calls the explicit form, since defs
+  are checked in order and cannot call each other. An array that only
+  rides along goes to an erased parameter as any term (`nd.av(t, AV,
+  cv)`), no mirror needed. A `match` comes before any local statement,
+  a mirror's taking apart among them.
+- **A spike importing a laws file with open laws** ends "N TODOs found"
+  when all else checks, the checker reporting errors first; check a
+  deliberately broken copy once before trusting a fast pass.
 - **Termination by a potential**: a `Nat` the state determines, what is
   left to do each counted by what it will cost, that each step lowers by
   one at least, under an invariant the steps keep. Give the walk that

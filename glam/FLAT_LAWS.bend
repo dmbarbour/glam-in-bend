@@ -2,7 +2,7 @@
 # the parts of the law that the flat splice from a template's words is
 # the splice of its lists, each a law as it is proved: one node's codec;
 # the decoder, a template's words and values being as the encoder writes
-# them.
+# them; the encoder's writes making them so.
 
 import Base
 import ./flat.bend as FW
@@ -15,6 +15,7 @@ import ../spike/kdemand.bend as KD
 import ../spike/rules.bend as R
 import ./splice.bend as S
 import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # a node's four words, by field
 def nx0(n: FW.Nw) -> U32:
@@ -204,6 +205,93 @@ law flat_decode:
   for +jv: U32
   for hp: tpl.ok(t, LAT.fromT(U32, tw), LAT.fromT(V.Val, tv), o, jv)
   {FW.fl.splice(d, FW.Ws{LAT.fromT(U32, tw), wn, cap, wd}, FW.Ws{LAT.fromT(V.Val, tv), vn, vcap, vd}, o) == FW.FlR{S.splice(d, t), FW.Ws{LAT.fromT(U32, tw), wn, cap, wd}, FW.Ws{LAT.fromT(V.Val, tv), vn, vcap, vd}} : FW.FlR}
+
+# The encoder's state, and the words a template's parts take
+# ==========================================================
+
+def fc.words(c: FW.Fc) -> Array<U32>:
+  match c:
+    case FW.Fc{a, av, +j, +jv}:
+      a
+
+def fc.vals(c: FW.Fc) -> Array<V.Val>:
+  match c:
+    case FW.Fc{a, av, +j, +jv}:
+      av
+
+def fc.j(c: FW.Fc) -> U32:
+  match c:
+    case FW.Fc{a, av, +j, +jv}:
+      j
+
+def fc.jv(c: FW.Fc) -> U32:
+  match c:
+    case FW.Fc{a, av, +j, +jv}:
+      jv
+
+def nwd(ts: List<&2, T.TNode>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{t, rest}:
+      Nat.add(4n, nwd(rest))
+
+def lwd(ls: List<&2, T.TLink>) -> Nat:
+  match ls:
+    case Nil{}:
+      0n
+    case Con{l, rest}:
+      Nat.add(2n, lwd(rest))
+
+# each link's ends' codes read back (end.ok), a fact of the template
+def ends.ok(ls: List<&2, T.TLink>) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, rest}:
+      match l:
+        case T.TL{+a, +b}:
+          +Sigma<end.ok(a), _ => +Sigma<end.ok(b), _ => ends.ok(rest)>>
+
+# LAW: the encoder's writes of a template (FW.fc.hdr, FW.fc.nodes,
+# FW.fc.links) from cursors n and vn into full arrays with room for them
+# make what the decoder reads (tpl.ok) at n and vn, given the template's
+# own facts tpl.ok carries (its counts read back through U32, its ends'
+# codes read back). Room: the words' cursor plus the template's words
+# within the words' capacity, 2^d, the values' cursor plus its count of
+# nodes within the values' capacity, 2^vd, both depths below 32. Not
+# claimed here: that the encoder's room and growth give these premises
+# (FW.enc.tpl's tests); that later writes and growth keep tpl.ok.
+# Record: laws-over-tests
+law flat_encode:
+  for A: Array<U32>
+  for AV: Array<V.Val>
+  for +n: U32
+  for +vn: U32
+  for +cap: U32
+  for +d: Nat
+  for +vcap: U32
+  for +vd: Nat
+  for +nodes: List<&2, T.TNode>
+  for +links: List<&2, T.TLink>
+  for +rn: U32
+  for +rp: U32
+  for +size: U32
+  for +made: U32
+  for hf: {AD.full(U32, A, d) == True{} : Bool}
+  for +hd: {Nat.is_lt(d, 32n) == True{} : Bool}
+  for +hc: {U32.to_nat(cap) == Nat.pow(2n, d) : Nat}
+  for hvf: {AD.full(V.Val, AV, vd) == True{} : Bool}
+  for +hvd: {Nat.is_lt(vd, 32n) == True{} : Bool}
+  for +hvc: {U32.to_nat(vcap) == Nat.pow(2n, vd) : Nat}
+  for +hb: {Nat.is_le(Nat.add(U32.to_nat(n), Nat.add(5n, Nat.add(nwd(nodes), lwd(links)))), U32.to_nat(cap)) == True{} : Bool}
+  for +hvb: {Nat.is_le(Nat.add(U32.to_nat(vn), List.length(&2, T.TNode, nodes)), U32.to_nat(vcap)) == True{} : Bool}
+  for +bn: {U32.to_nat(U32.from_nat(List.length(&2, T.TNode, nodes))) == List.length(&2, T.TNode, nodes) : Nat}
+  for +bl: {U32.to_nat(U32.from_nat(List.length(&2, T.TLink, links))) == List.length(&2, T.TLink, links) : Nat}
+  for +er0: {(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}
+  for +er1: {(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}
+  for he: ends.ok(links)
+  tpl.ok(T.Tpl{nodes, links, T.TE{rn, rp}, size}, fc.words(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), fc.vals(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), n, vn)
 
 # The decoder's premises met by the encoder's own output
 # ======================================================
