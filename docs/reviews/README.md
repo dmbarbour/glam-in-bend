@@ -17,6 +17,12 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Performance_2026-12-12.md`](Performance_2026-12-12.md): the review
+  the creep check called for: the creep Bend 2.0.41's, the code's share
+  netting to nothing across 33 commits; a hello sample mostly the
+  process starting (42% to 79%), which Bend could cut (no PIE, a lazy
+  free list); the cycle's gains on workloads that do work (Church -62%);
+  the baseline moved; two questions; the agent alone.
 - [`FlatTemplates_2026-12-10.md`](FlatTemplates_2026-12-10.md): flat
   templates and the splice's laws; Bend's reference counting counted by
   call site in the assembler, the template walk a third of it; a list of
