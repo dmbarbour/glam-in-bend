@@ -66,29 +66,6 @@ def only.k(+keep: Bool, n: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> List
     case False{}:
       rest
 
-# the names of ns that are among group's
-def only(ns: List<&2, List<&2, U32>>, +group: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match ns:
-    case Nil{}:
-      Nil{}
-    case Con{+n, rest}:
-      only.k(has(n, group), n, only(rest, group))
-
-def union.k(+seen: Bool, n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match seen:
-    case True{}:
-      acc
-    case False{}:
-      Con{n, acc}
-
-# a's names, then b's not among them (b first, the list that shrinks)
-def union(b: List<&2, List<&2, U32>>, +a: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match b:
-    case Nil{}:
-      a
-    case Con{+n, rest}:
-      union(rest, union.k(has(n, a), n, a))
-
 # A group's chain
 # ===============
 
@@ -154,8 +131,13 @@ def fv(e: G.Expr) -> List<&2, List<&2, U32>>:
 # A group's names by hash (cells-freeze.defs): a binding's needs and
 # itself found by its name, the names grown and placed held as sets, so
 # that a group of n bindings each needing the next costs n log n where
-# walking lists of them cost n^2 (1,224M instructions at 512); the order
-# and every diagnostic as with the lists. A tree spreads names by their
+# walking lists of them cost n^2 (1,224M instructions at 512), when the
+# ready binding comes first in live order (a chain whose body names its
+# last binding, the ladder's def_family chain); one that comes last at
+# every step still walks the unplaced bindings each time, n^2 log n (the
+# body naming them first to last: 4,303M at 512, measured 2026-12-12),
+# which a count of each binding's unplaced needs would end;
+# the order and every diagnostic as with the lists. A tree spreads names by their
 # hashes mixed (G.mix); k, the group's size and one, its searches' fuel.
 
 def nhash(+n: List<&2, U32>) -> U32:

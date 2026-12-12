@@ -21,8 +21,8 @@ import ./splice.bend as S
 # refreezes the book before the first step, C.refrozen). Each node and
 # link decoded is made by the calls the list splice's node and link steps
 # make (SC.sp.tn, SC.sp.fan, SC.sp.link), in its order, so that the heap's
-# writes are the list splice's. Unproven: its law, the splice from a
-# template's words equal to the splice of its lists, is the step's next.
+# writes are the list splice's. Its laws, the splice from a template's
+# words the splice of its lists among them: glam/FLAT_LAWS.bend.
 #
 # A template's words at its offset: the node count, the link count, the
 # root (n * 4 + port), the size, the nodes a splice makes (its entry's
@@ -579,8 +579,8 @@ def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
       AS{S.splice(d, t), a}
 
 # entry k's template t spliced where d waits: from the arena's words,
-# copied in on the first splice; a handle past the arena's index spliced
-# from the lists
+# copied in on the second splice, the first from the lists; a handle past
+# the arena's index spliced from the lists
 def ar.splice(a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
   match a:
     case Ar{ix, +icap, w, v}:

@@ -123,31 +123,13 @@ def rc.links(k: Nat, +i: U32, +n: U32) -> List<&2, T.TLink>:
 def rc.tpl.t(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> T.Tpl:
   T.Tpl{Con{T.TN{R.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}
 
-def rc.tpl.n(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  Some{rc.tpl.t(n, f, rest)}
-
-def rc.tpl.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  match none:
-    case True{}:
-      None{}
-    case False{}:
-      rc.tpl.n(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
-
-# the recipe of a call that gathered `args`, the function's handle first
-def rc.tpl(args: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  match args:
-    case Nil{}:
-      None{}
-    case Con{f, +rest}:
-      rc.tpl.k(List.is_empty(&2, V.Val, rest), f, rest)
-
 # A call's recipe written straight into the heap
 # ==============================================
 #
 # (the Cells plan's cells-freeze.templates.apply.cheap.recipes) What
-# splice makes of a call's recipe, rc.tpl(Con{f, rest}) (above),
+# splice makes of a call's recipe, rc.tpl.t(k, f, rest) (above),
 # without the recipe: the same writes in the same order, so that the heap
-# is the one rc.tpl's splice gives. Its nodes made in the recipe's order,
+# is the one rc.tpl.t's splice gives. Its nodes made in the recipe's order,
 # each as SC.sp.nodes makes it: the function's value (node 0), the k
 # applications (1 to k), the k values the call gathered (k + 1 to 2k);
 # then rc.links' links in theirs, for each application its function port

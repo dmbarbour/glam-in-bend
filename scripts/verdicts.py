@@ -2,13 +2,16 @@
 """The gate's verdicts (scripts/check.sh, section proofs), run at once as
 far as memory holds them.
 
-    python3 -I scripts/verdicts.py VDIR PAR FILE...
+    python3 -I scripts/verdicts.py [--out ODIR] VDIR PAR FILE...
 
 For each proof file FILE, `scripts/kept.py verdict FILE` runs (`check`
 where it is written `check:FILE`, the submission gate's Bend check of a
 file whose imports alone changed, gate-submission-full), its output
 written to VDIR/NAME.log, its status to NAME.status and its seconds to
-NAME.time, NAME the file's path with `/` as `_`, as check.sh prints them.
+NAME.time, NAME the file's path with `/` as `_`, as check.sh prints them;
+with `--out ODIR`, those three written to ODIR instead, the peaks and
+times learned still kept in VDIR (the pre-commit hook's, so that a hook
+run during a gate never writes, nor clears, the gate's outputs).
 With PAR 0 they run one after another (BendTT not yet built, its build
 run once). Else they start longest first, by the last verdict's time
 (NAME.runtime, a kept pass's not counted), while
@@ -72,8 +75,16 @@ def main(args):
     if len(args) < 2:
         print(__doc__, file=sys.stderr)
         return 2
+    odir = None
+    if args[:1] == ["--out"]:
+        odir, args = args[1], args[2:]
+    if len(args) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
     vdir, par, files = args[0], args[1] == "1", args[2:]
+    odir = odir or vdir
     os.makedirs(vdir, exist_ok=True)
+    os.makedirs(odir, exist_ok=True)
     kind = {f: "check" if f.startswith("check:") else "verdict" for f in files}
     path = {f: f.removeprefix("check:") for f in files}
     name = {f: path[f].replace("/", "_") for f in files}
@@ -84,7 +95,7 @@ def main(args):
     for f in files:
         for ext in ("log", "status", "time"):
             try:
-                os.remove(f"{vdir}/{name[f]}.{ext}")
+                os.remove(f"{odir}/{name[f]}.{ext}")
             except FileNotFoundError:
                 pass
     peak = {f: load(f"{vdir}/{seen[f]}.peak", UNKNOWN_MB) for f in files}
@@ -100,7 +111,7 @@ def main(args):
         cmd = [os.path.join(HERE, "capped.sh"), str(c), "3000",
                sys.executable, "-I", os.path.join(HERE, "kept.py"), kind[f], path[f]]
         env = dict(os.environ, CAPPED_REPORT="1")
-        log = open(f"{vdir}/{name[f]}.raw", "w")
+        log = open(f"{odir}/{name[f]}.raw", "w")
         running[f] = (subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env), time.time(), log, c)
 
     def keep_peak(f, mb):
@@ -110,9 +121,9 @@ def main(args):
     def finish(f):
         proc, t0, log, c = running.pop(f)
         log.close()
-        with open(f"{vdir}/{name[f]}.raw") as r:
+        with open(f"{odir}/{name[f]}.raw") as r:
             text = r.read()
-        os.remove(f"{vdir}/{name[f]}.raw")
+        os.remove(f"{odir}/{name[f]}.raw")
         # killed at its own cap, under all the free memory: it outgrew its
         # estimate; that cap its peak at least, it runs again alone
         if (proc.returncode == 137 and c < budget and
@@ -124,11 +135,11 @@ def main(args):
             return
         m = PEAK.search(text)
         text = PEAK.sub("", text)
-        with open(f"{vdir}/{name[f]}.log", "w") as w:
+        with open(f"{odir}/{name[f]}.log", "w") as w:
             w.write(text)
-        with open(f"{vdir}/{name[f]}.status", "w") as w:
+        with open(f"{odir}/{name[f]}.status", "w") as w:
             w.write(f"{proc.returncode}\n")
-        with open(f"{vdir}/{name[f]}.time", "w") as w:
+        with open(f"{odir}/{name[f]}.time", "w") as w:
             w.write(f"{time.time() - t0:.1f}\n")
         # a kept pass ran nothing: the peak and time a run would take stay
         # as known; a failure, stopping early, never lowers them

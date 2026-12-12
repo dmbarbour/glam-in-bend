@@ -9,7 +9,7 @@ import ./core.bend as C
 # compiles only `.g`; any other extension, or none, fails the assembly
 # with exit status 1); a command line it cannot read exits 2.
 #
-#   glam -f FILE.g [--count] [--link] [--refreeze]
+#   glam -f FILE.g [--count] [--link] [--refreeze] [--apply [--check-values]]
 #
 # With --count, the kernel's interactions over every net reduced, the
 # templates spliced, the values forced, the live sources' serves, stops
@@ -26,7 +26,7 @@ import ./core.bend as C
 # ladder's runs; glam/values.bend's check).
 
 def usage() -> String:
-  "usage: glam -f FILE.g [--count] [--link] [--refreeze]"
+  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--apply [--check-values]]"
 
 def diag_str.k(+no_line: Bool, +line: U32, msg: String) -> String:
   match no_line:
@@ -157,7 +157,7 @@ def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: B
         IO.exit(1)
 
 # the arguments read: the path after `-f`, and whether `--count`,
-# `--link` and `--refreeze` were given
+# `--link`, `--refreeze`, `--apply` and `--check-values` were given
 type Args is Type:
   Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool}
 

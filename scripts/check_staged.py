@@ -56,15 +56,18 @@ def main():
     jobs += [proof for proof in proofs if set(files) & closure(proof)]
     failures = []
     if jobs:
-        # the gate's directory, so that the peaks it learned pack these too
+        # the gate's directory for the peaks it learned, so that they pack
+        # these too; the outputs in a directory of the hook's own, so that a
+        # hook run during a gate never stands for, nor clears, the gate's
         vdir = os.path.join(ROOT, "results", "gate-verdicts")
-        subprocess.run([sys.executable, "-I", os.path.join(HERE, "verdicts.py"), vdir, "1"] +
+        odir = os.path.join(ROOT, "results", "hook-verdicts")
+        subprocess.run([sys.executable, "-I", os.path.join(HERE, "verdicts.py"), "--out", odir, vdir, "1"] +
                        ["check:" + j for j in jobs], cwd=ROOT)
         for j in jobs:
             n = j.replace("/", "_")
             try:
-                ok = open(f"{vdir}/{n}.status").read().strip() == "0"
-                log = open(f"{vdir}/{n}.log").read()
+                ok = open(f"{odir}/{n}.status").read().strip() == "0"
+                log = open(f"{odir}/{n}.log").read()
             except OSError:
                 ok, log = False, "no result written"
             if not ok:

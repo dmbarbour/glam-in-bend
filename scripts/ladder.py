@@ -641,7 +641,10 @@ def main(args):
     fs = families()
     bad_fs, losses = 0, 0
     for step, path, loss, aloss, prefix in fs:
-        for said in (family(step, path, loss, prefix), family_applied(step, path, aloss, prefix)):
+        plain = family(step, path, loss, prefix)
+        # a family failing plain (its prefix not met once, a run failing)
+        # has no run under --apply worth making, nor one that can be made
+        for said in (plain,) if plain.startswith("FAIL") else (plain, family_applied(step, path, aloss, prefix)):
             print(said)
             if said.startswith("FAIL"):
                 bad_fs += 1
@@ -656,6 +659,8 @@ def main(args):
             bad_gs += 1
         elif loss:
             g_losses += 1
+        if said.startswith("FAIL"):
+            continue
         said = growth_applied(step, path, bound, prefix)
         print(said)
         if said.startswith("FAIL"):

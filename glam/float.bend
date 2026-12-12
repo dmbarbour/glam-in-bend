@@ -37,7 +37,8 @@ import ./values.bend as VF
 # staged `f$s p1..pT1 = f$l p1..pT1 W1..Wm` computes that work, each Wj
 # the largest expression needing those parameters only, and `f$l` takes
 # the rest, `f$l p1..pT1 t1..tm pT1+1..pn = body`, each Wj its tj. Only
-# work headed by a module function or a builtin is staged: a call of a
+# work headed by a module function, a builtin, a global value's name or a
+# field's reader is staged (sp.glob): a call of a
 # parameter is the caller's work (functions-share-closed-work), and a
 # Scott constructor's `c h t`, staged, would make a cell at every
 # constructor applied short. Every application of f short of n values,

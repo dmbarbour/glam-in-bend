@@ -94,7 +94,7 @@ def stage.m(m: G.Mod, +p: U32, +bs: List<&2, U32>) -> U32:
       +gl = List.append(&2, List<&2, U32>, C.globals(defs), C.onames(objs))
       sel(U32.is_eq(p, 0), u => ndefs(defs), u =>
       sel(U32.is_eq(p, 1), u => nnames(gl), u =>
-      sel(U32.is_eq(p, 2), u => dd.n(C.dall(defs, gl, ad.ars(LF.arities(defs)), False{}, VF.fnames(defs), C.Dd{Nil{}, Nil{}})), u =>
+      sel(U32.is_eq(p, 2), u => dd.n(C.dall(defs, gl, ad.ars(LF.arities(defs)), C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 3), u => ndefs(C.vers(defs)), u =>
       sel(U32.is_eq(p, 4), u => pt.n(C.part(C.vers(defs), False{}, C.Pt{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 5), u => started(C.start(bs, False{}, False{}, False{})), u =>

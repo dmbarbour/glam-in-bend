@@ -71,8 +71,9 @@ type Ent is Data:
 # binary tree of depth d over the handle's bits, the highest first, and
 # their count. Shared freely as the list it replaced was, a lookup or an
 # update costs the tree's depth, not the handle's place in a list, nor
-# the list's length that every need's chase once walked; an entry added
-# at run time takes the next handle, the tree a level deeper when full.
+# the list's length that every need's chase once walked; its depth fixed
+# when the module's book is made (bm.grow), the entries a run adds kept
+# apart in the skew-binary list below.
 type Bt is Data:
   BtNone{}
   BtLeaf{e: Ent}
@@ -110,7 +111,7 @@ type Src is Type:
   SrcAr{a: FW.Ar}
 
 # the live sources, first the arena of templates spliced from words
-# (cells-freeze.templates.apply.cheap.flat, a measurement build), one
+# (cells-freeze.templates.apply.cheap.flat), every run's, one
 # word as a list is, where a record of the arena's parts would travel
 # flattened through every function that carries the sources
 type Srcs is Type:
@@ -329,12 +330,6 @@ def cn.splice.n(c: Cn, +made: U32) -> Cn:
 # whole once
 def cn.splice(c: Cn, t: T.Tpl) -> Cn:
   cn.splice.n(c, tpl.made(t))
-
-# a recipe's nodes, all made: its size
-def tpl.size(+t: T.Tpl) -> U32:
-  match t:
-    case T.Tpl{nodes, links, root, +size}:
-      size
 
 def cn.force(c: Cn) -> Cn:
   match c:
@@ -630,7 +625,7 @@ def go(d: KD.D, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
   RMore{MCell{d, cell, no_cell(), low, b, c, ss}}
 
 # a template entry k spliced from the arena's words
-# (cells-freeze.templates.apply.cheap.flat, a measurement build)
+# (cells-freeze.templates.apply.cheap.flat)
 def fl.go.r(r: FW.AS, xs: Srcs, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
   match r:
     case FW.AS{d, a}:
@@ -1144,11 +1139,6 @@ def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U3
   (h, +pos) = r
   frame.at.s(R.rg.situ(h, x), x, pos, path, top, depth, n, who, b, c, ss)
 
-# A need served by entry k: a template spliced, a value resumed, a recipe
-# forced on a task of its own above this one, in a segment of its own, a
-# a live source's use: its template spliced once the source was found
-# wholly finished (finished-sources-freeze), as a template entry's is; else
-# a copy served from the source
 # Calls made cells (the Cells plan's cells-freeze.templates.apply.thunk.stop):
 # demand stopped at a call's marker (val.bend's op 8 saturated), the
 # function's handle first among the values the call gathered. Its recipe
@@ -1233,11 +1223,11 @@ def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
       [99, 97, 108, 108]
 
 # A call made a cell keeps its function's value and its values, ECall,
-# not its recipe (cells-freeze.templates.apply.cheap.cells): the recipe,
-# S.rc.tpl of them, built where it is wanted, fresh when the cell is
-# forced, so that loading it frees each of its cells rather than crossing
-# them shared in the book; and where a cycle names the call or a cell
-# finished as a source keeps its template. A call of no function, none.
+# not its recipe (cells-freeze.templates.apply.cheap.cells), so that
+# forcing it loads them straight (call.net) and frees each of its cells
+# rather than crossing them shared in the book; the recipe, S.rc.tpl.t of
+# them, built only where a call's cell finished as a source keeps its
+# template (cell.src.e).
 def call.tpl(f: V.Val, +rest: List<&2, V.Val>) -> T.Tpl:
   S.rc.tpl.t(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
 
@@ -1276,8 +1266,9 @@ def call.ent(v: V.Val) -> Maybe<&2, Ent>:
     case _:
       None{}
 
-# a call's cell named only where a cycle reports it (cell.nm), its name
-# none till then: a lookup at every call cost every call's cell
+# a call's cell, ECall, holding no name: a cycle through it, or its
+# source, named from its function's entry (call.name) only where reported,
+# a lookup at every call having cost every call's cell
 def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
     case Some{e}:
@@ -1313,7 +1304,7 @@ def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U3
 
 # a call taken at once written straight into the heap, its recipe not
 # built (cells-freeze.templates.apply.cheap.recipes): S.splice.call makes
-# what S.splice of S.rc.tpl(args) made, its count of nodes made the
+# what S.splice of S.rc.tpl.t's recipe made, its count of nodes made the
 # recipe's size, 2k + 1; the values' count read first, so that the write
 # takes them alone
 def call.w.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -1359,6 +1350,11 @@ def call.at(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
     case KD.D{h, path, +top, +depth, +n, +st}:
       call.hd(P.rd(h, top), path, top, depth, n, st, cell, low, b, c, ss)
 
+# A need served by entry k: a template spliced, a value resumed, a recipe
+# forced on a task of its own above this one, in a segment of its own; a
+# live source's use: its template spliced once the source was found
+# wholly finished (finished-sources-freeze), as a template entry's is; else
+# a copy served from the source
 def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
     case True{}:
@@ -2238,22 +2234,31 @@ def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
         case Dd{ds, es}:
           dput.ds(rest, Dd{Con{d, ds}, es})
 
-# the module's definitions, lifted, put in value form where calls apply
-# function values (--apply; glam/values.bend), their work floated out of
-# lambdas first (glam/float.bend): floating stages a function for every
-# partial application of it in the module, so that both run on the whole
-# module, the functions staging makes among those the values pass counts
+# the module's definitions, lifted and their overrides made versions of
+# their own (vers), put in value form where calls apply function values
+# (--apply; glam/values.bend), their work floated out of lambdas first
+# (glam/float.bend): floating stages a function for every partial
+# application of it in the module, so that both run on the whole module,
+# the functions staging makes among those the values pass counts. After
+# vers, so that each version is staged, put in value form and checked by
+# its own body and arity (cells-freeze.templates.apply.values.overrides:
+# before, an override's body was neither, a staged function's override
+# was staged by the original's, and a function's arity its first
+# definition's)
 def vforms.k(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   VF.defs(ds, List.append(&2, LF.Ar, FL.ars(ds), fns))
 
-def vforms(+ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
-  match ap a:
-    case True{} Dd{ds, es}:
-      Dd{vforms.k(FL.defs(ds, fns), fns), es}
-    case False{} _:
-      a
+def vforms.f(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+  vforms.k(FL.defs(ds, fns), fns)
 
-def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
+def vforms(+ap: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match ap:
+    case True{}:
+      vforms.f(ds, VF.fnames(ds))
+    case False{}:
+      ds
+
+def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match r:
     case D.DOk{e}:
       dput.ds(LF.defs(line, path, e, gs, ars), a)
@@ -2265,21 +2270,21 @@ def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, L
 # a definition desugared, the closed work of a function's body lifted out
 # of it into definitions of its own (glam/lift.bend, a stopgap until
 # cells-freeze.templates); an override kept as it is
-def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match ov:
     case True{}:
       dput(reover.k(r), line, path, a)
     case False{}:
-      dlift.k(r, line, path, gs, ars, ap, fns, a)
+      dlift.k(r, line, path, gs, ars, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, +fns: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall(rest, globals, ars, ap, fns, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, ap, fns, a))
+          dall(rest, globals, ars, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -3547,17 +3552,12 @@ def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
     case Pt{fs, vs}:
       start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs, ap)
 
-def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
-  match es:
-    case Nil{}:
-      start.pt(part(vers(List.reverse(&2, G.Def, ds)), lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs), ap)
-    case Con{e, rest}:
-      RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
-
 # the values pass's output checked, with --apply and --check-values
 # (glam/values.bend's check; the Cells plan's
 # cells-freeze.templates.apply.values.check): 4% to 10% of a run under
-# --apply, so a test's (the ladder's), not every run's
+# --apply, so a test's (the ladder's), not every run's; only where the
+# module desugared, so that a definition missing from it reports no fault
+# of the pass
 def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
   match cv:
     case True{}:
@@ -3565,15 +3565,34 @@ def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
     case False{}:
       Nil{}
 
+# the definitions in value form (vforms), checked with --apply and
+# --check-values, then run
+def start.vk(es: List<&2, G.Diag>, +ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
+  match es:
+    case Nil{}:
+      start.pt(part(ds, lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs), ap)
+    case Con{e, rest}:
+      RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
+
+def start.v(+ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.vk(vcheck(ap && cv, ds), ds, obs, lk, ap)
+
+def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  match es:
+    case Nil{}:
+      start.v(vforms(ap, vers(List.reverse(&2, G.Def, ds))), obs, lk, ap, cv)
+    case Con{e, rest}:
+      RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
+
 def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match a z:
     case Dd{+ds, es} Oz{obs, oes}:
-      start.e(List.append(&2, G.Diag, oes, List.append(&2, G.Diag, es, vcheck(ap && cv, ds))), ds, obs, lk, ap)
+      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap, cv)
 
 def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match ad:
     case LF.Ad{+ars, +defs}:
-      start.d(vforms(ap, VF.fnames(defs), dall(defs, gl, ars, ap, VF.fnames(defs), Dd{Nil{}, Nil{}})), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
+      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
