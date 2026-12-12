@@ -10,6 +10,7 @@ import ./desugar.bend as D
 import ./lower.bend as W
 import ./splice.bend as S
 import ./splice_copy.bend as SC
+import ./flat.bend as FW
 import ./entry_check.bend as EC
 import ./lift.bend as LF
 import ./values.bend as VF
@@ -103,7 +104,12 @@ type Book is Data:
 type Src is Type:
   SrcIn{h: P.H}
   SrcOut{}
+  SrcAr{a: FW.Ar}
 
+# the live sources, first the arena of templates spliced from words
+# (cells-freeze.templates.apply.cheap.flat, a measurement build), one
+# word as a list is, where a record of the arena's parts would travel
+# flattened through every function that carries the sources
 type Srcs is Type:
   SrsNil{}
   SrsCon{x: Src, rest: Srcs}
@@ -620,6 +626,27 @@ def chase(hops: Nat, +b: Book, +k: U32) -> Ch:
 def go(d: KD.D, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
   RMore{MCell{d, cell, no_cell(), low, b, c, ss}}
 
+# a template entry k spliced from the arena's words
+# (cells-freeze.templates.apply.cheap.flat, a measurement build)
+def fl.go.r(r: FW.AS, xs: Srcs, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AS{d, a}:
+      go(d, cell, low, b, c, SrsCon{SrcAr{a}, xs})
+
+def fl.go.x(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +k: U32, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      fl.go.r(FW.ar.splice(a, d, t, k), xs, cell, low, b, c)
+    case _:
+      go(S.splice(d, t), cell, low, b, c, SrsCon{x0, xs})
+
+def fl.go(d: KD.D, +t: T.Tpl, +k: U32, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      go(S.splice(d, t), cell, low, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      fl.go.x(x0, xs, d, t, k, cell, low, b, c)
+
 def err(msg: String) -> Run:
   RDone{OErrs{[G.Diag{0, msg}]}}
 
@@ -632,40 +659,69 @@ def dh(d: KD.D) -> P.H:
 # Sources
 # =======
 
-def srcs.push.r(x: Src, r: Srcs & U32) -> Srcs & U32:
+def srcl.push.r(x: Src, r: Srcs & U32) -> Srcs & U32:
   (rest, +i) = r
   (SrsCon{x, rest}, i)
+
+def srcl.push(ss: Srcs, h: P.H, +i: U32) -> Srcs & U32:
+  match ss:
+    case SrsNil{}:
+      (SrsCon{SrcIn{h}, SrsNil{}}, i)
+    case SrsCon{x, rest}:
+      srcl.push.r(x, srcl.push(rest, h, (i + 1 : U32)))
+
+def srcs.push.w(x0: Src, r: Srcs & U32) -> Srcs & U32:
+  (xs, +i) = r
+  (SrsCon{x0, xs}, i)
+
+# no sources, and an arena of no templates
+def srcs.none() -> Srcs:
+  SrsCon{SrcAr{FW.ar.new(1)}, SrsNil{}}
 
 # h put last among the sources, and its place, i the place of the first
 def srcs.push(ss: Srcs, h: P.H, +i: U32) -> Srcs & U32:
   match ss:
     case SrsNil{}:
-      (SrsCon{SrcIn{h}, SrsNil{}}, i)
-    case SrsCon{x, rest}:
-      srcs.push.r(x, srcs.push(rest, h, (i + 1 : U32)))
+      srcl.push(SrsNil{}, h, i)
+    case SrsCon{x0, xs}:
+      srcs.push.w(x0, srcl.push(xs, h, i))
 
 type SrT is Type:
   SrT{ss: Srcs, x: Src}
 
-def srcs.take.r(x: Src, r: SrT) -> SrT:
+type SrTL is Type:
+  SrTL{ss: Srcs, x: Src}
+
+def srcl.take.r(x: Src, r: SrTL) -> SrTL:
   match r:
-    case SrT{rest, y}:
-      SrT{SrsCon{x, rest}, y}
+    case SrTL{rest, y}:
+      SrTL{SrsCon{x, rest}, y}
+
+def srcl.take(ss: Srcs, +i: U32) -> SrTL:
+  match ss:
+    case SrsNil{}:
+      SrTL{SrsNil{}, SrcOut{}}
+    case SrsCon{x, rest}:
+      match i:
+        case 0:
+          SrTL{SrsCon{SrcOut{}, rest}, x}
+        case _:
+          srcl.take.r(x, srcl.take(rest, (i - 1 : U32)))
+
+def srcs.take.w(x0: Src, r: SrTL) -> SrT:
+  match r:
+    case SrTL{xs, x}:
+      SrT{SrsCon{x0, xs}, x}
 
 # source i taken out, SrcOut left in its place
 def srcs.take(ss: Srcs, +i: U32) -> SrT:
   match ss:
     case SrsNil{}:
       SrT{SrsNil{}, SrcOut{}}
-    case SrsCon{x, rest}:
-      match i:
-        case 0:
-          SrT{SrsCon{SrcOut{}, rest}, x}
-        case _:
-          srcs.take.r(x, srcs.take(rest, (i - 1 : U32)))
+    case SrsCon{x0, xs}:
+      srcs.take.w(x0, srcl.take(xs, i))
 
-# h put back as source i
-def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
+def srcl.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
   match ss:
     case SrsNil{}:
       SrsNil{}
@@ -674,7 +730,15 @@ def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
         case 0:
           SrsCon{SrcIn{h}, rest}
         case _:
-          SrsCon{x, srcs.put(rest, (i - 1 : U32), h)}
+          SrsCon{x, srcl.put(rest, (i - 1 : U32), h)}
+
+# h put back as source i
+def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
+  match ss:
+    case SrsNil{}:
+      SrsNil{}
+    case SrsCon{x0, xs}:
+      SrsCon{x0, srcl.put(xs, i, h)}
 
 # Frames and their sources
 # ========================
@@ -790,28 +854,41 @@ def src.i(m: Maybe<&2, Ent>) -> U32:
     case None{}:
       4294967295
 
-def srcs.in.r(x: Src, r: Srcs & Bool) -> Srcs & Bool:
+def srcl.in.r(x: Src, r: Srcs & Bool) -> Srcs & Bool:
   (rest, +y) = r
   (SrsCon{x, rest}, y)
 
-def srcs.in.x(x: Src, rest: Srcs) -> Srcs & Bool:
+def srcl.in.x(x: Src, rest: Srcs) -> Srcs & Bool:
   match x:
     case SrcIn{h}:
       (SrsCon{SrcIn{h}, rest}, True{})
     case SrcOut{}:
       (SrsCon{SrcOut{}, rest}, False{})
+    case SrcAr{a}:
+      (SrsCon{SrcAr{a}, rest}, False{})
 
-# whether source i is among the sources, not out
-def srcs.in(ss: Srcs, +i: U32) -> Srcs & Bool:
+def srcl.in(ss: Srcs, +i: U32) -> Srcs & Bool:
   match ss:
     case SrsNil{}:
       (SrsNil{}, False{})
     case SrsCon{x, rest}:
       match i:
         case 0:
-          srcs.in.x(x, rest)
+          srcl.in.x(x, rest)
         case _:
-          srcs.in.r(x, srcs.in(rest, (i - 1 : U32)))
+          srcl.in.r(x, srcl.in(rest, (i - 1 : U32)))
+
+def srcs.in.w(x0: Src, r: Srcs & Bool) -> Srcs & Bool:
+  (xs, +y) = r
+  (SrsCon{x0, xs}, y)
+
+# whether source i is among the sources, not out
+def srcs.in(ss: Srcs, +i: U32) -> Srcs & Bool:
+  match ss:
+    case SrsNil{}:
+      (SrsNil{}, False{})
+    case SrsCon{x0, xs}:
+      srcs.in.w(x0, srcl.in(xs, i))
 
 # Releasing: the frames, the sources and the counts after
 
@@ -1256,7 +1333,7 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
     case Some{e}:
       match e:
         case ETpl{+t, +ar, +made, name}:
-          go(S.splice(d, t), cell, low, b, cn.splice.n(c, made), ss)
+          fl.go(d, t, k, cell, low, b, cn.splice.n(c, made), ss)
         case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
@@ -1354,6 +1431,27 @@ def d.again(d: KD.D) -> KD.D:
 def frame.keep(d: KD.D, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   run.fr(FrD{k, nc, pos, d.again(d)}, cx, b, c, ss)
 
+
+def frame.keep.flr(r: FW.AS, xs: Srcs, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AS{d, a}:
+      frame.keep(d, cx, k, nc, pos, b, c, SrsCon{SrcAr{a}, xs})
+
+def frame.keep.fx(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +h: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      frame.keep.flr(FW.ar.splice(a, d, t, h), xs, cx, k, nc, pos, b, c)
+    case _:
+      frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsCon{x0, xs})
+
+# a template entry h spliced from the arena's words (cheap.flat)
+def frame.keep.fl(d: KD.D, +t: T.Tpl, +h: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      frame.keep.fx(x0, xs, d, t, h, cx, k, nc, pos, b, c)
+
 def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book) -> Run:
   match r:
     case Sl{fls, ss, c}:
@@ -1381,7 +1479,7 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
     case Some{e}:
       match e:
         case ETpl{+t, +ar, +made, name}:
-          frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+          frame.keep.fl(d, t, h2, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
         case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
@@ -1685,6 +1783,8 @@ def frame.t(r: SrT, h0: P.H, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc
           frame.sv(M.serve(hs, h0, nc, 8n, slice()), ho, i, name, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
 def frame.e(m: Maybe<&2, Ent>, fd: Fd, h0: P.H, ho: Hb, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -1709,6 +1809,8 @@ def frame.ho.t(r: SrT, fd: Fd, +i1: U32, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx
           frame.e(book_get(b, k), fd, h1, HbSv{i1, k1, nc1, pos1, cx}, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
 def frame.ho(m: Maybe<&2, Ent>, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -1760,6 +1862,8 @@ def frame.one.t(r: SrT, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx
           frame.sv1(M.serve1(h, nc, 8n, slice()), i, name, nc1, pos1, cx, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
 def frame.one(m: Maybe<&2, Ent>, fd: Fd, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -1966,10 +2070,15 @@ def step(m: Mv) -> Run:
 # Starting
 # ========
 
-def lowered(w: W.Top, b: Book) -> Run:
+def book.n0(+b: Book) -> U32:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      n0
+
+def lowered(w: W.Top, +b: Book) -> Run:
   match w:
     case W.TOk{t}:
-      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsNil{})
+      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
     case W.TErr{d}:
       RDone{OErrs{[d]}}
 

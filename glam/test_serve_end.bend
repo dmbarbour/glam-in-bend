@@ -45,7 +45,7 @@ def counts() -> C.Cn:
   C.Cn{0, 0, 0, 0, 0, 0, 0, 0}
 
 def serve_end(h: P.H, s: P.H) -> String:
-  outcome(C.frame.ok(P.stats(h), P.stats(s), host(one()), 0, C.SrsNil{}, C.book_of([]), counts()))
+  outcome(C.frame.ok(P.stats(h), P.stats(s), host(one()), 0, C.srcs.none(), C.book_of([]), counts()))
 
 def check.k(+same: Bool, got: String, want: String, name: String) -> String:
   match same:
