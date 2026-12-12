@@ -154,3 +154,45 @@ a value written one past the value cursor, its index the cursor
               fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
 +++
               fc.w4(Fc{a, Array.set(V.Val, av, (jv + 1 : U32), x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
+
+=== offset_is_fill flat_new
+the encoder returning the words' fill after the template as its offset
+--- flat.bend
+      EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, o}
++++
+      EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, j}
+
+=== decode_off_by_one flat_new
+the first splice decoding one word past the template's offset
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, (o + 1 : U32)), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+
+=== room_test_wraps flat_new
+room tested by a sum that can wrap, as before the tests were made exact
+--- flat.bend
+      WF{U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32)), Ws{a, n, cap, d}}
++++
+      WF{U32.is_le((n + m : U32), cap), Ws{a, n, cap, d}}
+
+=== capacity_past_depth flat_new
+growth giving a capacity twice the array's
+--- flat.bend
+      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
++++
+      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 2n))), Nat.add(d, 1n)}
+
+=== words_undercounted flat_new
+the words' count taking one word a link, not two
+--- flat.bend
+      +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))
++++
+      +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 1n)))
+
+=== growth_past_limit flat_new
+growth allowed one doubling past depth 30
+--- flat.bend
+      w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
++++
+      w.room(~T, Nat.sub(31n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)

@@ -251,6 +251,13 @@ it alone taught. Add to this file what a new proof teaches.
   rides along goes to an erased parameter as any term (`nd.av(t, AV,
   cv)`), no mirror needed. A `match` comes before any local statement,
   a mirror's taking apart among them.
+- **A rewrite normalizes its goal where a transport does not.** A goal
+  holding `U32.to_nat(U32.from_nat(k))` overflowed the checker under a
+  `%` rewrite and checked when the fact was carried by `LAB.subst` with
+  a motive (`glam/FLAT_PROOF.bend`, `cap.le.k`, `cap.of`); prefer the
+  transport where a goal holds a term near a big constant.
+- **A spike calling another law imports that law's proof file**, or the
+  checker refuses the call as a def without a body.
 - **A spike importing a laws file with open laws** ends "N TODOs found"
   when all else checks, the checker reporting errors first; check a
   deliberately broken copy once before trusting a fast pass.

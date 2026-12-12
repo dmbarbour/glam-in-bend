@@ -61,11 +61,13 @@ def w.copy(~T: Data, k: Nat, +i: U32, c: WC<T>) -> Array<T>:
         case WC{src, dst}:
           w.copy(~T, p, (i + 1 : U32), wc.step(~T, Array.get(T, src, i), dst, i))
 
-# twice the room, the first cap entries copied
+# twice the room, the first cap entries copied; the capacity computed from
+# the depth as w.new computes it, so that it is U32.from_nat(2^d) by
+# computation
 def w.grow(~T: Data, w: Ws<T>, +z: T) -> Ws<T>:
   match w:
     case Ws{a, +n, +cap, +d}:
-      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, (cap * 2 : U32), Nat.add(d, 1n)}
+      Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
 
 # room for m entries past the fill, tested so that no sum wraps: grown,
 # each a doubling, until they fit, never past depth 30 (Bend's arrays end

@@ -2,7 +2,8 @@
 # the parts of the law that the flat splice from a template's words is
 # the splice of its lists, each a law as it is proved: one node's codec;
 # the decoder, a template's words and values being as the encoder writes
-# them; the encoder's writes making them so.
+# them; the encoder's writes making them so; the arena's first splice of
+# a template, whichever way it goes, the list splice.
 
 import Base
 import ./flat.bend as FW
@@ -258,8 +259,9 @@ def ends.ok(ls: List<&2, T.TLink>) -> Data:
 # make what the decoder reads (tpl.ok) at n and vn, given the template's
 # own facts tpl.ok carries (its counts read back through U32, its ends'
 # codes read back). Room: the words' cursor plus the template's words
-# within the words' capacity, 2^d, the values' cursor plus its count of
-# nodes within the values' capacity, 2^vd, both depths below 32. Not
+# within the words' capacity, at most 2^d, the values' cursor plus its
+# count of nodes within the values' capacity, at most 2^vd, both depths
+# below 32. Not
 # claimed here: that the encoder's room and growth give these premises
 # (FW.enc.tpl's tests); that later writes and growth keep tpl.ok.
 # Record: laws-over-tests
@@ -280,10 +282,10 @@ law flat_encode:
   for +made: U32
   for hf: {AD.full(U32, A, d) == True{} : Bool}
   for +hd: {Nat.is_lt(d, 32n) == True{} : Bool}
-  for +hc: {U32.to_nat(cap) == Nat.pow(2n, d) : Nat}
+  for +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}
   for hvf: {AD.full(V.Val, AV, vd) == True{} : Bool}
   for +hvd: {Nat.is_lt(vd, 32n) == True{} : Bool}
-  for +hvc: {U32.to_nat(vcap) == Nat.pow(2n, vd) : Nat}
+  for +hvc: {Nat.is_le(U32.to_nat(vcap), Nat.pow(2n, vd)) == True{} : Bool}
   for +hb: {Nat.is_le(Nat.add(U32.to_nat(n), Nat.add(5n, Nat.add(nwd(nodes), lwd(links)))), U32.to_nat(cap)) == True{} : Bool}
   for +hvb: {Nat.is_le(Nat.add(U32.to_nat(vn), List.length(&2, T.TNode, nodes)), U32.to_nat(vcap)) == True{} : Bool}
   for +bn: {U32.to_nat(U32.from_nat(List.length(&2, T.TNode, nodes))) == List.length(&2, T.TNode, nodes) : Nat}
@@ -292,6 +294,52 @@ law flat_encode:
   for +er1: {(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}
   for he: ends.ok(links)
   tpl.ok(T.Tpl{nodes, links, T.TE{rn, rp}, size}, fc.words(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), fc.vals(FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr(FW.Fc{A, AV, n, vn}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), FW.enc.end(T.TE{rn, rp}), size, made)))), n, vn)
+
+# The arena's first splice of a template: the list splice
+# ========================================================
+
+def as.d(r: FW.AS) -> KD.D:
+  match r:
+    case FW.AS{d, a}:
+      d
+
+# a template's own facts the decoder takes: its root's end and each
+# link's ends read back
+def tf.ok(t: T.Tpl) -> Data:
+  match t:
+    case T.Tpl{nodes, links, root, +size}:
+      match root:
+        case T.TE{+rn, +rp}:
+          +Sigma<{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}, _ => ends.ok(links)>>
+
+# LAW: the arena's first copy of a template (FW.as.new of FW.enc.tpl,
+# the code's own calls) leaves the demand as the list splice leaves it
+# (S.splice), whether the encoder made room and the template was spliced
+# from its words, or not and it was spliced from its lists: the arena as
+# the code keeps it (its arrays full of their depths, those depths 30 at
+# most, its capacities 2^depth, as FW.w.new and FW.w.grow make them),
+# the template's own facts given (tf.ok). Not claimed here: the arena's
+# later splices of the template (the keep).
+# Record: laws-over-tests
+law flat_new:
+  for d: KD.D
+  for +t: T.Tpl
+  for a: Array<U32>
+  for +n: U32
+  for +dd: Nat
+  for av: Array<V.Val>
+  for +vn: U32
+  for +vd: Nat
+  for +made: U32
+  for -ix: Array<U32>
+  for +icap: U32
+  for +k: U32
+  for hf: {AD.full(U32, a, dd) == True{} : Bool}
+  for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
+  for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
+  for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
+  for ht: tf.ok(t)
+  {as.d(FW.as.new(FW.enc.tpl(t, FW.Ws{a, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, made), t, d, ix, icap, k)) == S.splice(d, t) : KD.D}
 
 # The decoder's premises met by the encoder's own output
 # ======================================================
