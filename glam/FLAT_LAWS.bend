@@ -618,7 +618,10 @@ law flat_need:
 
 # LAW: the arena the core starts a run with (FW.ar.new, of the book's count
 # or of 1) has the arena's shape and every entry sound, none ever spliced,
-# so that the splice laws hold of every arena a run keeps.
+# so that the splice laws hold of every arena a run keeps, given the core
+# passes each handle the template and count its entry was copied with (the
+# book's entry at the handle unchanged once the run steps: the plan's
+# cells-freeze.templates.apply.cheap.flat.key, by reading the core).
 # Record: laws-over-tests
 law flat_start:
   for +n0: U32
@@ -631,7 +634,9 @@ law flat_start:
 # one written in their canonical form: flat_splice, flat_keep_shape,
 # flat_keep_self and flat_keep composed through the arena's capacity
 # equations, so that from FW.ar.new's arena on (flat_start) every splice a
-# run makes is the list splice and keeps the arena's invariant.
+# run makes is the list splice and keeps the arena's invariant, given the
+# core passes each handle the template and count its entry was copied with
+# (cells-freeze.templates.apply.cheap.flat.key).
 # Record: laws-over-tests
 law flat_step:
   for d: KD.D
