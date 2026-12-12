@@ -71,18 +71,6 @@ def w.put(w: W, +x: U32) -> W:
     case W{a, +n, +cap, +d}:
       W{Array.set(U32, a, n, x), (n + 1 : U32), cap, d}
 
-def w.app.k(+full: Bool, w: W, +x: U32) -> W:
-  match full:
-    case True{}:
-      w.put(w.grow(w), x)
-    case False{}:
-      w.put(w, x)
-
-def w.app(w: W, +x: U32) -> W:
-  match w:
-    case W{a, +n, +cap, +d}:
-      w.app.k(U32.is_ge(n, cap), W{a, n, cap, d}, x)
-
 # The arena: by handle, its template's state: 0 never spliced, 1 spliced
 # once, from its lists, else its words' offset plus 2, copied in at its
 # second splice, so that a template spliced once is never copied; the
@@ -99,20 +87,6 @@ def ar.new(+n0: U32) -> Ar:
 type Fe is Type:
   Fe{w: W, v: P.DT}
 
-def enc.w4(s: Fe, +a: U32, +b: U32, +c: U32, +d: U32) -> Fe:
-  match s:
-    case Fe{w, v}:
-      Fe{w.app(w.app(w.app(w.app(w, a), b), c), d), v}
-
-def enc.w2(s: Fe, +a: U32, +b: U32) -> Fe:
-  match s:
-    case Fe{w, v}:
-      Fe{w.app(w.app(w, a), b), v}
-
-def enc.val(r: P.DT & U32, w: W, +kc: U32) -> Fe:
-  (v, +i) = r
-  enc.w4(Fe{w, v}, ((kc * 8 : U32) + 1 : U32), i, 0, 0)
-
 def b2u(+b: Bool) -> U32:
   match b:
     case True{}:
@@ -120,76 +94,162 @@ def b2u(+b: Bool) -> U32:
     case False{}:
       0
 
-def enc.pay(p: V.Pay, s: Fe, +kc: U32) -> Fe:
+# A node's four words, vi its value's index where it holds a value, as
+# the decoder (fl.mk) reads them: [kind * 8 + tag, a, b, c]
+type Nw is Data:
+  Nw{+x0: U32, +x1: U32, +x2: U32, +x3: U32}
+
+def enc.words.p(p: V.Pay, +kc: U32, +vi: U32) -> Nw:
   match p:
     case V.PNone{}:
-      enc.w4(s, (kc * 8 : U32), 0, 0, 0)
+      Nw{(kc * 8 : U32), 0, 0, 0}
     case V.PVal{x}:
-      match s:
-        case Fe{w, v}:
-          enc.val(P.dt_put(v, x), w, kc)
+      Nw{((kc * 8 : U32) + 1 : U32), vi, 0, 0}
     case V.PFan{f}:
       match f:
         case V.FanId{+site, +inst, +lvl}:
-          enc.w4(s, ((kc * 8 : U32) + 2 : U32), site, inst, lvl)
+          Nw{((kc * 8 : U32) + 2 : U32), site, inst, lvl}
     case V.PLvl{+n}:
-      enc.w4(s, ((kc * 8 : U32) + 3 : U32), n, 0, 0)
+      Nw{((kc * 8 : U32) + 3 : U32), n, 0, 0}
     case V.PLift{+n, +up, +by}:
-      enc.w4(s, ((kc * 8 : U32) + 4 : U32), n, b2u(up), by)
+      Nw{((kc * 8 : U32) + 4 : U32), n, b2u(up), by}
 
-def enc.tn(+era: Bool, p: V.Pay, s: Fe, +kc: U32) -> Fe:
+def enc.words.tn(+era: Bool, p: V.Pay, +kc: U32, +vi: U32) -> Nw:
   match era:
     case True{}:
-      enc.w4(s, ((kc * 8 : U32) + 6 : U32), 0, 0, 0)
+      Nw{((kc * 8 : U32) + 6 : U32), 0, 0, 0}
     case False{}:
-      enc.pay(p, s, kc)
+      enc.words.p(p, kc, vi)
 
-def enc.tn.c(+kc: U32, p: V.Pay, s: Fe) -> Fe:
-  enc.tn(U32.is_eq((kc .|. 1 : U32), 7), p, s, kc)
+def enc.words.tc(+kc: U32, p: V.Pay, +vi: U32) -> Nw:
+  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 7), p, kc, vi)
 
-def enc.node(t: T.TNode, s: Fe) -> Fe:
+def enc.words(t: T.TNode, +vi: U32) -> Nw:
   match t:
     case T.TN{k, p}:
-      enc.tn.c(N.kcode(k), p, s)
+      enc.words.tc(N.kcode(k), p, vi)
     case T.TF{k, +site, +lvl}:
-      enc.w4(s, ((N.kcode(k) * 8 : U32) + 5 : U32), site, lvl, 0)
+      Nw{((N.kcode(k) * 8 : U32) + 5 : U32), site, lvl, 0}
 
-def enc.nodes(ts: List<&2, T.TNode>, s: Fe) -> Fe:
+# the value a node holds put in the table, its index; none for another
+# node or an eraser's, which the decoder makes no node of
+def enc.vi.k(+era: Bool, p: V.Pay, v: P.DT) -> P.DT & U32:
+  match era:
+    case True{}:
+      (v, 0)
+    case False{}:
+      match p:
+        case V.PVal{x}:
+          P.dt_put(v, x)
+        case _:
+          (v, 0)
+
+def enc.vi(t: T.TNode, v: P.DT) -> P.DT & U32:
+  match t:
+    case T.TN{k, p}:
+      enc.vi.k(U32.is_eq((N.kcode(k) .|. 1 : U32), 7), p, v)
+    case T.TF{k, +site, +lvl}:
+      (v, 0)
+
+# The words written at a cursor j, in the steps the decoder reads them
+type Fc is Type:
+  Fc{a: Array<U32>, v: P.DT, +j: U32}
+
+def fc.w4(c: Fc, nw: Nw) -> Fc:
+  match c:
+    case Fc{a, v, +j}:
+      match nw:
+        case Nw{+x0, +x1, +x2, +x3}:
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), v, (j + 4 : U32)}
+
+def fc.w2(c: Fc, +x: U32, +y: U32) -> Fc:
+  match c:
+    case Fc{a, v, +j}:
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), v, (j + 2 : U32)}
+
+def fc.node.k(r: P.DT & U32, a: Array<U32>, +t: T.TNode, +j: U32) -> Fc:
+  (v, +vi) = r
+  fc.w4(Fc{a, v, j}, enc.words(t, vi))
+
+def fc.node(+t: T.TNode, c: Fc) -> Fc:
+  match c:
+    case Fc{a, v, +j}:
+      fc.node.k(enc.vi(t, v), a, t, j)
+
+def fc.nodes(ts: List<&2, T.TNode>, c: Fc) -> Fc:
   match ts:
     case Nil{}:
-      s
-    case Con{t, rest}:
-      enc.nodes(rest, enc.node(t, s))
+      c
+    case Con{+t, rest}:
+      fc.nodes(rest, fc.node(t, c))
 
 def enc.end(+e: T.TEnd) -> U32:
   match e:
     case T.TE{+n, +p}:
       ((n * 4 : U32) + p : U32)
 
-def enc.links(ls: List<&2, T.TLink>, s: Fe) -> Fe:
+def fc.links(ls: List<&2, T.TLink>, c: Fc) -> Fc:
   match ls:
     case Nil{}:
-      s
+      c
     case Con{l, rest}:
       match l:
         case T.TL{+a, +b}:
-          enc.links(rest, enc.w2(s, enc.end(a), enc.end(b)))
+          fc.links(rest, fc.w2(c, enc.end(a), enc.end(b)))
 
-# t's words appended: the arena's parts and the offset
-def enc.w1(s: Fe, +a: U32) -> Fe:
-  match s:
-    case Fe{w, v}:
-      Fe{w.app(w, a), v}
+# the header: the node count, the link count, the root, the size, the
+# nodes made; five words
+def fc.hdr(c: Fc, +nn: U32, +nl: U32, +root: U32, +size: U32, +made: U32) -> Fc:
+  match c:
+    case Fc{a, v, +j}:
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), v, (j + 5 : U32)}
 
-def enc.tpl.k(+t: T.Tpl, w: W, v: P.DT, +o: U32, +made: U32) -> Fe & U32:
-  match t:
-    case T.Tpl{+nodes, +links, +root, +size}:
-      (enc.links(links, enc.nodes(nodes, enc.w1(enc.w4(Fe{w, v}, U32.from_nat(List.length(&2, T.TNode, nodes)), U32.from_nat(List.length(&2, T.TLink, links)), enc.end(root), size), made))), o)
+# room for m words past the fill: grown, each a doubling, until they fit
+type WF is Type:
+  WF{+fits: Bool, w: W}
 
-def enc.tpl(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
+def w.fits(w: W, +m: U32) -> WF:
   match w:
     case W{a, +n, +cap, +d}:
-      enc.tpl.k(t, W{a, n, cap, d}, v, n, made)
+      WF{U32.is_le((n + m : U32), cap), W{a, n, cap, d}}
+
+def w.room(fuel: Nat, f: WF, +m: U32) -> W:
+  match fuel:
+    case 0n:
+      match f:
+        case WF{+fits, w}:
+          w
+    case 1n+p:
+      match f:
+        case WF{+fits, w}:
+          match fits:
+            case True{}:
+              w
+            case False{}:
+              w.room(p, w.fits(w.grow(w), m), m)
+
+# the arena after the words, the fill the cursor's end
+def enc.fin(c: Fc, +cap: U32, +d: Nat, +o: U32) -> Fe & U32:
+  match c:
+    case Fc{a, v, +j}:
+      (Fe{W{a, j, cap, d}, v}, o)
+
+def enc.go(w: W, v: P.DT, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: U32, +size: U32, +made: U32, +nn: U32, +nl: U32) -> Fe & U32:
+  match w:
+    case W{a, +n, +cap, +d}:
+      enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, v, n}, nn, nl, root, size, made))), cap, d, n)
+
+# t's words written past the arena's fill, room made for all of them
+# first: the arena's parts and the offset
+def enc.tpl.k(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
+  match t:
+    case T.Tpl{+nodes, +links, +root, +size}:
+      +nn = U32.from_nat(List.length(&2, T.TNode, nodes))
+      +nl = U32.from_nat(List.length(&2, T.TLink, links))
+      enc.go(w.room(32n, w.fits(w, (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)), (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)), v, nodes, links, enc.end(root), size, made, nn, nl)
+
+def enc.tpl(+t: T.Tpl, w: W, v: P.DT, +made: U32) -> Fe & U32:
+  enc.tpl.k(t, w, v, made)
 
 # Decoding into the splice
 # ========================

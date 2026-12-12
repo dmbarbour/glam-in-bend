@@ -1,0 +1,49 @@
+Mutations of the arena's codec (glam/flat.bend), each naming the laws of
+glam/FLAT_LAWS.bend it should fail (docs/Proving.md; the gate runs
+scripts/one_law.py --mutants on this file). None has a witness: the law
+equates two heaps built as terms over a symbolic state, so that each is
+caught by its proof alone:
+cap: 2000 300
+
+=== level_tag node_codec
+a level's node written with the lift's tag, so that the decoder reads it
+as a lift
+--- flat.bend
+      Nw{((kc * 8 : U32) + 3 : U32), n, 0, 0}
++++
+      Nw{((kc * 8 : U32) + 4 : U32), n, 0, 0}
+
+=== eraser_test node_codec
+the encoder telling erasers by the wrong code
+--- flat.bend
+  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 7), p, kc, vi)
++++
+  enc.words.tn(U32.is_eq((kc .|. 1 : U32), 5), p, kc, vi)
+
+=== lift_up_inverted node_codec
+a lift's direction written inverted
+--- flat.bend
+      Nw{((kc * 8 : U32) + 4 : U32), n, b2u(up), by}
++++
+      Nw{((kc * 8 : U32) + 4 : U32), n, b2u(Bool.not(up)), by}
+
+=== fan_level_unraised node_codec
+a fan node's level not raised by the application's
+--- flat.bend
+      SC.sp.put(SC.sp.fan(True{}, h, 0, kc, x1, V.raise_lvl(by, x2)), map, i)
++++
+      SC.sp.put(SC.sp.fan(True{}, h, 0, kc, x1, x2), map, i)
+
+=== level_word node_codec
+the decoder raising a level's node from the wrong word
+--- flat.bend
+      SC.sp.put(SC.sp.place(True{}, P.err_if(P.too_big((x1 + by : U32)), h), 0, P.hd(kc, (x1 + by : U32)), 0), map, i)
++++
+      SC.sp.put(SC.sp.place(True{}, P.err_if(P.too_big((x1 + by : U32)), h), 0, P.hd(kc, (x2 + by : U32)), 0), map, i)
+
+=== bare_kind node_codec
+the decoder's bare header of the next kind
+--- flat.bend
+      SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd(kc), 0), map, i)
++++
+      SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd((kc + 1 : U32)), 0), map, i)
