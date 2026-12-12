@@ -1,0 +1,55 @@
+Mutations of the direct load (glam/splice.bend's S.load.call), each
+naming the laws of glam/LOAD_LAWS.bend it should fail (docs/Proving.md;
+the gate runs scripts/one_law.py --mutants on this file). None has a
+witness: the laws equate two heaps built as terms over a symbolic heap,
+so that each is caught by its proof alone. The plain check peaks near
+1200 MB:
+cap: 2000 300
+
+=== ports_swapped load_one load_two
+each application's function and argument ports swapped as they are
+linked
+--- splice.bend
+      ldc.links(p, (i + 1 : U32), n, P.link(P.link(h, ldc.ref(i, 0), ldc.prev(U32.is_eq(i, 1), i)), ldc.ref(i, 1), ldc.ref((n + i : U32), 0)))
++++
+      ldc.links(p, (i + 1 : U32), n, P.link(P.link(h, ldc.ref(i, 1), ldc.prev(U32.is_eq(i, 1), i)), ldc.ref(i, 0), ldc.ref((n + i : U32), 0)))
+
+=== first_function_port load_one load_two
+the first application's function port linked to the function value's
+port 1, not its principal port
+--- splice.bend
+    case True{}:
+      ldc.ref(0, 0)
++++
+    case True{}:
+      ldc.ref(0, 1)
+
+=== root_wrong load_one load_two
+the interface linked to the last application's argument port, not its
+result
+--- splice.bend
+  P.link(ldc.links(k, 1, n, ldc.vals(rest, ldc.aps(k, ldc.data(P.put(h, f))))), root, ldc.ref(n, 2))
++++
+  P.link(ldc.links(k, 1, n, ldc.vals(rest, ldc.aps(k, ldc.data(P.put(h, f))))), root, ldc.ref(n, 1))
+
+=== values_before_applications load_one load_two
+the values made before the applications, so that each node takes
+another's place
+--- splice.bend
+  P.link(ldc.links(k, 1, n, ldc.vals(rest, ldc.aps(k, ldc.data(P.put(h, f))))), root, ldc.ref(n, 2))
++++
+  P.link(ldc.links(k, 1, n, ldc.aps(k, ldc.vals(rest, ldc.data(P.put(h, f))))), root, ldc.ref(n, 2))
+
+=== application_level load_one load_two
+each application made at level 1, not 0
+--- splice.bend
+      ldc.aps(p, P.err_if(P.too_big(0), ldc.drop(P.node(h, P.hd(N.kcode(R.KAp{}), 0), 0))))
++++
+      ldc.aps(p, P.err_if(P.too_big(0), ldc.drop(P.node(h, P.hd(N.kcode(R.KAp{}), 1), 0))))
+
+=== value_kind load_one load_two
+the values' nodes made of the application's kind, not data's
+--- splice.bend
+  ldc.drop(P.node_pw(h, N.kcode(R.KData{}), pw))
++++
+  ldc.drop(P.node_pw(h, N.kcode(R.KAp{}), pw))

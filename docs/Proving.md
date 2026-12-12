@@ -458,7 +458,11 @@ it alone taught. Add to this file what a new proof teaches.
   root read back through the map, is `{==}` (glam/CALL_PROOF.bend, the
   verdict a minute). Ordering the fast version's writes as the
   specification's cost 0.9% of the 11.4% it saved; writes reordered
-  would want laws that they commute.
+  would want laws that they commute. A load from `P.h_new()` checks so
+  in Bend's checker but runs BendTT's kernel out of fuel, which
+  normalizes the 512-word heap: state such a law over any heap and its
+  interface, the step that makes them a premise left out
+  (glam/LOAD_PROOF.bend).
 - **A def is opaque before its definition.** A lemma whose premise
   names a def written later in the file sees it unreduced ("expected
   `FM.lks.far(...)`, observed `inv.jl(...)`"): define the predicate
