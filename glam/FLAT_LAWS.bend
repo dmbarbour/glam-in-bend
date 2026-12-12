@@ -419,6 +419,62 @@ law flat_splice:
   for he: ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), t, wa, av)
   {as.d(FW.ar.splice(FW.Ar{ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
 
+# The arena's invariant: each entry sound and within the fills
+# ============================================================
+
+# handle j's entry, sound and within the fills: copied (its state past 2),
+# its template read back at the state less 3 at some value cursor
+# (tpl.ok), its count of nodes made the header's fifth word, its words and
+# its values below the fills; else nothing claimed
+def esp.k(+have: Bool, +x: U32, t: T.Tpl, +m: U32, -A: Array<U32>, -AV: Array<V.Val>, +n: U32, +vn: U32) -> Data:
+  match have:
+    case True{}:
+      match t:
+        case T.Tpl{+ns, +ls, root, +sz}:
+          match root:
+            case T.TE{+rn, +rp}:
+              +Sigma<U32, jv => +Sigma<tpl.ok(T.Tpl{ns, ls, T.TE{rn, rp}, sz}, A, AV, (x - 3 : U32), jv), _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, ((x - 3 : U32) + 4 : U32))) == m : U32}, _ => +Sigma<{Nat.is_le(Nat.add(U32.to_nat((x - 3 : U32)), Nat.add(5n, Nat.add(nwd(ns), lwd(ls)))), U32.to_nat(n)) == True{} : Bool}, _ => {Nat.is_le(Nat.add(U32.to_nat(jv), nvl(ns)), U32.to_nat(vn)) == True{} : Bool}>>>>
+    case False{}:
+      Unit
+
+def esp(+x: U32, t: T.Tpl, +m: U32, -A: Array<U32>, -AV: Array<V.Val>, +n: U32, +vn: U32) -> Data:
+  esp.k(U32.is_gt(x, 2), x, t, m, A, AV, n, vn)
+
+def ar.esp.k(+inside: Bool, +x: U32, t: T.Tpl, +m: U32, -A: Array<U32>, -AV: Array<V.Val>, +n: U32, +vn: U32) -> Data:
+  match inside:
+    case True{}:
+      esp(x, t, m, A, AV, n, vn)
+    case False{}:
+      Unit
+
+# in an arena, handle j's entry for template t made with m nodes: inside
+# the index, sound and within the fills
+def ar.esp(a: FW.Ar, +j: U32, t: T.Tpl, +m: U32) -> Data:
+  match a:
+    case FW.Ar{ix, +icap, w, v}:
+      match w:
+        case FW.Ws{wa, +n, +cap, +dd}:
+          match v:
+            case FW.Ws{av, +vn, +vcap, +vd}:
+              ar.esp.k(U32.is_lt(j, icap), Pair.snd(Array<U32>, U32, Array.get(U32, ix, j)), t, m, wa, av, n, vn)
+
+def as.esp(r: FW.AS, +j: U32, t: T.Tpl, +m: U32) -> Data:
+  match r:
+    case FW.AS{d, a}:
+      ar.esp(a, j, t, m)
+
+# the arena's shape, the index's depth di a ghost: each array full of its
+# depth, the depths 30 at most, each capacity 2^depth's word, each fill
+# within 2^depth
+def ar.ok(a: FW.Ar, +di: Nat) -> Data:
+  match a:
+    case FW.Ar{ix, +icap, w, v}:
+      match w:
+        case FW.Ws{wa, +n, +cap, +dd}:
+          match v:
+            case FW.Ws{av, +vn, +vcap, +vd}:
+              +Sigma<{AD.full(U32, ix, di) == True{} : Bool}, _ => +Sigma<{Nat.is_le(di, 30n) == True{} : Bool}, _ => +Sigma<{icap == U32.from_nat(Nat.pow(2n, di)) : U32}, _ => +Sigma<{AD.full(U32, wa, dd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(dd, 30n) == True{} : Bool}, _ => +Sigma<{cap == U32.from_nat(Nat.pow(2n, dd)) : U32}, _ => +Sigma<{Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}, _ => +Sigma<{AD.full(V.Val, av, vd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(vd, 30n) == True{} : Bool}, _ => +Sigma<{vcap == U32.from_nat(Nat.pow(2n, vd)) : U32}, _ => {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}>>>>>>>>>>
+
 # The decoder's premises met by the encoder's own output
 # ======================================================
 
