@@ -125,6 +125,34 @@ def nd.jv(+t: T.TNode, +jv: U32) -> U32:
     case T.TF{k, +site, +lvl}:
       jv
 
+# the values a node holds that the encoder writes, as nd.jv advances the
+# value cursor: one for a value's node no eraser, else none; and the
+# nodes', the count the value cursor advances by
+def nd.vc.k(+era: Bool, p: V.Pay) -> Nat:
+  match era:
+    case True{}:
+      0n
+    case False{}:
+      match p:
+        case V.PVal{x}:
+          1n
+        case _:
+          0n
+
+def nd.vc(+t: T.TNode) -> Nat:
+  match t:
+    case T.TN{k, p}:
+      nd.vc.k(FW.enc.era(t), p)
+    case T.TF{k, +site, +lvl}:
+      0n
+
+def nvl(ts: List<&2, T.TNode>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{+t, rest}:
+      Nat.add(nd.vc(t), nvl(rest))
+
 # the nodes' words from offset o and their values from cursor jv, as the
 # encoder writes them: each node's four words and its value read back
 def nodes.ok(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32) -> Data:
