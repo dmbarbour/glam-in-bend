@@ -11,6 +11,7 @@ import ./lower.bend as W
 import ./splice.bend as S
 import ./splice_copy.bend as SC
 import ./flat.bend as FW
+import ./call_load.bend as CL
 import ./entry_check.bend as EC
 import ./lift.bend as LF
 import ./values.bend as VF
@@ -1243,8 +1244,8 @@ def call.tpl(f: V.Val, +rest: List<&2, V.Val>) -> T.Tpl:
 # the call's net, as KN.load of its recipe makes it, no recipe built; the
 # values' count read first, so that the load takes them alone
 def call.net(f: V.Val, +rest: List<&2, V.Val>) -> P.H:
-  +k = List.length(&2, V.Val, rest)
-  S.load.call(f, rest, k)
+  +nr = U32.from_nat(List.length(&2, V.Val, rest))
+  CL.load.call(f, rest, nr)
 
 # the function's handle, as rc.fid reads it from the recipe's first node
 def call.fid(f: V.Val) -> U32:
@@ -1320,9 +1321,8 @@ def call.w.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>, d: KD.D, +cell: U32,
     case True{}:
       err("a call made of no function")
     case False{}:
-      +k = List.length(&2, V.Val, rest)
-      +m = ((2 * U32.from_nat(k) : U32) + 1 : U32)
-      go(S.splice.call(d, f, rest, k), cell, low, b, cn.splice.n(c, m), ss)
+      +nr = U32.from_nat(List.length(&2, V.Val, rest))
+      go(S.splice.call(d, f, rest, nr), cell, low, b, cn.splice.n(c, ((2 * nr : U32) + 1 : U32)), ss)
 
 def call.w(args: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match args:

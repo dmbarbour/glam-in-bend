@@ -1,60 +1,67 @@
 Mutations of the direct write (glam/splice.bend's S.splice.call), each
-naming the laws of glam/CALL_LAWS.bend it should fail (docs/Proving.md;
+naming the law of glam/CALL_LAWS.bend it should fail (docs/Proving.md;
 the gate runs scripts/one_law.py --mutants on this file). None has a
 witness: an instance wants a demand stopped at a call's marker in a heap
 the loader builds, and both sides then walk the demand on, so that each
-is caught by its proof alone, as the laws' statements equate two heaps
-the checker builds as terms. The proof's plain check peaks near 1100 MB:
+is caught by its proof alone. The proof's plain check peaks near 800 MB:
 cap: 2000 300
 
-=== ports_swapped call_one call_two
+=== ports_swapped call_any
 each application's function and argument ports swapped as they are
-linked: its function port faces its value, its argument port the last
-result
+linked
 --- splice.bend
-          cw.links(more, vmore, P.link_xx(P.link_xx(h, (ap + 0 : U32), at), (ap + 1 : U32), (v + 0 : U32)), (ap + 2 : U32))
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}), T.TL{T.TE{i, 1}, T.TE{(nr + i : U32), 0}}))
 +++
-          cw.links(more, vmore, P.link_xx(P.link_xx(h, (ap + 1 : U32), at), (ap + 0 : U32), (v + 0 : U32)), (ap + 2 : U32))
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 1}, rc.prev(U32.is_eq(i, 1), i)}), T.TL{T.TE{i, 0}, T.TE{(nr + i : U32), 0}}))
 
-=== reverse_dropped call_two
-the applications and values taken newest first, as the lists hold them,
-so that the first value meets the last application (one value alike
-either way, so call_one holds)
+=== first_link_test call_any
+the first application told by the wrong index, so that it links to the
+last one's result, not the function's value
 --- splice.bend
-      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 0 : U32)), path, top, depth, n)
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}), T.TL{T.TE{i, 1}, T.TE{(nr + i : U32), 0}}))
 +++
-      cw.root(cw.links(aps, vals, h, (r0 + 0 : U32)), path, top, depth, n)
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 2), i)}), T.TL{T.TE{i, 1}, T.TE{(nr + i : U32), 0}}))
 
-=== first_function_port call_one call_two
-the first application's function port linked to the function value's
-port 1, not its principal port
---- splice.bend
-      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 0 : U32)), path, top, depth, n)
-+++
-      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 1 : U32)), path, top, depth, n)
-
-=== root_wrong call_one call_two
+=== root_wrong call_any
 demand's application linked to the last application's argument port,
 not its result
 --- splice.bend
-  (h, +x) = q
-  KD.d.go(P.link_xx(h, top, x), path, top, depth, n)
+      sp.walk(cw.links(U32.to_nat(nr), 1, nr, cw.vals(rest, i, s, by)), T.TE{nr, 2}, path, top, depth, n)
 +++
-  (h, +x) = q
-  KD.d.go(P.link_xx(h, top, (x - 1 : U32)), path, top, depth, n)
+      sp.walk(cw.links(U32.to_nat(nr), 1, nr, cw.vals(rest, i, s, by)), T.TE{nr, 1}, path, top, depth, n)
 
-=== application_level call_one call_two
-each application made at level 1 before the raise, not 0, one above
-the recipe's
+=== application_level call_any
+each application made at level 1 before the raise, not 0
 --- splice.bend
-          cw.aps(p, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KAp{}, V.PLvl{0}}, by), rs), by)
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{0}}, i, by), (i + 1 : U32)}, by)
 +++
-          cw.aps(p, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KAp{}, V.PLvl{1}}, by), rs), by)
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{1}}, i, by), (i + 1 : U32)}, by)
 
-=== function_value_lost call_one call_two
+=== application_index_skipped call_any
+the applications made two indices apart, a slot left between each
+--- splice.bend
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{0}}, i, by), (i + 1 : U32)}, by)
++++
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{0}}, i, by), (i + 2 : U32)}, by)
+
+=== value_index_skipped call_any
+the values made two indices apart
+--- splice.bend
+      cw.vals(rest, (i + 1 : U32), SC.sp.node_at(s, T.TN{R.KData{}, V.PVal{v}}, i, by), by)
++++
+      cw.vals(rest, (i + 2 : U32), SC.sp.node_at(s, T.TN{R.KData{}, V.PVal{v}}, i, by), by)
+
+=== function_value_lost call_any
 the function's value written as the unit, its node made but the call's
 function lost
 --- splice.bend
-  cw.first(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{f}}, by), k, rest, path, top, depth, n, by)
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, ((2 * nr : U32) + 1 : U32), 0n)]}, T.TN{R.KData{}, V.PVal{f}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)
 +++
-  cw.first(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{V.VUnit{}}}, by), k, rest, path, top, depth, n, by)
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, ((2 * nr : U32) + 1 : U32), 0n)]}, T.TN{R.KData{}, V.PVal{V.VUnit{}}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)
+
+=== map_one_short call_any
+the map of indices sized for one node fewer than the recipe makes
+--- splice.bend
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, ((2 * nr : U32) + 1 : U32), 0n)]}, T.TN{R.KData{}, V.PVal{f}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)
++++
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, (2 * nr : U32), 0n)]}, T.TN{R.KData{}, V.PVal{f}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)

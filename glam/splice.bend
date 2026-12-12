@@ -153,155 +153,79 @@ def rc.tpl(args: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
 # then rc.links' links in theirs, for each application its function port
 # to the last one's result (the first's to the function's value), then
 # its argument port to its value; then the root, the last application's
-# result, linked where demand stopped. The nodes' references kept in
-# lists, not a map of indices; no template built, read or dropped.
-# Unproven: its law, this write equal to splice of rc.tpl, is the step's
-# next.
+# result, linked where demand stopped. The splice's own state carried,
+# its map of indices among it, each node and link made on the spot where
+# the splice reads it from the recipe's lists, so that its law, for any
+# count of values, is a list's fusion (glam/CALL_LAWS.bend); no recipe
+# built, read or dropped.
 
-# the heap and the nodes made, the newest first
-type Cw is Type:
-  Cw{h: P.H, rs: List<&2, U32>}
+# the splice's own state, its heap and map of indices, and the index of
+# the node made next
+type CwI is Type:
+  CwI{s: SC.Sp, +i: U32}
 
-def cw.put(q: P.H & U32, rs: List<&2, U32>) -> Cw:
-  (h, +r) = q
-  Cw{h, Con{r, rs}}
-
-def cw.aps(k: Nat, s: Cw, +by: U32) -> Cw:
+# the applications, k of them, each made at the next index as
+# SC.sp.nodes makes rc.aps' nodes
+def cw.aps(k: Nat, c: CwI, +by: U32) -> CwI:
   match k:
     case 0n:
-      s
+      c
     case 1n+p:
-      match s:
-        case Cw{h, rs}:
-          cw.aps(p, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KAp{}, V.PLvl{0}}, by), rs), by)
+      match c:
+        case CwI{s, +i}:
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{0}}, i, by), (i + 1 : U32)}, by)
 
-def cw.vals(vs: List<&2, V.Val>, s: Cw, +by: U32) -> Cw:
+# the values, as SC.sp.nodes makes rc.datas' nodes from index i
+def cw.vals(vs: List<&2, V.Val>, +i: U32, s: SC.Sp, +by: U32) -> SC.Sp:
   match vs:
     case Nil{}:
       s
     case Con{v, rest}:
-      match s:
-        case Cw{h, rs}:
-          cw.vals(rest, cw.put(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{v}}, by), rs), by)
+      cw.vals(rest, (i + 1 : U32), SC.sp.node_at(s, T.TN{R.KData{}, V.PVal{v}}, i, by), by)
 
-# rc.links' links, the applications and values oldest first, `at` the
-# port the next application's function faces; the heap and the root.
-# Each port as SC.sp.end reads it, a node's reference plus the port, 0
-# too, so that the words are the splice's terms
-def cw.links(aps: List<&2, U32>, vals: List<&2, U32>, h: P.H, +at: U32) -> P.H & U32:
-  match aps:
-    case Nil{}:
-      (h, at)
-    case Con{+ap, more}:
-      match vals:
-        case Nil{}:
-          (h, at)
-        case Con{+v, vmore}:
-          cw.links(more, vmore, P.link_xx(P.link_xx(h, (ap + 0 : U32), at), (ap + 1 : U32), (v + 0 : U32)), (ap + 2 : U32))
+# rc.links' links, as SC.sp.links makes them
+def cw.links(k: Nat, +i: U32, +nr: U32, s: SC.Sp) -> SC.Sp:
+  match k:
+    case 0n:
+      s
+    case 1n+p:
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}), T.TL{T.TE{i, 1}, T.TE{(nr + i : U32), 0}}))
 
-# the root linked to the application, demand walking on, as sp.walk2
-def cw.root(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> KD.D:
-  (h, +x) = q
-  KD.d.go(P.link_xx(h, top, x), path, top, depth, n)
+def cw.mid(c: CwI, rest: List<&2, V.Val>, +nr: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
+  match c:
+    case CwI{s, +i}:
+      sp.walk(cw.links(U32.to_nat(nr), 1, nr, cw.vals(rest, i, s, by)), T.TE{nr, 2}, path, top, depth, n)
 
-def cw.fin(s: Cw, aps: List<&2, U32>, +r0: U32, path: KM.M, +top: U32, +depth: U32, +n: U32) -> KD.D:
-  match s:
-    case Cw{h, vals}:
-      cw.root(cw.links(List.reverse(&2, U32, aps), List.reverse(&2, U32, vals), h, (r0 + 0 : U32)), path, top, depth, n)
+# sp.copy of rc.tpl.t(nr, f, rest)'s nodes, links and root, the nodes
+# and links made where sp.copy reads them from the recipe's lists
+def cw.copy(h: P.H, f: V.Val, rest: List<&2, V.Val>, +nr: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, ((2 * nr : U32) + 1 : U32), 0n)]}, T.TN{R.KData{}, V.PVal{f}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)
 
-def cw.mid(s: Cw, rest: List<&2, V.Val>, +r0: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
-  match s:
-    case Cw{h, aps}:
-      cw.fin(cw.vals(rest, Cw{h, Nil{}}, by), aps, r0, path, top, depth, n)
-
-def cw.first(q: P.H & U32, +k: Nat, rest: List<&2, V.Val>, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
-  (h, +r0) = q
-  cw.mid(cw.aps(k, Cw{h, Nil{}}, by), rest, r0, path, top, depth, n, by)
-
-def cw.top(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
+def cw.top(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
   (h, +hd) = q
-  +by = sp.by(hd)
-  cw.first(SC.sp.node(True{}, h, 0, T.TN{R.KData{}, V.PVal{f}}, by), k, rest, path, top, depth, n, by)
+  cw.copy(h, f, rest, nr, path, top, depth, n, sp.by(hd))
 
 # the leaf's entry dropped, the leaf freed, as sp.word
-def cw.word(q: P.H & U32, +hb: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
+def cw.word(q: P.H & U32, +hb: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
   (h, +w) = q
-  cw.top(P.rd(P.free(P.drop(h, P.form(hb), w), leaf), top), path, top, depth, n, f, rest, k)
+  cw.top(P.rd(P.free(P.drop(h, P.form(hb), w), leaf), top), path, top, depth, n, f, rest, nr)
 
-def cw.hb(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
+def cw.hb(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
   (h, +hb) = q
-  cw.word(P.rd(h, (leaf + 2 : U32)), hb, path, top, depth, n, leaf, f, rest, k)
+  cw.word(P.rd(h, (leaf + 2 : U32)), hb, path, top, depth, n, leaf, f, rest, nr)
 
-def cw.leaf(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
+def cw.leaf(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
   (h, +leaf) = q
-  cw.hb(P.rd(h, leaf), path, top, depth, n, leaf, f, rest, k)
+  cw.hb(P.rd(h, leaf), path, top, depth, n, leaf, f, rest, nr)
 
-# the call whose function's value is f and whose values are rest, k of
-# them, written where d waits, d stopped at its marker (state 2)
-def splice.call(d: KD.D, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
+# the call whose function's value is f and whose values are rest, its
+# recipe of nr values (glam/core.bend passes their count), written where
+# d waits, d stopped at its marker (state 2): S.splice of rc.tpl.t(nr, f,
+# rest), for any nr (glam/CALL_LAWS.bend, call_any)
+def splice.call(d: KD.D, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
-      cw.leaf(KS.d.at(h, top), path, top, depth, n, f, rest, k)
-
-# A call's cell loaded straight into its heap
-# ===========================================
-#
-# (the Cells plan's cells-freeze.templates.apply.cheap.cells) What KN.load
-# makes of a call's recipe, rc.tpl.t(k, f, rest), without the recipe: a
-# fresh heap, its interface; the recipe's nodes in its order at the
-# places KN.load gives them (node n at KN.tref's slot), each as
-# KN.load.node makes it; rc.links' links in their order; the root, the
-# last application's result, linked to the interface. A recipe holds no
-# eraser, so KN.load's pass making erasers static, which only reads such
-# a heap, is left out. Unproven.
-
-def ldc.ref(+n: U32, +p: U32) -> U32:
-  (((n + (P.first() + 1 : U32) : U32) << 2n : U32) + p : U32)
-
-def ldc.drop(r: P.H & U32) -> P.H:
-  (h, +x) = r
-  h
-
-def ldc.data(r: P.H & P.PW) -> P.H:
-  (h, pw) = r
-  ldc.drop(P.node_pw(h, N.kcode(R.KData{}), pw))
-
-def ldc.aps(k: Nat, h: P.H) -> P.H:
-  match k:
-    case 0n:
-      h
-    case 1n+p:
-      ldc.aps(p, P.err_if(P.too_big(0), ldc.drop(P.node(h, P.hd(N.kcode(R.KAp{}), 0), 0))))
-
-def ldc.vals(vs: List<&2, V.Val>, h: P.H) -> P.H:
-  match vs:
-    case Nil{}:
-      h
-    case Con{v, rest}:
-      ldc.vals(rest, ldc.data(P.put(h, v)))
-
-def ldc.prev(+first: Bool, +i: U32) -> U32:
-  match first:
-    case True{}:
-      ldc.ref(0, 0)
-    case False{}:
-      ldc.ref((i - 1 : U32), 2)
-
-def ldc.links(k: Nat, +i: U32, +n: U32, h: P.H) -> P.H:
-  match k:
-    case 0n:
-      h
-    case 1n+p:
-      ldc.links(p, (i + 1 : U32), n, P.link(P.link(h, ldc.ref(i, 0), ldc.prev(U32.is_eq(i, 1), i)), ldc.ref(i, 1), ldc.ref((n + i : U32), 0)))
-
-def ldc.root(r: P.H & U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat, +n: U32) -> P.H:
-  (h, +root) = r
-  P.link(ldc.links(k, 1, n, ldc.vals(rest, ldc.aps(k, ldc.data(P.put(h, f))))), root, ldc.ref(n, 2))
-
-# the net of the call whose function's value is f and whose values are
-# rest, k of them, as KN.load of its recipe makes it
-def load.call(f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> P.H:
-  ldc.root(P.node(P.h_new(), P.hd(8, 0), 0), f, rest, k, U32.from_nat(k))
+      cw.leaf(KS.d.at(h, top), path, top, depth, n, f, rest, nr)
 
 # A finished demand whose root faces a data node holding a handle, as when
 # a function returns a value's leaf (kernel.bend reads a result from the

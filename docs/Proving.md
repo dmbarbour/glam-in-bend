@@ -463,6 +463,19 @@ it alone taught. Add to this file what a new proof teaches.
   normalizes the 512-word heap: state such a law over any heap and its
   interface, the step that makes them a premise left out
   (glam/LOAD_PROOF.bend).
+- **A fast version carrying the specification's state is proved for
+  any size by fusion.** The direct write first kept its nodes'
+  references in lists where the splice keeps a map of indices, and so
+  was proved only at closed sizes, where the map is a literal. Made to
+  carry the splice's own state, the map among it, and to make each node
+  and link where the splice reads one from its lists, it is the splice
+  but for those lists, and its law for any size is three inductions,
+  each a step of the specification's fold against a step of the write
+  (`ca.aps`, `cv.vals`, `cl.links` in glam/CALL_PROOF.bend), no read of
+  the map reasoned about; the write came out 0.6% cheaper. The state, a
+  heap and arrays, is taken erased by each fusion lemma (`-s`), named
+  in types and erased arguments alone, so that two rewrites over it do
+  not consume it twice.
 - **A def is opaque before its definition.** A lemma whose premise
   names a def written later in the file sees it unreduced ("expected
   `FM.lks.far(...)`, observed `inv.jl(...)`"): define the predicate
