@@ -141,7 +141,7 @@ the cursor past a link's words one word too far
 +++
       Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 3 : U32), jv}
 
-=== header_made_over_size flat_encode
+=== header_made_over_size flat_encode flat_keep_self
 the header's count of nodes made written over its size
 --- flat.bend
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
@@ -155,7 +155,7 @@ a value written one past the value cursor, its index the cursor
 +++
               fc.w4(Fc{a, Array.set(V.Val, av, (jv + 1 : U32), x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
 
-=== offset_is_fill flat_new
+=== offset_is_fill flat_new flat_keep_self
 the encoder returning the words' fill after the template as its offset
 --- flat.bend
       EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, o}
@@ -210,3 +210,10 @@ growth allowed one doubling past depth 30, which the arena's shape bounds
       w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
 +++
       w.room(~T, Nat.sub(31n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
+
+=== copy_index_old_offset flat_keep_self
+a copy's index entry written as its offset plus 2, as before the refused state
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
