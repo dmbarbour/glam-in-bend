@@ -119,8 +119,12 @@ def rc.links(k: Nat, +i: U32, +n: U32) -> List<&2, T.TLink>:
     case 1n+p:
       Con{T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}, Con{T.TL{T.TE{i, 1}, T.TE{(n + i : U32), 0}}, rc.links(p, (i + 1 : U32), n)}}
 
+# the recipe's template, n values
+def rc.tpl.t(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> T.Tpl:
+  T.Tpl{Con{T.TN{R.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}
+
 def rc.tpl.n(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
-  Some{T.Tpl{Con{T.TN{R.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}}
+  Some{rc.tpl.t(n, f, rest)}
 
 def rc.tpl.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, T.Tpl>:
   match none:
@@ -238,6 +242,66 @@ def splice.call(d: KD.D, f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> KD.D:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       cw.leaf(KS.d.at(h, top), path, top, depth, n, f, rest, k)
+
+# A call's cell loaded straight into its heap
+# ===========================================
+#
+# (the Cells plan's cells-freeze.templates.apply.cheap.cells) What KN.load
+# makes of a call's recipe, rc.tpl.t(k, f, rest), without the recipe: a
+# fresh heap, its interface; the recipe's nodes in its order at the
+# places KN.load gives them (node n at KN.tref's slot), each as
+# KN.load.node makes it; rc.links' links in their order; the root, the
+# last application's result, linked to the interface. A recipe holds no
+# eraser, so KN.load's pass making erasers static, which only reads such
+# a heap, is left out. Unproven.
+
+def ldc.ref(+n: U32, +p: U32) -> U32:
+  (((n + (P.first() + 1 : U32) : U32) << 2n : U32) + p : U32)
+
+def ldc.drop(r: P.H & U32) -> P.H:
+  (h, +x) = r
+  h
+
+def ldc.data(r: P.H & P.PW) -> P.H:
+  (h, pw) = r
+  ldc.drop(P.node_pw(h, N.kcode(R.KData{}), pw))
+
+def ldc.aps(k: Nat, h: P.H) -> P.H:
+  match k:
+    case 0n:
+      h
+    case 1n+p:
+      ldc.aps(p, P.err_if(P.too_big(0), ldc.drop(P.node(h, P.hd(N.kcode(R.KAp{}), 0), 0))))
+
+def ldc.vals(vs: List<&2, V.Val>, h: P.H) -> P.H:
+  match vs:
+    case Nil{}:
+      h
+    case Con{v, rest}:
+      ldc.vals(rest, ldc.data(P.put(h, v)))
+
+def ldc.prev(+first: Bool, +i: U32) -> U32:
+  match first:
+    case True{}:
+      ldc.ref(0, 0)
+    case False{}:
+      ldc.ref((i - 1 : U32), 2)
+
+def ldc.links(k: Nat, +i: U32, +n: U32, h: P.H) -> P.H:
+  match k:
+    case 0n:
+      h
+    case 1n+p:
+      ldc.links(p, (i + 1 : U32), n, P.link(P.link(h, ldc.ref(i, 0), ldc.prev(U32.is_eq(i, 1), i)), ldc.ref(i, 1), ldc.ref((n + i : U32), 0)))
+
+def ldc.root(r: P.H & U32, f: V.Val, rest: List<&2, V.Val>, +k: Nat, +n: U32) -> P.H:
+  (h, +root) = r
+  P.link(ldc.links(k, 1, n, ldc.vals(rest, ldc.aps(k, ldc.data(P.put(h, f))))), root, ldc.ref(n, 2))
+
+# the net of the call whose function's value is f and whose values are
+# rest, k of them, as KN.load of its recipe makes it
+def load.call(f: V.Val, rest: List<&2, V.Val>, +k: Nat) -> P.H:
+  ldc.root(P.node(P.h_new(), P.hd(8, 0), 0), f, rest, k, U32.from_nat(k))
 
 # A finished demand whose root faces a data node holding a handle, as when
 # a function returns a value's leaf (kernel.bend reads a result from the

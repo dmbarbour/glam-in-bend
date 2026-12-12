@@ -61,6 +61,8 @@ type Ent is Data:
   ETpl{t: T.Tpl, +ar: U32, +made: U32, name: List<&2, U32>}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
+  ECall{f: V.Val, rest: List<&2, V.Val>}
+  EBusyC{f: V.Val, rest: List<&2, V.Val>}
   EValue{v: V.Val}
   ESrc{+i: U32, t: T.Tpl, name: List<&2, U32>, +whole: Bool, +ar: U32}
 
@@ -1154,13 +1156,6 @@ def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U3
 # template is spliced at level 0; the call's value is the new cell's
 # handle, so that whatever copies the call shares the cell.
 
-def mk.args(v: V.Val) -> Maybe<&2, T.Tpl>:
-  match v:
-    case V.VFun{+op, +need, args}:
-      S.rc.tpl(args)
-    case _:
-      None{}
-
 # the marker demand stopped at, read where KS.need reads a handle, the
 # entry kept
 def mk.w(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
@@ -1236,18 +1231,62 @@ def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
     case None{}:
       [99, 97, 108, 108]
 
+# A call made a cell keeps its function's value and its values, ECall,
+# not its recipe (cells-freeze.templates.apply.cheap.cells): the recipe,
+# S.rc.tpl of them, built where it is wanted, fresh when the cell is
+# forced, so that loading it frees each of its cells rather than crossing
+# them shared in the book; and where a cycle names the call or a cell
+# finished as a source keeps its template. A call of no function, none.
+def call.tpl(f: V.Val, +rest: List<&2, V.Val>) -> T.Tpl:
+  S.rc.tpl.t(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
+
+# the call's net, as KN.load of its recipe makes it, no recipe built; the
+# values' count read first, so that the load takes them alone
+def call.net(f: V.Val, +rest: List<&2, V.Val>) -> P.H:
+  +k = List.length(&2, V.Val, rest)
+  S.load.call(f, rest, k)
+
+# the function's handle, as rc.fid reads it from the recipe's first node
+def call.fid(f: V.Val) -> U32:
+  match f:
+    case V.VLazy{+h}:
+      h
+    case _:
+      4294967295
+
+def call.ent.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, Ent>:
+  match none:
+    case True{}:
+      None{}
+    case False{}:
+      Some{ECall{f, rest}}
+
+def call.ent.a(args: List<&2, V.Val>) -> Maybe<&2, Ent>:
+  match args:
+    case Nil{}:
+      None{}
+    case Con{f, +rest}:
+      call.ent.k(List.is_empty(&2, V.Val, rest), f, rest)
+
+def call.ent(v: V.Val) -> Maybe<&2, Ent>:
+  match v:
+    case V.VFun{+op, +need, args}:
+      call.ent.a(args)
+    case _:
+      None{}
+
 # a call's cell named only where a cycle reports it (cell.nm), its name
 # none till then: a lookup at every call cost every call's cell
-def call.cell(m: Maybe<&2, T.Tpl>, d: KD.D, +b: Book) -> KD.D & Book:
+def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
-    case Some{t}:
-      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, ERecipe{t, Nil{}}))
+    case Some{e}:
+      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, e))
     case None{}:
       (KS.resume(d, V.err("a call made of no function")), b)
 
 def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
   (d, +v) = r
-  call.cell(mk.args(v), d, b)
+  call.cell(call.ent(v), d, b)
 
 def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (d, b) = r
@@ -1342,6 +1381,10 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
           RMore{MCell{KS.d.start(KN.load(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
         case EBusy{t, +name}:
           err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
+        case ECall{+f, +rest}:
+          RMore{MCell{KS.d.start(call.net(f, rest)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusyC{f, rest}), cn.force(c), ss}}
+        case EBusyC{+f, rest}:
+          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
@@ -1359,17 +1402,17 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
 type Cv1 is Data:
   Cv1{v: V.Val, b: Book}
 
-def mk.cell.t(m: Maybe<&2, T.Tpl>, v: V.Val, +b: Book) -> Cv1:
+def mk.cell.t(m: Maybe<&2, Ent>, v: V.Val, +b: Book) -> Cv1:
   match m:
-    case Some{t}:
-      Cv1{V.VLazy{book_n(b)}, book_add(b, ERecipe{t, Nil{}})}
+    case Some{e}:
+      Cv1{V.VLazy{book_n(b)}, book_add(b, e)}
     case None{}:
       Cv1{v, b}
 
 def mk.cell.k(+mk: Bool, +v: V.Val, +b: Book) -> Cv1:
   match mk:
     case True{}:
-      mk.cell.t(mk.args(v), v, b)
+      mk.cell.t(call.ent(v), v, b)
     case False{}:
       Cv1{v, b}
 
@@ -1476,18 +1519,19 @@ def frame.keep.fl(d: KD.D, +t: T.Tpl, +h: U32, +made: U32, cx: Cx, +k: U32, +nc:
     case SrsCon{x0, xs}:
       frame.keep.fx(x0, xs, d, t, h, made, cx, k, nc, pos, b, c)
 
-def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book) -> Run:
+def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, h0: P.H, busy: Ent, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book) -> Run:
   match r:
     case Sl{fls, ss, c}:
-      RMore{MCell{KS.d.start(KN.load(t)), h2, no_cell(), LoSeg{cd, cell, waits, Con{Fl{k, nc, pos}, fls}, low}, book_set(b, h2, EBusy{t, name2}), cn.stop(cn.force(c), depth), srcs.put(ss, i, dh(d))}}
+      RMore{MCell{KS.d.start(h0), h2, no_cell(), LoSeg{cd, cell, waits, Con{Fl{k, nc, pos}, fls}, low}, book_set(b, h2, busy), cn.stop(cn.force(c), depth), srcs.put(ss, i, dh(d))}}
 
 # a cell forced above the frame, in a segment of its own: the frame's
 # segment closed, its walk and every one below it in the segment
 # released, the frame's source back with theirs
-def frame.wait(cx: Cx, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+# h0 the cell's net loaded, busy the entry the cell holds meanwhile
+def frame.wait(cx: Cx, d: KD.D, +depth: U32, +h2: U32, h0: P.H, busy: Ent, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match cx:
     case Cx{fs, cd, +cell, +waits, low}:
-      frame.wait.r(seal(fs, ss, c, b), d, depth, h2, t, name2, i, k, nc, pos, cd, cell, waits, low, b)
+      frame.wait.r(seal(fs, ss, c, b), d, depth, h2, h0, busy, i, k, nc, pos, cd, cell, waits, low, b)
 
 # a frame's walk needing a live source: its template spliced once the
 # source was found wholly finished, else a copy served from it
@@ -1509,9 +1553,13 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
         case EValue{v}:
           frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
         case ERecipe{+t, +name2}:
-          frame.wait(cx, d, depth, h2, t, name2, i, k, nc, pos, b, c, ss)
+          frame.wait(cx, d, depth, h2, KN.load(t), EBusy{t, name2}, i, k, nc, pos, b, c, ss)
         case EBusy{t, +name2}:
           err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name2), t, name2, b)) ++ "` needs its own value: a cycle")
+        case ECall{+f, +rest}:
+          frame.wait(cx, d, depth, h2, call.net(f, rest), EBusyC{f, rest}, i, k, nc, pos, b, c, ss)
+        case EBusyC{+f, rest}:
+          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
@@ -1991,6 +2039,8 @@ def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: Book, c: Cn,
       match e:
         case EBusy{+t, +name}:
           finished.src(low, cell, book_set(b, cell, ESrc{i, t, cell.nm(List.is_empty(&2, U32, name), t, name, b), False{}, 1}), c, ss)
+        case EBusyC{+f, +rest}:
+          finished.src(low, cell, book_set(b, cell, ESrc{i, call.tpl(f, rest), call.name(book_get(b, call.fid(f))), False{}, 1}), c, ss)
         case _:
           err("a value forced was not busy")
     case None{}:
@@ -3562,6 +3612,10 @@ def refrozen.e(e: Ent) -> Ent:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:
       EBusy{refrozen.t(t), name}
+    case ECall{f, rest}:
+      ECall{f, rest}
+    case EBusyC{f, rest}:
+      EBusyC{f, rest}
     case EValue{v}:
       EValue{v}
     case ESrc{+i, t, name, +whole, +ar}:
