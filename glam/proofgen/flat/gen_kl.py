@@ -643,4 +643,19 @@ out.append(f"""def Laws.flat_keep(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, 
               match q:
                 case (+er1, he):
                   ko.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, j, tj, mj, hj, hne, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+# ===== the demand of every splice: the list splice
+LKD={'same':'{==}','set1':'{==}','set2':'{==}','roomref':'{==}','copy':'{==}'}
+CD=lambda r: f'{{Laws.as.d({r}) == S.splice(d, {TPLx}) : KD.D}}'
+out+=skel('kd', CD, '', '', LKD)
+out.append(top('kd', CD, '', '', '', ''))
+out.append(f"""def Laws.flat_splice(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
+  match t:
+    case T.Tpl{{+nodes, +links, root, +size}}:
+      match root:
+        case T.TE{{+rn, +rp}}:
+          match ht:
+            case (+er0, q):
+              match q:
+                case (+er1, he):
+                  kd.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 open(OUT,'w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')

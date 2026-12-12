@@ -15,8 +15,6 @@ a stale one).
   not kept; edit them here.
 - `enc_head.in`, `join_head.in`, `keep_head.in`: each generated section's
   header comment, kept by hand.
-- `flat_splice.bend.in`: the file's tail, kept by hand: `flat_splice`'s
-  proof, which uses the join's.
 - `gen_enc.py`: the encoder's law (`flat_encode`): the cursor arithmetic,
   the reads after writes, the keeps through the nodes and links, the
   nodes' and links' inductions, the header. Its inputs:
@@ -28,12 +26,14 @@ a stale one).
   room's answers, the count test, the law.
 - `gen_keep.py`: the keep's machinery: an entry's soundness carried across
   a later template's writes and across growth, read by read.
-- `gen_kl.py`: the keep's laws (the arena's operations keeping its
-  invariant), after the tail, whose lemmas they use; `KL_OUT` names a
-  file to write while its sections are being written
-  (`results/flat_law/kl/dev.sh`).
-- `flat.py`: joins the head, each section under its header, the tail and
-  the keep's laws, in an order that defines every lemma before its use.
+- `gen_kl.py`: the arena's splice laws over its invariant: the code's
+  paths through `FW.ar.splice` generated once (`skel`) and closed at each
+  leaf by a law's own proof: `flat_splice` (the demand), `flat_keep_shape`,
+  `flat_keep_self` and `flat_keep` (the invariant kept). While its
+  sections are being written, regenerate and check the generated file
+  itself (`regen.sh`, then `bend glam/FLAT_PROOF.bend --check-only`).
+- `flat.py`: joins the head and each section under its header, in an
+  order that defines every lemma before its use.
 
 Each generator writes a whole Bend file (`out_*.bend` in the scratch
 copy), its own imports and `main` included, so that a section can be

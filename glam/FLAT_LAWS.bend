@@ -372,54 +372,6 @@ law flat_new:
   for ht: tf.ok(t)
   {as.d(FW.as.new(FW.enc.tpl(t, FW.Ws{a, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}, made), t, d, ix, icap, k)) == S.splice(d, t) : KD.D}
 
-# Every splice of a template from the arena: the list splice
-# ===========================================================
-
-# an arena entry's state, read: past 2, copied, its template's words and
-# values from the state less 3, at some value cursor, as the decoder reads
-# them (tpl.ok); else nothing claimed
-def ent.ok.k(+have: Bool, +x: U32, t: T.Tpl, -A: Array<U32>, -AV: Array<V.Val>) -> Data:
-  match have:
-    case True{}:
-      +Sigma<U32, jv => tpl.ok(t, A, AV, (x - 3 : U32), jv)>
-    case False{}:
-      Unit
-
-# the entry's state named once, so that a type reading it from the index
-# names the index once (BendTT's kernel takes no array named twice)
-def ent.ok(+x: U32, t: T.Tpl, -A: Array<U32>, -AV: Array<V.Val>) -> Data:
-  ent.ok.k(U32.is_gt(x, 2), x, t, A, AV)
-
-# LAW: any splice of handle k's template from the arena (FW.ar.splice,
-# the call the core makes) leaves the demand as the list splice leaves it
-# (S.splice), whatever the entry's state (never spliced, spliced once,
-# refused, copied, or past the arena's index), given that entry sound
-# (ent.ok: if copied, its words and values as the decoder reads them) and
-# the arena as the code keeps it (as flat_new takes it). Not claimed here:
-# that the arena keeps its entries sound across its splices (the keep),
-# nor what the arena keeps beyond the demand.
-# Record: laws-over-tests
-law flat_splice:
-  for d: KD.D
-  for +t: T.Tpl
-  for ix: Array<U32>
-  for +icap: U32
-  for wa: Array<U32>
-  for +n: U32
-  for +dd: Nat
-  for av: Array<V.Val>
-  for +vn: U32
-  for +vd: Nat
-  for +k: U32
-  for +made: U32
-  for hf: {AD.full(U32, wa, dd) == True{} : Bool}
-  for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
-  for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
-  for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
-  for ht: tf.ok(t)
-  for he: ent.ok(Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), t, wa, av)
-  {as.d(FW.ar.splice(FW.Ar{ix, icap, FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
-
 # The arena's invariant: each entry sound and within the fills
 # ============================================================
 
@@ -526,6 +478,40 @@ law flat_keep_shape:
   for ht: tf.ok(t)
   for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
   as.ok(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made), di)
+
+# LAW: any splice of handle k's template from the arena (FW.ar.splice,
+# the core's call) leaves the demand as the list splice leaves it
+# (S.splice), whatever k's entry's state (never spliced, spliced once,
+# refused, copied, or past the arena's index), from an arena as
+# flat_keep_shape takes it, k's entry sound (ar.esp): the premises the
+# keep laws keep, so that every splice from an arena so kept is the list
+# splice. Not claimed here: the lookup that answers a copied template
+# before a splice is reached (FW.ar.need).
+# Record: laws-over-tests
+law flat_splice:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for ix: Array<U32>
+  for +di: Nat
+  for wa: Array<U32>
+  for +n: U32
+  for +dd: Nat
+  for av: Array<V.Val>
+  for +vn: U32
+  for +vd: Nat
+  for hix: {AD.full(U32, ix, di) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for hf: {AD.full(U32, wa, dd) == True{} : Bool}
+  for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
+  for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
+  for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
+  for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
+  for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
+  for ht: tf.ok(t)
+  for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
+  {as.d(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made)) == S.splice(d, t) : KD.D}
 
 # LAW: any splice of handle k's template from the arena (FW.ar.splice)
 # leaves every other handle j's entry sound and within the fills (ar.esp),
