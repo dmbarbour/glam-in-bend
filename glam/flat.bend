@@ -100,9 +100,10 @@ def w.make(~T: Data, w: Ws<T>, +m: U32, +z: T) -> WF<T>:
       w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
 
 # The arena: by handle, its template's state: 0 never spliced, 1 spliced
-# once, from its lists, else its words' offset plus 2, copied in at its
-# second splice, so that a template spliced once is never copied; the
-# words; the values
+# once, from its lists, 2 refused by the encoder, spliced from its lists
+# ever after (cells-freeze.templates.apply.cheap.flat.refused), else its
+# words' offset plus 3, copied in at its second splice, so that a template
+# spliced once is never copied; the words; the values
 type Ar is Type:
   Ar{ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>}
 
@@ -271,10 +272,33 @@ def enc.room(r: WF<U32>, rv: WF<V.Val>, +nodes: List<&2, T.TNode>, +links: List<
 # computed in Nat and taken to U32 only where it reads back, so that no
 # count wraps and the counts read back, with no bound written as a
 # constant (the checker keeps a Nat unary).
-def enc.tpl.b(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32, +m: U32) -> EncR:
+# whether m entries could ever fit past an array's fill, below depth 30's
+# capacity, 2^30 (cells-freeze.templates.apply.cheap.flat.early), tested
+# before any growth so that a template that can never fit is refused
+# with the arena as it was
+def enc.lim(~T: Data, w: Ws<T>, +m: U32) -> WF<T>:
+  match w:
+    case Ws{a, +n, +cap, +d}:
+      WF{U32.is_le(n, 1073741824) && U32.is_le(m, (1073741824 - n : U32)), Ws{a, n, cap, d}}
+
+def enc.early.k(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32, +m: U32) -> EncR:
   match ok:
     case True{}:
       enc.room(w.make(~U32, w, m, 0), w.make(~V.Val, v, nn, V.VUnit{}), nodes, links, enc.end(root), size, made, nn, nl)
+    case False{}:
+      EncNo{w, v}
+
+def enc.early(r: WF<U32>, rv: WF<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32, +m: U32) -> EncR:
+  match r:
+    case WF{+fits, w}:
+      match rv:
+        case WF{+vfits, v}:
+          enc.early.k(fits && vfits, w, v, nodes, links, root, size, made, nn, nl, m)
+
+def enc.tpl.b(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32, +m: U32) -> EncR:
+  match ok:
+    case True{}:
+      enc.early(enc.lim(~U32, w, m), enc.lim(~V.Val, v, nn), nodes, links, root, size, made, nn, nl, m)
     case False{}:
       EncNo{w, v}
 
@@ -488,24 +512,32 @@ def as.new(r: EncR, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, +k: U32) -> 
     case EncOk{f, +o}:
       match f:
         case Fe{w, v}:
-          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
     case EncNo{w, v}:
+      AS{S.splice(d, t), Ar{Array.set(U32, ix, k, 2), icap, w, v}}
+
+# never spliced, its state made "spliced once"; refused, left so
+def as.cold(+never: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32) -> AS:
+  match never:
+    case True{}:
+      AS{S.splice(d, t), Ar{Array.set(U32, ix, k, 1), icap, w, v}}
+    case False{}:
       AS{S.splice(d, t), Ar{ix, icap, w, v}}
 
 def as.hit(+have: Bool, +once: Bool, +t: T.Tpl, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32, +o2: U32, +made: U32) -> AS:
   match have:
     case True{}:
-      as.fin(fl.splice(d, w, v, (o2 - 2 : U32)), ix, icap)
+      as.fin(fl.splice(d, w, v, (o2 - 3 : U32)), ix, icap)
     case False{}:
       match once:
         case True{}:
           as.new(enc.tpl(t, w, v, made), t, d, ix, icap, k)
         case False{}:
-          AS{S.splice(d, t), Ar{Array.set(U32, ix, k, 1), icap, w, v}}
+          as.cold(U32.is_eq(o2, 0), t, d, ix, icap, w, v, k)
 
 def as.ix(r: Array<U32> & U32, +t: T.Tpl, d: KD.D, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32, +made: U32) -> AS:
   (ix, +o2) = r
-  as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
+  as.hit(U32.is_gt(o2, 2), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
 
 def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
   match inside:
@@ -551,13 +583,13 @@ def an.k(+have: Bool, d: KD.D, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.V
     case True{}:
       match w:
         case Ws{wa, +wn, +cap, +wd}:
-          an.made(Array.get(U32, wa, (o2 + 2 : U32)), wn, cap, wd, v, d, ix, icap, (o2 - 2 : U32))
+          an.made(Array.get(U32, wa, (o2 + 1 : U32)), wn, cap, wd, v, d, ix, icap, (o2 - 3 : U32))
     case False{}:
       AnMiss{d, Ar{ix, icap, w, v}}
 
 def an.st(r: Array<U32> & U32, d: KD.D, +icap: U32, w: Ws<U32>, v: Ws<V.Val>) -> AN:
   (ix, +o2) = r
-  an.k(U32.is_gt(o2, 1), d, ix, icap, w, v, o2)
+  an.k(U32.is_gt(o2, 2), d, ix, icap, w, v, o2)
 
 def an.in(+inside: Bool, a: Ar, d: KD.D, +k: U32) -> AN:
   match inside:

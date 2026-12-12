@@ -165,9 +165,9 @@ the encoder returning the words' fill after the template as its offset
 === decode_off_by_one flat_new
 the first splice decoding one word past the template's offset
 --- flat.bend
-          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
 +++
-          as.fin(fl.splice(d, w, v, (o + 1 : U32)), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+          as.fin(fl.splice(d, w, v, (o + 1 : U32)), Array.set(U32, ix, k, (o + 3 : U32)), icap)
 
 === room_test_wraps flat_new
 room tested by a sum that can wrap, as before the tests were made exact
