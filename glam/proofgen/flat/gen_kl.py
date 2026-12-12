@@ -51,8 +51,8 @@ def ne.u32(+j: U32, +k: U32, h: {{U32.is_eq(j, k) == False{{}} : Bool}}) -> {{Na
 
 # the index's other entries kept by a write to entry k: their slots apart
 # below the index's capacity
-def ix.keep(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +s: U32, +di: Nat, +hf: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hj: {{U32.is_lt(j, {CAP("di")}) == True{{}} : Bool}}, +hk: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}) -> {{{snd(f"Array.set(U32, {TIX}, k, s)","j")} == {snd(TIX,"j")} : U32}}:
-  LA.get_set_other(U32, {TIX}, di, k, j, s, hf, MN.lt_of_le_of_lt(di, 30n, 32n, hdi, {{==}}), FP.apart(k, j, di, {CAP("di")}, FP.cap.le(Nat.pow(2n, di)), u32.lt(k, {CAP("di")}, hk), u32.lt(j, {CAP("di")}, hj), ne.u32(j, k, hne)))''')
+def ix.keep(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +s: U32, +di: Nat, +hf: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, +hj: {{U32.is_lt(j, {CAP("di")}) == True{{}} : Bool}}, +hk: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}) -> {{{snd(f"Array.set(U32, {TIX}, k, s)","j")} == {snd(TIX,"j")} : U32}}:
+  LA.get_set_other(U32, {TIX}, di, k, j, s, hf, MN.lt_of_le_of_lt(di, 31n, 32n, hdi, {{==}}), FP.apart(k, j, di, {CAP("di")}, FP.cap.le(Nat.pow(2n, di)), u32.lt(k, {CAP("di")}, hk), u32.lt(j, {CAP("di")}, hj), ne.u32(j, k, hne)))''')
 def wfn(T, z, sfx):
     WS=lambda a,n,c,d: f'FW.Ws{{{a}, {n}, {c}, {d}}}'
     D1='Nat.add(dd, 1n)'
@@ -289,7 +289,7 @@ XK=snd(TIX,'k')
 TEST=f'Nat.is_eq(U32.to_nat({M}), {NEED})'
 LIM=f'((U32.is_le(n, 1073741824) && U32.is_le({M}, (1073741824 - n : U32))) && (U32.is_le(vn, 1073741824) && U32.is_le({NN}, (1073741824 - vn : U32))))'
 CP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, +tix: LAT.Tree<U32>, +di: Nat, +ta: LAT.Tree<U32>, +n: U32, +dd: Nat, +tv: LAT.Tree<V.Val>, +vn: U32, +vd: Nat, '
-    f'+hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hft: {{AD.full(U32, {TA}, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
+    f'+hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, +hft: {{AD.full(U32, {TA}, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
     f'+hvft: {{AD.full(V.Val, {TV}, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
     f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, +he: Laws.ends.ok(links)')
 CA='d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hix, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he'
@@ -439,7 +439,7 @@ out+=skel('kh', CS, '', '', LS)
 AR=f'FW.Ar{{ix, {CAP("di")}, FW.Ws{{wa, n, {CAP("dd")}, dd}}, FW.Ws{{av, vn, {CAP("vd")}, vd}}}}'
 def top(px, C, XP0, XA0, XPT, hkT, hk0=False, hj=False):
     TOPP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, -ix: Array<U32>, +di: Nat, -wa: Array<U32>, +n: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vd: Nat, '
-          f'hix: {{AD.full(U32, ix, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, hf: {{AD.full(U32, wa, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
+          f'hix: {{AD.full(U32, ix, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, hf: {{AD.full(U32, wa, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
           f'hvf: {{AD.full(V.Val, av, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
           f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, +he: Laws.ends.ok(links), +hk: Laws.ar.esp({AR}, k, {TPL}, made){XP0}')
     ARg=lambda i,w,v: f'FW.Ar{{{i}, {CAP("di")}, FW.Ws{{{w}, n, {CAP("dd")}, dd}}, FW.Ws{{{v}, vn, {CAP("vd")}, vd}}}}'
@@ -550,7 +550,7 @@ AEK=lambda b,x,t,m,A,AV,nf,nvf: f'Laws.ar.esp.k({b}, {x}, {t}, {m}, {A}, {AV}, {
 ESK=lambda b,x,t,m,A,AV,nf,nvf: f'Laws.esp.k({b}, {x}, {t}, {m}, {A}, {AV}, {nf}, {nvf})'
 SETJ=lambda sv: snd(f'Array.set(U32, {TIX}, k, {sv})','j')
 out.append(f"""# another entry's state kept by the write to k's, their slots apart
-def kj.set.k(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, +jin: Bool, +hjin: {{U32.is_lt(j, {CAP("di")}) == jin : Bool}}, hj0: {AEK("jin",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK("jin",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
+def kj.set.k(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, +jin: Bool, +hjin: {{U32.is_lt(j, {CAP("di")}) == jin : Bool}}, hj0: {AEK("jin",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK("jin",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
   match jin:
     case False{{}}:
       Unit{{}}
@@ -558,7 +558,7 @@ def kj.set.k(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Arra
       %Equal.sym(U32, {SETJ("sv")}, {XJ}, ix.keep(tix, j, k, sv, di, hix, hdi, hjin, hin, hne)) : {AEK("True{}","_","tj","mj","A","AV","nf","nvf")}
       hj0
 
-def kj.set(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, hj0: {AEK(f"U32.is_lt(j, {CAP('di')})",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK(f"U32.is_lt(j, {CAP('di')})",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
+def kj.set(+tix: LAT.Tree<U32>, +j: U32, +k: U32, +sv: U32, +di: Nat, -A: Array<U32>, -AV: Array<V.Val>, +nf: U32, +nvf: U32, +tj: T.Tpl, +mj: U32, +hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","31n")}, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, +hne: {{U32.is_eq(j, k) == False{{}} : Bool}}, hj0: {AEK(f"U32.is_lt(j, {CAP('di')})",XJ,"tj","mj","A","AV","nf","nvf")}) -> {AEK(f"U32.is_lt(j, {CAP('di')})",SETJ("sv"),"tj","mj","A","AV","nf","nvf")}:
   kj.set.k(tix, j, k, sv, di, A, AV, nf, nvf, tj, mj, hix, hdi, hin, hne, U32.is_lt(j, {CAP("di")}), {{==}}, hj0)""")
 # --- across growth
 OPAg='ta, tv, n, vn, dd, vd, m, nn, hft, hvft, hd, hvd, hfill, hvfill'
@@ -704,4 +704,82 @@ def kn.in(+inside: Bool, d: KD.D, +t: T.Tpl, -ix: Array<U32>, +icap: U32, -wa: A
 
 def Laws.flat_need(d, t, m, k, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, hk):
   kn.in(U32.is_lt(k, icap), d, t, ix, icap, wa, n, cap, dd, av, vn, vcap, vd, k, m, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
+# ===== the arena's start
+D0='T.depth_for(31n, n0, 0n)'
+IX0=f'Array.new(U32, {D0}, 0)'
+out.append(f"""# a depth sought within its fuel is at most its start plus the fuel
+def dfg.le(f: Nat, +fits: Bool, +nn: U32, +d: Nat, +pw: U32) -> {LE("T.depth_for.go(f, fits, nn, d, pw)", "Nat.add(d, f)")}:
+  match f:
+    case 0n:
+      %Equal.sym(Nat, Nat.add(d, 0n), d, MN.add_zero(d)) : {LE("d", "_")}
+      MN.le_refl(d)
+    case 1n+p:
+      match fits:
+        case True{{}}:
+          MN.le_add_right(d, 1n+p)
+        case False{{}}:
+          %Equal.sym(Nat, Nat.add(d, 1n+p), 1n+Nat.add(d, p), MN.add_succ(d, p)) : {LE(f"T.depth_for.go(p, U32.is_le(nn, (pw * 2 : U32)), nn, 1n+d, (pw * 2 : U32))", "_")}
+          dfg.le(p, U32.is_le(nn, (pw * 2 : U32)), nn, 1n+d, (pw * 2 : U32))
+
+# a fresh entry never spliced: sound, as nothing is claimed of it
+def st.esp(+jin: Bool, +t: T.Tpl, +m: U32, -A: Array<U32>, -AV: Array<V.Val>) -> Laws.ar.esp.k(jin, 0, t, m, A, AV, 0, 0):
+  match jin:
+    case True{{}}:
+      Unit{{}}
+    case False{{}}:
+      Unit{{}}
+
+def st.go(+n0: U32, +j: U32, +t: T.Tpl, +m: U32) -> Laws.ar.esp(FW.ar.new(n0), j, t, m):
+  %Equal.sym(U32, Pair.snd(Array<U32>, U32, Array.get(U32, {IX0}, j)), 0, LA.get_new(U32, {D0}, 0, j)) : Laws.ar.esp.k(U32.is_lt(j, {CAP(D0)}), _, t, m, Array.new(U32, 6n, 0), Array.new(V.Val, 4n, V.VUnit{{}}), 0, 0)
+  st.esp(U32.is_lt(j, {CAP(D0)}), t, m, Array.new(U32, 6n, 0), Array.new(V.Val, 4n, V.VUnit{{}}))
+
+def Laws.flat_start(n0, j, t, m):
+  ((LA.new_full(U32, {D0}, 0), (dfg.le(31n, U32.is_le(n0, U32.from_nat(Nat.pow(2n, 0n))), n0, 0n, U32.from_nat(Nat.pow(2n, 0n))), ({{==}}, (LA.new_full(U32, 6n, 0), ({{==}}, ({{==}}, ({{==}}, (LA.new_full(V.Val, 4n, V.VUnit{{}}), ({{==}}, ({{==}}, {{==}})))))))))), st.go(n0, j, t, m))""")
+# ===== the laws over any arena whose shape holds
+ARg=lambda c1,c2,c3: f'FW.Ar{{ix, {c1}, FW.Ws{{wa, n, {c2}, dd}}, FW.Ws{{av, vn, {c3}, vd}}}}'
+def stepl(nm, law, C, xargs, xsubst):
+    """C(arena) the conclusion; xargs the extra law arguments (j's)"""
+    MOT=lambda c1,c2,c3: C(ARg(c1,c2,c3))
+    HKC=lambda h, cl: f'LAB.subst(U32, y => {cl(ARg(CAP("di"),CAP("dd"),"y"))}, vcap, {CAP("vd")}, hvcap, LAB.subst(U32, y => {cl(ARg(CAP("di"),"y","vcap"))}, cap, {CAP("dd")}, hcap, LAB.subst(U32, y => {cl(ARg("y","cap","vcap"))}, icap, {CAP("di")}, hicap, {h})))'
+    KC=lambda A: f'Laws.ar.esp({A}, k, t, made)'
+    JC=lambda A: f'Laws.ar.esp({A}, j, tj, mj)'
+    XJ=(f', j, tj, mj, {HKC("hj", JC)}, hne' if xsubst else '')
+    body=(f'LAB.subst(U32, y => {MOT("y","cap","vcap")}, {CAP("di")}, icap, Equal.sym(U32, icap, {CAP("di")}, hicap), '
+          f'LAB.subst(U32, y => {MOT(CAP("di"),"y","vcap")}, {CAP("dd")}, cap, Equal.sym(U32, cap, {CAP("dd")}, hcap), '
+          f'LAB.subst(U32, y => {MOT(CAP("di"),CAP("dd"),"y")}, {CAP("vd")}, vcap, Equal.sym(U32, vcap, {CAP("vd")}, hvcap), '
+          f'{law}(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, {HKC("hk", KC)}{XJ}))))')
+    params='d, t, made, k, a, di, ha, ht, hk' + (', j, tj, mj, hj, hne' if xsubst else '')
+    return f"""def Laws.{nm}({params}):
+  match a:
+    case FW.Ar{{ix, +icap, w, v}}:
+      match w:
+        case FW.Ws{{wa, +n, +cap, +dd}}:
+          match v:
+            case FW.Ws{{av, +vn, +vcap, +vd}}:
+              match ha:
+                case (hix, q1):
+                  match q1:
+                    case (+hdi, q2):
+                      match q2:
+                        case (+hicap, q3):
+                          match q3:
+                            case (hf, q4):
+                              match q4:
+                                case (+hd, q5):
+                                  match q5:
+                                    case (+hcap, q6):
+                                      match q6:
+                                        case (+hfill, q7):
+                                          match q7:
+                                            case (hvf, q8):
+                                              match q8:
+                                                case (+hvd, q9):
+                                                  match q9:
+                                                    case (+hvcap, +hvfill):
+                                                      {body}"""
+SPg=lambda A: f'FW.ar.splice({A}, d, t, k, made)'
+out.append(stepl('flat_step', 'Laws.flat_splice', lambda A: f'{{Laws.as.d({SPg(A)}) == S.splice(d, t) : KD.D}}', '', False))
+out.append(stepl('flat_step_shape', 'Laws.flat_keep_shape', lambda A: f'Laws.as.ok({SPg(A)}, di)', '', False))
+out.append(stepl('flat_step_self', 'Laws.flat_keep_self', lambda A: f'Laws.as.esp({SPg(A)}, k, t, made)', '', False))
+out.append(stepl('flat_step_other', 'Laws.flat_keep', lambda A: f'Laws.as.esp({SPg(A)}, j, tj, mj)', '', True))
 open(OUT,'w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')

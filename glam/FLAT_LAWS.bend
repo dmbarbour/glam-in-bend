@@ -433,8 +433,9 @@ def as.esp(r: FW.AS, +j: U32, t: T.Tpl, +m: U32) -> Data:
       ar.esp(a, j, t, m)
 
 # the arena's shape, the index's depth di a ghost: each array full of its
-# depth, the depths 30 at most, each capacity 2^depth's word, each fill
-# within 2^depth
+# depth, the index's depth 31 at most (FW.ar.new's), the arrays' 30 at
+# most (growth's limit), each capacity 2^depth's word, each fill within
+# 2^depth
 def ar.ok(a: FW.Ar, +di: Nat) -> Data:
   match a:
     case FW.Ar{ix, +icap, w, v}:
@@ -442,7 +443,7 @@ def ar.ok(a: FW.Ar, +di: Nat) -> Data:
         case FW.Ws{wa, +n, +cap, +dd}:
           match v:
             case FW.Ws{av, +vn, +vcap, +vd}:
-              +Sigma<{AD.full(U32, ix, di) == True{} : Bool}, _ => +Sigma<{Nat.is_le(di, 30n) == True{} : Bool}, _ => +Sigma<{icap == U32.from_nat(Nat.pow(2n, di)) : U32}, _ => +Sigma<{AD.full(U32, wa, dd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(dd, 30n) == True{} : Bool}, _ => +Sigma<{cap == U32.from_nat(Nat.pow(2n, dd)) : U32}, _ => +Sigma<{Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}, _ => +Sigma<{AD.full(V.Val, av, vd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(vd, 30n) == True{} : Bool}, _ => +Sigma<{vcap == U32.from_nat(Nat.pow(2n, vd)) : U32}, _ => {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}>>>>>>>>>>
+              +Sigma<{AD.full(U32, ix, di) == True{} : Bool}, _ => +Sigma<{Nat.is_le(di, 31n) == True{} : Bool}, _ => +Sigma<{icap == U32.from_nat(Nat.pow(2n, di)) : U32}, _ => +Sigma<{AD.full(U32, wa, dd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(dd, 30n) == True{} : Bool}, _ => +Sigma<{cap == U32.from_nat(Nat.pow(2n, dd)) : U32}, _ => +Sigma<{Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}, _ => +Sigma<{AD.full(V.Val, av, vd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(vd, 30n) == True{} : Bool}, _ => +Sigma<{vcap == U32.from_nat(Nat.pow(2n, vd)) : U32}, _ => {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}>>>>>>>>>>
 
 def as.ok(r: FW.AS, +di: Nat) -> Data:
   match r:
@@ -468,7 +469,7 @@ law flat_keep_shape:
   for +vn: U32
   for +vd: Nat
   for hix: {AD.full(U32, ix, di) == True{} : Bool}
-  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 31n) == True{} : Bool}
   for hf: {AD.full(U32, wa, dd) == True{} : Bool}
   for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
   for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
@@ -502,7 +503,7 @@ law flat_splice:
   for +vn: U32
   for +vd: Nat
   for hix: {AD.full(U32, ix, di) == True{} : Bool}
-  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 31n) == True{} : Bool}
   for hf: {AD.full(U32, wa, dd) == True{} : Bool}
   for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
   for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
@@ -534,7 +535,7 @@ law flat_keep:
   for +vn: U32
   for +vd: Nat
   for hix: {AD.full(U32, ix, di) == True{} : Bool}
-  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 31n) == True{} : Bool}
   for hf: {AD.full(U32, wa, dd) == True{} : Bool}
   for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
   for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
@@ -572,7 +573,7 @@ law flat_keep_self:
   for +vn: U32
   for +vd: Nat
   for hix: {AD.full(U32, ix, di) == True{} : Bool}
-  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 31n) == True{} : Bool}
   for hf: {AD.full(U32, wa, dd) == True{} : Bool}
   for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
   for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
@@ -627,6 +628,76 @@ law flat_need:
   for +vd: Nat
   for hk: ar.esp(FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, k, t, m)
   {FW.ar.need(FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, d, k) == an.spec(U32.is_lt(k, icap), Pair.snd(Array<U32>, U32, Array.get(U32, ix, k)), d, t, FW.Ar{ix, icap, FW.Ws{wa, n, cap, dd}, FW.Ws{av, vn, vcap, vd}}, m) : FW.AN}
+
+# LAW: the arena the core starts a run with (FW.ar.new, of the book's count
+# or of 1) has the arena's shape and every entry sound, none ever spliced,
+# so that the splice laws hold of every arena a run keeps.
+# Record: laws-over-tests
+law flat_start:
+  for +n0: U32
+  for +j: U32
+  for t: T.Tpl
+  for +m: U32
+  +Sigma<ar.ok(FW.ar.new(n0), T.depth_for(31n, n0, 0n)), _ => ar.esp(FW.ar.new(n0), j, t, m)>
+
+# LAW: the splice laws over any arena whose shape holds (ar.ok), not only
+# one written in their canonical form: flat_splice, flat_keep_shape,
+# flat_keep_self and flat_keep composed through the arena's capacity
+# equations, so that from FW.ar.new's arena on (flat_start) every splice a
+# run makes is the list splice and keeps the arena's invariant.
+# Record: laws-over-tests
+law flat_step:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for a: FW.Ar
+  for +di: Nat
+  for +ha: ar.ok(a, di)
+  for +ht: tf.ok(t)
+  for +hk: ar.esp(a, k, t, made)
+  {as.d(FW.ar.splice(a, d, t, k, made)) == S.splice(d, t) : KD.D}
+
+law flat_step_shape:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for a: FW.Ar
+  for +di: Nat
+  for +ha: ar.ok(a, di)
+  for +ht: tf.ok(t)
+  for +hk: ar.esp(a, k, t, made)
+  as.ok(FW.ar.splice(a, d, t, k, made), di)
+
+law flat_step_self:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for a: FW.Ar
+  for +di: Nat
+  for +ha: ar.ok(a, di)
+  for +ht: tf.ok(t)
+  for +hk: ar.esp(a, k, t, made)
+  as.esp(FW.ar.splice(a, d, t, k, made), k, t, made)
+
+law flat_step_other:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for a: FW.Ar
+  for +di: Nat
+  for +ha: ar.ok(a, di)
+  for +ht: tf.ok(t)
+  for +hk: ar.esp(a, k, t, made)
+  for +j: U32
+  for +tj: T.Tpl
+  for +mj: U32
+  for +hj: ar.esp(a, j, tj, mj)
+  for +hne: {U32.is_eq(j, k) == False{} : Bool}
+  as.esp(FW.ar.splice(a, d, t, k, made), j, tj, mj)
 
 # The decoder's premises met by the encoder's own output
 # ======================================================

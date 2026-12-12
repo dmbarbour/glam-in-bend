@@ -260,3 +260,17 @@ the lookup decoding at the offset as it was before the refused state
           +o = (o2 - 3 : U32)
 +++
           +o = (o2 - 2 : U32)
+
+=== start_index_dirty flat_start
+a fresh arena's index with every entry marked copied at offset 0
+--- flat.bend
+  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 0), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(~U32, 6n, 0), w.new(~V.Val, 4n, V.VUnit{})}
++++
+  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 3), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(~U32, 6n, 0), w.new(~V.Val, 4n, V.VUnit{})}
+
+=== start_capacity_twice flat_start
+a fresh array's capacity twice its size
+--- flat.bend
+  Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, d)), d}
++++
+  Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), d}
