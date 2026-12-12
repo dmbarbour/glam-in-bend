@@ -466,6 +466,14 @@ def wf.n(-T: Data, r: FW.WF<T>) -> U32:
         case FW.Ws{a, +n, +cap, +d}:
           n
 
+# the depth a room's answer holds
+def wf.d(-T: Data, r: FW.WF<T>) -> Nat:
+  match r:
+    case FW.WF{+f, w}:
+      match w:
+        case FW.Ws{a, +n, +cap, +d}:
+          d
+
 def as.esp(r: FW.AS, +j: U32, t: T.Tpl, +m: U32) -> Data:
   match r:
     case FW.AS{d, a}:
@@ -482,6 +490,41 @@ def ar.ok(a: FW.Ar, +di: Nat) -> Data:
           match v:
             case FW.Ws{av, +vn, +vcap, +vd}:
               +Sigma<{AD.full(U32, ix, di) == True{} : Bool}, _ => +Sigma<{Nat.is_le(di, 30n) == True{} : Bool}, _ => +Sigma<{icap == U32.from_nat(Nat.pow(2n, di)) : U32}, _ => +Sigma<{AD.full(U32, wa, dd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(dd, 30n) == True{} : Bool}, _ => +Sigma<{cap == U32.from_nat(Nat.pow(2n, dd)) : U32}, _ => +Sigma<{Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}, _ => +Sigma<{AD.full(V.Val, av, vd) == True{} : Bool}, _ => +Sigma<{Nat.is_le(vd, 30n) == True{} : Bool}, _ => +Sigma<{vcap == U32.from_nat(Nat.pow(2n, vd)) : U32}, _ => {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}>>>>>>>>>>
+
+def as.ok(r: FW.AS, +di: Nat) -> Data:
+  match r:
+    case FW.AS{d, a}:
+      ar.ok(a, di)
+
+# LAW: any splice of handle k's template from the arena (FW.ar.splice, the
+# core's call) leaves the arena's shape (ar.ok) as it found it, from an
+# arena of that shape in its canonical form (each capacity 2^depth's
+# word), k's entry sound (ar.esp) and its template's own facts given.
+# Record: laws-over-tests
+law flat_keep_shape:
+  for d: KD.D
+  for +t: T.Tpl
+  for +made: U32
+  for +k: U32
+  for ix: Array<U32>
+  for +di: Nat
+  for wa: Array<U32>
+  for +n: U32
+  for +dd: Nat
+  for av: Array<V.Val>
+  for +vn: U32
+  for +vd: Nat
+  for hix: {AD.full(U32, ix, di) == True{} : Bool}
+  for +hdi: {Nat.is_le(di, 30n) == True{} : Bool}
+  for hf: {AD.full(U32, wa, dd) == True{} : Bool}
+  for +hd: {Nat.is_le(dd, 30n) == True{} : Bool}
+  for +hfill: {Nat.is_le(U32.to_nat(n), Nat.pow(2n, dd)) == True{} : Bool}
+  for hvf: {AD.full(V.Val, av, vd) == True{} : Bool}
+  for +hvd: {Nat.is_le(vd, 30n) == True{} : Bool}
+  for +hvfill: {Nat.is_le(U32.to_nat(vn), Nat.pow(2n, vd)) == True{} : Bool}
+  for ht: tf.ok(t)
+  for hk: ar.esp(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, k, t, made)
+  as.ok(FW.ar.splice(FW.Ar{ix, U32.from_nat(Nat.pow(2n, di)), FW.Ws{wa, n, U32.from_nat(Nat.pow(2n, dd)), dd}, FW.Ws{av, vn, U32.from_nat(Nat.pow(2n, vd)), vd}}, d, t, k, made), di)
 
 # The decoder's premises met by the encoder's own output
 # ======================================================

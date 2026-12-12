@@ -188,4 +188,283 @@ def o3.gt(+o: U32, +cap: U32, +R: Nat, +hb: {LE(f"Nat.add({TN('o')}, Nat.add(3n,
   %Equal.sym(Nat, {TN("(o + 3 : U32)")}, Nat.add({TN("o")}, 3n), FP.tn.add(o, 3, cap, Nat.add(3n, R), MN.le_add_right(3n, R), hb)) : {{Nat.is_gt(_, 2n) == True{{}} : Bool}}
   %MN.add_comm(3n, {TN("o")}) : {{Nat.is_gt(_, 2n) == True{{}} : Bool}}
   {{==}}""")
+# ===== growth's depth; the arrays full after a copy-in; its fills within the capacities
+def wdd(T, z, sfx):
+    WS=lambda a,n,c,d: f'FW.Ws{{{a}, {n}, {c}, {d}}}'
+    D1='Nat.add(dd, 1n)'
+    TAx=f'LAT.fromT({T}, ta)'
+    COPY=f'FW.w.copy(~{T}, U32.to_nat(n), 0, FW.WC{{{TAx}, Array.new({T}, {D1}, {z})}})'
+    T1=f'(U32.is_le(n, {CAP(D1)}) && U32.is_le(m, ({CAP(D1)} - n : U32)))'
+    RM=lambda fu,f,a,c,d: f'FW.w.room(~{T}, {fu}, FW.WF{{{f}, {WS(a,"n",c,d)}}}, m, {z})'
+    return f"""# growth never lowers a {T} array's depth
+def wdd.{sfx}(fuel: Nat, -a: Array<{T}>, +n: U32, +cap: U32, +dd: Nat, +f: Bool, +m: U32, ma: LAT.Mirror({T}, a)) -> {LE("dd", f"Laws.wf.d({T}, {RM('fuel','f','a','cap','dd')})")}:
+  match fuel:
+    case 0n:
+      MN.le_refl(dd)
+    case 1n+q:
+      match f:
+        case True{{}}:
+          MN.le_refl(dd)
+        case False{{}}:
+          (+ta, +e) = ma
+          +q = q
+          %e : {LE("dd", f"Laws.wf.d({T}, {RM('1n+q','False{}','_','cap','dd')})")}
+          MN.le_trans(dd, {D1}, Laws.wf.d({T}, {RM('q',T1,COPY,CAP(D1),D1)}), MN.le_add_right(dd, 1n), wdd.{sfx}(q, {COPY}, n, {CAP(D1)}, {D1}, {T1}, m, LAT.mirror({T}, {COPY})))
+
+def wmd.{sfx}(a: Array<{T}>, +n: U32, +cap: U32, +dd: Nat, +m: U32) -> {LE("dd", f"Laws.wf.d({T}, FW.w.make(~{T}, {WS('a','n','cap','dd')}, m, {z}))")}:
+  wdd.{sfx}(Nat.sub(30n, dd), a, n, cap, dd, (U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32))), m, LAT.mirror({T}, a))"""
+out.append(wdd('U32','0','U')); out.append(wdd('V.Val','V.VUnit{}','V'))
+FULLH=lambda a,d='d': f'{{AD.full(U32, {a}, {d}) == True{{}} : Bool}}'
+FULLV=lambda a,d='vd': f'{{AD.full(V.Val, {a}, {d}) == True{{}} : Bool}}'
+TW0='LAT.fromT(U32, tw)'; TV0='LAT.fromT(V.Val, tv)'
+def fullk(a,c,xs,hf,d='d'):
+    f=hf; cur=a
+    for i,x in enumerate(xs):
+        f=f'LA.set_full(U32, {cur}, {d}, {pos(c,i)}, {x}, {f})'
+        cur=f'Array.set(U32, {cur}, {pos(c,i)}, {x})'
+    return f
+out.append(f"""# the links keep the words full
+def fl.full(ls: List<&2, T.TLink>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +d: Nat, hf: {FULLH("A")}, m: LAT.Mirror(U32, A)) -> {FULLH(f"Laws.fc.words(FW.fc.links(ls, {FC('A','AV','c','cv')}))")}:
+  match ls:
+    case Nil{{}}:
+      hf
+    case Con{{l, +rest}}:
+      match l:
+        case T.TL{{+a, +b}}:
+          (+tw, +e) = m
+          +hft = LAP.full_t(U32, A, tw, d, e, hf)
+          %e : {FULLH(f"Laws.fc.words(FW.fc.links(Con{{T.TL{{a, b}}, rest}}, {FC('_','AV','c','cv')}))")}
+          fl.full(rest, {S2(TW0,"c")}, AV, (c + 2 : U32), cv, d, {fullk(TW0,"c",["FW.enc.end(a)","FW.enc.end(b)"],"hft")}, LAT.mirror(U32, {S2(TW0,"c")}))
+
+def fl.full.g(ls: List<&2, T.TLink>, c: FW.Fc, +d: Nat, hf: {FULLH("Laws.fc.words(c)")}) -> {FULLH("Laws.fc.words(FW.fc.links(ls, c))")}:
+  match c:
+    case FW.Fc{{A, AV, +j, +jv}}:
+      fl.full(ls, A, AV, j, jv, d, hf, LAT.mirror(U32, A))
+
+# the nodes keep the values full
+def fnv.full(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +c: U32, +cv: U32, +vd: Nat, hvf: {FULLV("AV")}, m: LAT.Mirror(V.Val, AV)) -> {FULLV(f"Laws.fc.vals(FW.fc.nodes(ts, {FC('A','AV','c','cv')}))")}:
+  match ts:
+    case Nil{{}}:
+      hvf
+    case Con{{+t, +rest}}:
+      (+tv, +e) = m
+      +hvft = LAP.full_t(V.Val, AV, tv, vd, e, hvf)
+      %e : {FULLV(f"Laws.fc.vals(FW.fc.nodes(Con{{t, rest}}, {FC('A','_','c','cv')}))")}
+      %Equal.sym(FW.Fc, FW.fc.node(t, {FC("A",TV0,"c","cv")}), {SH("A",TV0,"c","cv")}, FP.sh.node(t, A, {TV0}, c, cv)) : {FULLV("Laws.fc.vals(FW.fc.nodes(rest, _))")}
+      fnv.full(rest, {S4("A","c",W("t","cv"))}, FP.nd.av(t, {TV0}, cv), (c + 4 : U32), Laws.nd.jv(t, cv), vd, FP.av.full(t, tv, cv, vd, hvft), LAT.mirror(V.Val, FP.nd.av(t, {TV0}, cv)))""")
+# ===== the copy-in's context: its encoder's state, its fills within the capacities
+LN='List.length(&2, T.TNode, nodes)'; LL='List.length(&2, T.TLink, links)'
+NEED=f'Nat.add(5n, Nat.add(Nat.mul({LN}, 4n), Nat.mul({LL}, 2n)))'
+M=f'U32.from_nat({NEED})'; NN=f'U32.from_nat({LN})'; NL=f'U32.from_nat({LL})'
+TA1='LAT.fromT(U32, ta1)'; TV1='LAT.fromT(V.Val, tv1)'
+HX=[NN, NL, 'FW.enc.end(T.TE{rn, rp})', 'size', 'made']
+H51=setk(TA1,"n1",HX)
+HC1=FC(H51,TV1,"(n1 + 5 : U32)","vn2")
+X1=f'FW.fc.nodes(nodes, {HC1})'
+ENC1=f'FW.fc.links(links, FW.fc.nodes(nodes, FW.fc.hdr({FC(TA1,TV1,"n1","vn2")}, {NN}, {NL}, FW.enc.end(T.TE{{rn, rp}}), size, made)))'
+RR=f'Nat.add({NWD}(nodes), {LWD}(links))'
+CTX1='+nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +ta1: LAT.Tree<U32>, +tv1: LAT.Tree<V.Val>, +n1: U32, +vn2: U32'
+TN5=f'FP.tn.add(n1, 5, cap1, Nat.add(5n, {RR}), MN.le_add_right(5n, {RR}), hb)'
+HB5=f'FP.step.b(n1, (n1 + 5 : U32), 5n, {RR}, cap1, {TN5}, hb)'
+HBN=f'FP.b.head((n1 + 5 : U32), {NWD}(nodes), {LWD}(links), cap1, {HB5})'
+O4V='Laws.o4(nodes, (n1 + 5 : U32))'
+HBL=f'FP.step.b((n1 + 5 : U32), {O4V}, {NWD}(nodes), {LWD}(links), cap1, FP.tn.o4(nodes, (n1 + 5 : U32), cap1, {HBN}), {HB5})'
+out.append(f"""# the copy-in's words' fill within its capacity
+def fj.enc({CTX1}, +cap1: U32, +d1: Nat, +hb: {LE(f"Nat.add({TN('n1')}, Nat.add(5n, {RR}))", TN("cap1"))}, +hc1: {{cap1 == {CAP("d1")} : U32}}) -> {LE(TN(f"Laws.fc.j({ENC1})"), "Nat.pow(2n, d1)")}:
+  %Equal.sym(U32, Laws.fc.j({ENC1}), Laws.o2(links, Laws.fc.j({X1})), fl.j(links, {X1})) : {LE("U32.to_nat(_)", "Nat.pow(2n, d1)")}
+  %Equal.sym(U32, Laws.fc.j({X1}), Laws.o4(nodes, Laws.fc.j({HC1})), FP.fn.j(nodes, {HC1})) : {LE(f"U32.to_nat(Laws.o2(links, _))", "Nat.pow(2n, d1)")}
+  MN.le_trans({TN(f"Laws.o2(links, {O4V})")}, {TN("cap1")}, Nat.pow(2n, d1), LAB.subst(Nat, q => {LE("q", TN("cap1"))}, Nat.add({TN(O4V)}, {LWD}(links)), {TN(f"Laws.o2(links, {O4V})")}, Equal.sym(Nat, {TN(f"Laws.o2(links, {O4V})")}, Nat.add({TN(O4V)}, {LWD}(links)), tn.o2(links, {O4V}, cap1, {HBL})), {HBL}), FP.cap.of(cap1, d1, hc1))
+
+# and its values' fill within theirs
+def fjv.enc({CTX1}, +vcap2: U32, +vd2: Nat, +hvb: {LE(f"Nat.add({TN('vn2')}, {LN})", TN("vcap2"))}, +hvc2: {{vcap2 == {CAP("vd2")} : U32}}) -> {LE(TN(f"Laws.fc.jv({ENC1})"), "Nat.pow(2n, vd2)")}:
+  +hvn = MN.le_trans(Nat.add({TN("vn2")}, Laws.nvl(nodes)), Nat.add({TN("vn2")}, {LN}), {TN("vcap2")}, MN.add_le_add_left(Laws.nvl(nodes), {LN}, {TN("vn2")}, nvl.le(nodes)), hvb)
+  %Equal.sym(U32, Laws.fc.jv({ENC1}), Laws.fc.jv({X1}), fl.jv(links, {X1})) : {LE("U32.to_nat(_)", "Nat.pow(2n, vd2)")}
+  MN.le_trans({TN(f"Laws.fc.jv({X1})")}, {TN("vcap2")}, Nat.pow(2n, vd2), LAB.subst(Nat, q => {LE("q", TN("vcap2"))}, Nat.add({TN("vn2")}, Laws.nvl(nodes)), {TN(f"Laws.fc.jv({X1})")}, Equal.sym(Nat, {TN(f"Laws.fc.jv({X1})")}, Nat.add({TN("vn2")}, Laws.nvl(nodes)), fn.jv(nodes, {H51}, {TV1}, (n1 + 5 : U32), vn2, vcap2, hvn)), hvn), FP.cap.of(vcap2, vd2, hvc2))""")
+# ===== the skeleton: the code's paths through FW.ar.splice, a conclusion C at each leaf
+TA='LAT.fromT(U32, ta)'; TV='LAT.fromT(V.Val, tv)'
+W_T=f'FW.Ws{{{TA}, n, {CAP("dd")}, dd}}'; V_T=f'FW.Ws{{{TV}, vn, {CAP("vd")}, vd}}'
+AR_T=f'FW.Ar{{{TIX}, {CAP("di")}, {W_T}, {V_T}}}'
+TPL='T.Tpl{nodes, links, T.TE{rn, rp}, size}'
+XK=snd(TIX,'k')
+TEST=f'Nat.is_eq(U32.to_nat({M}), {NEED})'
+LIM=f'((U32.is_le(n, 1073741824) && U32.is_le({M}, (1073741824 - n : U32))) && (U32.is_le(vn, 1073741824) && U32.is_le({NN}, (1073741824 - vn : U32))))'
+CP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, +tix: LAT.Tree<U32>, +di: Nat, +ta: LAT.Tree<U32>, +n: U32, +dd: Nat, +tv: LAT.Tree<V.Val>, +vn: U32, +vd: Nat, '
+    f'+hix: {{AD.full(U32, {TIX}, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, +hft: {{AD.full(U32, {TA}, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
+    f'+hvft: {{AD.full(V.Val, {TV}, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
+    f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, he: Laws.ends.ok(links)')
+CA='d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hix, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he'
+WSE=f'FW.Ws{{Laws.fc.words({ENC1}), Laws.fc.j({ENC1}), cap1, d1}}'; VSE=f'FW.Ws{{Laws.fc.vals({ENC1}), Laws.fc.jv({ENC1}), vcap2, vd2}}'
+def skel(px, C, XP, XA, L):
+    """C(as_term) is the conclusion; XP/XA the extra parameters/arguments
+    (as text, with a leading ', ' when present); L maps each leaf to a proof
+    term: same, set1, set2, roomref, copy"""
+    o=[]
+    FLATENC=(f'Laws.flat_encode({TA1}, {TV1}, n1, vn2, cap1, d1, vcap2, vd2, nodes, links, rn, rp, size, made, hft1, MN.lt_of_le_of_lt(d1, 30n, 32n, hd1, {{==}}), FP.cap.of(cap1, d1, hc1), hvft1, MN.lt_of_le_of_lt(vd2, 30n, 32n, hvd2, {{==}}), FP.cap.of(vcap2, vd2, hvc2), '
+             f'FP.hb.of(n1, cap1, {M}, nodes, links, FP.room(n1, cap1, {M}, Equal.sym(Bool, True{{}}, (U32.is_le(n1, cap1) && U32.is_le({M}, (cap1 - n1 : U32))), hfit1)), MN.eq_of_is_eq(U32.to_nat({M}), {NEED}, htest)), '
+             f'FP.hvb.of(vn2, vcap2, {NN}, {LN}, FP.room(vn2, vcap2, {NN}, Equal.sym(Bool, True{{}}, (U32.is_le(vn2, vcap2) && U32.is_le({NN}, (vcap2 - vn2 : U32))), hfit2)), FP.bn.of({LN}, {LL}, htest)), FP.bn.of({LN}, {LL}, htest), FP.bl.of({LN}, {LL}, htest), er0, er1, he)')
+    GO=lambda a1,av2: f'FW.as.new(FW.enc.go(FW.Ws{{{a1}, n1, cap1, d1}}, FW.Ws{{{av2}, vn2, vcap2, vd2}}, nodes, links, FW.enc.end(T.TE{{rn, rp}}), size, made, {NN}, {NL}), {TPL}, d, {TIX}, {CAP("di")}, k)'
+    H1P='hf1: {AD.full(U32, a1, d1) == True{} : Bool}, +hd1: '+LE("d1","30n")+f', +hc1: {{cap1 == {CAP("d1")} : U32}}, +hfit1: {{True{{}} == (U32.is_le(n1, cap1) && U32.is_le({M}, (cap1 - n1 : U32))) : Bool}}'
+    H2P='hvf2: {AD.full(V.Val, av2, vd2) == True{} : Bool}, +hvd2: '+LE("vd2","30n")+f', +hvc2: {{vcap2 == {CAP("vd2")} : U32}}, +hfit2: {{True{{}} == (U32.is_le(vn2, vcap2) && U32.is_le({NN}, (vcap2 - vn2 : U32))) : Bool}}'
+    o.append(f"""# the copy-in made: the arena its encoder leaves, the index set past the offset by 3
+def {px}.copy({CP}, -a1: Array<U32>, -av2: Array<V.Val>, +n1: U32, +cap1: U32, +d1: Nat, +vn2: U32, +vcap2: U32, +vd2: Nat, {H1P}, {H2P}, +hn1: {{n1 == n : U32}}, +hn2: {{vn2 == vn : U32}}, +hdd1: {LE("dd","d1")}, +hvdd2: {LE("vd","vd2")}, +htest: {{{TEST} == True{{}} : Bool}}{XP}, ma1: LAT.Mirror(U32, a1), mav2: LAT.Mirror(V.Val, av2)) -> {C(GO("a1","av2"))}:
+  (+ta1, +ea1) = ma1
+  (+tv1, +ev1) = mav2
+  +hft1 = LAP.full_t(U32, a1, ta1, d1, ea1, hf1)
+  +hvft1 = LAP.full_t(V.Val, av2, tv1, vd2, ev1, hvf2)
+  %ea1 : {C(GO("_","av2"))}
+  %ev1 : {C(GO(TA1,"_"))}
+  %Equal.sym(FW.Fc, {ENC1}, FW.Fc{{Laws.fc.words({ENC1}), Laws.fc.vals({ENC1}), Laws.fc.j({ENC1}), Laws.fc.jv({ENC1})}}, FP.fc.eta({ENC1})) : {C(f"FW.as.new(FW.enc.fin(_, cap1, d1, vcap2, vd2, n1), {TPL}, d, {TIX}, {CAP('di')}, k)")}
+  %Equal.sym(FW.FlR, FW.fl.splice(d, {WSE}, {VSE}, n1), FW.FlR{{S.splice(d, {TPL}), {WSE}, {VSE}}}, FP.flat_decode.arr(d, {TPL}, Laws.fc.words({ENC1}), Laws.fc.j({ENC1}), cap1, d1, Laws.fc.vals({ENC1}), Laws.fc.jv({ENC1}), vcap2, vd2, n1, vn2, {FLATENC}, LAT.mirror(U32, Laws.fc.words({ENC1})), LAT.mirror(V.Val, Laws.fc.vals({ENC1})))) : {C(f"FW.as.fin(_, Array.set(U32, {TIX}, k, (n1 + 3 : U32)), {CAP('di')})")}
+  {L['copy']}""")
+    ROOMG=C(f'FW.as.new(FW.enc.room(r1, r2, nodes, links, FW.enc.end(T.TE{{rn, rp}}), size, made, {NN}, {NL}), {TPL}, d, {TIX}, {CAP("di")}, k)')
+    DH=lambda body, ind: f"""{ind}match h1:
+{ind}  case (hf1, p1):
+{ind}    match p1:
+{ind}      case (+hd1, p2):
+{ind}        match p2:
+{ind}          case (+hc1, +hfit1):
+{ind}            match h2:
+{ind}              case (hvf2, s1):
+{ind}                match s1:
+{ind}                  case (+hvd2, s2):
+{ind}                    match s2:
+{ind}                      case (+hvc2, +hfit2):
+{ind}                        {body}"""
+    o.append(f"""# the room's answers: both made, the copy-in; else the lists, the arena grown
+def {px}.room({CP}, +htest: {{{TEST} == True{{}} : Bool}}{XP}, r1: FW.WF<U32>, r2: FW.WF<V.Val>, h1: FP.wfr.U(r1, {M}), h2: FP.wfr.V(r2, {NN}), +hn1: {{Laws.wf.n(U32, r1) == n : U32}}, +hn2: {{Laws.wf.n(V.Val, r2) == vn : U32}}, +hdd1: {LE("dd","Laws.wf.d(U32, r1)")}, +hvdd2: {LE("vd","Laws.wf.d(V.Val, r2)")}) -> {ROOMG}:
+  match r1:
+    case FW.WF{{+f1, w1}}:
+      match f1:
+        case False{{}}:
+          match w1:
+            case FW.Ws{{a1, +n1, +cap1, +d1}}:
+              match r2:
+                case FW.WF{{+f2, v2}}:
+                  match v2:
+                    case FW.Ws{{av2, +vn2, +vcap2, +vd2}}:
+{DH(L['roomref'], '                      ')}
+        case True{{}}:
+          match w1:
+            case FW.Ws{{a1, +n1, +cap1, +d1}}:
+              match r2:
+                case FW.WF{{+f2, v2}}:
+                  match f2:
+                    case False{{}}:
+                      match v2:
+                        case FW.Ws{{av2, +vn2, +vcap2, +vd2}}:
+{DH(L['roomref'], '                          ')}
+                    case True{{}}:
+                      match v2:
+                        case FW.Ws{{av2, +vn2, +vcap2, +vd2}}:
+{DH(f"{px}.copy({CA}, a1, av2, n1, cap1, d1, vn2, vcap2, vd2, hf1, hd1, hc1, hfit1, hvf2, hvd2, hvc2, hfit2, hn1, hn2, hdd1, hvdd2, htest{XA}, LAT.mirror(U32, a1), LAT.mirror(V.Val, av2))", '                          ')}""")
+    NEWG=lambda inner: C(f'FW.as.new({inner}, {TPL}, d, {TIX}, {CAP("di")}, k)')
+    ENCB=lambda ok: f'FW.enc.tpl.b({ok}, {W_T}, {V_T}, nodes, links, T.TE{{rn, rp}}, size, made, {NN}, {NL}, {M})'
+    ENCK=lambda ok: f'FW.enc.early.k({ok}, {W_T}, {V_T}, nodes, links, T.TE{{rn, rp}}, size, made, {NN}, {NL}, {M})'
+    o.append(f"""# the early test: the room asked; else the lists
+def {px}.k(+ok2: Bool, {CP}, +htest: {{{TEST} == True{{}} : Bool}}{XP}) -> {NEWG(ENCK("ok2"))}:
+  match ok2:
+    case False{{}}:
+      {L['set2']}
+    case True{{}}:
+      {px}.room({CA}, htest{XA}, FW.w.make(~U32, {W_T}, {M}, 0), FW.w.make(~V.Val, {V_T}, {NN}, V.VUnit{{}}), FP.wm.U({TA}, n, dd, {M}, hft, hd), FP.wm.V({TV}, vn, vd, {NN}, hvft, hvd), wmn.U({TA}, n, {CAP("dd")}, dd, {M}), wmn.V({TV}, vn, {CAP("vd")}, vd, {NN}), wmd.U({TA}, n, {CAP("dd")}, dd, {M}), wmd.V({TV}, vn, {CAP("vd")}, vd, {NN}))
+
+# the count test: the early test next; else the lists
+def {px}.b({CP}, +ok: Bool, +h: {{{TEST} == ok : Bool}}{XP}) -> {NEWG(ENCB("ok"))}:
+  match ok:
+    case False{{}}:
+      {L['set2']}
+    case True{{}}:
+      {px}.k({LIM}, {CA}, h{XA})
+
+# never spliced, made "spliced once"; refused, left
+def {px}.cold(+never: Bool, {CP}{XP}) -> {C(f"FW.as.cold(never, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k)")}:
+  match never:
+    case True{{}}:
+      {L['set1']}
+    case False{{}}:
+      {L['same']}
+
+# the entry's state: copied, its words; spliced once, the copy-in; else cold
+def {px}.hit({CP}, +have: Bool, +once: Bool, +x: U32, +hin: {{U32.is_lt(k, {CAP("di")}) == True{{}} : Bool}}, hk: Laws.esp.k(have, x, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.hit(have, once, {TPL}, d, {TIX}, {CAP('di')}, {W_T}, {V_T}, k, x, made)")}:
+  match have:
+    case True{{}}:
+      match hk:
+        case (+jv, q1):
+          match q1:
+            case (tok, q2):
+              %Equal.sym(FW.FlR, FW.fl.splice(d, {W_T}, {V_T}, (x - 3 : U32)), FW.FlR{{S.splice(d, {TPL}), {W_T}, {V_T}}}, FP.flat_decode.arr(d, {TPL}, {TA}, n, {CAP("dd")}, dd, {TV}, vn, {CAP("vd")}, vd, (x - 3 : U32), jv, tok, LAT.mirror(U32, {TA}), LAT.mirror(V.Val, {TV}))) : {C(f"FW.as.fin(_, {TIX}, {CAP('di')})")}
+              {L['same']}
+    case False{{}}:
+      match once:
+        case True{{}}:
+          {px}.b({CA}, {TEST}, {{==}}{XA})
+        case False{{}}:
+          {px}.cold(U32.is_eq(x, 0), {CA}{XA})
+
+# inside the index, the entry read; past it, the lists
+def {px}.in({CP}, +inside: Bool, +hin: {{U32.is_lt(k, {CAP("di")}) == inside : Bool}}, hk: Laws.ar.esp.k(inside, {XK}, {TPL}, made, {TA}, {TV}, n, vn){XP}) -> {C(f"FW.as.in(inside, {AR_T}, d, {TPL}, k, made)")}:
+  match inside:
+    case False{{}}:
+      {L['same']}
+    case True{{}}:
+      %Equal.sym(Array<U32> & U32, Array.get(U32, {TIX}, k), ({TIX}, {XK}), LAT.get_pair_t(U32, tix, k)) : {C(f"FW.as.ix(_, {TPL}, d, {CAP('di')}, {W_T}, {V_T}, k, made)")}
+      {px}.hit({CA}, U32.is_gt({XK}, 2), U32.is_eq({XK}, 1), {XK}, hin, hk{XA})""")
+    return o
+# --- the shape's leaves
+def SHP(ixf, wf, dle, capeq, fill, vf, vdle, vcapeq, vfill):
+    t=vfill
+    for x in reversed([ixf, 'hdi', '{==}', wf, dle, capeq, fill, vf, vdle, vcapeq]): t=f'({x}, {t})'
+    return t
+FILLG=lambda nn,n0,d0,d1,hn,hf,hdd: f'LAB.subst(U32, x => {LE("U32.to_nat(x)", f"Nat.pow(2n, {d1})")}, {n0}, {nn}, Equal.sym(U32, {nn}, {n0}, {hn}), MN.le_trans({TN(n0)}, Nat.pow(2n, {d0}), Nat.pow(2n, {d1}), {hf}, MN.pow_le_pow_right(1n, {d0}, {d1}, {hdd})))'
+X1F=f'FW.fc.nodes(nodes, {HC1})'
+def fullk1(a,c,xs,hf,d):
+    f=hf; cur=a
+    for ii,x in enumerate(xs):
+        f=f'LA.set_full(U32, {cur}, {d}, {pos(c,ii)}, {x}, {f})'
+        cur=f'Array.set(U32, {cur}, {pos(c,ii)}, {x})'
+    return f
+FULLW=f'fl.full.g(links, {X1F}, d1, FP.fn.full(nodes, {H51}, {TV1}, (n1 + 5 : U32), vn2, d1, {fullk1(TA1,"n1",HX,"hft1","d1")}, LAT.mirror(U32, {H51})))'
+FULLVV=f'LAB.subst(Array<V.Val>, y => {{AD.full(V.Val, y, vd2) == True{{}} : Bool}}, Laws.fc.vals({X1F}), Laws.fc.vals(FW.fc.links(links, {X1F})), Equal.sym(Array<V.Val>, Laws.fc.vals(FW.fc.links(links, {X1F})), Laws.fc.vals({X1F}), FP.kl.v(links, {X1F})), fnv.full(nodes, {H51}, {TV1}, (n1 + 5 : U32), vn2, vd2, hvft1, LAT.mirror(V.Val, {TV1})))'
+HBC=f'FP.hb.of(n1, cap1, {M}, nodes, links, FP.room(n1, cap1, {M}, Equal.sym(Bool, True{{}}, (U32.is_le(n1, cap1) && U32.is_le({M}, (cap1 - n1 : U32))), hfit1)), MN.eq_of_is_eq(U32.to_nat({M}), {NEED}, htest))'
+HVBC=f'FP.hvb.of(vn2, vcap2, {NN}, {LN}, FP.room(vn2, vcap2, {NN}, Equal.sym(Bool, True{{}}, (U32.is_le(vn2, vcap2) && U32.is_le({NN}, (vcap2 - vn2 : U32))), hfit2)), FP.bn.of({LN}, {LL}, htest))'
+LS={'same': SHP('hix','hft','hd','{==}','hfill','hvft','hvd','{==}','hvfill'),
+    'set1': SHP(f'LA.set_full(U32, {TIX}, di, k, 1, hix)','hft','hd','{==}','hfill','hvft','hvd','{==}','hvfill'),
+    'set2': SHP(f'LA.set_full(U32, {TIX}, di, k, 2, hix)','hft','hd','{==}','hfill','hvft','hvd','{==}','hvfill'),
+    'roomref': SHP(f'LA.set_full(U32, {TIX}, di, k, 2, hix)','hf1','hd1','hc1',FILLG('n1','n','dd','d1','hn1','hfill','hdd1'),'hvf2','hvd2','hvc2',FILLG('vn2','vn','vd','vd2','hn2','hvfill','hvdd2')),
+    'copy': SHP(f'LA.set_full(U32, {TIX}, di, k, (n1 + 3 : U32), hix)', FULLW, 'hd1', 'hc1', f'fj.enc(nodes, links, rn, rp, size, made, ta1, tv1, n1, vn2, cap1, d1, {HBC}, hc1)', FULLVV, 'hvd2', 'hvc2', f'fjv.enc(nodes, links, rn, rp, size, made, ta1, tv1, n1, vn2, vcap2, vd2, {HVBC}, hvc2)')}
+CS=lambda r: f'Laws.as.ok({r}, di)'
+out+=skel('kh', CS, '', '', LS)
+# the shape law: the template matched, the arrays mirrored
+AR=f'FW.Ar{{ix, {CAP("di")}, FW.Ws{{wa, n, {CAP("dd")}, dd}}, FW.Ws{{av, vn, {CAP("vd")}, vd}}}}'
+def top(px, C, XP0, XA0, XPT, hkT):
+    TOPP=(f'd: KD.D, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +rn: U32, +rp: U32, +size: U32, +made: U32, +k: U32, -ix: Array<U32>, +di: Nat, -wa: Array<U32>, +n: U32, +dd: Nat, -av: Array<V.Val>, +vn: U32, +vd: Nat, '
+          f'hix: {{AD.full(U32, ix, di) == True{{}} : Bool}}, +hdi: {LE("di","30n")}, hf: {{AD.full(U32, wa, dd) == True{{}} : Bool}}, +hd: {LE("dd","30n")}, +hfill: {LE(TN("n"),"Nat.pow(2n, dd)")}, '
+          f'hvf: {{AD.full(V.Val, av, vd) == True{{}} : Bool}}, +hvd: {LE("vd","30n")}, +hvfill: {LE(TN("vn"),"Nat.pow(2n, vd)")}, '
+          f'+er0: {{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}}, +er1: {{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}}, he: Laws.ends.ok(links), hk: Laws.ar.esp({AR}, k, {TPL}, made){XP0}')
+    ARg=lambda i,w,v: f'FW.Ar{{{i}, {CAP("di")}, FW.Ws{{{w}, n, {CAP("dd")}, dd}}, FW.Ws{{{v}, vn, {CAP("vd")}, vd}}}}'
+    SP=lambda a: f'FW.ar.splice({a}, d, {TPL}, k, made)'
+    HK=f'LAB.subst(Array<V.Val>, y => Laws.ar.esp({ARg(TIX,TA,"y")}, k, {TPL}, made), av, {TV}, Equal.sym(Array<V.Val>, {TV}, av, eav), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg(TIX,"y","av")}, k, {TPL}, made), wa, {TA}, Equal.sym(Array<U32>, {TA}, wa, ewa), LAB.subst(Array<U32>, y => Laws.ar.esp({ARg("y","wa","av")}, k, {TPL}, made), ix, {TIX}, Equal.sym(Array<U32>, {TIX}, ix, eix), hk)))'
+    return f"""# the arena's arrays mirrored once, the code's paths over their trees
+def {px}.top({TOPP}, mix: LAT.Mirror(U32, ix), mwa: LAT.Mirror(U32, wa), mav: LAT.Mirror(V.Val, av)) -> {C(SP(AR))}:
+  (+tix, +eix) = mix
+  (+ta, +ewa) = mwa
+  (+tv, +eav) = mav
+  +hixt = LAP.full_t(U32, ix, tix, di, eix, hix)
+  +hft = LAP.full_t(U32, wa, ta, dd, ewa, hf)
+  +hvft = LAP.full_t(V.Val, av, tv, vd, eav, hvf)
+  %eix : {C(SP(ARg("_","wa","av")))}
+  %ewa : {C(SP(ARg(TIX,"_","av")))}
+  %eav : {C(SP(ARg(TIX,TA,"_")))}
+  {px}.in(d, nodes, links, rn, rp, size, made, k, tix, di, ta, n, dd, tv, vn, vd, hixt, hdi, hft, hd, hfill, hvft, hvd, hvfill, er0, er1, he, U32.is_lt(k, {CAP("di")}), {{==}}, {HK}{XPT})"""
+out.append(top('kh', CS, '', '', '', ''))
+out.append(f"""def Laws.flat_keep_shape(d, t, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, ht, hk):
+  match t:
+    case T.Tpl{{+nodes, +links, root, +size}}:
+      match root:
+        case T.TE{{+rn, +rp}}:
+          match ht:
+            case (+er0, q):
+              match q:
+                case (+er1, he):
+                  kh.top(d, nodes, links, rn, rp, size, made, k, ix, di, wa, n, dd, av, vn, vd, hix, hdi, hf, hd, hfill, hvf, hvd, hvfill, er0, er1, he, hk, LAT.mirror(U32, ix), LAT.mirror(U32, wa), LAT.mirror(V.Val, av))""")
 open(OUT,'w').write(head+'\n\n'.join(out)+'\n\ndef main() -> U32:\n  0\n')

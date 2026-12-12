@@ -169,14 +169,14 @@ the first splice decoding one word past the template's offset
 +++
           as.fin(fl.splice(d, w, v, (o + 1 : U32)), Array.set(U32, ix, k, (o + 3 : U32)), icap)
 
-=== room_test_wraps flat_new
+=== room_test_wraps flat_new flat_keep_shape
 room tested by a sum that can wrap, as before the tests were made exact
 --- flat.bend
       WF{U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32)), Ws{a, n, cap, d}}
 +++
       WF{U32.is_le((n + m : U32), cap), Ws{a, n, cap, d}}
 
-=== capacity_past_depth flat_new
+=== capacity_past_depth flat_new flat_keep_shape
 growth giving a capacity twice the array's
 --- flat.bend
       Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
@@ -203,3 +203,10 @@ a refused entry's state taken for a copy's
   as.hit(U32.is_gt(o2, 2), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
 +++
   as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
+
+=== growth_past_limit flat_keep_shape
+growth allowed one doubling past depth 30, which the arena's shape bounds
+--- flat.bend
+      w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
++++
+      w.room(~T, Nat.sub(31n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
