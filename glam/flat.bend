@@ -67,14 +67,16 @@ def w.grow(~T: Data, w: Ws<T>, +z: T) -> Ws<T>:
     case Ws{a, +n, +cap, +d}:
       Ws{w.copy(~T, U32.to_nat(cap), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, (cap * 2 : U32), Nat.add(d, 1n)}
 
-# room for m entries past the fill: grown, each a doubling, until they fit
+# room for m entries past the fill, tested so that no sum wraps: grown,
+# each a doubling, until they fit, never past depth 30 (Bend's arrays end
+# at 31), so that the capacity stays at 2^30 at most
 type WF<-T: Data> is Type:
   WF{+fits: Bool, w: Ws<T>}
 
 def w.fits(~T: Data, w: Ws<T>, +m: U32) -> WF<T>:
   match w:
     case Ws{a, +n, +cap, +d}:
-      WF{U32.is_le((n + m : U32), cap), Ws{a, n, cap, d}}
+      WF{U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32)), Ws{a, n, cap, d}}
 
 def w.room(~T: Data, fuel: Nat, f: WF<T>, +m: U32, +z: T) -> WF<T>:
   match fuel:
@@ -88,6 +90,12 @@ def w.room(~T: Data, fuel: Nat, f: WF<T>, +m: U32, +z: T) -> WF<T>:
               WF{True{}, w}
             case False{}:
               w.room(~T, p, w.fits(~T, w.grow(~T, w, z), m), m, z)
+
+# the doublings left below depth 30 the fuel
+def w.make(~T: Data, w: Ws<T>, +m: U32, +z: T) -> WF<T>:
+  match w:
+    case Ws{a, +n, +cap, +d}:
+      w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
 
 # The arena: by handle, its template's state: 0 never spliced, 1 spliced
 # once, from its lists, else its words' offset plus 2, copied in at its
@@ -224,7 +232,7 @@ def fc.hdr(c: Fc, +nn: U32, +nl: U32, +root: U32, +size: U32, +made: U32) -> Fc:
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
 
 # what the encoder gives: the arena and the template's offset, or, room
-# not made, the arena as it was
+# not made, the arena, perhaps grown
 type EncR is Type:
   EncOk{f: Fe, +o: U32}
   EncNo{w: Ws<U32>, v: Ws<V.Val>}
@@ -257,14 +265,23 @@ def enc.room(r: WF<U32>, rv: WF<V.Val>, +nodes: List<&2, T.TNode>, +links: List<
 
 # t's words written past the arena's fill, its values past the values',
 # room made for all of them first, a value at most a node: the arena and
-# the offset; room not made, the arena as it was
+# the offset; room not made, the arena, perhaps grown. The counts bounded
+# first, below 2^28, so that the words' count does not wrap and the
+# counts read back.
+def enc.tpl.b(+ok: Bool, w: Ws<U32>, v: Ws<V.Val>, +nodes: List<&2, T.TNode>, +links: List<&2, T.TLink>, +root: T.TEnd, +size: U32, +made: U32, +nn: U32, +nl: U32) -> EncR:
+  match ok:
+    case True{}:
+      +m = (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)
+      enc.room(w.make(~U32, w, m, 0), w.make(~V.Val, v, nn, V.VUnit{}), nodes, links, enc.end(root), size, made, nn, nl)
+    case False{}:
+      EncNo{w, v}
+
 def enc.tpl.k(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
   match t:
     case T.Tpl{+nodes, +links, +root, +size}:
-      +nn = U32.from_nat(List.length(&2, T.TNode, nodes))
-      +nl = U32.from_nat(List.length(&2, T.TLink, links))
-      +m = (((nn * 4 : U32) + (nl * 2 : U32) : U32) + 5 : U32)
-      enc.room(w.room(~U32, 32n, w.fits(~U32, w, m), m, 0), w.room(~V.Val, 32n, w.fits(~V.Val, v, nn), nn, V.VUnit{}), nodes, links, enc.end(root), size, made, nn, nl)
+      +ln = List.length(&2, T.TNode, nodes)
+      +ll = List.length(&2, T.TLink, links)
+      enc.tpl.b(Nat.is_lt(ln, 268435456n) && Nat.is_lt(ll, 268435456n), w, v, nodes, links, root, size, made, U32.from_nat(ln), U32.from_nat(ll))
 
 def enc.tpl(+t: T.Tpl, w: Ws<U32>, v: Ws<V.Val>, +made: U32) -> EncR:
   enc.tpl.k(t, w, v, made)

@@ -66,21 +66,21 @@ law node_codec:
 
 # a value node, no eraser: the value read at vi is its value; any other,
 # nothing
-def val.ok.k(+era: Bool, p: V.Pay, +tv: LAT.Tree<V.Val>, +vi: U32) -> Data:
+def val.ok.k(+era: Bool, p: V.Pay, -AV: Array<V.Val>, +vi: U32) -> Data:
   match era:
     case True{}:
       Unit
     case False{}:
       match p:
         case V.PVal{x}:
-          {Pair.snd(Array<V.Val>, V.Val, Array.get(V.Val, LAT.fromT(V.Val, tv), vi)) == x : V.Val}
+          {Pair.snd(Array<V.Val>, V.Val, Array.get(V.Val, AV, vi)) == x : V.Val}
         case _:
           Unit
 
-def val.ok(t: T.TNode, +tv: LAT.Tree<V.Val>, +vi: U32) -> Data:
+def val.ok(t: T.TNode, -AV: Array<V.Val>, +vi: U32) -> Data:
   match t:
     case T.TN{k, p}:
-      val.ok.k(U32.is_eq((N.kcode(k) .|. 1 : U32), 7), p, tv, vi)
+      val.ok.k(U32.is_eq((N.kcode(k) .|. 1 : U32), 7), p, AV, vi)
     case T.TF{k, +site, +lvl}:
       Unit
 
@@ -124,12 +124,12 @@ def nd.jv(+t: T.TNode, +jv: U32) -> U32:
 
 # the nodes' words from offset o and their values from cursor jv, as the
 # encoder writes them: each node's four words and its value read back
-def nodes.ok(ts: List<&2, T.TNode>, +tw: LAT.Tree<U32>, +tv: LAT.Tree<V.Val>, +o: U32, +jv: U32) -> Data:
+def nodes.ok(ts: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32) -> Data:
   match ts:
     case Nil{}:
       Unit
     case Con{+t, rest}:
-      +Sigma<{FW.Nw{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), o)), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 1 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 2 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 3 : U32)))} == FW.enc.words(t, FW.enc.era(t), nd.vi(t, jv)) : FW.Nw}, _ => +Sigma<val.ok(t, tv, nd.vi(t, jv)), _ => nodes.ok(rest, tw, tv, (o + 4 : U32), nd.jv(t, jv))>>
+      +Sigma<{FW.Nw{Pair.snd(Array<U32>, U32, Array.get(U32, A, o)), Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 1 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 2 : U32))), Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 3 : U32)))} == FW.enc.words(t, FW.enc.era(t), nd.vi(t, jv)) : FW.Nw}, _ => +Sigma<val.ok(t, AV, nd.vi(t, jv)), _ => nodes.ok(rest, A, AV, (o + 4 : U32), nd.jv(t, jv))>>
 
 # the offset past the nodes' words
 def o4(ts: List<&2, T.TNode>, +o: U32) -> U32:
@@ -149,14 +149,14 @@ def end.ok(e: T.TEnd) -> Data:
 
 # the links' words from offset o as the encoder writes them, each end's
 # code read back
-def links.ok(ls: List<&2, T.TLink>, +tw: LAT.Tree<U32>, +o: U32) -> Data:
+def links.ok(ls: List<&2, T.TLink>, -A: Array<U32>, +o: U32) -> Data:
   match ls:
     case Nil{}:
       Unit
     case Con{l, rest}:
       match l:
         case T.TL{+a, +b}:
-          +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), o)) == FW.enc.end(a) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 1 : U32))) == FW.enc.end(b) : U32}, _ => +Sigma<end.ok(a), _ => +Sigma<end.ok(b), _ => links.ok(rest, tw, (o + 2 : U32))>>>>
+          +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, o)) == FW.enc.end(a) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 1 : U32))) == FW.enc.end(b) : U32}, _ => +Sigma<end.ok(a), _ => +Sigma<end.ok(b), _ => links.ok(rest, A, (o + 2 : U32))>>>>
 
 def o2(ls: List<&2, T.TLink>, +o: U32) -> U32:
   match ls:
@@ -169,12 +169,12 @@ def o2(ls: List<&2, T.TLink>, +o: U32) -> U32:
 # encoder writes them: the header (the counts, the root's end, the size),
 # the counts read back through U32, the root's end read back, the nodes,
 # the links
-def tpl.ok(t: T.Tpl, +tw: LAT.Tree<U32>, +tv: LAT.Tree<V.Val>, +o: U32, +jv: U32) -> Data:
+def tpl.ok(t: T.Tpl, -A: Array<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32) -> Data:
   match t:
     case T.Tpl{+nodes, +links, root, +size}:
       match root:
         case T.TE{+rn, +rp}:
-          +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), o)) == U32.from_nat(List.length(&2, T.TNode, nodes)) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 1 : U32))) == U32.from_nat(List.length(&2, T.TLink, links)) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 2 : U32))) == ((rn * 4 : U32) + rp : U32) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, tw), (o + 3 : U32))) == size : U32}, _ => +Sigma<{U32.to_nat(U32.from_nat(List.length(&2, T.TNode, nodes))) == List.length(&2, T.TNode, nodes) : Nat}, _ => +Sigma<{U32.to_nat(U32.from_nat(List.length(&2, T.TLink, links))) == List.length(&2, T.TLink, links) : Nat}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}, _ => +Sigma<nodes.ok(nodes, tw, tv, (o + 5 : U32), jv), _ => links.ok(links, tw, o4(nodes, (o + 5 : U32)))>>>>>>>>>
+          +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, o)) == U32.from_nat(List.length(&2, T.TNode, nodes)) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 1 : U32))) == U32.from_nat(List.length(&2, T.TLink, links)) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 2 : U32))) == ((rn * 4 : U32) + rp : U32) : U32}, _ => +Sigma<{Pair.snd(Array<U32>, U32, Array.get(U32, A, (o + 3 : U32))) == size : U32}, _ => +Sigma<{U32.to_nat(U32.from_nat(List.length(&2, T.TNode, nodes))) == List.length(&2, T.TNode, nodes) : Nat}, _ => +Sigma<{U32.to_nat(U32.from_nat(List.length(&2, T.TLink, links))) == List.length(&2, T.TLink, links) : Nat}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) / 4 : U32) == rn : U32}, _ => +Sigma<{(((rn * 4 : U32) + rp : U32) % 4 : U32) == rp : U32}, _ => +Sigma<nodes.ok(nodes, A, AV, (o + 5 : U32), jv), _ => links.ok(links, A, o4(nodes, (o + 5 : U32)))>>>>>>>>>
 
 # LAW: the arena's splice of a template (FW.fl.splice) whose words from
 # offset o and values from cursor jv are as the encoder writes them
@@ -202,55 +202,50 @@ law flat_decode:
   for +vd: Nat
   for +o: U32
   for +jv: U32
-  for hp: tpl.ok(t, tw, tv, o, jv)
+  for hp: tpl.ok(t, LAT.fromT(U32, tw), LAT.fromT(V.Val, tv), o, jv)
   {FW.fl.splice(d, FW.Ws{LAT.fromT(U32, tw), wn, cap, wd}, FW.Ws{LAT.fromT(V.Val, tv), vn, vcap, vd}, o) == FW.FlR{S.splice(d, t), FW.Ws{LAT.fromT(U32, tw), wn, cap, wd}, FW.Ws{LAT.fromT(V.Val, tv), vn, vcap, vd}} : FW.FlR}
 
 # The decoder's premises met by the encoder's own output
 # ======================================================
 
-# an array's tree, as LAT.fromT reads it back
-def arr.tree(-A: Data, a: Array<A>) -> LAT.Tree<A>:
-  match a:
-    case ALeaf{x}:
-      LAT.TLeaf{x}
-    case ANode{l, r}:
-      LAT.TNode{arr.tree(A, l), arr.tree(A, r)}
+# an application, two values' nodes with an eraser holding a value, a
+# fan and a bare node between them, and two links: each branch of the
+# value cursor's advance
+def wit.T0(x: V.Val, y: V.Val) -> T.Tpl:
+  T.Tpl{Con{T.TN{R.KAp{}, V.PLvl{0}}, Con{T.TN{R.KData{}, V.PVal{x}}, Con{T.TN{R.KEraN{}, V.PVal{V.VUnit{}}}, Con{T.TF{R.KCopy{}, 3, 1}, Con{T.TN{R.KFree{}, V.PNone{}}, Con{T.TN{R.KData{}, V.PVal{y}}, Nil{}}}}}}}, Con{T.TL{T.TE{0, 1}, T.TE{1, 0}}, Con{T.TL{T.TE{3, 0}, T.TE{5, 0}}, Nil{}}}, T.TE{0, 2}, 6}
 
-# an application, its function's value and a link between them
-def wit.T0(x: V.Val) -> T.Tpl:
-  T.Tpl{Con{T.TN{R.KAp{}, V.PLvl{0}}, Con{T.TN{R.KData{}, V.PVal{x}}, Nil{}}}, Con{T.TL{T.TE{0, 1}, T.TE{1, 0}}, Nil{}}, T.TE{0, 2}, 2}
+def wit.enc(x: V.Val, y: V.Val) -> FW.EncR:
+  FW.enc.tpl(wit.T0(x, y), FW.w.new(~U32, 6n, 0), FW.w.new(~V.Val, 4n, V.VUnit{}), 0)
 
-def wit.enc(x: V.Val) -> FW.EncR:
-  FW.enc.tpl(wit.T0(x), FW.w.new(~U32, 6n, 0), FW.w.new(~V.Val, 4n, V.VUnit{}), 0)
-
-def wit.w(r: FW.EncR) -> LAT.Tree<U32>:
+def wit.w(r: FW.EncR) -> Array<U32>:
   match r:
     case FW.EncOk{f, +o}:
       match f:
         case FW.Fe{w, v}:
           match w:
             case FW.Ws{a, +n, +cap, +d}:
-              arr.tree(U32, a)
+              a
     case FW.EncNo{w, v}:
-      LAT.TLeaf{0}
+      [0 : U32^0n]
 
-def wit.v(r: FW.EncR) -> LAT.Tree<V.Val>:
+def wit.v(r: FW.EncR) -> Array<V.Val>:
   match r:
     case FW.EncOk{f, +o}:
       match f:
         case FW.Fe{w, v}:
           match v:
             case FW.Ws{a, +n, +cap, +d}:
-              arr.tree(V.Val, a)
+              a
     case FW.EncNo{w, v}:
-      LAT.TLeaf{V.VUnit{}}
+      [V.VUnit{} : V.Val^0n]
 
 # LAW: the decoder's premises (tpl.ok) are met by the encoder's own output
-# (FW.enc.tpl) for a small template written to a fresh arena: an
-# application, a value's node and a link between them, so that
+# (FW.enc.tpl) for a small template written to a fresh arena (wit.T0),
+# so that
 # flat_decode's premises hold of a state the program builds, its value
 # read back where the decoder reads it.
 # Record: laws-over-tests
 law flat_decode_met:
   for x: V.Val
-  tpl.ok(wit.T0(x), wit.w(wit.enc(x)), wit.v(wit.enc(x)), 0, 0)
+  for y: V.Val
+  tpl.ok(wit.T0(x, y), wit.w(wit.enc(x, y)), wit.v(wit.enc(x, y)), 0, 0)

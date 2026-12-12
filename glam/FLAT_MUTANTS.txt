@@ -111,3 +111,11 @@ the encoder's header writing the link count where the node count goes
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
 +++
       Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nl), (j + 1 : U32), nn), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
+
+=== value_cursor_kept flat_decode_met
+the encoder's value cursor not advanced past a value, so that the next
+value overwrites it
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, jv}, enc.words(t, era, jv))
