@@ -216,6 +216,23 @@ it alone taught. Add to this file what a new proof teaches.
   with a lemma building it from its parts and one taking each part out
   (the hub's `eq_true_of_and_left`, `eq_true_of_and_right`), so that a
   step lemma takes and returns one equation.
+- **Several premises not all `Bool` as one `Data`**: a recursive
+  premise returning `+Sigma<A, _ => B>` (`A & B` is a `Type`), each
+  equation a component, `Unit` (its value `Unit{}`) at the list's end;
+  taken apart by `match`, `+` on a component used twice
+  (`glam/FLAT_LAWS.bend`, `nodes.ok`, `tpl.ok`).
+- **A premise naming a large constant can crash a failing check's
+  report.** The checker normalizes the context it prints, and
+  `Nat.pow(2n, 32n)` in a premise overflowed its stack, so that a mutant
+  read as a crash, not caught (2026-12-12): state the fact the constant
+  served (`U32.to_nat(U32.from_nat(k)) == k`), or hide the constant
+  behind an equation as the hub does.
+- **Two sides taking apart the same stuck pair differ.** A read of a
+  symbolic array returns a pair neither side can open, and two
+  functions destructuring it are different terms though they compute
+  alike: mirror the array (`LAT.mirror`, taken apart in a def of its
+  own, a computed mirror not matchable in place) so that the read opens
+  (`LAT.get_pair_t`) on both sides (`glam/FLAT_PROOF.bend`, `lk.fl`).
 - **Termination by a potential**: a `Nat` the state determines, what is
   left to do each counted by what it will cost, that each step lowers by
   one at least, under an invariant the steps keep. Give the walk that

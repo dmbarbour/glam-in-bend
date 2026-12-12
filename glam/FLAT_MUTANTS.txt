@@ -47,3 +47,67 @@ the decoder's bare header of the next kind
       SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd(kc), 0), map, i)
 +++
       SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd((kc + 1 : U32)), 0), map, i)
+
+=== nodes_start flat_decode
+the decoder reading the nodes from the header's last word, one early
+--- flat.bend
+  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 5 : U32)}, by)), root, path, top, depth, n)
++++
+  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 4 : U32)}, by)), root, path, top, depth, n)
+
+=== link_port flat_decode
+a link's second end taking its port by the wrong modulus
+--- flat.bend
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 4 : U32)), x, h)
++++
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 2 : U32)), x, h)
+
+=== link_stride flat_decode
+the links read three words apart, not two
+--- flat.bend
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 2 : U32)}
++++
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 3 : U32)}
+
+=== value_word flat_decode
+a value's index read from the node's third word, not its second
+--- flat.bend
+          fl.val(Array.get(V.Val, av, x1), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
++++
+          fl.val(Array.get(V.Val, av, x2), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
+
+=== node_index flat_decode
+the decoder's node index stepping by two, so that the map's entries
+disagree with the list splice's
+--- flat.bend
+              fl.nodes(p, (i + 1 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
++++
+              fl.nodes(p, (i + 2 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
+
+=== root_port flat_decode
+the root's port taken as its node
+--- flat.bend
+      FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root % 4 : U32)}, path, top, depth, n), w, v}
++++
+      FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root / 4 : U32)}, path, top, depth, n), w, v}
+
+=== link_count_word flat_decode
+the link count read from the root's word
+--- flat.bend
+  fl.h1(Array.get(U32, a, (o + 1 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
++++
+  fl.h1(Array.get(U32, a, (o + 2 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
+
+=== value_index_off flat_decode_met
+the encoder giving a value's node the index past its value
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, (jv + 1 : U32)))
+
+=== header_counts_swapped flat_decode_met
+the encoder's header writing the link count where the node count goes
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nl), (j + 1 : U32), nn), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
