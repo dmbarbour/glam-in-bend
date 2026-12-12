@@ -501,7 +501,9 @@ named, and marked there when a rung is built.
       check (`scripts/ladder.py`, `creep`): each hello sample's
       instructions (`scripts/count.sh`) and interactions (`--count`)
       against `glam/creep.txt`, the baseline written by `--rebaseline`
-      from the build of 2026-12-05 (32 samples); a sample past 10% in
+      from the build of 2026-12-05 (32 samples), moved by the
+      performance review of 2026-12-12 to 73a1f13's build (39 samples;
+      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's); a sample past 10% in
       either fails the gate (interactions also past the families' slack
       of 8, a small sample's count a handful), a sample with no baseline
       named. It adds about a second to the ladder. A baseline lowered by
