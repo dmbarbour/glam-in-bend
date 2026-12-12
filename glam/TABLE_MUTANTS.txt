@@ -16,6 +16,26 @@ e = 2n
 b = 16
 d = 1n
 
+=== probe_stop_drops table_find
+the probe's stop handing back a finished probe without its value, so that
+a key found at its home with fuel left over reads as none (16 at slot 0
+of two, valued 5)
+--- freeze.bend
+            case True{}:
+              Hp{a, i, True{}, v}
+            case False{}:
+              hm.at.go(g, b, mask, hm.at.d(False{}, a, b, i, mask, v))
++++
+            case True{}:
+              Hp{a, i, True{}, 0}
+            case False{}:
+              hm.at.go(g, b, mask, hm.at.d(False{}, a, b, i, mask, v))
+>>> witness table_find
+a = Array.set(U32, Array.set(U32, [0 : U32^2n], 0, 16), 1, 5)
+e = 1n
+b = 16
+d = 0n
+
 === model_steps_two table_cycle
 the table's model stepping two slots, not one, so that one step from
 slot 0 of four reaches slot 2

@@ -46,15 +46,15 @@ import ./GROWN_LAWS.bend as GN
 import ./GROWN_PROOF.bend as GNP
 import ./LOOP_LAWS.bend as LP
 import ./LOOP_PROOF.bend as LPP
-import 0x8ae61ec3a6615abd35f196c07232ad28/list.bend as ML
+import ../vendor/bend-mathlib-full/list.bend as ML
 import ./ring_model.bend as RG
 import ./loop_model.bend as LM
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/bend-mathlib-full/equal.bend as ME
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-arrays/proof_base.bend as LAB
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
 
 # the serve's end over the host's words as a mirror's tree
 def fj2.k(w: Array<U32>, a: Array<V.Val>, +d: Nat, +hf: {AD.full(U32, w, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, hwd: {Pair.snd(P.H, Bool, KN.wired_ok(P.H{KM.MG{w}, a})) == True{} : Bool}, +j: U32, +p: U32, +hj: {U32.is_le(P.first(), j) == True{} : Bool}, hjc: {U32.is_lt(j, KMd.word(AD.view(U32, w), d, P.at_wcap())) == True{} : Bool}, hpa: {U32.is_lt(p, KR.kind_arity(P.rk(KMd.word(AD.view(U32, w), d, (j << 2n : U32))))) == True{} : Bool}, +pos: U32, +hpos: {pos == ((j << 2n : U32) + p : U32) : U32}, +hns: {P.is_static(pos) == False{} : Bool}, +q: U32, +n: U32, hfa: {QM.front.at(Q.PdFront{P.H{KM.MG{w}, a}, q, n}, pos) == True{} : Bool}, +th: LAT.Tree<U32>, ah: Array<V.Val>, +dh: Nat, hfh: {AD.full(U32, LAT.fromT(U32, th), dh) == True{} : Bool}, +hdh32: {Nat.is_lt(dh, 32n) == True{} : Bool}, +situ: U32, +I: IM.Ix, +hr: {IM.ix.real(AD.view(U32, LAT.fromT(U32, th)), dh, situ, I) == True{} : Bool}, hi: {IM.ix.inv(I) == True{} : Bool}, +nc: U32, +hn: {KMd.word(AD.view(U32, LAT.fromT(U32, th)), dh, (nc + 2 : U32)) == pos : U32}, +k: U32, +c: U32, +hc: {IM.ix.look(I, q) == Some{c} : Maybe<&2, U32>}) ->

@@ -10,7 +10,7 @@ p='glam/PROOF.bend'; s=open(p).read()
 IMP='import ./proofgen/align/ALIGN.bend as AL\n'
 if IMP in s:
     print('align: present'); raise SystemExit
-anchor='import 0x8ae61ec3a6615abd35f196c07232ad28/u32.bend as MU\n'
+anchor='import ../vendor/bend-mathlib-full/u32.bend as MU\n'
 assert anchor in s
 s=s.replace(anchor, anchor+IMP)
 open(p,'w').write(s)

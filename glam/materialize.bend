@@ -189,6 +189,11 @@ type Sv is Type:
   # finished: its whole template t, which the source's cell takes, later
   # uses splicing it (finished-sources-freeze)
   SvWhole{s: P.H, h: P.H, +n: U32, +m: U32, t: T.Tpl}
+  # the value a call's marker, node b of the source: left to the core,
+  # which makes the call a cell there and serves again, so that every use
+  # shares the call's work, where a copy of the marker would run it once a
+  # use (the Cells plan's cells-freeze.templates.apply.serve)
+  SvCall{s: P.H, h: P.H, +b: U32, +n: U32}
   # corruption a well-formed source and index never reach: a climb that
   # found no position of the index, or a frontier facing the served
   # cursor's own position; the core stops with an error, since the cursor
@@ -318,10 +323,28 @@ def sv.stop(d: KD.D, h: P.H, +acc: U32) -> Sv:
     case KD.D{s, path, +top, +depth, +n, +st}:
       SvStop{KD.D{s, path, top, depth, n, st}, h, (acc + n : U32)}
 
+# whether a node's header is a call's marker: data in the table of the
+# marker's field (kprim.bend's marker_fld; under --apply alone)
+def is_call(+hd: U32) -> Bool:
+  U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && U32.is_eq(P.fld(hd), P.marker_fld())
+
+def sv.val.k(+call: Bool, s: P.H, h: P.H, +situ: U32, +b: U32, +k: U32, +nc: U32, +root: Bool, +n: U32) -> Sv:
+  match call:
+    case True{}:
+      SvCall{s, h, b, n}
+    case False{}:
+      sv.pair(materialize(s, h, situ, b, k, nc, root), n)
+
+# a value at the position, node b: a call's marker left to the core, any
+# other materialized
+def sv.val(r: P.H & U32, h: P.H, +situ: U32, +b: U32, +k: U32, +nc: U32, +root: Bool, +n: U32) -> Sv:
+  (s, +hd) = r
+  sv.val.k(is_call(hd), s, h, situ, b, k, nc, root, n)
+
 def sv.pd(p: Q.Pd, h: P.H, +situ: U32, +k: U32, +nc: U32, +pos: U32) -> Sv:
   match p:
     case Q.PdValue{s, +q, +n}:
-      sv.pair(materialize(s, h, situ, P.base(q), k, nc, U32.is_eq(pos, P.iface())), n)
+      sv.val(P.rd(s, P.base(q)), h, situ, P.base(q), k, nc, U32.is_eq(pos, P.iface()), n)
     case Q.PdFront{s, +q, +n}:
       sv.front.m(R.rg.find(h, situ, q), s, situ, k, nc, q, n)
     case Q.PdCur{s, +x, +n}:
@@ -378,6 +401,7 @@ def serve.from(d: KD.D, h: P.H, +nc: U32, +g: Nat, +f: Nat) -> Sv:
 # a one-net serve's end, as Sv's with the host and the source one net
 type Sv1 is Type:
   S1Ok{h: P.H, +n: U32, +m: U32}
+  S1Call{h: P.H, +b: U32, +n: U32}
   S1Stop{d: KD.D, +n: U32}
   S1Cur{h: P.H, +x: U32, +n: U32}
   S1Bad{h: P.H, +n: U32}
@@ -491,10 +515,21 @@ def sv1.stop(d: KD.D, +acc: U32) -> Sv1:
     case KD.D{h, path, +top, +depth, +n, +st}:
       S1Stop{KD.D{h, path, top, depth, n, st}, (acc + n : U32)}
 
+def sv1.val.k(+call: Bool, h: P.H, +situ: U32, +b: U32, +k: U32, +nc: U32, +root: Bool, +n: U32) -> Sv1:
+  match call:
+    case True{}:
+      S1Call{h, b, n}
+    case False{}:
+      sv1.ok(materialize1(h, situ, b, k, nc, root), n)
+
+def sv1.val(r: P.H & U32, +situ: U32, +b: U32, +k: U32, +nc: U32, +root: Bool, +n: U32) -> Sv1:
+  (h, +hd) = r
+  sv1.val.k(is_call(hd), h, situ, b, k, nc, root, n)
+
 def sv1.pd(p: Q.Pd, +situ: U32, +k: U32, +nc: U32, +pos: U32) -> Sv1:
   match p:
     case Q.PdValue{h, +q, +n}:
-      sv1.ok(materialize1(h, situ, P.base(q), k, nc, U32.is_eq(pos, P.iface())), n)
+      sv1.val(P.rd(h, P.base(q)), situ, P.base(q), k, nc, U32.is_eq(pos, P.iface()), n)
     case Q.PdFront{h, +q, +n}:
       sv1.front.m(R.rg.find(h, situ, q), situ, k, nc, q, n)
     case Q.PdCur{h, +x, +n}:

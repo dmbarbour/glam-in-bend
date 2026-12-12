@@ -1,6 +1,8 @@
 #!/bin/sh
-# Before git records a commit, the gate's quick checks, a dozen seconds at
-# most, the easily missed first (the maintainer, 2026-11-01): the docs
+# Before git records a commit, the gate's quick checks, a dozen seconds
+# where the gate has run (longer, as memory allows, after a change to a
+# file many proofs import), the easily missed first (the maintainer,
+# 2026-11-01): the docs
 # (links, decision records and their index, plan steps and their
 # dispositions), the law history, every generated file matching its
 # generator (`generated-sources`), and the staged Bend files typechecking,

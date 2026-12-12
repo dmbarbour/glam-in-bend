@@ -13,8 +13,8 @@
 # Idempotent. Run as root from the repository root, as the devcontainer's
 # postCreateCommand; scripts/cgroup-delegate.sh is its postStartCommand.
 set -eu
-BEND_VERSION=2.0.39
-BEND_SHA256=6cf462fd8f70b094a4950ebb709a9c4ffd8f1d1189d9cedf1fd63cd5d041c7ab
+BEND_VERSION=2.0.41
+BEND_SHA256=dd76436bd4f9fca944ca3a9afe5c4bfeb1d0049ec82186f174da470ffb73e25b
 BEND_HOME=$HOME/.bend
 TARBALL=/tmp/bend-$BEND_VERSION-linux-x64.tar.gz
 LEAN_VERSION=4.34.0

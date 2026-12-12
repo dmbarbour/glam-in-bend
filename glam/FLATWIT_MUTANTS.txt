@@ -1,0 +1,19 @@
+Mutations of the arena's encoder (glam/flat.bend) that the arena's
+invariant, met by states the code builds, should fail (glam/FLATWIT_LAWS.bend;
+docs/Proving.md; the gate runs scripts/one_law.py --mutants on this file).
+The law is closed: each is caught by its computation.
+cap: 4000 600
+
+=== stride_long flat_inv_met
+the cursor past a node's words one word too far
+--- flat.bend
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
++++
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 5 : U32), jv}
+
+=== value_ahead flat_inv_met
+a value written one past the value cursor, its index the cursor
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, (jv + 1 : U32), x), j, (jv + 1 : U32)}, enc.words(t, era, jv))

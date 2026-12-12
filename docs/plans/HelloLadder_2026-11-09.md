@@ -421,25 +421,34 @@ named, and marked there when a rung is built.
       same bytes with the same counts. `Nat.pow` is now 19% of a
       profile at 800, likely a splice's array depth (`T.depth_for`), a
       constant a splice.
-    - `ladder-measure.names` — planned — the front end is quadratic
-      in a program's definitions. Found measuring `cells-freeze.nested`
+    - `ladder-measure.names` — planned — the front end is quadratic in a
+      program's definitions. Found measuring `cells-freeze.nested`
       (2026-11-13): the `nested_sources` family, one definition added a
       use, costs 21.7M, 109M and 719M instructions at 16, 32 and 64
-      definitions (747M at 64 on main before it), while its
-      interactions grow by 6 a use. 85% of a profile at 64 is the Bend
-      runtime dropping terms (`term_drop`, `span_fade`) under
-      `parse.bytes_eq` and `lower.has_key`: names copied for each
-      comparison of a lookup and dropped after it, each lookup
-      walking every definition. Comparing without copying, or keying
-      the definitions once, should make it linear. On the docket (the
-      maintainer, 2026-11-21: "you mentioned a non-linear front-end cost.
-      Let's get investigating that onto the docket"). Seen again
-      2026-11-21: 74 per cent of `nested_sources` at 32 definitions, and
-      a lambda of n parameters applied to n arguments spends most of its
-      instructions in the same lookups (`parse.bytes_eq`, and
-      `lower.split`, `desugar.without` over the parameters), so names in
-      one scope grow it too, not definitions alone
-      (`cells-freeze.sharing.cursors`).
+      definitions (747M at 64 on main before it), while its interactions
+      grow by 6 a use. 85% of a profile at 64 is the Bend runtime
+      dropping terms (`term_drop`, `span_fade`) under `parse.bytes_eq`
+      and `lower.has_key`: names copied for each comparison of a lookup
+      and dropped after it, each lookup walking every definition.
+      Comparing without copying, or keying the definitions once, should
+      make it linear. On the docket (the maintainer, 2026-11-21: "you
+      mentioned a non-linear front-end cost. Let's get investigating
+      that onto the docket"). Seen again 2026-11-21: 74 per cent of
+      `nested_sources` at 32 definitions, and a lambda of n parameters
+      applied to n arguments spends most of its instructions in the same
+      lookups (`parse.bytes_eq`, and `lower.split`, `desugar.without`
+      over the parameters), so names in one scope grow it too, not
+      definitions alone (`cells-freeze.sharing.cursors`). A cause named
+      (2026-12-06, measuring the Cells plan's
+      `cells-freeze.templates.apply.store`): `cells.fix` in
+      glam/core.bend, which finds the values a function names, runs as
+      many rounds as there are values with no stop at its fixpoint, each
+      round testing every value against every name found, cubic in
+      values: 64 values, each named by one function, cost 343M
+      instructions with no cell forced. Stopped at its fixpoint
+      (2026-12-06): a round finding no name more ends it; the same names
+      found, the ladder's counts unchanged, those 64 values 69.5M
+      instructions from 343M, the rest the lookups above.
     - `ladder-measure.roi` — planned — whether the instructions buy
       enough, and what to trim (the maintainer, 2026-11-22: "I am
       concerned at the number of instructions growing out of control.
@@ -492,7 +501,17 @@ named, and marked there when a rung is built.
       check (`scripts/ladder.py`, `creep`): each hello sample's
       instructions (`scripts/count.sh`) and interactions (`--count`)
       against `glam/creep.txt`, the baseline written by `--rebaseline`
-      from the build of 2026-12-05 (32 samples); a sample past 10% in
+      from the build of 2026-12-05 (32 samples), moved by the
+      performance review of 2026-12-12 to 73a1f13's build (39 samples;
+      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's);
+      start-up apart from operations since (the maintainer, 2026-12-12,
+      the review's question 1: "If you think tracking Bend or glam
+      runtime start-up creep separate from operations creep makes sense
+      and isn't difficult, do so."): a bare probe's count
+      (glam/creep_start.g, `asm.result = ""`) the start-up, a sample's
+      count less it its operations, each failing past 10% (operations
+      also past 5,000 instructions); a start-up past 10% is Bend's or the
+      front end's least, an operations past it the assembler's; a sample past 10% in
       either fails the gate (interactions also past the families' slack
       of 8, a small sample's count a handful), a sample with no baseline
       named. It adds about a second to the ladder. A baseline lowered by

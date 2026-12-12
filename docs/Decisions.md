@@ -79,9 +79,9 @@ IO shell.
   generators (Python, Blend or Bend), marked generated and checked
   reproduced, so that building wants Bend alone.
 - [`vendored-sources`](decisions/vendored-sources.md): third-party code
-  not on the hub, or too costly to import from it, is copied under
-  `vendor/`, a subdirectory per source with its license and origin,
-  indexed.
+  not on the hub, too costly to import from it, or failing under the
+  Bend pinned, is copied under `vendor/` (patched in the last case), a
+  subdirectory per source with its license and origin, indexed.
 - [`hub-laws-reused`](decisions/hub-laws-reused.md): glam's proofs may
   use laws proven in third-party hub packages, imported by hash, their
   statements read before use.
@@ -276,6 +276,14 @@ where the shared lazy state that Bend cannot hold goes.
 - [`finished-sources-freeze`](decisions/finished-sources-freeze.md): a
   wholly finished source's cell reduces to a frozen template, its uses
   splices.
+- [`functions-applied-by-operator`](decisions/functions-applied-by-operator.md):
+  a function value, a net and its arity, is applied by an `Apply`
+  operator, which returns a value; only a raw net is copied into its
+  host, by `Bind >< Data(Net)`.
+- [`functions-share-closed-work`](decisions/functions-share-closed-work.md):
+  a function's closed work shared, the fix judged by that effect; a call
+  against an argument from outside the caller's work, done in its copy;
+  a call's copy bounded whatever came before.
 - [`closed-work-lifted-stopgap`](decisions/closed-work-lifted-stopgap.md):
   a function's closed calls lifted into cells at desugaring, a stopgap
   until its template is a live source.
@@ -321,6 +329,21 @@ where the shared lazy state that Bend cannot hold goes.
   evaluation ahead of demand is an optimization only; fuel stops it
   before it can diverge, and a reflection task blocks it; what it
   leaves stays lazy.
+- [`evaluation-tuned-modulo-reflection`](decisions/evaluation-tuned-modulo-reflection.md):
+  evaluation strategies are tuned freely within observable equivalence
+  modulo reflection; divergence, and how a failure to yield is
+  reported, are reflection's to observe.
+- [`linearity-a-cost-goal`](decisions/linearity-a-cost-goal.md): a cell
+  only where work is shared is a cost goal, not a property; cheaper or
+  linear cells are as good an answer as a rule at the call layer.
+- [`implicit-optimizations-least-surprise`](decisions/implicit-optimizations-least-surprise.md):
+  an optimization the evaluator chooses is easy to see where it
+  applies, robust to refactoring, bounded in its worst case; otherwise
+  an annotation asks for it.
+- [`shared-work-then-cheap-templates`](decisions/shared-work-then-cheap-templates.md):
+  a definition is a shared cell while it holds shared lazy work, then a
+  finished template in a form cheap to share; early evaluation or an
+  annotation reaches that shape sooner.
 - [`packed-texts-and-binaries`](decisions/packed-texts-and-binaries.md):
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared

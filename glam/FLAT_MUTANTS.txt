@@ -1,0 +1,297 @@
+Mutations of the arena's codec (glam/flat.bend), each naming the laws of
+glam/FLAT_LAWS.bend it should fail (docs/Proving.md; the gate runs
+scripts/one_law.py --mutants on this file). None has a witness: the law
+equates two heaps built as terms over a symbolic state, so that each is
+caught by its proof alone:
+cap: 2000 300
+
+=== level_tag node_codec
+a level's node written with the lift's tag, so that the decoder reads it
+as a lift
+--- flat.bend
+      Nw{((kc * 8 : U32) + 3 : U32), n, 0, 0}
++++
+      Nw{((kc * 8 : U32) + 4 : U32), n, 0, 0}
+
+=== eraser_test node_codec
+the encoder telling erasers by the wrong code
+--- flat.bend
+      U32.is_eq((N.kcode(k) .|. 1 : U32), 7)
++++
+      U32.is_eq((N.kcode(k) .|. 1 : U32), 5)
+
+=== lift_up_inverted node_codec
+a lift's direction written inverted
+--- flat.bend
+      Nw{((kc * 8 : U32) + 4 : U32), n, b2u(up), by}
++++
+      Nw{((kc * 8 : U32) + 4 : U32), n, b2u(Bool.not(up)), by}
+
+=== fan_level_unraised node_codec
+a fan node's level not raised by the application's
+--- flat.bend
+      SC.sp.put(SC.sp.fan(True{}, h, 0, kc, x1, V.raise_lvl(by, x2)), map, i)
++++
+      SC.sp.put(SC.sp.fan(True{}, h, 0, kc, x1, x2), map, i)
+
+=== level_word node_codec
+the decoder raising a level's node from the wrong word
+--- flat.bend
+      SC.sp.put(SC.sp.place(True{}, P.err_if(P.too_big((x1 + by : U32)), h), 0, P.hd(kc, (x1 + by : U32)), 0), map, i)
++++
+      SC.sp.put(SC.sp.place(True{}, P.err_if(P.too_big((x1 + by : U32)), h), 0, P.hd(kc, (x2 + by : U32)), 0), map, i)
+
+=== bare_kind node_codec
+the decoder's bare header of the next kind
+--- flat.bend
+      SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd(kc), 0), map, i)
++++
+      SC.sp.put(SC.sp.place(True{}, h, 0, P.bare_hd((kc + 1 : U32)), 0), map, i)
+
+=== nodes_start flat_decode
+the decoder reading the nodes from the header's last word, one early
+--- flat.bend
+  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 5 : U32)}, by)), root, path, top, depth, n)
++++
+  fl.walk(fl.links(U32.to_nat(nl), fl.nodes(U32.to_nat(nn), 0, Fr{w, v, SC.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, (o + 4 : U32)}, by)), root, path, top, depth, n)
+
+=== link_port flat_decode
+a link's second end taking its port by the wrong modulus
+--- flat.bend
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 4 : U32)), x, h)
++++
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 2 : U32)), x, h)
+
+=== link_stride flat_decode
+the links read three words apart, not two
+--- flat.bend
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 2 : U32)}
++++
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 3 : U32)}
+
+=== value_word flat_decode
+a value's index read from the node's third word, not its second
+--- flat.bend
+          fl.val(Array.get(V.Val, av, x1), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
++++
+          fl.val(Array.get(V.Val, av, x2), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
+
+=== node_index flat_decode
+the decoder's node index stepping by two, so that the map's entries
+disagree with the list splice's
+--- flat.bend
+              fl.nodes(p, (i + 1 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
++++
+              fl.nodes(p, (i + 2 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
+
+=== root_port flat_decode
+the root's port taken as its node
+--- flat.bend
+      FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root % 4 : U32)}, path, top, depth, n), w, v}
++++
+      FlR{S.sp.walk(s, T.TE{(root / 4 : U32), (root / 4 : U32)}, path, top, depth, n), w, v}
+
+=== link_count_word flat_decode
+the link count read from the root's word
+--- flat.bend
+  fl.h1(Array.get(U32, a, (o + 1 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
++++
+  fl.h1(Array.get(U32, a, (o + 2 : U32)), wn, cap, wd, v, h, path, top, depth, n, by, nn, o)
+
+=== value_index_off flat_decode_met flat_encode
+the encoder giving a value's node the index past its value
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, (jv + 1 : U32)))
+
+=== header_counts_swapped flat_decode_met flat_encode
+the encoder's header writing the link count where the node count goes
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nl), (j + 1 : U32), nn), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
+
+=== value_cursor_kept flat_decode_met flat_encode
+the encoder's value cursor not advanced past a value, so that the next
+value overwrites it
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, jv}, enc.words(t, era, jv))
+
+=== node_words_swapped flat_encode flat_decode_met
+a node's third and fourth words written each at the other's place
+--- flat.bend
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
++++
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 3 : U32), x2), (j + 2 : U32), x3), av, (j + 4 : U32), jv}
+
+=== node_stride flat_encode
+the cursor past a node's words one word too far
+--- flat.bend
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 4 : U32), jv}
++++
+          Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, x0), (j + 1 : U32), x1), (j + 2 : U32), x2), (j + 3 : U32), x3), av, (j + 5 : U32), jv}
+
+=== link_write_stride flat_encode
+the cursor past a link's words one word too far
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 2 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, a, j, x), (j + 1 : U32), y), av, (j + 3 : U32), jv}
+
+=== header_made_over_size flat_encode flat_keep_self
+the header's count of nodes made written over its size
+--- flat.bend
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 4 : U32), made), av, (j + 5 : U32), jv}
++++
+      Fc{Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, a, j, nn), (j + 1 : U32), nl), (j + 2 : U32), root), (j + 3 : U32), size), (j + 3 : U32), made), av, (j + 5 : U32), jv}
+
+=== value_written_ahead flat_encode
+a value written one past the value cursor, its index the cursor
+--- flat.bend
+              fc.w4(Fc{a, Array.set(V.Val, av, jv, x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
++++
+              fc.w4(Fc{a, Array.set(V.Val, av, (jv + 1 : U32), x), j, (jv + 1 : U32)}, enc.words(t, era, jv))
+
+=== offset_is_fill flat_new flat_keep_self
+the encoder returning the words' fill after the template as its offset
+--- flat.bend
+      EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, o}
++++
+      EncOk{Fe{Ws{a, j, cap, d}, Ws{av, jv, vcap, vd}}, j}
+
+=== decode_off_by_one flat_new
+the first splice decoding one word past the template's offset
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, (o + 1 : U32)), Array.set(U32, ix, k, (o + 3 : U32)), icap)
+
+=== room_test_wraps flat_new flat_keep_shape
+room tested by a sum that can wrap, as before the tests were made exact
+--- flat.bend
+      WF{U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32)), Ws{a, n, cap, d}}
++++
+      WF{U32.is_le((n + m : U32), cap), Ws{a, n, cap, d}}
+
+=== capacity_past_depth flat_new flat_keep_shape
+growth giving a capacity twice the array's
+--- flat.bend
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
++++
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 2n))), Nat.add(d, 1n)}
+
+=== words_undercounted flat_new
+the words' count taking one word a link, not two
+--- flat.bend
+      +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))
++++
+      +need = Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 1n)))
+
+=== hit_old_offset flat_splice
+the hot path decoding at the offset as it was before the refused state
+--- flat.bend
+      as.fin(fl.splice(d, w, v, (o2 - 3 : U32)), ix, icap)
++++
+      as.fin(fl.splice(d, w, v, (o2 - 2 : U32)), ix, icap)
+
+=== refused_taken_copied flat_splice
+a refused entry's state taken for a copy's
+--- flat.bend
+  as.hit(U32.is_gt(o2, 2), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
++++
+  as.hit(U32.is_gt(o2, 1), U32.is_eq(o2, 1), t, d, ix, icap, w, v, k, o2, made)
+
+=== growth_past_limit flat_keep_shape
+growth allowed one doubling past depth 30, which the arena's shape bounds
+--- flat.bend
+      w.room(~T, Nat.sub(30n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
++++
+      w.room(~T, Nat.sub(31n, d), w.fits(~T, Ws{a, n, cap, d}, m), m, z)
+
+=== copy_index_old_offset flat_keep_self
+a copy's index entry written as its offset plus 2, as before the refused state
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 2 : U32)), icap)
+
+=== copy_short flat_keep
+growth copying one entry fewer than the fill, so that the last word of the
+last template copied is lost
+--- flat.bend
+      Ws{w.copy(~T, U32.to_nat(n), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
++++
+      Ws{w.copy(~T, U32.to_nat((n - 1 : U32)), 0, WC{a, Array.new(T, Nat.add(d, 1n), z)}), n, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), Nat.add(d, 1n)}
+
+=== index_neighbour flat_keep
+a copy's index entry written at the next handle's place, over its entry
+--- flat.bend
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, k, (o + 3 : U32)), icap)
++++
+          as.fin(fl.splice(d, w, v, o), Array.set(U32, ix, (k + 1 : U32), (o + 3 : U32)), icap)
+
+=== write_overlap flat_keep
+a template's words started one word early, over the last template's last word
+--- flat.bend
+          enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, n, vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
++++
+          enc.fin(fc.links(links, fc.nodes(nodes, fc.hdr(Fc{a, av, (n - 1 : U32), vn}, nn, nl, root, size, made))), cap, d, vcap, vd, n)
+
+=== need_count_word flat_need
+the lookup reading the count of nodes made one word past the header's fifth
+--- flat.bend
+          an.made(Array.get(U32, wa, (o + 4 : U32)), wn, cap, wd, v, d, ix, icap, o)
++++
+          an.made(Array.get(U32, wa, (o + 5 : U32)), wn, cap, wd, v, d, ix, icap, o)
+
+=== need_refused_copied flat_need
+the lookup taking a refused entry for a copied one
+--- flat.bend
+  an.k(U32.is_gt(o2, 2), d, ix, icap, w, v, o2)
++++
+  an.k(U32.is_gt(o2, 1), d, ix, icap, w, v, o2)
+
+=== need_old_offset flat_need
+the lookup decoding at the offset as it was before the refused state
+--- flat.bend
+          +o = (o2 - 3 : U32)
++++
+          +o = (o2 - 2 : U32)
+
+=== start_index_dirty flat_start
+a fresh arena's index with every entry marked copied at offset 0
+--- flat.bend
+  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 0), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(~U32, 6n, 0), w.new(~V.Val, 4n, V.VUnit{})}
++++
+  Ar{Array.new(U32, T.depth_for(31n, n0, 0n), 3), U32.from_nat(Nat.pow(2n, T.depth_for(31n, n0, 0n))), w.new(~U32, 6n, 0), w.new(~V.Val, 4n, V.VUnit{})}
+
+=== start_capacity_twice flat_start
+a fresh array's capacity twice its size
+--- flat.bend
+  Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, d)), d}
++++
+  Ws{Array.new(T, d, z), 0, U32.from_nat(Nat.pow(2n, Nat.add(d, 1n))), d}
+
+=== fit_root_skipped flat_new
+the encoder's ends' test leaving the root out
+--- flat.bend
+      enc.fit(end.fit(root) && ends.fit(links), T.Tpl{nodes, links, root, size}, w, v, made)
++++
+      enc.fit(ends.fit(links), T.Tpl{nodes, links, root, size}, w, v, made)
+
+=== fit_port_unread flat_splice
+the ends' test reading back each end's node but not its port
+--- flat.bend
+      U32.is_eq((((n * 4 : U32) + p : U32) / 4 : U32), n) && U32.is_eq((((n * 4 : U32) + p : U32) % 4 : U32), p)
++++
+      U32.is_eq((((n * 4 : U32) + p : U32) / 4 : U32), n) && True{}
+
+=== fit_first_link_only flat_keep_self
+the ends' test stopping at the first link
+--- flat.bend
+          end.fit(a) && (end.fit(b) && ends.fit(rest))
++++
+          end.fit(a) && end.fit(b)

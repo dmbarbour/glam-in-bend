@@ -81,7 +81,10 @@ def hm.at.d(+done: Bool, a: Array<U32>, +b: U32, +i: U32, +mask: U32, +v: U32) -
     case False{}:
       hm.at.k(Array.get(U32, a, (i << 1n : U32)), b, i, mask)
 
-# base b's slot probed for: its own, or the first empty one
+# base b's slot probed for: its own, or the first empty one. The probe
+# stops there, so that a lookup costs its run of slots, not the table,
+# and a freeze of m nodes m lookups, not m squared (cells-freeze.probe);
+# the proofs model it walking its fuel out, a finished probe kept
 def hm.at.go(f: Nat, +b: U32, +mask: U32, p: Hp) -> Hp:
   match f:
     case 0n:
@@ -89,7 +92,11 @@ def hm.at.go(f: Nat, +b: U32, +mask: U32, p: Hp) -> Hp:
     case 1n+g:
       match p:
         case Hp{a, +i, +done, +v}:
-          hm.at.go(g, b, mask, hm.at.d(done, a, b, i, mask, v))
+          match done:
+            case True{}:
+              Hp{a, i, True{}, v}
+            case False{}:
+              hm.at.go(g, b, mask, hm.at.d(False{}, a, b, i, mask, v))
 
 def hm.at(r: Array<U32> & U32, +b: U32) -> Hp:
   (a, +mask) = r

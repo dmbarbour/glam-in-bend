@@ -11,7 +11,7 @@ import ../spike/val.bend as V
 import ../spike/knet.bend as KN
 import ../spike/krules.bend as KR
 import ../spike/kmodel.bend as KMd
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: positioned demand's frontier faces the position
 # (cursor-laws.noself.frontier.faces): when a source demanded at a

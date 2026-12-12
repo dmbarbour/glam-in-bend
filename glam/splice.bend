@@ -80,6 +80,135 @@ def splice(d: KD.D, t: T.Tpl) -> KD.D:
         case T.Tpl{nodes, links, root, +size}:
           sp.leaf(KS.d.at(h, top), path, top, depth, n, nodes, links, root, size)
 
+# A call's recipe
+# ===============
+#
+# (the Cells plan's cells-freeze.templates.apply.thunk.stop; moved here
+# from glam/core.bend with cheap.recipes, so that the direct write's law
+# names it without the core) A call that gathered the function's handle
+# and its values: its recipe, the function's value applied to them, a
+# template of its own, which a call made a cell keeps (glam/core.bend)
+
+def rc.datas(xs: List<&2, V.Val>) -> List<&2, T.TNode>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, rest}:
+      Con{T.TN{R.KData{}, V.PVal{x}}, rc.datas(rest)}
+
+def rc.aps(k: Nat) -> List<&2, T.TNode>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{T.TN{R.KAp{}, V.PLvl{0}}, rc.aps(p)}
+
+def rc.prev(+first: Bool, +i: U32) -> T.TEnd:
+  match first:
+    case True{}:
+      T.TE{0, 0}
+    case False{}:
+      T.TE{(i - 1 : U32), 2}
+
+# the applications i to n: each one's function the last's result (the
+# first's, the function's leaf, node 0), its argument the data node n + i
+def rc.links(k: Nat, +i: U32, +n: U32) -> List<&2, T.TLink>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      Con{T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}, Con{T.TL{T.TE{i, 1}, T.TE{(n + i : U32), 0}}, rc.links(p, (i + 1 : U32), n)}}
+
+# the recipe's template, n values
+def rc.tpl.t(+n: U32, f: V.Val, rest: List<&2, V.Val>) -> T.Tpl:
+  T.Tpl{Con{T.TN{R.KData{}, V.PVal{f}}, List.append(&2, T.TNode, rc.aps(U32.to_nat(n)), rc.datas(rest))}, rc.links(U32.to_nat(n), 1, n), T.TE{n, 2}, ((2 * n : U32) + 1 : U32)}
+
+# A call's recipe written straight into the heap
+# ==============================================
+#
+# (the Cells plan's cells-freeze.templates.apply.cheap.recipes) What
+# splice makes of a call's recipe, rc.tpl.t(k, f, rest) (above),
+# without the recipe: the same writes in the same order, so that the heap
+# is the one rc.tpl.t's splice gives. Its nodes made in the recipe's order,
+# each as SC.sp.nodes makes it: the function's value (node 0), the k
+# applications (1 to k), the k values the call gathered (k + 1 to 2k);
+# then rc.links' links in theirs, for each application its function port
+# to the last one's result (the first's to the function's value), then
+# its argument port to its value; then the root, the last application's
+# result, linked where demand stopped. The splice's own state carried,
+# its map of indices among it, each node and link made on the spot where
+# the splice reads it from the recipe's lists, so that its law, for any
+# count of values, is a list's fusion (glam/CALL_LAWS.bend); no recipe
+# built, read or dropped.
+
+# the splice's own state, its heap and map of indices, and the index of
+# the node made next
+type CwI is Type:
+  CwI{s: SC.Sp, +i: U32}
+
+# the applications, k of them, each made at the next index as
+# SC.sp.nodes makes rc.aps' nodes
+def cw.aps(k: Nat, c: CwI, +by: U32) -> CwI:
+  match k:
+    case 0n:
+      c
+    case 1n+p:
+      match c:
+        case CwI{s, +i}:
+          cw.aps(p, CwI{SC.sp.node_at(s, T.TN{R.KAp{}, V.PLvl{0}}, i, by), (i + 1 : U32)}, by)
+
+# the values, as SC.sp.nodes makes rc.datas' nodes from index i
+def cw.vals(vs: List<&2, V.Val>, +i: U32, s: SC.Sp, +by: U32) -> SC.Sp:
+  match vs:
+    case Nil{}:
+      s
+    case Con{v, rest}:
+      cw.vals(rest, (i + 1 : U32), SC.sp.node_at(s, T.TN{R.KData{}, V.PVal{v}}, i, by), by)
+
+# rc.links' links, as SC.sp.links makes them
+def cw.links(k: Nat, +i: U32, +nr: U32, s: SC.Sp) -> SC.Sp:
+  match k:
+    case 0n:
+      s
+    case 1n+p:
+      cw.links(p, (i + 1 : U32), nr, SC.sp.link(SC.sp.link(s, T.TL{T.TE{i, 0}, rc.prev(U32.is_eq(i, 1), i)}), T.TL{T.TE{i, 1}, T.TE{(nr + i : U32), 0}}))
+
+def cw.mid(c: CwI, rest: List<&2, V.Val>, +nr: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
+  match c:
+    case CwI{s, +i}:
+      sp.walk(cw.links(U32.to_nat(nr), 1, nr, cw.vals(rest, i, s, by)), T.TE{nr, 2}, path, top, depth, n)
+
+# sp.copy of rc.tpl.t(nr, f, rest)'s nodes, links and root, the nodes
+# and links made where sp.copy reads them from the recipe's lists
+def cw.copy(h: P.H, f: V.Val, rest: List<&2, V.Val>, +nr: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +by: U32) -> KD.D:
+  cw.mid(cw.aps(U32.to_nat(nr), CwI{SC.sp.node_at(SC.Sp{h, [0 : U32^T.depth_for(31n, ((2 * nr : U32) + 1 : U32), 0n)]}, T.TN{R.KData{}, V.PVal{f}}, 0, by), (0 + 1 : U32)}, by), rest, nr, path, top, depth, n, by)
+
+def cw.top(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
+  (h, +hd) = q
+  cw.copy(h, f, rest, nr, path, top, depth, n, sp.by(hd))
+
+# the leaf's entry dropped, the leaf freed, as sp.word
+def cw.word(q: P.H & U32, +hb: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
+  (h, +w) = q
+  cw.top(P.rd(P.free(P.drop(h, P.form(hb), w), leaf), top), path, top, depth, n, f, rest, nr)
+
+def cw.hb(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +leaf: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
+  (h, +hb) = q
+  cw.word(P.rd(h, (leaf + 2 : U32)), hb, path, top, depth, n, leaf, f, rest, nr)
+
+def cw.leaf(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
+  (h, +leaf) = q
+  cw.hb(P.rd(h, leaf), path, top, depth, n, leaf, f, rest, nr)
+
+# the call whose function's value is f and whose values are rest, its
+# recipe of nr values (glam/core.bend passes their count), written where
+# d waits, d stopped at its marker (state 2): S.splice of rc.tpl.t(nr, f,
+# rest), for any nr (glam/CALL_LAWS.bend, call_any)
+def splice.call(d: KD.D, f: V.Val, rest: List<&2, V.Val>, +nr: U32) -> KD.D:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      cw.leaf(KS.d.at(h, top), path, top, depth, n, f, rest, nr)
+
 # A finished demand whose root faces a data node holding a handle, as when
 # a function returns a value's leaf (kernel.bend reads a result from the
 # interface's peer alike): the handle, with the demand set as if stopped at

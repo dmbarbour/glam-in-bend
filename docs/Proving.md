@@ -216,6 +216,59 @@ it alone taught. Add to this file what a new proof teaches.
   with a lemma building it from its parts and one taking each part out
   (the hub's `eq_true_of_and_left`, `eq_true_of_and_right`), so that a
   step lemma takes and returns one equation.
+- **Several premises not all `Bool` as one `Data`**: a recursive
+  premise returning `+Sigma<A, _ => B>` (`A & B` is a `Type`), each
+  equation a component, `Unit` (its value `Unit{}`) at the list's end;
+  taken apart by `match`, `+` on a component used twice
+  (`glam/FLAT_LAWS.bend`, `nodes.ok`, `tpl.ok`).
+- **A premise naming a large constant can crash a failing check's
+  report.** The checker normalizes the context it prints, and
+  `Nat.pow(2n, 32n)` in a premise overflowed its stack, so that a mutant
+  read as a crash, not caught (2026-12-12): state the fact the constant
+  served (`U32.to_nat(U32.from_nat(k)) == k`), or hide the constant
+  behind an equation as the hub does.
+- **Two sides taking apart the same stuck pair differ.** A read of a
+  symbolic array returns a pair neither side can open, and two
+  functions destructuring it are different terms though they compute
+  alike: mirror the array (`LAT.mirror`, taken apart in a def of its
+  own, a computed mirror not matchable in place) so that the read opens
+  (`LAT.get_pair_t`) on both sides (`glam/FLAT_PROOF.bend`, `lk.fl`).
+- **Reads after writes at a cursor.** Compare positions through their
+  values: `U32.to_nat(c + k)` is `Nat.add(U32.to_nat(c), k)` below the
+  capacity (the hub's `u32_add_exact`, bounded by `u32_to_nat_lt` of the
+  capacity word), and two positions below a capacity of 2^d have slots
+  apart when their values differ (`slot_small`). `Nat.add` recurses on
+  its first argument, so keep the cursor's value on the left and compare
+  sums by a shift lemma (`cmp.shift`, by induction on the shared
+  summand). Carry the room left as one premise, the cursor's value plus
+  the words still to write within the capacity, and step it by
+  associativity (`glam/FLAT_PROOF.bend`, `step.b`, `k4`, `kn.w`).
+- **An induction over a state holding arrays takes each array's mirror**
+  as a parameter, takes it apart at each step and passes the next
+  array's mirror on (ENTRY_PROOF's `kg`); a lemma needing a generic state
+  is a wrapper that matches it and calls the explicit form, since defs
+  are checked in order and cannot call each other. An array that only
+  rides along goes to an erased parameter as any term (`nd.av(t, AV,
+  cv)`), no mirror needed. A `match` comes before any local statement,
+  a mirror's taking apart among them.
+- **A rewrite normalizes its goal where a transport does not.** A goal
+  holding `U32.to_nat(U32.from_nat(k))` overflowed the checker under a
+  `%` rewrite and checked when the fact was carried by `LAB.subst` with
+  a motive (`glam/FLAT_PROOF.bend`, `cap.le.k`, `cap.of`); prefer the
+  transport where a goal holds a term near a big constant.
+- **Name an array once per type.** BendTT's kernel takes no λ that uses
+  a variable of a type whose fields are not `Data` twice, though the
+  checker does: a premise reading the arena's index twice
+  (`ent.ok(U32.is_gt(x, 2), x, …)`, x a read of the index) and a `subst`
+  motive doing the same passed `--check-only` and were refused by the
+  verdict alone ("out of scope"). Wrap the reads behind one argument
+  (`ent.ok(x, …)` computing the test inside), and run the verdict before
+  a commit, never the check alone.
+- **A spike calling another law imports that law's proof file**, or the
+  checker refuses the call as a def without a body.
+- **A spike importing a laws file with open laws** ends "N TODOs found"
+  when all else checks, the checker reporting errors first; check a
+  deliberately broken copy once before trusting a fast pass.
 - **Termination by a potential**: a `Nat` the state determines, what is
   left to do each counted by what it will cost, that each step lowers by
   one at least, under an invariant the steps keep. Give the walk that
@@ -446,6 +499,36 @@ it alone taught. Add to this file what a new proof teaches.
   constructor before the comparison computes. `Nat.sub` does too:
   `Nat.sub(1n+a, 1n)` stops at `Nat.sub(a, 0n)` for a symbolic `a`,
   rewritten by a two-case lemma (`sub0`, `glam/FREEZE_PROOF.bend`).
+- **A fast version that makes the specification's writes in its order
+  is proved equal by computation.** The direct write of a call
+  (`S.splice.call`) makes the recipe splice's own writes in its order,
+  so that each side reduces to the other's terms except where a heap
+  read or a node made on a symbolic heap gives a pair nothing takes
+  apart: one helper a step, matching that pair and passing the next on,
+  states both sides as the code leaves them there. At a closed count the
+  splice's map of indices is an array literal, and its reads at literal
+  indices compute in the checker, so the last step, every link and the
+  root read back through the map, is `{==}` (glam/CALL_PROOF.bend, the
+  verdict a minute). Ordering the fast version's writes as the
+  specification's cost 0.9% of the 11.4% it saved; writes reordered
+  would want laws that they commute. A load from `P.h_new()` checks so
+  in Bend's checker but runs BendTT's kernel out of fuel, which
+  normalizes the 512-word heap: state such a law over any heap and its
+  interface, the step that makes them a premise left out
+  (glam/LOAD_PROOF.bend).
+- **A fast version carrying the specification's state is proved for
+  any size by fusion.** The direct write first kept its nodes'
+  references in lists where the splice keeps a map of indices, and so
+  was proved only at closed sizes, where the map is a literal. Made to
+  carry the splice's own state, the map among it, and to make each node
+  and link where the splice reads one from its lists, it is the splice
+  but for those lists, and its law for any size is three inductions,
+  each a step of the specification's fold against a step of the write
+  (`ca.aps`, `cv.vals`, `cl.links` in glam/CALL_PROOF.bend), no read of
+  the map reasoned about; the write came out 0.6% cheaper. The state, a
+  heap and arrays, is taken erased by each fusion lemma (`-s`), named
+  in types and erased arguments alone, so that two rewrites over it do
+  not consume it twice.
 - **A def is opaque before its definition.** A lemma whose premise
   names a def written later in the file sees it unreduced ("expected
   `FM.lks.far(...)`, observed `inv.jl(...)`"): define the predicate

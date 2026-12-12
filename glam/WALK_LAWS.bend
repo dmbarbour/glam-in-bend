@@ -18,7 +18,7 @@ import ./freeze_model.bend as FM
 import ./ring_model.bend as RG
 import ./serve_model.bend as SV
 import ./splice_model.bend as SM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: the walk meets each node once (cursor-laws.materializer.template.walk.tree.once):
 # freeze_tree's walk from a root v, a base in range, over a source the

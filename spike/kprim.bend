@@ -947,13 +947,155 @@ def put.fun.go(args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H
     case _:
       pw.tab(tab_put(h, v), benc(op, need))
 
+# A call's marker (val.bend's op 8 saturated, the Cells plan's
+# cells-freeze.templates.apply.thunk.stop) is an entry whose field is 8, so
+# that demand knows it from the header alone (need_at) and stops
+# there for the core to make the call a cell; its stand-in for a handle in
+# a need, a handle no book reaches.
+def marker_fld() -> U32:
+  8
+
+def marker_k() -> U32:
+  4294967294
+
+def is_marker(+op: U32, +need: U32) -> Bool:
+  U32.is_eq(op, 8) && U32.is_eq(need, 0)
+
+# A function value, val.bend's apply builtin still collecting, is an entry
+# whose field is 9 (the Cells plan's cells-freeze.templates.apply.thunk.exempt),
+# so that the operator an application makes of it, which takes its
+# payload, is known from its header: a call collects its arguments as the
+# values they are, a handle unforced (need_at).
+def apply_fld() -> U32:
+  9
+
+# A function value short of more than one value is an entry whose field
+# is 10 (the Cells plan's cells-freeze.templates.apply.linear.last), its
+# operator stopping at a call's marker for the core to make the call a
+# cell; only the operator taking a function value's last value, of field
+# 9, collects a call's marker unforced, the call it completes holding it.
+# So no value holds a call but a call's own marker, and no operator's
+# payload holds one: values that held calls were copied by every rule and
+# serve that copies a payload, each taught to stop after the fact
+# (docs/reviews/CallSafety_2026-12-09.md, F1 to F3).
+def more_fld() -> U32:
+  10
+
+# a field of the apply family: a call's operator, collecting handles
+# unforced
+def apply_fam(+f: U32) -> Bool:
+  U32.is_eq(f, 9) || U32.is_eq(f, 10)
+
+def entry_fld.a(+ap: Bool, +last: Bool) -> U32:
+  match ap last:
+    case True{} True{}:
+      apply_fld()
+    case True{} False{}:
+      more_fld()
+    case False{} _:
+      0
+
+def entry_fld.k(+mk: Bool, +op: U32, +need: U32) -> U32:
+  match mk:
+    case True{}:
+      marker_fld()
+    case False{}:
+      entry_fld.a(U32.is_eq(op, 8), U32.is_eq(need, 1))
+
+# the field of a builtin held as an entry: 0, but a call's marker's, a
+# function value's taking its last value, and one's short of more
+def entry_fld(+op: U32, +need: U32) -> U32:
+  entry_fld.k(is_marker(op, need), op, need)
+
+# What meets a value, for the need test: a call's operator taking its
+# last value, collecting it unforced, a call's marker among them; one
+# short of more, collecting a handle unforced and stopping at a marker; a
+# lift, passing data; a copy; an application or a strict operator, which
+# take a value at once; any other. A class of headers as a datatype, so
+# that a law on the test costs a computation once the meeting node's
+# premises are rewritten in (docs/Proving.md, "A class of values is a
+# datatype").
+type Nk is Data:
+  NkCall{}
+  NkMore{}
+  NkLift{}
+  NkCopy{}
+  NkForce{}
+  NkOther{}
+
+def is_copy(+k: U32) -> Bool:
+  U32.is_eq(k, 3) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
+
+def nk.k(+call: Bool, +more: Bool, +lift: Bool, +copy: Bool, +force: Bool) -> Nk:
+  match call more lift copy force:
+    case True{} _ _ _ _:
+      NkCall{}
+    case False{} True{} _ _ _:
+      NkMore{}
+    case False{} False{} True{} _ _:
+      NkLift{}
+    case False{} False{} False{} True{} _:
+      NkCopy{}
+    case False{} False{} False{} False{} True{}:
+      NkForce{}
+    case False{} False{} False{} False{} False{}:
+      NkOther{}
+
+def nk(+ha: U32) -> Nk:
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+
+def table_data(+hb: U32) -> Bool:
+  U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)
+
+def need_at.k(k: Nk, +hb: U32) -> Bool:
+  match k:
+    case NkCall{}:
+      False{}
+    case NkMore{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
+    case NkLift{}:
+      False{}
+    case NkCopy{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
+    case NkForce{}:
+      table_data(hb)
+    case NkOther{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
+
+# whether a pair needs the core before it can rewrite, its headers' alone
+# (kdemand.blend's walk; HeapModel's "Forcing"): an application or a
+# strict operator meeting data in the table, a handle to force or a call's
+# marker to splice or make a cell (the Cells plan's
+# cells-freeze.templates.apply.thunk.stop, .splice); a copy, a call's
+# operator short of more values, or any other node meeting a call's
+# marker, which the core makes a cell, shared by the copies (.linear.last).
+# A call's operator taking its last value collects every value unforced,
+# a handle or a call's marker alike, and a lift passes data, a marker too
+# (.thunk.exempt, .linear; CALL_LAWS.bend's call_args_unforced,
+# more_stops_at_calls, lifts_pass, copies_stop_at_calls).
+def need_at(+ha: U32, +hb: U32) -> Bool:
+  need_at.k(nk(ha), hb)
+
+# whether a call's value, met by the node whose header is hd at top, is
+# taken at once, the call spliced there (glam/core.bend's call.at; the
+# Cells plan's cells-freeze.templates.apply.splice): at a net's interface,
+# by an application or by an operator other than a call's. A call
+# collecting the value as an argument holds it lazily, so that no
+# argument turns strict; a copy or a control holds it for others, and
+# the site's level, which a splice beneath them would need, was dropped
+# when the application became the operator (the CallSplice review of
+# 2026-12-09, F4): each makes the call a cell, whose handle the copies
+# share (CALL_LAWS.bend's collected_call_kept, held_call_shared).
+def call_at_once(+top: U32, +hd: U32) -> Bool:
+  U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && Bool.not(apply_fam(fld(hd))))
+
 # a builtin encoded when its op and need fit the field, else an entry
 def put.fun(fits: Bool, args: List<&2, V.Val>, h: H, +op: U32, +need: U32, v: V.Val) -> H & PW:
   match fits:
     case True{}:
       put.fun.go(args, h, op, need, v)
     case False{}:
-      pw.tab(tab_put(h, v), 0)
+      pw.tab(tab_put(h, v), entry_fld(op, need))
 
 # a value in the form a node holds it: a number; a builtin, its op and
 # need in the field, none or one number collected in the node, else an
@@ -1124,6 +1266,8 @@ def lazy.v(v: V.Val, h: H) -> Lz:
   match v:
     case V.VLazy{+k}:
       Lz{h, True{}, k}
+    case V.VFun{+op, +need, args}:
+      Lz{h, is_marker(op, need), marker_k()}
     case _:
       Lz{h, False{}, 0}
 

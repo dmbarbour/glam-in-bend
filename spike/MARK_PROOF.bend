@@ -15,13 +15,13 @@ import Base
 import ./MARK_LAWS.bend as Laws
 import ./kprim.bend as P
 import ./knet.bend as KN
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x96ab58f86121cb4f3fb48b3c8a045989/PROOF.bend as WP
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_bytes.bend as WY
-import 0x96ab58f86121cb4f3fb48b3c8a045989/defs.bend as WD
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/equal.bend as ME
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/lawful-words/LAWS.bend as WL
+import ../vendor/lawful-words/PROOF.bend as WP
+import ../vendor/lawful-words/proof_bytes.bend as WY
+import ../vendor/lawful-words/defs.bend as WD
 
 # --- the kind kept: any bit c whose low six are clear
 

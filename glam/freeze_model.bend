@@ -11,7 +11,7 @@ import ../spike/krules.bend as KR
 import ../spike/net.bend as N
 import ../spike/kmodel.bend as KMd
 import ./ring_model.bend as RG
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # What glam/FREEZE_LAWS.bend states of freeze's write phase (the
 # CursorLaws plan's cursor-laws.materializer.template.emit): no code of

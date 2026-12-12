@@ -9,7 +9,7 @@ import ../spike/kmem_grow.bend as KM
 import ../spike/val.bend as V
 import ./ring_model.bend as RG
 import ../spike/kmodel.bend as KMd
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: the ports two live nodes x and y face linked (P.link_xx), the live
 # nodes then L2 (L's but x and y, L2 none of them): each of L2 faces a

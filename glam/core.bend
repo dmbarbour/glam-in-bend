@@ -10,8 +10,12 @@ import ./desugar.bend as D
 import ./lower.bend as W
 import ./splice.bend as S
 import ./splice_copy.bend as SC
+import ./flat.bend as FW
+import ./call_load.bend as CL
 import ./entry_check.bend as EC
 import ./lift.bend as LF
+import ./values.bend as VF
+import ./float.bend as FL
 import ./objects.bend as O
 import ../spike/tpl.bend as T
 import ../spike/net.bend as N
@@ -20,6 +24,8 @@ import ../spike/kprim.bend as P
 import ./materialize.bend as M
 import ./ring.bend as R
 import ../spike/kmem_grow.bend as KM
+import ../spike/nets.bend as X
+import ../spike/rules.bend as RU
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -49,13 +55,51 @@ type Out is Data:
 # as a source (cells-freeze.cells; copy-reduced-function-nets), its place
 # i among the sources, and each use materializes it; its recipe is kept
 # for --refreeze alone, a source's need on itself a copy of it as any
-# other's (self-copies-are-cursors)
+# other's (self-copies-are-cursors). A function's entry holds its arity
+# (cells-freeze.templates.apply.arity): a template's, the lambdas its
+# desugared body begins with; a source's, 1, its net not read for it
 type Ent is Data:
-  ETpl{t: T.Tpl}
+  ETpl{t: T.Tpl, +ar: U32, +made: U32, name: List<&2, U32>}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
+  ECall{f: V.Val, rest: List<&2, V.Val>}
+  EBusyC{f: V.Val, rest: List<&2, V.Val>}
   EValue{v: V.Val}
-  ESrc{+i: U32, t: T.Tpl, name: List<&2, U32>, +whole: Bool}
+  ESrc{+i: U32, t: T.Tpl, name: List<&2, U32>, +whole: Bool, +ar: U32}
+
+# The book (cells-freeze.templates.apply.store): the entries by handle, a
+# binary tree of depth d over the handle's bits, the highest first, and
+# their count. Shared freely as the list it replaced was, a lookup or an
+# update costs the tree's depth, not the handle's place in a list, nor
+# the list's length that every need's chase once walked; its depth fixed
+# when the module's book is made (bm.grow), the entries a run adds kept
+# apart in the skew-binary list below.
+type Bt is Data:
+  BtNone{}
+  BtLeaf{e: Ent}
+  BtNode{l: Bt, r: Bt}
+
+# The cells calls make at run time (cells-freeze.templates.apply.cheap.book)
+# apart from the module's entries, its templates and cells, which the tree
+# holds, so that a run's cells never deepen a function's template: a
+# skew-binary list of complete trees, the smallest first, each preorder,
+# the newest entry first (Okasaki's random-access list), so that an entry
+# j entries older than the newest is reached in about log j steps. A call's
+# cell is added, needed, made busy and valued while it is among the
+# newest: in the tree, as deep as the run had made cells, it took four
+# walks of the full depth.
+type Sk is Data:
+  SkLeaf{e: Ent}
+  SkNode{e: Ent, l: Sk, r: Sk}
+
+type Bl is Data:
+  BlNil{}
+  BlCon{+w: U32, t: Sk, rest: Bl}
+
+# the module's n0 entries in the tree of depth d, all n in all, the run's
+# in s
+type Book is Data:
+  Book{+n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl}
 
 # The live sources, a net each, linear as nets are: the book is copied
 # freely and holds none. A frame takes its source out for a step and puts
@@ -64,7 +108,12 @@ type Ent is Data:
 type Src is Type:
   SrcIn{h: P.H}
   SrcOut{}
+  SrcAr{a: FW.Ar}
 
+# the live sources, first the arena of templates spliced from words
+# (cells-freeze.templates.apply.cheap.flat), every run's, one
+# word as a list is, where a record of the arena's parts would travel
+# flattened through every function that carries the sources
 type Srcs is Type:
   SrsNil{}
   SrsCon{x: Src, rest: Srcs}
@@ -116,8 +165,8 @@ type Cn is Data:
 # the running task, with what lies below it, the book, the counts and
 # the sources: the top segment's cell's task; or a frame above it
 type Mv is Type:
-  MCell{d: KD.D, +cell: U32, +waits: U32, low: Lo, b: List<&2, Ent>, c: Cn, ss: Srcs}
-  MFr{f: Fr, cx: Cx, b: List<&2, Ent>, c: Cn, ss: Srcs}
+  MCell{d: KD.D, +cell: U32, +waits: U32, low: Lo, b: Book, c: Cn, ss: Srcs}
+  MFr{f: Fr, cx: Cx, b: Book, c: Cn, ss: Srcs}
 
 # where an assembly stands: done, or a task to go on with
 type Run is Type:
@@ -267,11 +316,20 @@ def tpl.made(t: T.Tpl) -> U32:
     case T.Tpl{nodes, links, root, +size}:
       tpl.made.l(nodes, 0)
 
-# a template spliced, its nodes counted
-def cn.splice(c: Cn, t: T.Tpl) -> Cn:
+# a template spliced, its nodes counted: `made` of them, counted where its
+# entry was made (a function's template, ETpl) or known by its shape (a
+# call's recipe, all its nodes made), so that a splice does not walk its
+# template a second time for its count (the Cells plan's
+# cells-freeze.templates.apply.cheap.count)
+def cn.splice.n(c: Cn, +made: U32) -> Cn:
   match c:
     case Cn{+itrs, +sp, +fo, +sv, +st, +rw, +cp, +sn}:
-      Cn{itrs, (sp + 1 : U32), fo, sv, st, rw, cp, (sn + tpl.made(t) : U32)}
+      Cn{itrs, (sp + 1 : U32), fo, sv, st, rw, cp, (sn + made : U32)}
+
+# a template spliced, its nodes counted by walking it: a source's,
+# whole once
+def cn.splice(c: Cn, t: T.Tpl) -> Cn:
+  cn.splice.n(c, tpl.made(t))
 
 def cn.force(c: Cn) -> Cn:
   match c:
@@ -305,70 +363,287 @@ def counted(o: Out, c: Cn) -> Out:
     case OErrs{ds}:
       OErrs{ds}
 
-def book_get(b: List<&2, Ent>, +k: U32) -> Maybe<&2, Ent>:
+def book_n(b: Book) -> U32:
   match b:
-    case Nil{}:
-      None{}
-    case Con{e, rest}:
-      match k:
-        case 0:
+    case Book{+n0, +d, t, +n, s}:
+      n
+
+# the bit of handle k that picks a side at a tree of depth d, d > 0
+def bt.bit(+k: U32, +d: Nat) -> Bool:
+  U32.is_eq((((k << 1n : U32) >> d : U32) .&. 1 : U32), 1)
+
+# the side a handle's bit picks (the walks recurse on it directly, the
+# depth shrinking first: a closure per level, applied, cost the book's
+# walks an eighth of a call-heavy run's instructions, the Cells plan's
+# cells-freeze.templates.apply.cheap)
+def bt.side(+right: Bool, l: Bt, r: Bt) -> Bt:
+  match right:
+    case True{}:
+      r
+    case False{}:
+      l
+
+def bt.get(+d: Nat, t: Bt, +k: U32) -> Maybe<&2, Ent>:
+  match d:
+    case 0n:
+      match t:
+        case BtLeaf{e}:
           Some{e}
         case _:
-          book_get(rest, (k - 1 : U32))
-
-def book_set(b: List<&2, Ent>, +k: U32, e: Ent) -> List<&2, Ent>:
-  match b:
-    case Nil{}:
-      Nil{}
-    case Con{x, rest}:
-      match k:
-        case 0:
-          Con{e, rest}
+          None{}
+    case 1n+p:
+      match t:
+        case BtNode{l, r}:
+          bt.get(p, bt.side(bt.bit(k, d), l, r), k)
         case _:
-          Con{x, book_set(rest, (k - 1 : U32), e)}
+          None{}
+
+def ent.or(a: Maybe<&2, Ent>, b: Maybe<&2, Ent>) -> Maybe<&2, Ent>:
+  match a:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      b
+
+def ent.here(+hit: Bool, e: Ent) -> Maybe<&2, Ent>:
+  match hit:
+    case True{}:
+      Some{e}
+    case False{}:
+      None{}
+
+# entry i of a tree of w entries, preorder, where go: a tree of 2h + 1
+# its root, then h on the left, h on the right; f fuel past its height
+def sk.get(f: Nat, +go: Bool, +w: U32, +i: U32, t: Sk) -> Maybe<&2, Ent>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match t:
+            case SkLeaf{e}:
+              ent.here(U32.is_eq(i, 0), e)
+            case SkNode{e, l, r}:
+              +h = (w >> 1n : U32)
+              ent.or(ent.here(U32.is_eq(i, 0), e), ent.or(sk.get(g, U32.is_gt(i, 0) && U32.is_le(i, h), h, (i - 1 : U32), l), sk.get(g, U32.is_gt(i, h), h, ((i - 1 : U32) - h : U32), r)))
+
+# entry i of the list, the newest 0, where go
+def sl.get(f: Nat, +go: Bool, +i: U32, s: Bl) -> Maybe<&2, Ent>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match s:
+            case BlNil{}:
+              None{}
+            case BlCon{+w, t, rest}:
+              ent.or(sk.get(33n, U32.is_lt(i, w), w, i, t), sl.get(g, U32.is_ge(i, w), (i - w : U32), rest))
+
+# a module's entry from the tree, a run's from the list
+def book_get.k(+module: Bool, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32) -> Maybe<&2, Ent>:
+  match module:
+    case True{}:
+      bt.get(d, t, k)
+    case False{}:
+      sl.get(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), s)
+
+def book_get(b: Book, +k: U32) -> Maybe<&2, Ent>:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      book_get.k(U32.is_lt(k, n0), d, t, n, s, k)
+
+# the node rebuilt about its side x set, the other side kept
+def bt.join(+right: Bool, l: Bt, r: Bt, x: Bt) -> Bt:
+  match right:
+    case True{}:
+      BtNode{l, x}
+    case False{}:
+      BtNode{x, r}
+
+def bt.set(+d: Nat, t: Bt, +k: U32, e: Ent) -> Bt:
+  match d:
+    case 0n:
+      BtLeaf{e}
+    case 1n+p:
+      match t:
+        case BtNode{+l, +r}:
+          bt.join(bt.bit(k, d), l, r, bt.set(p, bt.side(bt.bit(k, d), l, r), k, e))
+        case _:
+          bt.join(bt.bit(k, d), BtNone{}, BtNone{}, bt.set(p, BtNone{}, k, e))
+
+def ent.pick(+hit: Bool, e: Ent, x: Ent) -> Ent:
+  match hit:
+    case True{}:
+      e
+    case False{}:
+      x
+
+# the tree with entry i set to e, where go
+def sk.set(f: Nat, +go: Bool, +w: U32, +i: U32, +e: Ent, t: Sk) -> Sk:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case SkLeaf{x}:
+              SkLeaf{ent.pick(U32.is_eq(i, 0), e, x)}
+            case SkNode{x, l, r}:
+              +h = (w >> 1n : U32)
+              SkNode{ent.pick(U32.is_eq(i, 0), e, x), sk.set(g, U32.is_gt(i, 0) && U32.is_le(i, h), h, (i - 1 : U32), e, l), sk.set(g, U32.is_gt(i, h), h, ((i - 1 : U32) - h : U32), e, r)}
+
+def sl.set(f: Nat, +go: Bool, +i: U32, +e: Ent, s: Bl) -> Bl:
+  match f:
+    case 0n:
+      s
+    case 1n+ +g:
+      match go:
+        case False{}:
+          s
+        case True{}:
+          match s:
+            case BlNil{}:
+              BlNil{}
+            case BlCon{+w, t, rest}:
+              BlCon{w, sk.set(33n, U32.is_lt(i, w), w, i, e, t), sl.set(g, U32.is_ge(i, w), (i - w : U32), e, rest)}
+
+def book_set.k(+module: Bool, +n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32, e: Ent) -> Book:
+  match module:
+    case True{}:
+      Book{n0, d, bt.set(d, t, k, e), n, s}
+    case False{}:
+      Book{n0, d, t, n, sl.set(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), e, s)}
+
+def book_set(b: Book, +k: U32, e: Ent) -> Book:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      book_set.k(U32.is_lt(k, n0), n0, d, t, n, s, k, e)
+
+# e put first: the two smallest trees, alike, joined under it, or a
+# tree of one
+def sl.cons.k(+same: Bool, e: Ent, +w1: U32, t1: Sk, +w2: U32, t2: Sk, rest: Bl) -> Bl:
+  match same:
+    case True{}:
+      BlCon{((2 * w1 : U32) + 1 : U32), SkNode{e, t1, t2}, rest}
+    case False{}:
+      BlCon{1, SkLeaf{e}, BlCon{w1, t1, BlCon{w2, t2, rest}}}
+
+def sl.cons(e: Ent, s: Bl) -> Bl:
+  match s:
+    case BlCon{+w1, t1, s2}:
+      match s2:
+        case BlCon{+w2, t2, rest}:
+          sl.cons.k(U32.is_eq(w1, w2), e, w1, t1, w2, t2, rest)
+        case BlNil{}:
+          BlCon{1, SkLeaf{e}, BlCon{w1, t1, BlNil{}}}
+    case BlNil{}:
+      BlCon{1, SkLeaf{e}, BlNil{}}
+
+# entry e added at run time, its handle the count before it
+def book_add(b: Book, e: Ent) -> Book:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      Book{n0, d, t, (n + 1 : U32), sl.cons(e, s)}
+
+# The module's entries, in the tree: a level deeper when full
+type Bm is Data:
+  Bm{+n: U32, +d: Nat, t: Bt}
+
+def bm.grow(+full: Bool, +n: U32, +d: Nat, t: Bt) -> Bm:
+  match full:
+    case True{}:
+      Bm{n, Nat.add(d, 1n), BtNode{t, BtNone{}}}
+    case False{}:
+      Bm{n, d, t}
+
+def bm.add.at(b: Bm, e: Ent) -> Bm:
+  match b:
+    case Bm{+n, +d, t}:
+      Bm{(n + 1 : U32), d, bt.set(d, t, n, e)}
+
+def bm.add(b: Bm, e: Ent) -> Bm:
+  match b:
+    case Bm{+n, +d, t}:
+      bm.add.at(bm.grow(U32.is_eq(n, (1 << d : U32)), n, d, t), e)
+
+def book_of.go(es: List<&2, Ent>, b: Bm) -> Book:
+  match es:
+    case Nil{}:
+      match b:
+        case Bm{+n, +d, t}:
+          Book{n, d, t, n, BlNil{}}
+    case Con{e, rest}:
+      book_of.go(rest, bm.add(b, e))
+
+# the book of the entries built, in the order of their handles
+def book_of(es: List<&2, Ent>) -> Book:
+  book_of.go(es, Bm{0, 0n, BtNone{}})
 
 # Aliases: a cell whose value is a handle stands for that handle's entry,
 # chased at most as many hops as there are entries, past which the
 # aliases go round
 
 type Ch is Data:
-  ChAt{+k: U32}
+  ChAt{+k: U32, m: Maybe<&2, Ent>}
   ChLoop{}
 
-def alias_of.v(v: V.Val) -> Maybe<&2, U32>:
-  match v:
-    case V.VLazy{+h}:
-      Some{h}
-    case _:
-      None{}
-
-def alias_of(m: Maybe<&2, Ent>) -> Maybe<&2, U32>:
-  match m:
-    case Some{e}:
-      match e:
-        case EValue{v}:
-          alias_of.v(v)
-        case _:
-          None{}
-    case None{}:
-      None{}
-
-def chase.k(m: Maybe<&2, U32>, +k: U32, more: U32 -> Ch) -> Ch:
-  match m:
-    case Some{+h}:
-      more(h)
-    case None{}:
-      ChAt{k}
-
-def chase(hops: Nat, +b: List<&2, Ent>, +k: U32) -> Ch:
+# the chase ends with the entry it read, so that the need serving it
+# looks it up once (cells-freeze.templates.apply.cheap)
+def chase.go(hops: Nat, +b: Book, +k: U32, m: Maybe<&2, Ent>) -> Ch:
   match hops:
     case 0n:
       ChLoop{}
     case 1n+p:
-      chase.k(alias_of(book_get(b, k)), k, h => chase(p, b, h))
+      match m:
+        case Some{e}:
+          match e:
+            case EValue{v}:
+              match v:
+                case V.VLazy{+h}:
+                  chase.go(p, b, h, book_get(b, h))
+                case _:
+                  ChAt{k, Some{EValue{v}}}
+            case _:
+              ChAt{k, Some{e}}
+        case None{}:
+          ChAt{k, None{}}
 
-def go(d: KD.D, +cell: U32, low: Lo, b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def chase(hops: Nat, +b: Book, +k: U32) -> Ch:
+  chase.go(hops, b, k, book_get(b, k))
+
+def go(d: KD.D, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
   RMore{MCell{d, cell, no_cell(), low, b, c, ss}}
+
+# a template entry k spliced from the arena's words
+# (cells-freeze.templates.apply.cheap.flat)
+def fl.go.r(r: FW.AS, xs: Srcs, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AS{d, a}:
+      go(d, cell, low, b, c, SrsCon{SrcAr{a}, xs})
+
+def fl.go.x(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +k: U32, +made: U32, +cell: U32, low: Lo, b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      fl.go.r(FW.ar.splice(a, d, t, k, made), xs, cell, low, b, c)
+    case _:
+      go(S.splice(d, t), cell, low, b, c, SrsCon{x0, xs})
+
+def fl.go(d: KD.D, +t: T.Tpl, +k: U32, +made: U32, +cell: U32, low: Lo, b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      go(S.splice(d, t), cell, low, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      fl.go.x(x0, xs, d, t, k, made, cell, low, b, c)
 
 def err(msg: String) -> Run:
   RDone{OErrs{[G.Diag{0, msg}]}}
@@ -382,40 +657,69 @@ def dh(d: KD.D) -> P.H:
 # Sources
 # =======
 
-def srcs.push.r(x: Src, r: Srcs & U32) -> Srcs & U32:
+def srcl.push.r(x: Src, r: Srcs & U32) -> Srcs & U32:
   (rest, +i) = r
   (SrsCon{x, rest}, i)
+
+def srcl.push(ss: Srcs, h: P.H, +i: U32) -> Srcs & U32:
+  match ss:
+    case SrsNil{}:
+      (SrsCon{SrcIn{h}, SrsNil{}}, i)
+    case SrsCon{x, rest}:
+      srcl.push.r(x, srcl.push(rest, h, (i + 1 : U32)))
+
+def srcs.push.w(x0: Src, r: Srcs & U32) -> Srcs & U32:
+  (xs, +i) = r
+  (SrsCon{x0, xs}, i)
+
+# no sources, and an arena of no templates
+def srcs.none() -> Srcs:
+  SrsCon{SrcAr{FW.ar.new(1)}, SrsNil{}}
 
 # h put last among the sources, and its place, i the place of the first
 def srcs.push(ss: Srcs, h: P.H, +i: U32) -> Srcs & U32:
   match ss:
     case SrsNil{}:
-      (SrsCon{SrcIn{h}, SrsNil{}}, i)
-    case SrsCon{x, rest}:
-      srcs.push.r(x, srcs.push(rest, h, (i + 1 : U32)))
+      srcl.push(SrsNil{}, h, i)
+    case SrsCon{x0, xs}:
+      srcs.push.w(x0, srcl.push(xs, h, i))
 
 type SrT is Type:
   SrT{ss: Srcs, x: Src}
 
-def srcs.take.r(x: Src, r: SrT) -> SrT:
+type SrTL is Type:
+  SrTL{ss: Srcs, x: Src}
+
+def srcl.take.r(x: Src, r: SrTL) -> SrTL:
   match r:
-    case SrT{rest, y}:
-      SrT{SrsCon{x, rest}, y}
+    case SrTL{rest, y}:
+      SrTL{SrsCon{x, rest}, y}
+
+def srcl.take(ss: Srcs, +i: U32) -> SrTL:
+  match ss:
+    case SrsNil{}:
+      SrTL{SrsNil{}, SrcOut{}}
+    case SrsCon{x, rest}:
+      match i:
+        case 0:
+          SrTL{SrsCon{SrcOut{}, rest}, x}
+        case _:
+          srcl.take.r(x, srcl.take(rest, (i - 1 : U32)))
+
+def srcs.take.w(x0: Src, r: SrTL) -> SrT:
+  match r:
+    case SrTL{xs, x}:
+      SrT{SrsCon{x0, xs}, x}
 
 # source i taken out, SrcOut left in its place
 def srcs.take(ss: Srcs, +i: U32) -> SrT:
   match ss:
     case SrsNil{}:
       SrT{SrsNil{}, SrcOut{}}
-    case SrsCon{x, rest}:
-      match i:
-        case 0:
-          SrT{SrsCon{SrcOut{}, rest}, x}
-        case _:
-          srcs.take.r(x, srcs.take(rest, (i - 1 : U32)))
+    case SrsCon{x0, xs}:
+      srcs.take.w(x0, srcl.take(xs, i))
 
-# h put back as source i
-def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
+def srcl.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
   match ss:
     case SrsNil{}:
       SrsNil{}
@@ -424,7 +728,15 @@ def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
         case 0:
           SrsCon{SrcIn{h}, rest}
         case _:
-          SrsCon{x, srcs.put(rest, (i - 1 : U32), h)}
+          SrsCon{x, srcl.put(rest, (i - 1 : U32), h)}
+
+# h put back as source i
+def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
+  match ss:
+    case SrsNil{}:
+      SrsNil{}
+    case SrsCon{x0, xs}:
+      SrsCon{x0, srcl.put(xs, i, h)}
 
 # Frames and their sources
 # ========================
@@ -450,7 +762,7 @@ def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
 # Busy at a position: a serve of a source at a position a frame below
 # the host serves is a cycle, whatever the host.
 
-def run.fr(f: Fr, cx: Cx, b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def run.fr(f: Fr, cx: Cx, b: Book, c: Cn, ss: Srcs) -> Run:
   RMore{MFr{f, cx, b, c, ss}}
 
 def cx.push(f: Fr, cx: Cx) -> Cx:
@@ -521,7 +833,7 @@ def src.name(m: Maybe<&2, Ent>) -> String:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, name, +whole}:
+        case ESrc{+i, t, name, +whole, +ar}:
           G.str(name)
         case _:
           "a value"
@@ -533,35 +845,48 @@ def src.i(m: Maybe<&2, Ent>) -> U32:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, name, +whole}:
+        case ESrc{+i, t, name, +whole, +ar}:
           i
         case _:
           4294967295
     case None{}:
       4294967295
 
-def srcs.in.r(x: Src, r: Srcs & Bool) -> Srcs & Bool:
+def srcl.in.r(x: Src, r: Srcs & Bool) -> Srcs & Bool:
   (rest, +y) = r
   (SrsCon{x, rest}, y)
 
-def srcs.in.x(x: Src, rest: Srcs) -> Srcs & Bool:
+def srcl.in.x(x: Src, rest: Srcs) -> Srcs & Bool:
   match x:
     case SrcIn{h}:
       (SrsCon{SrcIn{h}, rest}, True{})
     case SrcOut{}:
       (SrsCon{SrcOut{}, rest}, False{})
+    case SrcAr{a}:
+      (SrsCon{SrcAr{a}, rest}, False{})
 
-# whether source i is among the sources, not out
-def srcs.in(ss: Srcs, +i: U32) -> Srcs & Bool:
+def srcl.in(ss: Srcs, +i: U32) -> Srcs & Bool:
   match ss:
     case SrsNil{}:
       (SrsNil{}, False{})
     case SrsCon{x, rest}:
       match i:
         case 0:
-          srcs.in.x(x, rest)
+          srcl.in.x(x, rest)
         case _:
-          srcs.in.r(x, srcs.in(rest, (i - 1 : U32)))
+          srcl.in.r(x, srcl.in(rest, (i - 1 : U32)))
+
+def srcs.in.w(x0: Src, r: Srcs & Bool) -> Srcs & Bool:
+  (xs, +y) = r
+  (SrsCon{x0, xs}, y)
+
+# whether source i is among the sources, not out
+def srcs.in(ss: Srcs, +i: U32) -> Srcs & Bool:
+  match ss:
+    case SrsNil{}:
+      (SrsNil{}, False{})
+    case SrsCon{x0, xs}:
+      srcs.in.w(x0, srcl.in(xs, i))
 
 # Releasing: the frames, the sources and the counts after
 
@@ -573,7 +898,7 @@ def rf.n(+k: U32, +nc: U32, +pos: U32, r: Rf) -> Rf:
     case Rf{fs, ss, c}:
       Rf{FsCon{FrN{k, nc, pos}, fs}, ss, c}
 
-def rf.d(d: KD.D, +k: U32, +nc: U32, +pos: U32, r: Rf, +b: List<&2, Ent>) -> Rf:
+def rf.d(d: KD.D, +k: U32, +nc: U32, +pos: U32, r: Rf, +b: Book) -> Rf:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match r:
@@ -581,7 +906,7 @@ def rf.d(d: KD.D, +k: U32, +nc: U32, +pos: U32, r: Rf, +b: List<&2, Ent>) -> Rf:
           Rf{FsCon{FrN{k, nc, pos}, fs}, srcs.put(ss, src.i(book_get(b, k)), h), cn.stop(c, depth)}
 
 # every walk of frames fs released
-def release(fs: Fs, ss: Srcs, c: Cn, +b: List<&2, Ent>) -> Rf:
+def release(fs: Fs, ss: Srcs, c: Cn, +b: Book) -> Rf:
   match fs:
     case FsNil{}:
       Rf{FsNil{}, ss, c}
@@ -601,14 +926,14 @@ def sl.n(+k: U32, +nc: U32, +pos: U32, r: Sl) -> Sl:
     case Sl{fls, ss, c}:
       Sl{Con{Fl{k, nc, pos}, fls}, ss, c}
 
-def sl.d(d: KD.D, +k: U32, +nc: U32, +pos: U32, r: Sl, +b: List<&2, Ent>) -> Sl:
+def sl.d(d: KD.D, +k: U32, +nc: U32, +pos: U32, r: Sl, +b: Book) -> Sl:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match r:
         case Sl{fls, ss, c}:
           Sl{Con{Fl{k, nc, pos}, fls}, srcs.put(ss, src.i(book_get(b, k)), h), cn.stop(c, depth)}
 
-def seal(fs: Fs, ss: Srcs, c: Cn, +b: List<&2, Ent>) -> Sl:
+def seal(fs: Fs, ss: Srcs, c: Cn, +b: Book) -> Sl:
   match fs:
     case FsNil{}:
       Sl{Nil{}, ss, c}
@@ -660,7 +985,7 @@ type Ho is Type:
 
 # w's task, its demand d stopped needing source k: a self copy's walk
 # released, its net back among the sources, a stop
-def host.of(who: Wh, d: KD.D, +k: U32, ss: Srcs, c: Cn, +b: List<&2, Ent>) -> Ho:
+def host.of(who: Wh, d: KD.D, +k: U32, ss: Srcs, c: Cn, +b: Book) -> Ho:
   match who:
     case WhTk{+cell, low}:
       Ho{HxTk{d, cell, k, low}, ss, c}
@@ -707,7 +1032,7 @@ def busy.hx(hx: Hx, +k: U32, +pos: U32) -> BH:
     case HxFr{f, cx}:
       busy.hx.fr(busy.cx(cx, k, pos), f)
 
-def frame.push.k(+hit: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.push.k(+hit: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match hit:
     case True{}:
       err("`" ++ src.name(book_get(b, k)) ++ "` needs its own value: a cycle")
@@ -718,12 +1043,12 @@ def frame.push.k(+hit: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, 
         case HxFr{f, cx}:
           run.fr(FrN{k, nc, pos}, cx.push(f, cx), b, c, ss)
 
-def frame.push.r(r: BH, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.push.r(r: BH, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match r:
     case BH{hx, +hit}:
       frame.push.k(hit, hx, k, nc, pos, b, c, ss)
 
-def frame.push.l(r: Ho, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>) -> Run:
+def frame.push.l(r: Ho, +k: U32, +nc: U32, +pos: U32, +b: Book) -> Run:
   match r:
     case Ho{hx, ss, c}:
       frame.push.r(busy.hx(hx, k, pos), k, nc, pos, b, c, ss)
@@ -735,7 +1060,7 @@ def hx.rel(r: Rf, f: Fr, d: KD.D, +cell: U32, +waits: U32, low: Lo) -> Ho:
 
 # the walks below host hx released: none below a cell's task in its
 # segment, all below a frame
-def hx.release(hx: Hx, ss: Srcs, c: Cn, +b: List<&2, Ent>) -> Ho:
+def hx.release(hx: Hx, ss: Srcs, c: Cn, +b: Book) -> Ho:
   match hx:
     case HxTk{d, +cell, +waits, low}:
       Ho{HxTk{d, cell, waits, low}, ss, c}
@@ -744,7 +1069,7 @@ def hx.release(hx: Hx, ss: Srcs, c: Cn, +b: List<&2, Ent>) -> Ho:
         case Cx{fs, d, +cell, +waits, low}:
           hx.rel(release(fs, ss, c, b), f, d, cell, waits, low)
 
-def frame.push.o(+yes: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.push.o(+yes: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match yes:
     case True{}:
       frame.push.l(Ho{hx, ss, c}, k, nc, pos, b)
@@ -753,17 +1078,17 @@ def frame.push.o(+yes: Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, 
 
 # a frame pushed to serve cursor nc at position pos of source k above its
 # host hx, the walks below hx released if one holds source k
-def frame.over(r: Srcs & Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.over(r: Srcs & Bool, hx: Hx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   (ss, +yes) = r
   frame.push.o(yes, hx, k, nc, pos, b, c, ss)
 
-def frame.hs(r: Ho, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>) -> Run:
+def frame.hs(r: Ho, +k: U32, +nc: U32, +pos: U32, +b: Book) -> Run:
   match r:
     case Ho{hx, ss, c}:
       frame.over(srcs.in(ss, src.i(book_get(b, k))), hx, k, nc, pos, b, c)
 
 # the host a demand stopped needing cursor nc, w's, its net h
-def frame.push(h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, +nc: U32, +pos: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.push(h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, +nc: U32, +pos: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   frame.hs(host.of(who, KD.D{h, path, top, depth, n, 2}, k, ss, c, b), k, nc, pos, b)
 
 # A use of a live source: the leaf a host's demand stopped needing becomes
@@ -774,52 +1099,263 @@ def frame.push(h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, +nc
 # the leaf's data entry dropped, as a splice drops it. A frame then serves
 # the cursor, the first copy a serve like any other.
 
-def use.situ(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.situ(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +situ) = r
   frame.push(R.cursor(h, situ, leaf, P.iface(), True{}),
     path, top, depth, n, k, leaf, P.iface(), who, b, c, ss)
 
-def use.top(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.top(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +ht) = r
   use.situ(R.situate(h, S.sp.by(ht), k), leaf, path, top, depth, n, k, who, b, c, ss)
 
-def use.w(r: P.H & U32, +hb: U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.w(r: P.H & U32, +hb: U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +w) = r
   use.top(P.rd(P.drop(h, P.form(hb), w), top), leaf, path, top, depth, n, k, who, b, c, ss)
 
-def use.hb(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.hb(r: P.H & U32, +leaf: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +hb) = r
   use.w(P.rd(h, (leaf + 2 : U32)), hb, leaf, path, top, depth, n, k, who, b, c, ss)
 
-def use.leaf(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.leaf(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +leaf) = r
   use.hb(P.rd(h, leaf), leaf, path, top, depth, n, k, who, b, c, ss)
 
 # source k used where d stopped needing it, w's demand
-def use.src(d: KD.D, +k: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def use.src(d: KD.D, +k: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       use.leaf(KS.d.at(h, top), path, top, depth, n, k, who, b, c, ss)
 
 # a host stopped at a cursor x: a frame for x's source at x's position
-def frame.at.k(r: P.H & U32, +x: U32, +pos: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.at.k(r: P.H & U32, +x: U32, +pos: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +k) = r
   frame.push(h, path, top, depth, n, k, x, pos, who.to(who, k), b, c, ss)
 
-def frame.at.s(r: P.H & U32, +x: U32, +pos: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.at.s(r: P.H & U32, +x: U32, +pos: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +situ) = r
   frame.at.k(P.rd(h, (situ + 2 : U32)), x, pos, path, top, depth, n, who, b, c, ss)
 
-def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.at.p(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, who: Wh, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +pos) = r
   frame.at.s(R.rg.situ(h, x), x, pos, path, top, depth, n, who, b, c, ss)
 
+# Calls made cells (the Cells plan's cells-freeze.templates.apply.thunk.stop):
+# demand stopped at a call's marker (val.bend's op 8 saturated), the
+# function's handle first among the values the call gathered. Its recipe
+# is the function's leaf applied to those values, a template of its own,
+# forced in a task of its own as a root cell is, where the function's
+# template is spliced at level 0; the call's value is the new cell's
+# handle, so that whatever copies the call shares the cell.
+
+# the marker demand stopped at, read where KS.need reads a handle, the
+# entry kept
+def mk.w(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, v) = r
+  (KD.D{h, path, top, depth, n, st}, v)
+
+def mk.e(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, +e) = r
+  mk.w(P.tab_get(h, e), path, top, depth, n, st)
+
+def mk.b(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & V.Val:
+  (h, +b) = r
+  mk.e(P.rd(h, (b + 2 : U32)), path, top, depth, n, st)
+
+def mk.val(d: KD.D) -> KD.D & V.Val:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      mk.b(KS.d.at(h, top), path, top, depth, n, st)
+
+# the function's handle, a call's recipe's first node's value
+def rc.fid(t: T.Tpl) -> U32:
+  match t:
+    case T.Tpl{nodes, links, root, +size}:
+      match nodes:
+        case Con{n, rest}:
+          match n:
+            case T.TN{k, p}:
+              match p:
+                case V.PVal{v}:
+                  match v:
+                    case V.VLazy{+f}:
+                      f
+                    case _:
+                      4294967295
+                case _:
+                  4294967295
+            case _:
+              4294967295
+        case Nil{}:
+          4294967295
+
+def upto.keep(+gone: Bool, +c: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match gone:
+    case True{}:
+      acc
+    case False{}:
+      Con{c, acc}
+
+# a name up to its first `$`, reversed onto acc (gone, a `$` met)
+def upto.go(n: List<&2, U32>, +gone: Bool, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case Nil{}:
+      List.reverse(&2, U32, acc)
+    case Con{+c, rest}:
+      upto.go(rest, gone || U32.is_eq(c, 36), upto.keep(gone || U32.is_eq(c, 36), c, acc))
+
+def upto(n: List<&2, U32>) -> List<&2, U32>:
+  upto.go(n, False{}, Nil{})
+
+# the name a call's cell goes by: its function's, up to the `$` a lifted
+# definition's name begins its suffix with (glam/lift.bend's name,
+# glam/values.bend's vname), so the definition the lifted work was in, as
+# a recipe of it is named (fname); so that a cycle through calls names a
+# definition, as a cycle through cells does
+def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
+  match m:
+    case Some{e}:
+      match e:
+        case ETpl{t, +ar, +made, name}:
+          upto(name)
+        case _:
+          [99, 97, 108, 108]
+    case None{}:
+      [99, 97, 108, 108]
+
+# A call made a cell keeps its function's value and its values, ECall,
+# not its recipe (cells-freeze.templates.apply.cheap.cells), so that
+# forcing it loads them straight (call.net) and frees each of its cells
+# rather than crossing them shared in the book; the recipe, S.rc.tpl.t of
+# them, built only where a call's cell finished as a source keeps its
+# template (cell.src.e).
+def call.tpl(f: V.Val, +rest: List<&2, V.Val>) -> T.Tpl:
+  S.rc.tpl.t(U32.from_nat(List.length(&2, V.Val, rest)), f, rest)
+
+# the call's net, as KN.load of its recipe makes it, no recipe built; the
+# values' count read first, so that the load takes them alone
+def call.net(f: V.Val, +rest: List<&2, V.Val>) -> P.H:
+  +nr = U32.from_nat(List.length(&2, V.Val, rest))
+  CL.load.call(f, rest, nr)
+
+# the function's handle, as rc.fid reads it from the recipe's first node
+def call.fid(f: V.Val) -> U32:
+  match f:
+    case V.VLazy{+h}:
+      h
+    case _:
+      4294967295
+
+def call.ent.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>) -> Maybe<&2, Ent>:
+  match none:
+    case True{}:
+      None{}
+    case False{}:
+      Some{ECall{f, rest}}
+
+def call.ent.a(args: List<&2, V.Val>) -> Maybe<&2, Ent>:
+  match args:
+    case Nil{}:
+      None{}
+    case Con{f, +rest}:
+      call.ent.k(List.is_empty(&2, V.Val, rest), f, rest)
+
+def call.ent(v: V.Val) -> Maybe<&2, Ent>:
+  match v:
+    case V.VFun{+op, +need, args}:
+      call.ent.a(args)
+    case _:
+      None{}
+
+# a call's cell, ECall, holding no name: a cycle through it, or its
+# source, named from its function's entry (call.name) only where reported,
+# a lookup at every call having cost every call's cell
+def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
+  match m:
+    case Some{e}:
+      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, e))
+    case None{}:
+      (KS.resume(d, V.err("a call made of no function")), b)
+
+def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
+  (d, +v) = r
+  call.cell(call.ent(v), d, b)
+
+def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
+  (d, b) = r
+  go(d, cell, low, b, c, ss)
+
+# Calls spliced where their value is taken at once (the Cells plan's
+# cells-freeze.templates.apply.splice; kprim.bend's call_at_once): the
+# call's recipe spliced where the marker is met, as a function's template
+# is, raised by an application's level and unraised under an operator or
+# at the interface (glam/splice.bend), its work done in place, no cell
+# made; else a cell, its handle the call's value. A cell whose net ends at
+# a marker splices it too (ended.cell), so that no cell holds a call
+# undone, which every reader would make a cell of again.
+
+# a cell's name, read where a cycle reports it or a live source keeps it:
+# its own, or a call's, which has none, its function's (call.name)
+def cell.nm(+none: Bool, t: T.Tpl, name: List<&2, U32>, +b: Book) -> List<&2, U32>:
+  match none:
+    case True{}:
+      call.name(book_get(b, rc.fid(t)))
+    case False{}:
+      name
+
+# a call taken at once written straight into the heap, its recipe not
+# built (cells-freeze.templates.apply.cheap.recipes): S.splice.call makes
+# what S.splice of S.rc.tpl.t's recipe made, its count of nodes made the
+# recipe's size, 2k + 1; the values' count read first, so that the write
+# takes them alone
+def call.w.k(+none: Bool, f: V.Val, +rest: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match none:
+    case True{}:
+      err("a call made of no function")
+    case False{}:
+      +nr = U32.from_nat(List.length(&2, V.Val, rest))
+      go(S.splice.call(d, f, rest, nr), cell, low, b, cn.splice.n(c, ((2 * nr : U32) + 1 : U32)), ss)
+
+def call.w(args: List<&2, V.Val>, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match args:
+    case Nil{}:
+      err("a call made of no function")
+    case Con{f, +rest}:
+      call.w.k(List.is_empty(&2, V.Val, rest), f, rest, d, cell, low, b, c, ss)
+
+def call.wv(v: V.Val, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match v:
+    case V.VFun{+op, +need, args}:
+      call.w(args, d, cell, low, b, c, ss)
+    case _:
+      err("a call made of no function")
+
+def call.sp(r: KD.D & V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, v) = r
+  call.wv(v, d, cell, low, b, c, ss)
+
+def call.now(+now: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match now:
+    case True{}:
+      call.sp(mk.val(d), cell, low, b, c, ss)
+    case False{}:
+      needed.mk(call.made(mk.val(d), b), cell, low, c, ss)
+
+def call.hd(q: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (h, +hd) = q
+  call.now(P.call_at_once(top, hd), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
+
+# demand stopped at a call's marker: spliced or made a cell
+def call.at(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      call.hd(P.rd(h, top), path, top, depth, n, st, cell, low, b, c, ss)
+
 # A need served by entry k: a template spliced, a value resumed, a recipe
-# forced on a task of its own above this one, in a segment of its own, a
-# a live source's use: its template spliced once the source was found
+# forced on a task of its own above this one, in a segment of its own; a
+# live source's use: its template spliced once the source was found
 # wholly finished (finished-sources-freeze), as a template entry's is; else
 # a copy served from the source
-def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
     case True{}:
       go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
@@ -827,50 +1363,116 @@ def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +
       use.src(d, k, WhTk{cell, low}, b, c, ss)
 
 # busy cell a cycle, a function's live source used
-def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t}:
-          go(S.splice(d, t), cell, low, b, cn.splice(c, t), ss)
-        case ESrc{+i, +t, name, +whole}:
+        case ETpl{+t, +ar, +made, name}:
+          fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+        case ESrc{+i, +t, name, +whole, +ar}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
           go(KS.resume(d, v), cell, low, b, c, ss)
         case ERecipe{+t, +name}:
           RMore{MCell{KS.d.start(KN.load(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
-        case EBusy{t, name}:
-          err("`" ++ G.str(name) ++ "` needs its own value: a cycle")
+        case EBusy{t, +name}:
+          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
+        case ECall{+f, +rest}:
+          RMore{MCell{KS.d.start(call.net(f, rest)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusyC{f, rest}), cn.force(c), ss}}
+        case EBusyC{+f, rest}:
+          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
-def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match ch:
-    case ChAt{+k}:
-      needed.e(book_get(b, k), d, k, cell, low, b, c, ss)
+    case ChAt{+k, m}:
+      needed.e(m, d, k, cell, low, b, c, ss)
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
-# demand stopped at a leaf (state 2)
-def needed(r: KD.D & U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+# A call's marker made a cell where it would otherwise be copied: its
+# recipe in the book, the marker's place holding the cell's handle (a
+# source's markers at filing, src.calls; the Cells plan's
+# cells-freeze.templates.apply.linear.last). Any other value as it is.
+type Cv1 is Data:
+  Cv1{v: V.Val, b: Book}
+
+def mk.cell.t(m: Maybe<&2, Ent>, v: V.Val, +b: Book) -> Cv1:
+  match m:
+    case Some{e}:
+      Cv1{V.VLazy{book_n(b)}, book_add(b, e)}
+    case None{}:
+      Cv1{v, b}
+
+def mk.cell.k(+mk: Bool, +v: V.Val, +b: Book) -> Cv1:
+  match mk:
+    case True{}:
+      mk.cell.t(call.ent(v), v, b)
+    case False{}:
+      Cv1{v, b}
+
+def is_mark(v: V.Val) -> Bool:
+  match v:
+    case V.VFun{+op, +need, args}:
+      P.is_marker(op, need)
+    case _:
+      False{}
+
+def mk.cell(+v: V.Val, +b: Book) -> Cv1:
+  mk.cell.k(is_mark(v), v, b)
+
+# a need answered from the arena where it holds the handle's template,
+# no lookup in the book and no chase; else chased as before
+# (cells-freeze.templates.apply.cheap.flat.lookup)
+def needed.an(r: FW.AN, xs: Srcs, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AnHit{d, a, +made}:
+      go(d, cell, low, b, cn.splice.n(c, made), SrsCon{SrcAr{a}, xs})
+    case FW.AnMiss{d, a}:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsCon{SrcAr{a}, xs})
+
+def needed.fx(x0: Src, xs: Srcs, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      needed.an(FW.ar.need(a, d, k), xs, k, cell, low, b, c)
+    case _:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsCon{x0, xs})
+
+def needed.fl(d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      needed.c(chase(U32.to_nat(book_n(b)), b, k), d, cell, low, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      needed.fx(x0, xs, d, k, cell, low, b, c)
+
+def needed.k(+mk: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      call.at(d, cell, low, b, c, ss)
+    case False{}:
+      needed.fl(d, k, cell, low, b, c, ss)
+
+# demand stopped at a leaf (state 2), or at a call's marker
+def needed(r: KD.D & U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +k) = r
-  needed.c(chase(List.length(&2, Ent, b), b, k), d, cell, low, b, c, ss)
+  needed.k(U32.is_eq(k, P.marker_k()), d, k, cell, low, b, c, ss)
 
 # Demand stopped needing (state 2), told apart by the kind of what it
 # waits on: a cursor is served, any other a leaf, as a leaf ever was
 # (KS.need would read a cursor's position as a handle)
-def need.k(+cur: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def need.k(+cur: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match cur:
     case True{}:
       frame.at.p(P.rd(h, (x + 2 : U32)), x, path, top, depth, n, WhTk{cell, low}, b, c, ss)
     case False{}:
       needed(KS.need(KD.D{h, path, top, depth, n, 2}), cell, low, b, c, ss)
 
-def need.hd(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def need.hd(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +hd) = r
   need.k(U32.is_eq(P.rk(hd), 18), h, x, path, top, depth, n, cell, low, b, c, ss)
 
-def need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +x) = r
   need.hd(P.rd(h, x), x, path, top, depth, n, cell, low, b, c, ss)
 
@@ -889,79 +1491,139 @@ def d.again(d: KD.D) -> KD.D:
       KD.D{h, path, top, depth, 0, 0}
 
 # the frame goes on with its walk at the next step, the source kept out
-def frame.keep(d: KD.D, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.keep(d: KD.D, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   run.fr(FrD{k, nc, pos, d.again(d)}, cx, b, c, ss)
 
-def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: List<&2, Ent>) -> Run:
+
+def frame.keep.flr(r: FW.AS, xs: Srcs, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AS{d, a}:
+      frame.keep(d, cx, k, nc, pos, b, c, SrsCon{SrcAr{a}, xs})
+
+def frame.keep.fx(x0: Src, xs: Srcs, d: KD.D, +t: T.Tpl, +h: U32, +made: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      frame.keep.flr(FW.ar.splice(a, d, t, h, made), xs, cx, k, nc, pos, b, c)
+    case _:
+      frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsCon{x0, xs})
+
+# a template entry h spliced from the arena's words (cheap.flat)
+def frame.keep.fl(d: KD.D, +t: T.Tpl, +h: U32, +made: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      frame.keep(S.splice(d, t), cx, k, nc, pos, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      frame.keep.fx(x0, xs, d, t, h, made, cx, k, nc, pos, b, c)
+
+def frame.wait.r(r: Sl, d: KD.D, +depth: U32, +h2: U32, h0: P.H, busy: Ent, +i: U32, +k: U32, +nc: U32, +pos: U32, cd: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book) -> Run:
   match r:
     case Sl{fls, ss, c}:
-      RMore{MCell{KS.d.start(KN.load(t)), h2, no_cell(), LoSeg{cd, cell, waits, Con{Fl{k, nc, pos}, fls}, low}, book_set(b, h2, EBusy{t, name2}), cn.stop(cn.force(c), depth), srcs.put(ss, i, dh(d))}}
+      RMore{MCell{KS.d.start(h0), h2, no_cell(), LoSeg{cd, cell, waits, Con{Fl{k, nc, pos}, fls}, low}, book_set(b, h2, busy), cn.stop(cn.force(c), depth), srcs.put(ss, i, dh(d))}}
 
 # a cell forced above the frame, in a segment of its own: the frame's
 # segment closed, its walk and every one below it in the segment
 # released, the frame's source back with theirs
-def frame.wait(cx: Cx, d: KD.D, +depth: U32, +h2: U32, +t: T.Tpl, +name2: List<&2, U32>, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+# h0 the cell's net loaded, busy the entry the cell holds meanwhile
+def frame.wait(cx: Cx, d: KD.D, +depth: U32, +h2: U32, h0: P.H, busy: Ent, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match cx:
     case Cx{fs, cd, +cell, +waits, low}:
-      frame.wait.r(seal(fs, ss, c, b), d, depth, h2, t, name2, i, k, nc, pos, cd, cell, waits, low, b)
+      frame.wait.r(seal(fs, ss, c, b), d, depth, h2, h0, busy, i, k, nc, pos, cd, cell, waits, low, b)
 
 # a frame's walk needing a live source: its template spliced once the
 # source was found wholly finished, else a copy served from it
-def frame.need.src(+whole: Bool, +t: T.Tpl, d: KD.D, +h2: U32, +i2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.src(+whole: Bool, +t: T.Tpl, d: KD.D, +h2: U32, +i2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
     case True{}:
       frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice(c, t), ss)
     case False{}:
       use.src(d.again(d), h2, who.self(U32.is_eq(i2, i), k, nc, pos, cx), b, c, ss)
 
-def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t}:
-          frame.keep(S.splice(d, t), cx, k, nc, pos, b, cn.splice(c, t), ss)
-        case ESrc{+i2, +t, name2, +whole}:
+        case ETpl{+t, +ar, +made, name}:
+          frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+        case ESrc{+i2, +t, name2, +whole, +ar}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
           frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
         case ERecipe{+t, +name2}:
-          frame.wait(cx, d, depth, h2, t, name2, i, k, nc, pos, b, c, ss)
-        case EBusy{t, name2}:
-          err("`" ++ G.str(name2) ++ "` needs its own value: a cycle")
+          frame.wait(cx, d, depth, h2, KN.load(t), EBusy{t, name2}, i, k, nc, pos, b, c, ss)
+        case EBusy{t, +name2}:
+          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name2), t, name2, b)) ++ "` needs its own value: a cycle")
+        case ECall{+f, +rest}:
+          frame.wait(cx, d, depth, h2, call.net(f, rest), EBusyC{f, rest}, i, k, nc, pos, b, c, ss)
+        case EBusyC{+f, rest}:
+          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
-def frame.need.c(ch: Ch, d: KD.D, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.c(ch: Ch, d: KD.D, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match ch:
-    case ChAt{+h2}:
-      frame.need.e(book_get(b, h2), d, depth, h2, cx, i, name, k, nc, pos, b, c, ss)
+    case ChAt{+h2, m}:
+      frame.need.e(m, d, depth, h2, cx, i, name, k, nc, pos, b, c, ss)
     case ChLoop{}:
       err("definitions name each other alone, with no value: a cycle")
 
-def frame.need.l(r: KD.D & U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.mk(r: KD.D & Book, cx: Cx, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
+  (d, b) = r
+  frame.keep(d, cx, k, nc, pos, b, c, ss)
+
+# a frame's need answered from the arena where it holds the handle's
+# template (cheap.flat.lookup), else chased as before
+def frame.need.an(r: FW.AN, xs: Srcs, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match r:
+    case FW.AnHit{d, a, +made}:
+      frame.keep(d, cx, k, nc, pos, b, cn.splice.n(c, made), SrsCon{SrcAr{a}, xs})
+    case FW.AnMiss{d, a}:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsCon{SrcAr{a}, xs})
+
+def frame.need.fx(x0: Src, xs: Srcs, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  match x0:
+    case SrcAr{a}:
+      frame.need.an(FW.ar.need(a, d, h2), xs, h2, depth, cx, i, name, k, nc, pos, b, c)
+    case _:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsCon{x0, xs})
+
+def frame.need.fl(d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match ss:
+    case SrsNil{}:
+      frame.need.c(chase(U32.to_nat(book_n(b)), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, SrsNil{})
+    case SrsCon{x0, xs}:
+      frame.need.fx(x0, xs, d, h2, depth, cx, i, name, k, nc, pos, b, c)
+
+def frame.need.m(+mk: Bool, d: KD.D, +h2: U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      frame.need.mk(call.made(mk.val(d), b), cx, k, nc, pos, c, ss)
+    case False{}:
+      frame.need.fl(d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
+
+def frame.need.l(r: KD.D & U32, +depth: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, +h2) = r
-  frame.need.c(chase(List.length(&2, Ent, b), b, h2), d, depth, cx, i, name, k, nc, pos, b, c, ss)
+  frame.need.m(U32.is_eq(h2, P.marker_k()), d, h2, depth, cx, i, name, k, nc, pos, b, c, ss)
 
 # the walk stopped needing x: a cursor, a copy of another live source
 # this one holds, served by a frame above this one, whose walk is kept
 # below it, its interactions counted (cells-freeze.nested); else a leaf
-def frame.need.k(+cur: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.k(+cur: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match cur:
     case True{}:
       frame.at.p(P.rd(h, (x + 2 : U32)), x, path, top, depth, 0, WhSv{k, nc, pos, cx}, b, c, ss)
     case False{}:
       frame.need.l(KS.need(KD.D{h, path, top, depth, n, 2}), depth, cx, i, name, k, nc, pos, b, c, ss)
 
-def frame.need.hd(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.hd(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +hd) = r
   frame.need.k(U32.is_eq(P.rk(hd), 18), h, x, path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
 
-def frame.need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, +x) = r
   frame.need.hd(P.rd(h, x), x, path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
 
 # positioned demand stopped in the source, in state st
-def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match st:
     case 4:
       run.fr(FrD{k, nc, pos, KD.D{h, path, top, depth, 0, 0}}, cx, b, c, ss)
@@ -970,7 +1632,7 @@ def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: 
     case _:
       err("serving `" ++ G.str(name) ++ "`: " ++ K.st_name(st))
 
-def frame.stop(d: KD.D, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.stop(d: KD.D, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       frame.st(st, h, path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
@@ -984,7 +1646,7 @@ type Hb is Type:
   HbSv{+i: U32, +k: U32, +nc: U32, +pos: U32, cx: Cx}
 
 # the host going on, h its net served into
-def host.go(ho: Hb, h: P.H, ss: Srcs, b: List<&2, Ent>, c: Cn) -> Run:
+def host.go(ho: Hb, h: P.H, ss: Srcs, b: Book, c: Cn) -> Run:
   match ho:
     case HbTk{path, +top, +depth, +n, +st, +cell, +waits, low}:
       RMore{MCell{KD.d.go(h, path, top, depth, n), cell, waits, low, b, c, ss}}
@@ -1006,7 +1668,7 @@ def host.back(ho: Hb, h: P.H, ss: Srcs) -> CS:
     case HbSv{+i, +k, +nc, +pos, cx}:
       CS{cx.push(FrN{k, nc, pos}, cx), srcs.put(ss, i, h)}
 
-def frame.back(r: CS, d: KD.D, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.back(r: CS, d: KD.D, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match r:
     case CS{cx, ss}:
       frame.stop(d, cx, i, name, k, nc, pos, b, c, ss)
@@ -1016,32 +1678,32 @@ def frame.back(r: CS, d: KD.D, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32,
 # frame above this one, which keeps no walk, having none; its source
 # back among the sources (cells-freeze.nested)
 
-def frame.cur.k(r: P.H & U32, +x: U32, +pos2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.cur.k(r: P.H & U32, +x: U32, +pos2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (hs, +k2) = r
   frame.over(srcs.in(srcs.put(ss, i, hs), src.i(book_get(b, k2))), HxFr{FrN{k, nc, pos}, cx}, k2, x, pos2, b, c)
 
-def frame.cur.s(r: P.H & U32, +x: U32, +pos2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.cur.s(r: P.H & U32, +x: U32, +pos2: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (hs, +situ) = r
   frame.cur.k(P.rd(hs, (situ + 2 : U32)), x, pos2, cx, i, k, nc, pos, b, c, ss)
 
-def frame.cur.p(r: P.H & U32, +x: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.cur.p(r: P.H & U32, +x: U32, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (hs, +pos2) = r
   frame.cur.s(R.rg.situ(hs, x), x, pos2, cx, i, k, nc, pos, b, c, ss)
 
 # a negative cursor, standing for a value, as a position wants; a
 # positive one there a fault of the copies' layout
-def frame.cur.f(+neg: Bool, hs: P.H, +x: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.cur.f(+neg: Bool, hs: P.H, +x: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match neg:
     case True{}:
       frame.cur.p(P.rd(hs, (x + 2 : U32)), x, cx, i, k, nc, pos, b, c, ss)
     case False{}:
       err("serving `" ++ G.str(name) ++ "`: a position faces a positive cursor")
 
-def frame.cur.h(r: P.H & U32, +x: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.cur.h(r: P.H & U32, +x: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   (hs, +hd) = r
   frame.cur.f(U32.is_eq(P.form(hd), 0), hs, x, cx, i, name, k, nc, pos, b, c, ss)
 
-def frame.cur(r: CS, hs: P.H, +x: U32, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.cur(r: CS, hs: P.H, +x: U32, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match r:
     case CS{cx, ss}:
       frame.cur.h(P.rd(hs, x), x, cx, i, name, k, nc, pos, b, c, ss)
@@ -1049,12 +1711,12 @@ def frame.cur(r: CS, hs: P.H, +x: U32, +i: U32, +name: List<&2, U32>, +k: U32, +
 # the source k found wholly finished: its entry takes the whole template,
 # later uses splicing it; the source stays live for the copies whose
 # cursors still reach it (cells-freeze.release)
-def src.whole(m: Maybe<&2, Ent>, +k: U32, t: T.Tpl, +b: List<&2, Ent>) -> List<&2, Ent>:
+def src.whole(m: Maybe<&2, Ent>, +k: U32, t: T.Tpl, +b: Book) -> Book:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t0, name, +w}:
-          book_set(b, k, ESrc{i, t, name, True{}})
+        case ESrc{+i, t0, name, +w, +ar}:
+          book_set(b, k, ESrc{i, t, name, True{}, ar})
         case _:
           b
     case None{}:
@@ -1064,26 +1726,126 @@ def src.whole(m: Maybe<&2, Ent>, +k: U32, t: T.Tpl, +b: List<&2, Ent>) -> List<&
 # source's error counts read, any error the kernel counted, in the serve
 # or before it, stopping the run before the core reads either net again
 # (a refused insert, a descent out of fuel); the host going on otherwise
-def frame.ok.k(+clean: Bool, ho: Hb, h: P.H, ss: Srcs, b: List<&2, Ent>, c: Cn) -> Run:
+def frame.ok.k(+clean: Bool, ho: Hb, h: P.H, ss: Srcs, b: Book, c: Cn) -> Run:
   match clean:
     case True{}:
       host.go(ho, h, ss, b, c)
     case False{}:
       err("the kernel reported errors serving a copy")
 
-def frame.ok.q(q: P.H & P.HS, +clean: Bool, ho: Hb, h: P.H, +i: U32, ss: Srcs, b: List<&2, Ent>, c: Cn) -> Run:
+def frame.ok.q(q: P.H & P.HS, +clean: Bool, ho: Hb, h: P.H, +i: U32, ss: Srcs, b: Book, c: Cn) -> Run:
   (hs, sq) = q
   match sq:
     case P.HS{+itrs, +errs, +cap}:
       frame.ok.k(clean && U32.is_eq(errs, 0), ho, h, srcs.put(ss, i, hs), b, c)
 
-def frame.ok(r: P.H & P.HS, q: P.H & P.HS, ho: Hb, +i: U32, ss: Srcs, b: List<&2, Ent>, c: Cn) -> Run:
+def frame.ok(r: P.H & P.HS, q: P.H & P.HS, ho: Hb, +i: U32, ss: Srcs, b: Book, c: Cn) -> Run:
   (h, st) = r
   match st:
     case P.HS{+itrs, +errs, +cap}:
       frame.ok.q(q, U32.is_eq(errs, 0), ho, h, i, ss, b, c)
 
-def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+# A source's calls (the Cells plan's cells-freeze.templates.apply.linear):
+# a net filed as a live source is served to every use, its finished data
+# copied into each host, so that a call's marker copied so would run once
+# a copy (samples/hello/hello_source_call.g). Each data node holding one
+# is made to hold a cell's handle instead, the net walked once where it is
+# filed, its free nodes' headers zero and so passed by; no other node
+# holds a call (kprim.bend's more_fld). The walk, a read a node, cost the
+# default lowering, which makes no call's marker, 14% of a sample filing
+# two sources (hello_nested_through.g); a read of the value table's slots
+# first, far fewer, skips it where no slot holds a call.
+def tv.then(r: P.H & V.Val, k: P.H -> V.Val -> P.H & Bool) -> P.H & Bool:
+  (h, v) = r
+  k(h, v)
+
+def tab.or(+a: Bool, r: P.H & Bool) -> P.H & Bool:
+  (h, +b) = r
+  (h, a || b)
+
+# whether the value table's first slots, left of them from i, hold a
+# call's marker
+def tab.holds(left: Nat, h: P.H, +i: U32) -> P.H & Bool:
+  match left:
+    case 0n:
+      (h, False{})
+    case 1n+p:
+      tv.then(P.tab_get(h, i), h2 => v => tab.or(is_mark(v), tab.holds(p, h2, (i + 1 : U32))))
+
+def src.then(r: P.H & Book, k: P.H -> Book -> P.H & Book) -> P.H & Book:
+  (h, b) = r
+  k(h, b)
+
+def src.node.c(r: Cv1, h: P.H, +at: U32, +hd: U32, +pb: U32) -> P.H & Book:
+  match r:
+    case Cv1{v, b}:
+      (KS.resume.put(P.put(P.drop(h, P.form(hd), pb), v), at), b)
+
+def src.node.v(r: P.H & V.Val, +at: U32, +hd: U32, +pb: U32, +b: Book) -> P.H & Book:
+  (h, v) = r
+  src.node.c(mk.cell(v, b), h, at, hd, pb)
+
+def src.node.p(r: P.H & U32, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  (h, +pb) = r
+  src.node.v(P.tab_get(h, pb), at, hd, pb, b)
+
+def src.node.k(+calls: Bool, h: P.H, +at: U32, +hd: U32, +b: Book) -> P.H & Book:
+  match calls:
+    case True{}:
+      src.node.p(P.rd(h, (at + 2 : U32)), at, hd, b)
+    case False{}:
+      (h, b)
+
+# a node holding a call: data in the table of the marker's field
+def src.node(r: P.H & U32, +at: U32, +b: Book) -> P.H & Book:
+  (h, +hd) = r
+  src.node.k(U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && U32.is_eq(P.fld(hd), P.marker_fld()), h, (at : U32), hd, b)
+
+def src.calls.go(left: Nat, h: P.H, +j: U32, +b: Book) -> P.H & Book:
+  match left:
+    case 0n:
+      (h, b)
+    case 1n+p:
+      src.then(src.node(P.rd(h, (j << 2n : U32)), (j << 2n : U32), b), h2 => b2 => src.calls.go(p, h2, (j + 1 : U32), b2))
+
+def src.calls.w(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +wcap) = r
+  src.calls.go(U32.to_nat((wcap - P.first() : U32)), h, P.first(), b)
+
+def src.calls.k(+hold: Bool, h: P.H, +b: Book) -> P.H & Book:
+  match hold:
+    case True{}:
+      src.calls.w(P.rd(h, P.at_wcap()), b)
+    case False{}:
+      (h, b)
+
+def src.calls.h(r: P.H & Bool, +b: Book) -> P.H & Book:
+  (h, +hold) = r
+  src.calls.k(hold, h, b)
+
+def src.calls.n(r: P.H & U32, +b: Book) -> P.H & Book:
+  (h, +n) = r
+  src.calls.h(tab.holds(U32.to_nat(n), h, 0), b)
+
+def src.calls(h: P.H, +b: Book) -> P.H & Book:
+  src.calls.n(P.rd(h, P.at_tn()), b)
+
+# A serve's value a call's marker (the Cells plan's
+# cells-freeze.templates.apply.serve): the call made a cell in the source
+# (src.node), the source put back, and the frame run again, its serve now
+# finding the cell's handle, which every use shares; a call copied out of
+# a source ran once a use, where the default shares it through the source
+# (docs/reviews/CallSafety_2026-12-09.md, F4)
+def frame.call.r(r: P.H & Book, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
+  (hs, b) = r
+  run.fr(FrN{k, nc, pos}, cx, b, c, srcs.put(ss, i, hs))
+
+def frame.call(cs: CS, r: P.H & Book, +i: U32, +k: U32, +nc: U32, +pos: U32, c: Cn) -> Run:
+  match cs:
+    case CS{cx, ss}:
+      frame.call.r(r, cx, i, k, nc, pos, c, ss)
+
+def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case M.SvOk{hs, h, +n, +m}:
       frame.ok(P.stats(h), P.stats(hs), ho, i, ss, b, cn.copy(cn.serve(cn.add(c, n)), m))
@@ -1093,6 +1855,8 @@ def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, 
       frame.back(host.back(ho, h, ss), d, i, name, k, nc, pos, b, cn.add(c, n))
     case M.SvCur{hs, h, +x, +n}:
       frame.cur(host.back(ho, h, ss), hs, x, i, name, k, nc, pos, b, cn.add(c, n))
+    case M.SvCall{hs, h, +b0, +n}:
+      frame.call(host.back(ho, h, ss), src.node(P.rd(hs, b0), b0, b), i, k, nc, pos, cn.add(c, n))
     case M.SvBad{hs, h, +n}:
       err("a copy's serve met corruption: a climb with no position of its index, or a frontier facing its own position")
 
@@ -1102,7 +1866,7 @@ type Fd is Type:
   FdNew{}
   FdGo{d: KD.D}
 
-def frame.t(r: SrT, h0: P.H, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.t(r: SrT, h0: P.H, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match r:
     case SrT{ss, x}:
       match x:
@@ -1110,12 +1874,14 @@ def frame.t(r: SrT, h0: P.H, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc
           frame.sv(M.serve(hs, h0, nc, 8n, slice()), ho, i, name, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
-def frame.e(m: Maybe<&2, Ent>, fd: Fd, h0: P.H, ho: Hb, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.e(m: Maybe<&2, Ent>, fd: Fd, h0: P.H, ho: Hb, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, +name, +whole}:
+        case ESrc{+i, t, +name, +whole, +ar}:
           match fd:
             case FdNew{}:
               frame.t(srcs.take(ss, i), h0, ho, i, name, k, nc, pos, b, c)
@@ -1126,7 +1892,7 @@ def frame.e(m: Maybe<&2, Ent>, fd: Fd, h0: P.H, ho: Hb, +k: U32, +nc: U32, +pos:
     case None{}:
       err("a cursor's source names no definition")
 
-def frame.ho.t(r: SrT, fd: Fd, +i1: U32, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.ho.t(r: SrT, fd: Fd, +i1: U32, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match r:
     case SrT{ss, x}:
       match x:
@@ -1134,12 +1900,14 @@ def frame.ho.t(r: SrT, fd: Fd, +i1: U32, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx
           frame.e(book_get(b, k), fd, h1, HbSv{i1, k1, nc1, pos1, cx}, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
-def frame.ho(m: Maybe<&2, Ent>, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.ho(m: Maybe<&2, Ent>, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i1, t, name, +whole}:
+        case ESrc{+i1, t, name, +whole, +ar}:
           frame.ho.t(srcs.take(ss, i1), fd, i1, k1, nc1, pos1, cx, k, nc, pos, b, c)
         case _:
           err("a frame's host is no live source")
@@ -1151,23 +1919,25 @@ def frame.ho(m: Maybe<&2, Ent>, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx,
 
 # a self copy's serve's end: its one net's error count read, as a serve's
 # (frame.ok)
-def frame.ok1.k(+clean: Bool, h: P.H, +i: U32, +k: U32, +nc1: U32, +pos1: U32, cx: Cx, b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.ok1.k(+clean: Bool, h: P.H, +i: U32, +k: U32, +nc1: U32, +pos1: U32, cx: Cx, b: Book, c: Cn, ss: Srcs) -> Run:
   match clean:
     case True{}:
       run.fr(FrN{k, nc1, pos1}, cx, b, c, srcs.put(ss, i, h))
     case False{}:
       err("the kernel reported errors serving a copy")
 
-def frame.ok1(r: P.H & P.HS, +i: U32, +k: U32, +nc1: U32, +pos1: U32, cx: Cx, b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.ok1(r: P.H & P.HS, +i: U32, +k: U32, +nc1: U32, +pos1: U32, cx: Cx, b: Book, c: Cn, ss: Srcs) -> Run:
   (h, st) = r
   match st:
     case P.HS{+itrs, +errs, +cap}:
       frame.ok1.k(U32.is_eq(errs, 0), h, i, k, nc1, pos1, cx, b, c, ss)
 
-def frame.sv1(v: M.Sv1, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.sv1(v: M.Sv1, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case M.S1Ok{h, +n, +m}:
       frame.ok1(P.stats(h), i, k, nc1, pos1, cx, b, cn.copy(cn.serve(cn.add(c, n)), m), ss)
+    case M.S1Call{h, +b0, +n}:
+      frame.call.r(src.node(P.rd(h, b0), b0, b), cx.push(FrN{k, nc1, pos1}, cx), i, k, nc, pos, cn.add(c, n), ss)
     case M.S1Stop{d, +n}:
       frame.stop(d, cx.push(FrN{k, nc1, pos1}, cx), i, name, k, nc, pos, b, cn.add(c, n), ss)
     case M.S1Cur{h, +x, +n}:
@@ -1175,7 +1945,7 @@ def frame.sv1(v: M.Sv1, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx
     case M.S1Bad{h, +n}:
       err("a copy's serve met corruption: a climb with no position of its index, or a frontier facing its own position")
 
-def frame.one.t(r: SrT, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn) -> Run:
+def frame.one.t(r: SrT, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
   match r:
     case SrT{ss, x}:
       match x:
@@ -1183,12 +1953,14 @@ def frame.one.t(r: SrT, +i: U32, +name: List<&2, U32>, +nc1: U32, +pos1: U32, cx
           frame.sv1(M.serve1(h, nc, 8n, slice()), i, name, nc1, pos1, cx, k, nc, pos, b, c, ss)
         case SrcOut{}:
           err("a live source served twice at once")
+        case SrcAr{a}:
+          err("a live source taken where the arena is")
 
-def frame.one(m: Maybe<&2, Ent>, fd: Fd, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.one(m: Maybe<&2, Ent>, fd: Fd, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ESrc{+i, t, +name, +whole}:
+        case ESrc{+i, t, +name, +whole, +ar}:
           match fd:
             case FdNew{}:
               frame.one.t(srcs.take(ss, i), i, name, nc1, pos1, cx, k, nc, pos, b, c)
@@ -1200,7 +1972,7 @@ def frame.one(m: Maybe<&2, Ent>, fd: Fd, +nc1: U32, +pos1: U32, cx: Cx, +k: U32,
       err("a cursor's source names no definition")
 
 # a frame's host without a walk: of the same source, a self copy
-def frame.ho1(+same: Bool, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame.ho1(+same: Bool, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match same:
     case True{}:
       frame.one(book_get(b, k), fd, nc1, pos1, cx, k, nc, pos, b, c, ss)
@@ -1209,7 +1981,7 @@ def frame.ho1(+same: Bool, fd: Fd, +k1: U32, +nc1: U32, +pos1: U32, cx: Cx, +k: 
 
 # a frame's step, fd its walk if it keeps one: its host the task below it
 # in its segment, the segment's cell's task if none
-def frame(fd: Fd, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def frame(fd: Fd, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match cx:
     case Cx{fs, d, +cell, +waits, low}:
       match fs:
@@ -1231,7 +2003,7 @@ def frame(fd: Fd, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: List<&2, Ent>, c: Cn
 # function's net is kept as a live source, used where the cell's task
 # there stopped, or the top frame there goes on and finds it
 
-def finished.v(low: Lo, +v: V.Val, +cell: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def finished.v(low: Lo, +v: V.Val, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match low:
     case LoSeg{d0, +cell0, +waits0, fls, rest}:
       match fls:
@@ -1244,7 +2016,7 @@ def finished.v(low: Lo, +v: V.Val, +cell: U32, +b: List<&2, Ent>, c: Cn, ss: Src
     case LoNil{}:
       err("a value forced for no one")
 
-def finished.src(low: Lo, +cell: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def finished.src(low: Lo, +cell: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match low:
     case LoSeg{d0, +cell0, +waits0, fls, rest}:
       match fls:
@@ -1257,70 +2029,95 @@ def finished.src(low: Lo, +cell: U32, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run
     case LoNil{}:
       err("a value forced for no one")
 
-def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def cell.src.e(m: Maybe<&2, Ent>, +i: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
         case EBusy{+t, +name}:
-          finished.src(low, cell, book_set(b, cell, ESrc{i, t, name, False{}}), c, ss)
+          finished.src(low, cell, book_set(b, cell, ESrc{i, t, cell.nm(List.is_empty(&2, U32, name), t, name, b), False{}, 1}), c, ss)
+        case EBusyC{+f, +rest}:
+          finished.src(low, cell, book_set(b, cell, ESrc{i, call.tpl(f, rest), call.name(book_get(b, call.fid(f))), False{}, 1}), c, ss)
         case _:
           err("a value forced was not busy")
     case None{}:
       err("a value forced names no definition")
 
-def cell.src(r: Srcs & U32, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn) -> Run:
+def cell.src(r: Srcs & U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
   (ss, +i) = r
   cell.src.e(book_get(b, cell), i, cell, low, b, c, ss)
 
-def cell.out(v: Maybe<&2, V.Val>, h: P.H, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def cell.src.h(r: P.H & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
+  (h, b) = r
+  cell.src(srcs.push(ss, h, 0), cell, low, b, c)
+
+def cell.out(v: Maybe<&2, V.Val>, h: P.H, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case Some{x}:
       finished.v(low, x, cell, b, c, ss)
     case None{}:
-      cell.src(srcs.push(ss, h, 0), cell, low, b, c)
+      cell.src.h(src.calls(h, b), cell, low, c, ss)
 
-def cell.res(r: P.H & Maybe<&2, V.Val>, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def cell.res(r: P.H & Maybe<&2, V.Val>, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, v) = r
   cell.out(v, h, cell, low, b, c, ss)
 
-def cell.clean(+clean: Bool, h: P.H, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def cell.clean(+clean: Bool, h: P.H, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match clean:
     case True{}:
       cell.res(KN.result(h), cell, low, b, c, ss)
     case False{}:
       err("the kernel reported errors forcing a value")
 
-def cell.done(r: P.H & P.HS, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def cell.done(r: P.H & P.HS, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (h, hs) = r
   match hs:
     case P.HS{+itrs, +errs, +cap}:
       cell.clean(U32.is_eq(errs, 0), h, cell, low, b, cn.add(c, itrs), ss)
 
-def ended.cell(d: KD.D, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+# a cell's net done, its interface facing a call's marker: the call
+# spliced there and the walk gone on (call.at); else its outcome
+def ended.mk(+mk: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match mk:
+    case True{}:
+      call.at(d, cell, low, b, c, ss)
+    case False{}:
+      match d:
+        case KD.D{h, path, +top, +depth, +n, +st}:
+          cell.done(P.stats(P.count(h, n)), cell, low, b, c, ss)
+
+def ended.lz(r: KD.D & Maybe<&2, U32>, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  (d, m) = r
+  match m:
+    case Some{+k}:
+      ended.mk(U32.is_eq(k, P.marker_k()), d, cell, low, b, c, ss)
+    case None{}:
+      ended.mk(False{}, d, cell, low, b, c, ss)
+
+def ended.cell(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match st:
         case 1:
-          cell.done(P.stats(P.count(h, n)), cell, low, b, c, ss)
+          ended.lz(S.lazy_at(KD.D{h, path, top, depth, n, st}), cell, low, b, c, ss)
         case _:
           err("forcing a value: " ++ K.st_name(st))
 
-def ended.rm(m: Maybe<&2, U32>, d: KD.D, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def ended.rm(m: Maybe<&2, U32>, d: KD.D, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{+k}:
-      needed.c(chase(List.length(&2, Ent, b), b, k), d, no_cell(), low, b, c, ss)
+      needed.k(U32.is_eq(k, P.marker_k()), d, k, no_cell(), low, b, c, ss)
     case None{}:
       RDone{counted(out(K.dres(d)), c)}
 
 # asm.result's net done: its output, unless its root faces a leaf, as when
 # a function returns a value's leaf, which is served as a need is and the
 # net then finished again
-def ended.root(r: KD.D & Maybe<&2, U32>, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def ended.root(r: KD.D & Maybe<&2, U32>, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   (d, m) = r
   ended.rm(m, d, low, b, c, ss)
 
 # asm.result's demand ended: done, looked at for a leaf; else its outcome
-def ended.r(d: KD.D, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def ended.r(d: KD.D, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match st:
@@ -1330,7 +2127,7 @@ def ended.r(d: KD.D, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
           RDone{counted(out(K.dres(KD.D{h, path, top, depth, n, st})), c)}
 
 # demand's end: asm.result's, its output; a cell's, served below
-def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match root:
     case True{}:
       ended.r(d, low, b, c, ss)
@@ -1339,7 +2136,7 @@ def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, s
 
 # a slice's end: out of fuel goes on (state 4 set going again, 0); a need
 # is served (state 2); any other state ends the task
-def sliced(d: KD.D, +cell: U32, low: Lo, +b: List<&2, Ent>, c: Cn, ss: Srcs) -> Run:
+def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match st:
@@ -1366,10 +2163,15 @@ def step(m: Mv) -> Run:
 # Starting
 # ========
 
-def lowered(w: W.Top, b: List<&2, Ent>) -> Run:
+def book.n0(+b: Book) -> U32:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      n0
+
+def lowered(w: W.Top, +b: Book) -> Run:
   match w:
     case W.TOk{t}:
-      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsNil{})
+      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
     case W.TErr{d}:
       RDone{OErrs{[d]}}
 
@@ -1431,6 +2233,30 @@ def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
       match a:
         case Dd{ds, es}:
           dput.ds(rest, Dd{Con{d, ds}, es})
+
+# the module's definitions, lifted and their overrides made versions of
+# their own (vers), put in value form where calls apply function values
+# (--apply; glam/values.bend), their work floated out of lambdas first
+# (glam/float.bend): floating stages a function for every partial
+# application of it in the module, so that both run on the whole module,
+# the functions staging makes among those the values pass counts. After
+# vers, so that each version is staged, put in value form and checked by
+# its own body and arity (cells-freeze.templates.apply.values.overrides:
+# before, an override's body was neither, a staged function's override
+# was staged by the original's, and a function's arity its first
+# definition's)
+def vforms.k(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+  VF.defs(ds, List.append(&2, LF.Ar, FL.ars(ds), fns))
+
+def vforms.f(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+  vforms.k(FL.defs(ds, fns), fns)
+
+def vforms(+ap: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match ap:
+    case True{}:
+      vforms.f(ds, VF.fnames(ds))
+    case False{}:
+      ds
 
 def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match r:
@@ -1499,16 +2325,16 @@ def binds(ds: List<&2, G.Def>, body: G.Expr) -> G.Expr:
         case G.Def{+line, path, v}:
           bind.k(one_name(path), line, v, binds(rest, body))
 
-def linked(r: D.Ds, +line: U32, rs: List<&2, W.Ref>, b: List<&2, Ent>) -> Run:
+def linked(r: D.Ds, +line: U32, rs: List<&2, W.Ref>, b: Book) -> Run:
   match r:
     case D.DOk{e}:
-      lowered(W.top_g(e, line, rs, Nil{}), b)
+      lowered(W.top_g(e, line, W.gm.of(rs, Nil{})), b)
     case D.DErr{d}:
       RDone{OErrs{[d]}}
 
 # asm.result's net: the value definitions bound around it, functions'
 # names left to their templates
-def link(m: Maybe<&2, G.Def>, +ds: List<&2, G.Def>, rs: List<&2, W.Ref>, b: List<&2, Ent>) -> Run:
+def link(m: Maybe<&2, G.Def>, +ds: List<&2, G.Def>, rs: List<&2, W.Ref>, b: Book) -> Run:
   match m:
     case Some{d}:
       match d:
@@ -1557,22 +2383,38 @@ def part(ds: List<&2, G.Def>, +lk: Bool, r: Pt) -> Pt:
         case G.Def{+line, +path, +body}:
           part(rest, lk, part.k(fn_of(lk, path, body), G.Def{line, path, body}, r))
 
-def refs.k(m: Maybe<&2, List<&2, U32>>, +i: U32, acc: List<&2, W.Ref>) -> List<&2, W.Ref>:
+def refs.k(m: Maybe<&2, List<&2, U32>>, +i: U32, +ar: U32, acc: List<&2, W.Ref>) -> List<&2, W.Ref>:
   match m:
     case Some{n}:
-      Con{W.Ref{n, i}, acc}
+      Con{W.Ref{n, i, ar}, acc}
     case None{}:
       acc
 
-# each function's name and handle, its place among the functions
-def refs(fs: List<&2, G.Def>, +i: U32) -> List<&2, W.Ref>:
+# the lambdas a desugared body begins with
+def lam_n(e: G.Expr, +n: U32) -> U32:
+  match e:
+    case G.ELam{+l, x, b}:
+      lam_n(b, (n + 1 : U32))
+    case _:
+      n
+
+def ar.of(+ap: Bool, body: G.Expr) -> U32:
+  match ap:
+    case True{}:
+      lam_n(body, 0)
+    case False{}:
+      0
+
+# each function's name and handle, its place among the functions, and its
+# arity where calls apply it as a value (--apply), else 0
+def refs(fs: List<&2, G.Def>, +i: U32, +ap: Bool) -> List<&2, W.Ref>:
   match fs:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          refs.k(one_name(path), i, refs(rest, (i + 1 : U32)))
+          refs.k(one_name(path), i, ar.of(ap, body), refs(rest, (i + 1 : U32), ap))
 
 # Root cells (Cells, re-scoped by the bridge): the values a template
 # names, and those such values name in turn, each a cell of its own,
@@ -1628,25 +2470,85 @@ def pick(ds: List<&2, G.Def>, +ks: List<&2, List<&2, U32>>, r: Pt) -> Pt:
         case G.Def{+line, +path, +body}:
           pick(rest, ks, pick.k(W.has_key(fname(path), ks), G.Def{line, path, body}, r))
 
+# the names among ns that are in the set ks, and the definitions whose
+# names are in it apart from the others, each reversed: membership in a
+# tree by hash (glam/parse.bend's ht), k its fuel, where testing each name
+# against a list of them all cost a module of n value definitions n^2 a
+# round (cells-freeze.defs.names)
+def in_ks(+k: Nat, +n: List<&2, U32>, +ks: G.Ht) -> Bool:
+  G.ht.has(k, True{}, G.mix(G.hash.p([n], 0)), [n], ks)
+
+def among.s(ns: List<&2, List<&2, U32>>, +k: Nat, +ks: G.Ht) -> List<&2, List<&2, U32>>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{+n, rest}:
+      among.k(in_ks(k, n, ks), n, among.s(rest, k, ks))
+
+def pick.s(ds: List<&2, G.Def>, +k: Nat, +ks: G.Ht, r: Pt) -> Pt:
+  match ds:
+    case Nil{}:
+      r
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +body}:
+          pick.s(rest, k, ks, pick.k(in_ks(k, fname(path), ks), G.Def{line, path, body}, r))
+
 def picked(r: Pt) -> List<&2, G.Def>:
   match r:
     case Pt{a, b}:
       a
 
-# the values' names reached from the templates: as many rounds as there
-# are values
-def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+# a round that found no name more is the fixpoint: the names a round
+# finds grow with the values it picks, so a round no longer than the one
+# before picked the same values and finds the same names
+def cells.fix.k(+same: Bool, next: List<&2, List<&2, U32>>, more: List<&2, List<&2, U32>> -> List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match same:
+    case True{}:
+      next
+    case False{}:
+      more(next)
+
+def cells.fix.n(+n0: Nat, +next: List<&2, List<&2, U32>>, more: List<&2, List<&2, U32>> -> List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  cells.fix.k(Nat.is_eq(n0, List.length(&2, List<&2, U32>, next)), next, more)
+
+# the values' names reached from the templates: at most as many rounds
+# as there are values, stopping at the fixpoint (ladder-measure.names:
+# every round once ran, cubic in values)
+def cells.fix(k: Nat, +vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
   match k:
     case 0n:
       acc
     case 1n+p:
-      cells.fix(p, vs, vnames, named0, List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)))
+      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among.s(fvs(picked(pick.s(vs, kf, W.vs.of(acc, kf, G.HLeaf{}), Pt{Nil{}, Nil{}}))), kf, vset)), n => cells.fix(p, vs, vset, named0, n, kf))
 
-def cell_names.n(+vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  cells.fix(List.length(&2, G.Def, vs), vs, vnames, named0, named0)
+# kf the sets' fuel: past any count of names they hold, every value's
+# name and every name a template's body reads
+def cell_names.n(+vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  cells.fix(List.length(&2, G.Def, vs), vs, vset, named0, named0, kf)
+
+def cell_names.k(+vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  cell_names.n(vs, W.vs.of(globals(vs), kf, G.HLeaf{}), among.s(fv, kf, W.vs.of(globals(vs), kf, G.HLeaf{})), kf)
+
+# the lists' fixpoint where values are few, the sets' where many (past 32)
+def cells.fixl(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match k:
+    case 0n:
+      acc
+    case 1n+p:
+      cells.fix.n(List.length(&2, List<&2, U32>, acc), List.append(&2, List<&2, U32>, named0, among(fvs(picked(pick(vs, acc, Pt{Nil{}, Nil{}}))), vnames)), n => cells.fixl(p, vs, vnames, named0, n))
+
+def cell_names.m(+many: Bool, +vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
+  match many:
+    case True{}:
+      cell_names.k(vs, fv, kf)
+    case False{}:
+      cells.fixl(List.length(&2, G.Def, vs), vs, globals(vs), among(fv, globals(vs)), among(fv, globals(vs)))
 
 def cell_names(fs: List<&2, G.Def>, +vs: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
-  cell_names.n(vs, globals(vs), among(fvs(fs), globals(vs)))
+  +fv = fvs(fs)
+  +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, fv)), 1n)
+  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, fv, kf)
 
 # The book: the templates, then the cells' recipes, in the order of their
 # handles, or the first trouble lowering one
@@ -1659,30 +2561,37 @@ type Bk is Data:
 # check where the compiler's templates enter, a stopgap until a law on
 # what lowering builds replaces it (splice-frame-premises), as freeze's
 # templates have theirs (tpl_ok)
-def book.ent(+ok: Bool, +line: U32, t: T.Tpl, es: List<&2, Ent>) -> Bk:
+def book.ent(+ok: Bool, +line: U32, +ar: U32, name: List<&2, U32>, +t: T.Tpl, es: List<&2, Ent>) -> Bk:
   match ok:
     case True{}:
-      BkOk{Con{ETpl{t}, es}}
+      BkOk{Con{ETpl{t, ar, tpl.made(t), name}, es}}
     case False{}:
       BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
 
-def book.tk(w: W.Top, +line: U32, r: Bk) -> Bk:
+def book.tk(w: W.Top, +line: U32, +ar: U32, name: List<&2, U32>, r: Bk) -> Bk:
   match w r:
     case W.TOk{+t} BkOk{es}:
-      book.ent(EC.ok(t), line, t, es)
+      book.ent(EC.ok(t), line, ar, name, t, es)
     case W.TErr{d} _:
       BkErr{d}
     case W.TOk{t} BkErr{d}:
       BkErr{d}
 
-def book.t(fs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
+# a template lowered from its body, its arity the lambdas the body begins
+# with, counted as the lift counts them (glam/lift.bend)
+def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
+  match r:
+    case LF.Ln{+n, e}:
+      book.tk(W.top_g(e, line, gm), line, n, name, rest)
+
+def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match fs:
     case Nil{}:
       BkOk{Nil{}}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.tk(W.top_g(body, line, rs, vals), line, book.t(rest, rs, vals))
+          book.tl(LF.lams(body, 0), line, fname(path), gm, book.t(rest, gm))
 
 def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
   match w r:
@@ -1693,14 +2602,14 @@ def book.ck(w: W.Top, n: List<&2, U32>, r: Bk) -> Bk:
     case W.TOk{t} BkErr{d}:
       BkErr{d}
 
-def book.c(cs: List<&2, G.Def>, +rs: List<&2, W.Ref>, +vals: List<&2, List<&2, U32>>) -> Bk:
+def book.c(cs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match cs:
     case Nil{}:
       BkOk{Nil{}}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, body}:
-          book.ck(W.top_g(body, line, rs, vals), fname(path), book.c(rest, rs, vals))
+          book.ck(W.top_g(body, line, gm), fname(path), book.c(rest, gm))
 
 def bk.cat(a: Bk, b: Bk) -> Bk:
   match a b:
@@ -1714,7 +2623,7 @@ def bk.cat(a: Bk, b: Bk) -> Bk:
 def start.b(r: Bk, +ls: List<&2, G.Def>, rs: List<&2, W.Ref>) -> Run:
   match r:
     case BkOk{es}:
-      link(find(ls, None{}), ls, rs, es)
+      link(find(ls, None{}), ls, rs, book_of(es))
     case BkErr{d}:
       RDone{OErrs{[d]}}
 
@@ -1761,22 +2670,68 @@ def vc.inc(cs: List<&2, VC>, +x: List<&2, U32>) -> List<&2, VC>:
         case VC{+m, +n}:
           vc.inc.k(G.bytes_eq(m, x), m, n, rest, vc.inc(rest, x))
 
-def vtot.p(m: Maybe<&2, List<&2, U32>>, acc: List<&2, VC>) -> List<&2, VC>:
-  match m:
-    case Some{n}:
-      vc.inc(acc, n)
-    case None{}:
+# how many definitions each name with versions has, those an override
+# defines again, any other name having one (cells-freeze.defs: counting
+# every name walked a list of them all at each definition, n^2, 36M
+# instructions at 128)
+def ov.keep(+seen: Bool, n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match seen:
+    case True{}:
+      acc
+    case False{}:
+      Con{n, acc}
+
+def ov.name.k(+ov: Bool, m: Maybe<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match ov m:
+    case True{} Some{+n}:
+      ov.keep(D.has(n, acc), n, acc)
+    case _ _:
       acc
 
-# how many definitions each name has
-def vtot(ds: List<&2, G.Def>, acc: List<&2, VC>) -> List<&2, VC>:
+# the names an override defines again, each once
+def ov.names(ds: List<&2, G.Def>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match ds:
     case Nil{}:
       acc
     case Con{d, rest}:
       match d:
+        case G.Def{+line, path, +body}:
+          ov.names(rest, ov.name.k(G.is_over(body), one_name(path), acc))
+
+def ov.one(+hit: Bool) -> U32:
+  match hit:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def ov.count.k(m: Maybe<&2, List<&2, U32>>, +n: List<&2, U32>) -> U32:
+  match m:
+    case Some{x}:
+      ov.one(G.bytes_eq(x, n))
+    case None{}:
+      0
+
+# how many definitions name n has
+def ov.count(ds: List<&2, G.Def>, +n: List<&2, U32>) -> U32:
+  match ds:
+    case Nil{}:
+      0
+    case Con{d, rest}:
+      match d:
         case G.Def{+line, path, body}:
-          vtot(rest, vtot.p(one_name(path), acc))
+          (ov.count.k(one_name(path), n) + ov.count(rest, n) : U32)
+
+def ov.tot(ns: List<&2, List<&2, U32>>, +ds: List<&2, G.Def>) -> List<&2, VC>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{+n, rest}:
+      Con{VC{n, ov.count(ds, n)}, ov.tot(rest, ds)}
+
+# the counts of the names with versions, from the module's definitions
+def vtot.ov(+ds: List<&2, G.Def>) -> List<&2, VC>:
+  ov.tot(ov.names(ds, Nil{}), ds)
 
 def decimal.if(more: Unit -> List<&2, U32>, +last: Bool, +k: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match last:
@@ -1829,68 +2784,96 @@ def prior.k(+c: U32, m: List<&2, U32>, +tot: U32, x: List<&2, U32>) -> List<&2, 
     case _:
       vname(m, (c - 1 : U32), tot)
 
-def prior.m(mm: Maybe<&2, List<&2, U32>>, x: List<&2, U32>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, U32>:
+# m's versions before this definition, and in all: counted where m has
+# versions; otherwise one in all, and one before where m was defined
+def prior.c(+t: U32, +m: List<&2, U32>, x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match t:
+    case 0:
+      prior.k(ov.one(D.has(m, seen)), m, 1, x)
+    case _:
+      prior.k(vc.get(cur, m), m, t, x)
+
+def prior.m(mm: Maybe<&2, List<&2, U32>>, x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, U32>:
   match mm:
     case Some{+m}:
-      prior.k(vc.get(cur, m), m, vc.get(tot, m), x)
+      prior.c(vc.get(tot, m), m, x, cur, seen)
     case None{}:
       x
 
-def rn.x(+b: Bool, +x: List<&2, U32>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, U32>:
+def rn.x(+b: Bool, +x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, U32>:
   match b:
     case True{}:
       x
     case False{}:
-      prior.m(under(x), x, cur, tot)
+      prior.m(under(x), x, cur, seen, tot)
 
-def rn.head(+bound: List<&2, List<&2, U32>>, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
+def rn.head(+bound: List<&2, List<&2, U32>>, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
   match path:
     case Con{+x, rest}:
-      Con{rn.x(W.has_key(x, bound), x, cur, tot), rest}
+      Con{rn.x(W.has_key(x, bound), x, cur, seen, tot), rest}
     case Nil{}:
       Nil{}
 
 # each free `_m` renamed to m's version before this definition
-def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +tot: List<&2, VC>) -> G.Expr:
+def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> G.Expr:
   match e:
     case G.EName{+l, path}:
-      G.EName{l, rn.head(bound, path, cur, tot)}
+      G.EName{l, rn.head(bound, path, cur, seen, tot)}
     case G.EOp2{+l, op, a, b}:
-      G.EOp2{l, op, rn(a, bound, cur, tot), rn(b, bound, cur, tot)}
+      G.EOp2{l, op, rn(a, bound, cur, seen, tot), rn(b, bound, cur, seen, tot)}
     case G.ELet{+l, g}:
-      G.ELet{l, rn(g, bound, cur, tot)}
+      G.ELet{l, rn(g, bound, cur, seen, tot)}
     case G.EBind{+l, n, v, rest}:
-      G.EBind{l, n, rn(v, bound, cur, tot), rn(rest, bound, cur, tot)}
+      G.EBind{l, n, rn(v, bound, cur, seen, tot), rn(rest, bound, cur, seen, tot)}
     case G.EIn{b}:
-      G.EIn{rn(b, bound, cur, tot)}
+      G.EIn{rn(b, bound, cur, seen, tot)}
     case G.ELam{+l, +x, body}:
-      G.ELam{l, x, rn(body, Con{x, bound}, cur, tot)}
+      G.ELam{l, x, rn(body, Con{x, bound}, cur, seen, tot)}
     case G.EApp{+l, f, x}:
-      G.EApp{l, rn(f, bound, cur, tot), rn(x, bound, cur, tot)}
+      G.EApp{l, rn(f, bound, cur, seen, tot), rn(x, bound, cur, seen, tot)}
     case G.EDict{+l, ms}:
-      G.EDict{l, rn(ms, bound, cur, tot)}
+      G.EDict{l, rn(ms, bound, cur, seen, tot)}
     case G.EMem{m, rest}:
-      G.EMem{rn(m, bound, cur, tot), rn(rest, bound, cur, tot)}
+      G.EMem{rn(m, bound, cur, seen, tot), rn(rest, bound, cur, seen, tot)}
     case G.ETag{+l, k, v}:
-      G.ETag{l, rn(k, bound, cur, tot), rn(v, bound, cur, tot)}
+      G.ETag{l, rn(k, bound, cur, seen, tot), rn(v, bound, cur, seen, tot)}
     case G.ESection{+l, k}:
-      G.ESection{l, rn(k, bound, cur, tot)}
+      G.ESection{l, rn(k, bound, cur, seen, tot)}
     case G.EIndex{+l, x, k}:
-      G.EIndex{l, rn(x, bound, cur, tot), rn(k, bound, cur, tot)}
+      G.EIndex{l, rn(x, bound, cur, seen, tot), rn(k, bound, cur, seen, tot)}
     case G.EOver{x}:
-      G.EOver{rn(x, bound, cur, tot)}
+      G.EOver{rn(x, bound, cur, seen, tot)}
     case _:
       e
 
+# the definitions renamed so far, the versions so far of the names with
+# versions, the names defined so far
 type Vw is Data:
-  Vw{ds: List<&2, G.Def>, cur: List<&2, VC>}
+  Vw{ds: List<&2, G.Def>, cur: List<&2, VC>, seen: List<&2, List<&2, U32>>}
+
+def vers.cur(+t: U32, +cur: List<&2, VC>, +n: List<&2, U32>) -> List<&2, VC>:
+  match t:
+    case 0:
+      cur
+    case _:
+      vc.inc(cur, n)
+
+# the version's name: its count so far of its total, a name without
+# versions one of one, keeping its name
+def vers.name(+t: U32, +n: List<&2, U32>, +cur: List<&2, VC>) -> List<&2, U32>:
+  match t:
+    case 0:
+      n
+    case _:
+      vname(n, vc.get(cur, n), t)
 
 def vers.p(m: Maybe<&2, List<&2, U32>>, +line: U32, path: List<&2, List<&2, U32>>, body: G.Expr, +tot: List<&2, VC>, w: Vw) -> Vw:
   match m w:
-    case Some{+n} Vw{ds, +cur}:
-      Vw{Con{G.Def{line, [vname(n, vc.get(cur, n), vc.get(tot, n))], rn(unover(body), Nil{}, cur, tot)}, ds}, vc.inc(cur, n)}
-    case None{} Vw{ds, +cur}:
-      Vw{Con{G.Def{line, path, rn(unover(body), Nil{}, cur, tot)}, ds}, cur}
+    case Some{+n} Vw{ds, +cur, +seen}:
+      +t = vc.get(tot, n)
+      Vw{Con{G.Def{line, [vers.name(t, n, cur)], rn(unover(body), Nil{}, cur, seen, tot)}, ds}, vers.cur(t, cur, n), Con{n, seen}}
+    case None{} Vw{ds, +cur, +seen}:
+      Vw{Con{G.Def{line, path, rn(unover(body), Nil{}, cur, seen, tot)}, ds}, cur, seen}
 
 def vers.go(ds: List<&2, G.Def>, +tot: List<&2, VC>, w: Vw) -> Vw:
   match ds:
@@ -1903,11 +2886,11 @@ def vers.go(ds: List<&2, G.Def>, +tot: List<&2, VC>, w: Vw) -> Vw:
 
 def vers.out(w: Vw) -> List<&2, G.Def>:
   match w:
-    case Vw{ds, cur}:
+    case Vw{ds, cur, seen}:
       List.reverse(&2, G.Def, ds)
 
 def vers(+ds: List<&2, G.Def>) -> List<&2, G.Def>:
-  vers.out(vers.go(ds, vtot(ds, Nil{}), Vw{Nil{}, Nil{}}))
+  vers.out(vers.go(ds, vtot.ov(ds), Vw{Nil{}, Nil{}, Nil{}}))
 
 # Objects at load (glam/objects.bend)
 # ===================================
@@ -2501,7 +3484,7 @@ def orefs(obs: List<&2, Ob>, +i: U32) -> List<&2, W.Ref>:
     case Con{o, rest}:
       match o:
         case Ob{+line, name, ps, bs}:
-          Con{W.Ref{name, i}, orefs(rest, (i + 1 : U32))}
+          Con{W.Ref{name, i, 0}, orefs(rest, (i + 1 : U32))}
 
 def ev.all(vs: List<&2, V.Val>) -> List<&2, Ent>:
   match vs:
@@ -2519,71 +3502,109 @@ def len(xs: List<&2, G.Def>) -> U32:
 def start.ly(es: List<&2, G.Diag>, +rs: List<&2, W.Ref>, fs: List<&2, G.Def>, mts: List<&2, G.Def>, cs: List<&2, G.Def>, mcs: List<&2, G.Def>, ivs: List<&2, V.Val>, +ls: List<&2, G.Def>) -> Run:
   match es:
     case Nil{}:
-      start.b(bk.cat(bk.cat(book.t(fs, rs, globals(ls)), book.t(mts, rs, globals(ls))), bk.cat(bk.cat(book.c(cs, rs, globals(ls)), book.c(mcs, rs, globals(ls))), BkOk{ev.all(ivs)})), ls, rs)
+      +gm = W.gm.of(rs, globals(ls))
+      start.b(bk.cat(bk.cat(book.t(fs, gm), book.t(mts, gm)), bk.cat(bk.cat(book.c(cs, gm), book.c(mcs, gm)), BkOk{ev.all(ivs)})), ls, rs)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.gl(g: Gl, lpes: List<&2, G.Diag>, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, +ls: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+def start.gl(g: Gl, lpes: List<&2, G.Diag>, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, +ls: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match g:
     case Gl{+next, defs, ivs, es}:
       start.ly(List.append(&2, G.Diag, es, lpes),
-        List.append(&2, W.Ref, refs(fs, 0), List.append(&2, W.Ref, refs(cs, (f + m : U32)), orefs(obs, next))),
+        List.append(&2, W.Ref, refs(fs, 0, ap), List.append(&2, W.Ref, refs(cs, (f + m : U32), False{}), orefs(obs, next))),
         fs, mts, cs, List.reverse(&2, G.Def, defs), List.reverse(&2, V.Val, ivs), ls)
 
-def start.lp(r: Lp, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
+def start.lp(r: Lp, +f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Lp{+lis, es}:
-      start.gl(gl.all(obs, lis, mos(obs, 0), f, Gl{(f + m + c : U32), Nil{}, Nil{}, Nil{}}), cyc(obs, lis, es), f, m, c, fs, mts, cs, ls, obs)
+      start.gl(gl.all(obs, lis, mos(obs, 0), f, Gl{(f + m + c : U32), Nil{}, Nil{}, Nil{}}), cyc(obs, lis, es), f, m, c, fs, mts, cs, ls, obs, ap)
 
 # the handles: the functions' templates from 0, the members' templates,
 # the cells, the members' cells, the instances
-def start.ids(+f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
-  start.lp(lp.fix(List.length(&2, Ob, obs), obs, Nat.add(List.length(&2, Ob, obs), 1n), Lp{Nil{}, Nil{}}), f, m, c, fs, mts, cs, ls, obs)
+def start.ids(+f: U32, +m: U32, +c: U32, +fs: List<&2, G.Def>, mts: List<&2, G.Def>, +cs: List<&2, G.Def>, ls: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.lp(lp.fix(List.length(&2, Ob, obs), obs, Nat.add(List.length(&2, Ob, obs), 1n), Lp{Nil{}, Nil{}}), f, m, c, fs, mts, cs, ls, obs, ap)
 
-def start.cs(r: Pt, +fs: List<&2, G.Def>, +mts: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+def start.cs(r: Pt, +fs: List<&2, G.Def>, +mts: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Pt{+cs, ls}:
-      start.ids(len(fs), len(mts), len(List.reverse(&2, G.Def, cs)), fs, mts, List.reverse(&2, G.Def, cs), List.reverse(&2, G.Def, ls), obs)
+      start.ids(len(fs), len(mts), len(List.reverse(&2, G.Def, cs)), fs, mts, List.reverse(&2, G.Def, cs), List.reverse(&2, G.Def, ls), obs, ap)
 
-def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
-  start.cs(pick(vs, cell_names(List.append(&2, G.Def, fs, mts), vs), Pt{Nil{}, Nil{}}), fs, mts, obs)
+# the values whose names are among the cells', apart from the others
+def pick.cm(+many: Bool, +vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>, +kf: Nat) -> Pt:
+  match many:
+    case True{}:
+      pick.s(vs, kf, W.vs.of(cs, kf, G.HLeaf{}), Pt{Nil{}, Nil{}})
+    case False{}:
+      pick(vs, cs, Pt{Nil{}, Nil{}})
 
-def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>) -> Run:
-  start.mt(mt.all(obs, Nil{}), fs, vs, obs)
+def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
+  +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, cs)), 1n)
+  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, cs, kf)
 
-def start.pt(r: Pt, obs: List<&2, Ob>) -> Run:
+def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)
+
+def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.mt(mt.all(obs, Nil{}), fs, vs, obs, ap)
+
+def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
     case Pt{fs, vs}:
-      start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs)
+      start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs, ap)
 
-def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool) -> Run:
+# the values pass's output checked, with --apply and --check-values
+# (glam/values.bend's check; the Cells plan's
+# cells-freeze.templates.apply.values.check): 4% to 10% of a run under
+# --apply, so a test's (the ladder's), not every run's; only where the
+# module desugared, so that a definition missing from it reports no fault
+# of the pass
+def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
+  match cv:
+    case True{}:
+      VF.check(ds)
+    case False{}:
+      Nil{}
+
+# the definitions in value form (vforms), checked with --apply and
+# --check-values, then run
+def start.vk(es: List<&2, G.Diag>, +ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
   match es:
     case Nil{}:
-      start.pt(part(vers(List.reverse(&2, G.Def, ds)), lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs))
+      start.pt(part(ds, lk, Pt{Nil{}, Nil{}}), List.reverse(&2, Ob, obs), ap)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.d(a: Dd, z: Oz, +lk: Bool) -> Run:
+def start.v(+ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.vk(vcheck(ap && cv, ds), ds, obs, lk, ap)
+
+def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  match es:
+    case Nil{}:
+      start.v(vforms(ap, vers(List.reverse(&2, G.Def, ds))), obs, lk, ap, cv)
+    case Con{e, rest}:
+      RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
+
+def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match a z:
-    case Dd{ds, es} Oz{obs, oes}:
-      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk)
+    case Dd{+ds, es} Oz{obs, oes}:
+      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap, cv)
 
-def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
+def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match ad:
-    case LF.Ad{+ars, defs}:
-      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk)
+    case LF.Ad{+ars, +defs}:
+      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
-def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool) -> Run:
-  start.ga(gl, LF.arities(defs), objs, exts, lk)
+def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
 
-def start.p(p: G.Parsed, +lk: Bool) -> Run:
+def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match p:
     case G.PErr{ds}:
       RDone{OErrs{ds}}
     case G.POk{m}:
       match m:
         case G.Mod{+utf8, +defs, +objs, exts}:
-          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk)
+          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk, ap, cv)
 
 # a ".g" source's bytes to its assembly, begun: parsed and lowered, its
 # evaluation not yet stepped; lk links every definition statically
@@ -2598,25 +3619,54 @@ def refrozen.r(r: P.H & T.Tpl) -> T.Tpl:
 def refrozen.t(t: T.Tpl) -> T.Tpl:
   refrozen.r(F.freeze(KN.load(t)))
 
+# a template refrozen, its nodes counted again
+def refrozen.etpl(+t: T.Tpl, +ar: U32, name: List<&2, U32>) -> Ent:
+  ETpl{t, ar, tpl.made(t), name}
+
 def refrozen.e(e: Ent) -> Ent:
   match e:
-    case ETpl{t}:
-      ETpl{refrozen.t(t)}
+    case ETpl{t, +ar, +made, name}:
+      refrozen.etpl(refrozen.t(t), ar, name)
     case ERecipe{t, name}:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:
       EBusy{refrozen.t(t), name}
+    case ECall{f, rest}:
+      ECall{f, rest}
+    case EBusyC{f, rest}:
+      EBusyC{f, rest}
     case EValue{v}:
       EValue{v}
-    case ESrc{+i, t, name, +whole}:
-      ESrc{i, refrozen.t(t), name, whole}
+    case ESrc{+i, t, name, +whole, +ar}:
+      ESrc{i, refrozen.t(t), name, whole, ar}
 
-def refrozen.b(b: List<&2, Ent>) -> List<&2, Ent>:
+def refrozen.bt(t: Bt) -> Bt:
+  match t:
+    case BtNone{}:
+      BtNone{}
+    case BtLeaf{e}:
+      BtLeaf{refrozen.e(e)}
+    case BtNode{l, r}:
+      BtNode{refrozen.bt(l), refrozen.bt(r)}
+
+def refrozen.sk(t: Sk) -> Sk:
+  match t:
+    case SkLeaf{e}:
+      SkLeaf{refrozen.e(e)}
+    case SkNode{e, l, r}:
+      SkNode{refrozen.e(e), refrozen.sk(l), refrozen.sk(r)}
+
+def refrozen.sl(s: Bl) -> Bl:
+  match s:
+    case BlNil{}:
+      BlNil{}
+    case BlCon{+w, t, rest}:
+      BlCon{w, refrozen.sk(t), refrozen.sl(rest)}
+
+def refrozen.b(b: Book) -> Book:
   match b:
-    case Nil{}:
-      Nil{}
-    case Con{e, rest}:
-      Con{refrozen.e(e), refrozen.b(rest)}
+    case Book{+n0, +d, t, +n, s}:
+      Book{n0, d, refrozen.bt(t), n, refrozen.sl(s)}
 
 def refrozen.m(m: Mv) -> Mv:
   match m:
@@ -2636,5 +3686,8 @@ def refrozen(+on: Bool, r: Run) -> Run:
         case RMore{m}:
           RMore{refrozen.m(m)}
 
-def start(bs: List<&2, U32>, +lk: Bool) -> Run:
-  start.p(G.parse(L.lex(bs)), lk)
+# a ".g" source's bytes to its assembly; with ap, calls of the module's
+# functions applied as values (the Cells plan's
+# cells-freeze.templates.apply.thunk, under --apply)
+def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.p(G.parse(L.lex(bs)), lk, ap, cv)

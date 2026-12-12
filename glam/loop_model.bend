@@ -9,7 +9,7 @@ import ../spike/kmodel.bend as KMd
 import ../spike/kprim.bend as P
 import ./ring_model.bend as RG
 import ./index_model.bend as IM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # the wider invariant between serves
 def lx.ok(+v: List<&2, U32>, +d: Nat, +s: U32, +I: IM.Ix, +L: List<&2, U32>, +F: List<&2, U32>, +N: List<&2, U32>) -> Bool:

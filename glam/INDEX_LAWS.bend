@@ -15,7 +15,7 @@ import ./ring.bend as R
 import ./index.bend as X
 import ./index_model.bend as IM
 import ./ring_model.bend as RG
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: two keys unequal, the scan of their 32 bits from the lowest
 # (X.ix.diff) stops, at a bit they differ at, so that an insert of a key

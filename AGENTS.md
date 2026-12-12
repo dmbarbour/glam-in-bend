@@ -125,7 +125,8 @@ Lessons carried over from the Rust bootstrap:
   A rise past 10% in the spot check is looked into before its commit; a
   smaller one is noted in the plan, not chased, intermediate code not
   tuned; the creep check forces a review when small rises add up: the
-  ladder fails a hello sample past 10% over `glam/creep.txt`, a
+  ladder fails past 10% over `glam/creep.txt` a start-up probe's count
+  or a hello sample's operations (its count less the probe's), a
   baseline that a performance review alone moves
   (`scripts/ladder.py --rebaseline`, its own commit;
   `ladder-measure.creep`).
@@ -239,8 +240,9 @@ random corpora are for finding them, not the main test.
 
 The commit-msg hook in `.githooks/` checks `Plan-Step:` and `Law:` trailers
 before a commit is recorded, and the pre-commit hook runs the gate's quick
-checks, a dozen seconds at most (the docs, the law history, the generated
-files, the staged Bend files and the proofs they touch); the gate still
+checks, a dozen seconds where the gate has run (the docs, the law history,
+the generated files, the staged Bend files and the proofs they touch, as
+memory holds them, a pass kept); the gate still
 runs before every commit. Enable it once per clone with
 `git config core.hooksPath .githooks`.
 

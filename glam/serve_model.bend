@@ -3,7 +3,7 @@ import ../spike/kprim.bend as P
 import ../spike/tpl.bend as T
 import ./ring.bend as R
 import ./splice_model.bend as SM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # What the serve's laws (glam/SERVE_LAWS.bend) ask of a copy's template
 # and its crossings, which freeze builds (cells-freeze.nested.host.serve):

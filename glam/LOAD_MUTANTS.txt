@@ -1,0 +1,51 @@
+Mutations of the direct load (glam/call_load.bend's CL.load.call), each
+naming the law of glam/LOAD_LAWS.bend it should fail (docs/Proving.md;
+the gate runs scripts/one_law.py --mutants on this file). None has a
+witness: the law equates two heaps built as terms over a symbolic heap,
+so that each is caught by its proof alone:
+cap: 2000 300
+
+=== ports_swapped load_any
+each application's function and argument ports swapped as they are
+linked
+--- call_load.bend
+      ldc.links(p, (i + 1 : U32), nr, P.link(P.link(h, KN.tref(T.TE{i, 0}), KN.tref(S.rc.prev(U32.is_eq(i, 1), i))), KN.tref(T.TE{i, 1}), KN.tref(T.TE{(nr + i : U32), 0})))
++++
+      ldc.links(p, (i + 1 : U32), nr, P.link(P.link(h, KN.tref(T.TE{i, 1}), KN.tref(S.rc.prev(U32.is_eq(i, 1), i))), KN.tref(T.TE{i, 0}), KN.tref(T.TE{(nr + i : U32), 0})))
+
+=== first_link_test load_any
+the first application told by the wrong index
+--- call_load.bend
+      ldc.links(p, (i + 1 : U32), nr, P.link(P.link(h, KN.tref(T.TE{i, 0}), KN.tref(S.rc.prev(U32.is_eq(i, 1), i))), KN.tref(T.TE{i, 1}), KN.tref(T.TE{(nr + i : U32), 0})))
++++
+      ldc.links(p, (i + 1 : U32), nr, P.link(P.link(h, KN.tref(T.TE{i, 0}), KN.tref(S.rc.prev(U32.is_eq(i, 2), i))), KN.tref(T.TE{i, 1}), KN.tref(T.TE{(nr + i : U32), 0})))
+
+=== root_wrong load_any
+the interface linked to the last application's argument port, not its
+result
+--- call_load.bend
+  P.link(ldc.links(U32.to_nat(nr), 1, nr, ldc.vals(rest, ldc.aps(U32.to_nat(nr), KN.load.node(h, T.TN{R.KData{}, V.PVal{f}})))), root, KN.tref(T.TE{nr, 2}))
++++
+  P.link(ldc.links(U32.to_nat(nr), 1, nr, ldc.vals(rest, ldc.aps(U32.to_nat(nr), KN.load.node(h, T.TN{R.KData{}, V.PVal{f}})))), root, KN.tref(T.TE{nr, 1}))
+
+=== values_before_applications load_any
+the values made before the applications, so that each node takes
+another's place
+--- call_load.bend
+  P.link(ldc.links(U32.to_nat(nr), 1, nr, ldc.vals(rest, ldc.aps(U32.to_nat(nr), KN.load.node(h, T.TN{R.KData{}, V.PVal{f}})))), root, KN.tref(T.TE{nr, 2}))
++++
+  P.link(ldc.links(U32.to_nat(nr), 1, nr, ldc.aps(U32.to_nat(nr), ldc.vals(rest, KN.load.node(h, T.TN{R.KData{}, V.PVal{f}})))), root, KN.tref(T.TE{nr, 2}))
+
+=== application_level load_any
+each application made at level 1, not 0
+--- call_load.bend
+      ldc.aps(p, KN.load.node(h, T.TN{R.KAp{}, V.PLvl{0}}))
++++
+      ldc.aps(p, KN.load.node(h, T.TN{R.KAp{}, V.PLvl{1}}))
+
+=== value_kind load_any
+the values' nodes made of the application's kind, not data's
+--- call_load.bend
+      ldc.vals(rest, KN.load.node(h, T.TN{R.KData{}, V.PVal{v}}))
++++
+      ldc.vals(rest, KN.load.node(h, T.TN{R.KAp{}, V.PVal{v}}))

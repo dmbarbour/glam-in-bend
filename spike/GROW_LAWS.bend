@@ -11,7 +11,7 @@ import ./kprim.bend as P
 import ./val.bend as V
 import ./kmodel.bend as KMd
 import ./grow_model.bend as GM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: a copy keeps its destination full.
 # Record: net-nodes-double

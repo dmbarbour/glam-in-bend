@@ -1,0 +1,10 @@
+# The encoder
+# ===========
+#
+# flat_encode by the encoder's own steps: one node's step rewritten as its
+# writes (sh.node), each later write crossed by a keep (k4, k2, kn.w,
+# kl.w, kn.v), each read at its write (w4.rd, w2.rd, h5.rd), the arrays
+# mirrored at each step as ENTRY_PROOF's kg mirrors its own; positions
+# compared through their values in Nat (tn.add, the hub's
+# u32_add_exact), their slots apart below the capacity (apart, the hub's
+# slot_small). Generated (glam/proofgen/flat/gen_enc.py).

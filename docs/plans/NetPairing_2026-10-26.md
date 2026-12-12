@@ -355,9 +355,10 @@ one, is tried at `bridge-recursion`.
      — criteria for merging a raise with a drop where no partner can
      reach it (Asperti and Chroboczek), each checked in `ctlwire.py`
      before the corpus.
-   - `pairing-overhead.stacks` — tentative, parked 2026-11-22 (the
-     maintainer: pursue it now only if an obvious, simple remedy exists;
-     none does) — a stack of raises at mixed indices carried down a
+   - `pairing-overhead.stacks` — active, unparked 2026-12-06 (parked
+     2026-11-22, the maintainer: pursue it now only if an obvious, simple
+     remedy exists; none does; unparked on the evidence of NetData's
+     exploration, the maintainer: "Go ahead and unpark") — a stack of raises at mixed indices carried down a
      list's tail, quadratic in a walk of a list built by exponentiation
      (`pairing-fusion.drops.fixpoint`). The second reviewer's account
      (`docs/reviews/StacksFable_2026-11-22.md`): the stack is a pending
@@ -449,6 +450,185 @@ one, is tried at `bridge-recursion`.
      long such chains get (a measurement build, AGENTS.md): if this walk
      is alone, the step stays parked. glam's own lists, literal or
      built by recursion, do not meet it.
+     A data point against that (2026-12-06, found writing the Cells
+     plan's `cells-freeze.templates.apply.samples`): a non-tail
+     recursion over a literal list, `walkf l = l (\h t -> id (walkf t))
+     ""`, each level applying a global around the recursive call, is
+     quadratic as a plain template, 3,176, 11,448 and 43,352
+     interactions at 16, 32 and 64 elements, where the tail walk costs
+     38 an element; perhaps such a stack, not traced.
+     `samples/sharing/nontail_walk.g` holds it, a growth family and a
+     known loss.
+     - `pairing-overhead.stacks.evidence` — built 2026-12-06 — why it
+       was unparked: NetData's exploration (the NetData plan's
+       `netdata-explore.experiments`,
+       docs/reviews/NetDataIdeas_2026-12-06.md and Fable's folds report)
+       found the controls' growth in most natural shapes, not one rare
+       walk: every Scott consumer but a lone tail walk; a stream read
+       through nested `tail`s, 3n^2 + 24n + 20 interactions, its
+       controls drops at rising indices by 1 and 2; and in writer
+       programs grown to the left, plain recursive loops, `zip`, results
+       returned through calls and layout passes, thirteen families
+       growing in controls alone. The safety rule's build leaves every
+       stream sample unchanged (its merges are of raises). Kept as
+       growth families: `samples/sharing/stream_tails.g`, `emit_left.g`,
+       `nontail_walk.g`.
+     - `pairing-overhead.stacks.estimate` — built 2026-12-06 — from
+       traces of those families, the interactions a control holding a
+       word of units, crossing a node as one and cancelling an equal
+       word in one interaction, would leave: whether the families would
+       turn linear, before any build. Built, inconclusive
+       (results/netdata_explore/agent/words_est.py over the trace
+       build's logs): counting each node's crossings by a stack once,
+       and each run of control meeting control once, leaves 41, 66, 121
+       and 242 interactions of the nested `tail`s' 47, 80, 164 and 404
+       at 1, 2, 4 and 8, about linear and 40% fewer; but the runs of
+       controls meeting controls still grow faster (25 and 63 at 4 and
+       8), and a lazily produced stream (289 and 714 of 417 and 1,265 at
+       4 and 8) and a Scott `join` (172 and 431 of 273 and 925) stay
+       superlinear. How words cancel against words, which a log cannot
+       replay, decides it: `.words`.
+     - `pairing-overhead.stacks.reducer` — built 2026-12-06 — a Python
+       reducer of the spike's nets with levels, a development tool,
+       faithful to the rule table on the kinds lambda terms lower to
+       (spike/tools/terms.py's nets), checked against the kernel's
+       counts with fusion off (spike/tools/profile.sh's FUSE=off); the
+       substrate for `.words` and for NetData's
+       `netdata-explore.experiments.barrier`. Built by Fable
+       (results/pairing_stacks/fable/, out of git: reducer.py and its
+       REPORT.md): the rule table read from a dump of rules.bend, not
+       transcribed, with the events the profiling strategy runs; exact
+       against the kernel with fusion off on 2,207 nets, profile and
+       demand, pair by pair (the agent re-checked 400). Found on the
+       way: with events, a full reduction's count depends on its order
+       (108 of 200 random terms differ between two orders), so the
+       reducer keeps the kernel's; a fixpoint never finishes under full
+       reduction, so families are counted on demand; random terms never
+       peel with fusion off, so peeling is checked on 1,176 wires of
+       controls. The families as lambda terms reproduce glam's growth in
+       controls alone: a stream after n `tail`s 6n^2 + 83n + 23
+       interactions, a Scott `join` 17n^2 + 91n - 1, a writer grown to
+       the left 4n^2 + 36n + 15, the same grown to the right 40n + 15;
+       every control a unit, the quadratic in cancels, in crossings of
+       controls by controls and in controls crossing binds and fans
+       alike.
+     - `pairing-overhead.stacks.words` — built 2026-12-06 — the
+       candidate in the reducer: controls holding words, against unit
+       controls on the families as lambda terms, each value checked
+       against terms.py's reference. Under way, by Fable, in the
+       reducer. Built by Fable (results/pairing_stacks/fable/words.py,
+       its report WORDS_REPORT.md): words formed where the kernel fuses,
+       crossing other kinds in one interaction, and four facing rules:
+       `prefix` (the one-wire model's), `whole` (the candidate: words
+       cross whole where every unit of one is above each unit of the
+       other as it meets it, an exact test folded over the words, since
+       the stacks are staircases no static bound catches), `span`
+       (Fable's: the longest first part of one above the whole of the
+       other crosses it, its rest behind) and `norm` (the bound: words
+       reduced against each other to the end in arithmetic). Checked:
+       42,336 starts of the 1,176 wires against the unit reducer, 0
+       outcomes and 0 logical totals differing in every mode (re-run by
+       the agent), two mutants of the crossing test caught; 1,200 random
+       terms on demand, every value right and every logical total the
+       units'. On demand, the stream after n `tail`s falls from 6n^2 +
+       83n + 23 to 69n + 16 under `whole`, the Scott `join` from 17n^2 +
+       91n - 1 to 91n - 2; `prefix` alone leaves both quadratic. The
+       writer grown to the left keeps 1.5n^2 under `whole` (a raise
+       ahead of an otherwise equal word, peeled unit by unit), 0.5n^2
+       under `span` and `norm` alike: n(n - 1)/2 interactions of a copy
+       fan with a one-unit LiftC, units reaching each copy of the closed
+       handler one at a time, which no word rule removes and a closed
+       value as a barrier might (NetData's
+       `netdata-explore.experiments.barrier`).
+     - `pairing-overhead.stacks.stair` — dropped 2026-12-06 — a cheaper
+       remedy tried first: the kernel's fusion composing drops whenever
+       the second's index lies within the first's reach (a drop by b1 at
+       n1, then by b2 at n2 with n2 <= n1 <= n2 + b2, act as one drop by
+       b1 + b2 at n2, as the level maps show by cases; today's rule is
+       n2 = n1), since the stacks met in the left family are descending
+       staircases. In the reducer
+       (results/pairing_stacks/agent/stair.py, with the kernel's fusion
+       added through the `joined` hook): the kernel's fusion as it is
+       halves the stream, 6n^2 to 3n^2, glam's own coefficient, and
+       leaves the rest; the staircase rule takes the left family from
+       4n^2 to 1.5n^2 and leaves the stream (3n^2) and the `join`
+       (17n^2), whose stacks rise; sound in outcomes on the 42,336 wire
+       starts, but 36 differ from the units in logical interactions, so
+       it is not a fusion that behaves as its components
+       (`fusions-as-components`). Words stay the candidate.
+     - `pairing-overhead.stacks.design` — built 2026-12-06 — the kernel
+       design of words and of the closed lazy value, reviewed before
+       building (docs/reviews/LevelsRemedies_2026-12-06.md, with Fable):
+       under words interactions turn linear but the arithmetic stays
+       quadratic, a factor of 20 to 60 cheaper, and a word's level map
+       has at most three pieces in 99% of crossings; no new table entry
+       (today's peeling and cancel cover facing words); `marked` must
+       become a bit test first; a control owning a table entry is a new
+       class of owner. Measure first; then words as a measurement build;
+       two questions to the maintainer.
+     - `pairing-overhead.stacks.census` — built 2026-12-06 — a
+       measurement build counting where `compose` refuses two controls
+       in series and how long such chains get, over the growth families,
+       the ladder and the differential corpus (`P.err_if`); its stop
+       rule: refused chains only in the growth families leave words a
+       measurement until the lowering settles. Built
+       (results/netdata_explore/agent/: a copy of the sources whose
+       fusion counts each refusal as a kernel error, `glam_census`; and
+       the reducer's kernel-fusion variant,
+       results/pairing_stacks/agent/stair.py `census`): in glam,
+       refusals grow quadratically in exactly the quadratic growth
+       families (the left writer 711, 2,703, 10,527 at 16, 32, 64; the
+       non-tail walk 2,166, 8,686, 34,782; the stream 745, 2,769,
+       10,657), none in the linear walks, six at every size in the right
+       writer; 4 of the ladder's 34 hello samples refuse at all
+       (`hello_self.g` 31, the recursion samples 1 or 2); in the
+       reducer, 192 and 193 of each 200 random terms refuse somewhere (a
+       pair counted at each link a rewrite remakes, so the totals
+       overstate chains). The stop rule does not hold: refused chains
+       are not confined to the growth families.
+     - `pairing-overhead.stacks.marked` — planned — `marked` a bit test
+       rather than an equality on the form (spike/kprim.bend),
+       `mark_control` strengthened (spike/MARK_LAWS.bend): a slice that
+       can merge alone, before any word form takes the form's second
+       bit.
+     - `pairing-overhead.stacks.kernel` — tentative — the candidate in
+       the kernel, its laws. Fable's advice: `whole` first, with a cheap
+       sufficient test for its exact condition (a word's summary that
+       understands a descending staircase), then `span` on the left
+       family's evidence. Sketch (2026-12-06), to be reviewed before
+       building: a control keeps today's inline form, index in its field
+       and offset in word 3, until a fusion compose refuses; then its
+       units go to the net's data table as a word, a placeholder value
+       as `VFree` and `VP2` are (spike/val.bend), the header's form
+       telling the two apart, the copy mark (form bit 1, `marked`) kept
+       as its own bit. Crossing a bind or fan folds `lift` over the
+       word: one interaction, but arithmetic in the word's length, so a
+       family whose words grow with n stays quadratic in instructions,
+       if far cheaper ones; a compact form of a word's level map,
+       evaluated without walking it, is the open half. The facing rules
+       `prefix` and `whole` (the exact test folded over both words) in
+       peeling's place. Copied, a word is the table entry duplicated, as
+       any entry; frozen and spliced, the template holds it and
+       `V.raise_pay` raises each unit's index. Laws touched: the rule
+       table's over controls' payloads, fusion's
+       (`fusions-as-components`: a word behaves as its units), the
+       marks' (`marked` reading a form bit), freeze's write of a
+       payload. Reviewed (`.design`): a measurement build first, the
+       form's second bit telling a word (its units in a table entry, a
+       placeholder value) from today's inline control, the fold,
+       `prefix`, `whole` and `span` in `peel_ctl`, no summary; checked
+       by the entries' audit, the differential run and the library, the
+       unit path's instructions, the families in instructions. Then the
+       laws in slices on a side branch. Deferred 2026-12-07: the
+       maintainer, on whether a net spliced at a level stays the usual
+       path once calls take values: "A front-end compiler would be
+       unable to distinguish curried vs completed calls without hints,
+       excepting for language-defined operators", so the optimizer's
+       splice is occasional, and words, a remedy for what is spliced
+       today, earn a measurement build at most, after the lazy value
+       lands (`cells-freeze.templates.apply.thunk`) and shows what
+       controls remain. `pairing-overhead.stacks.marked` stands on its
+       own.
    - `pairing-overhead.lowering` — tentative — optimizing at lowering,
      where the term's structure is known (the maintainer, 2026-10-28).
      The lowering's fused controls already do 85% less unit work than

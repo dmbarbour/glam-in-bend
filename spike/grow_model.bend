@@ -5,7 +5,7 @@
 import Base
 import ./kmem_grow.bend as KM
 import ./kprim.bend as P
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 def arr(m: KM.M) -> Array<U32>:
   match m:

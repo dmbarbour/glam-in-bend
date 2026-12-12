@@ -4,7 +4,8 @@ Where Bend 2 falls short of what glam-in-bend needs: our need, the upstream
 issue if one exists, our evidence, the workaround, and when to revisit. None
 is a stopper. Commenting upstream waits for whole-system performance
 tuning, by the maintainer or at their request (`host-bend2`). States are as
-of 2026-10-26, Bend 2.0.39.
+of 2026-10-26, Bend 2.0.39, where not dated later; Bend 2.0.41 is pinned
+since 2026-12-11.
 
 ## Nice to have
 
@@ -169,7 +170,7 @@ of 2026-10-26, Bend 2.0.39.
   over its imports' kept verdicts (searched 2026-12-04). Bend stores
   nothing between runs by policy; caches live outside it:
   - [#2045](https://github.com/bendlang/bend/pull/2045), merged, in
-    2.0.40 (we pin 2.0.39): `tools/bend-cache`, `--check-only` with a
+    2.0.40 (we pinned 2.0.39 then): `tools/bend-cache`, `--check-only` with a
     proof cache, a definition skipped where nothing its check read has
     changed. For Bend's check, not the verdict; a submission gate's
     check could use it.
@@ -211,10 +212,12 @@ of 2026-10-26, Bend 2.0.39.
   capacities, offsets, the stack's bound, the data table's links).
   Proved as laws, they would replace run-time audits and checks; the
   maintainer judges many could go (2026-10-29).
-- **Upstream:** #1850 (open), laws relating `U32` to `Nat` so that proofs
+- **Upstream:** #1850, laws relating `U32` to `Nat` so that proofs
   can move into `Nat` arithmetic and back: 41 proven in another project
   (order, subtraction without underflow, conversions, shifts, division),
-  the issue asking whether they belong in Base or a hub package.
+  the issue asking whether they belong in Base or a hub package; closed
+  2026-10-31, the laws taken into bend-mathlib (vendored here, patched,
+  since Bend 2.0.41: `vendor/bend-mathlib-full`).
 - **Evidence:** `U32` is defined over `Word` bits, so its operations do not
   reduce on symbolic values: a `case _` after `U32` literal cases leaves
   the value symbolic, and a function matching on it never reduces in a
@@ -280,7 +283,18 @@ of 2026-10-26, Bend 2.0.39.
   through a motive written with `4n` where the law has `Nat.pow(2n, 2n)`;
   and a bit of `P.base`'s mask, `WD.bit(4294967292, k)`, read through
   the literal's `U32.to_nat`.
-- **Workaround:** the one #1291 suggests: each lemma reasons under a
+  The flat law's room (2026-12-12) met it three ways more: a bound
+  written unfolded, `{Nat.is_lt(x, Nat.pow(2n, 32n)) == True}`, checked
+  against the hub's folded `MNat.lt(x, Nat.pow(2n, 32n))`, overflows
+  where the folded form checks; a rewrite whose goal names the power
+  overflows even with `x` a variable; and a count of five successors
+  plus a sum compared against the power is peeled, expanding it.
+- **Workaround:** state a bound against a power folded as the hub states
+  it (`MNat.lt`), abstract the power as a variable `P` with
+  `{Nat.pow(2n, 32n) == P}` passed `{==}` (the hub's own form), and take
+  the `U32` word, not `U32.to_nat(U32.from_nat(k))`, as the variable a
+  bound is about (`glam/FLAT_PROOF.bend`, `lt.u`). The one
+  #1291 suggests: each lemma reasons under a
   variable bound and is applied at the power where both forms match
   exactly; a goal holding a power changes only by rewrites under a hole,
   each equation proved by `{==}` where no power appears; a closed fact
@@ -302,6 +316,72 @@ of 2026-10-26, Bend 2.0.39.
   is kept abstract beside 2^32, entered by `pow_lt` under a
   substitution (`dl.sz.k`, `glam/TABLE_PROOF.bend`).
 - **Revisit:** when #957 or #1832 lands.
+
+### Base changes that break published proofs
+
+- **Need:** the hub packages glam's proofs import (bend-mathlib,
+  lawful-words, lawful-arrays) checking under each Bend release, or a
+  fix within a line or two where one does not.
+- **Upstream:** the packages', not Bend's: Bend makes no promise that a
+  hub package's proofs survive a release (the maintainer, 2026-12-11).
+  The change is [#2173](https://github.com/bendlang/bend/pull/2173),
+  merged 2026-11-18 for performance, one native division where there
+  were two. bend-mathlib lives in
+  [bendlib/bendlib](https://github.com/bendlib/bendlib), whose nightly
+  opened [#31](https://github.com/bendlib/bendlib/issues/31) for 2.0.41
+  (2026-12-10), as it did for 2.0.39 and 2.0.40, each fixed within
+  days; lawful-words and lawful-arrays live in luiscleto's repositories
+  of those names. Raised by the maintainer (2026-12-11): a comment on
+  #31 with the cause and our patch, and
+  [luiscleto/lawful-words#1](https://github.com/luiscleto/lawful-words/issues/1)
+  with its patch, asking too for a lawful-arrays release importing the
+  fixed lawful-words.
+- **Evidence:** Bend 2.0.41's Base defines `Nat.div` and `Nat.mod`
+  through `Nat.div.go` and `Nat.mod.go`, which take `Nat.divmod`'s pair
+  apart by a destructuring let, where 2.0.39's took its `Pair.fst` and
+  `Pair.snd`. The checker has no surjective pairing: a destructuring and
+  a projection of a variable pair do not convert, under 2.0.39 as under
+  2.0.41. So a proof that unfolds `Nat.div` to the pair and hands on a
+  lemma stated over `Pair.fst` stops checking. bend-mathlib 0.8.1.0's
+  `nat.bend` needs a dozen such proofs changed (0.8.2.0, the latest,
+  alike), lawful-words 0.1.0.1's `proof_nat.bend` two, and lawful-arrays
+  0.1.0.1 imports lawful-words by name; 20 of glam's and the spike's
+  proof files failed through them. bend-mathlib's `string.bend` fails
+  too, through #2130's `String.eq`; nothing here imports it. 2.0.41 also
+  ends each error with its location as an absolute path, and notes which
+  side of an equality is expected: Blend's refused samples compare
+  errors by text, and now drop the location.
+- **Workaround:** vendored, patched copies (`vendored-sources`;
+  `vendor/bend-mathlib-full`, `vendor/lawful-words`,
+  `vendor/lawful-arrays`): two lemmas, `Pair.fst(p) == Nat.div.go(p)`
+  and `Pair.snd(p) == Nat.mod.go(p)` by a match on the pair, and a
+  rewrite at each proof needing one, no law changed. Blend vendors its
+  own copy of bend-mathlib's.
+- **Revisit:** at each release, and when the hub carries releases of
+  the three that check under the Bend pinned; then imports by hash
+  again.
+
+### Start-up of a native program
+
+- **Need:** short runs (the hello samples, the creep check's measure)
+  dominated by the assembler's work, not the process's start.
+- **Upstream:** none found; a report is drafted
+  (`results/perf_review/upstream_startup.md`, out of git), left
+  unraised: Bend's start-up is Bend's to tend unless it grows egregious
+  (the maintainer, 2026-12-12).
+- **Evidence:** Bend 2.0.41, callgrind (docs/reviews/Performance_2026-12-12.md,
+  P3, P4): of `hello_text.g`'s 625,566 instructions, the dynamic loader
+  and its relocations 213K, the allocator's first misses 171K
+  (`heap_alloc_miss` threads a free list through every cell of a fresh
+  quantum, 32,768 for the smallest class, at each class's first miss),
+  libc's copies 112K (the banks laid out, the static image copied); the
+  program's own work about 130K. Linked without PIE, 31,000 fewer a run;
+  linked statically, more.
+- **Workaround:** none needed: the creep check counts start-up apart
+  from operations (glam/creep_start.g), so that a runtime change shows
+  on its own line and the samples' operations stay the assembler's.
+- **Revisit:** when the creep check's start-up line fails, or at each
+  release, by callgrind of `hello_text.g`.
 
 ### Run-time code generation
 
@@ -427,6 +507,46 @@ of 2026-10-26, Bend 2.0.39.
   design in the default and the forced-inline builds both.
 - **Revisit:** with "Inlining left to the C compiler".
 
+### A value named twice makes every cell its walk takes shared
+
+- **Need:** a value read for a cheap fact (its size, its head) and also
+  walked whole by another consumer, as a fresh template is spliced and
+  counted.
+- **Upstream:** the ask is a borrow, not a fix: the behaviour follows
+  from the runtime's design (a count a cell, a shared match bumping its
+  fields). [#2392](https://github.com/bendlang/bend/issues/2392), open
+  (2026-12-11, 2.0.41): a field read through a def on a held value costs
+  ~12x, the walk counting every level, `Map.get` the commonest case;
+  [#2073](https://github.com/bendlang/bend/issues/2073), open:
+  `String.cmp` rebuilding both strings. The general fixes were closed
+  unmerged (2026-11-24), kept in the Bend maintainer's fork until they
+  can be accepted: #2134, our cascade exactly (a walk meeting a shared
+  cell bumps its tail, "so every later step pays the same"; a borrowed
+  copy of the walk switched to at the first shared cell), #2135 (a def
+  answering a borrowed part of its argument) and #2148 (a def borrowing
+  a parameter its caller keeps, our case).
+  [#2081](https://github.com/bendlang/bend/issues/2081), open: since
+  2.0.40 every take of a shared node on the CPU is a far call to
+  `span_fade`, some 10% more instructions on a list walk. A comment adding our case to #2392 is drafted
+  (`results/bend241/upstream/comment_2392.md`, out of git), not posted:
+  it wants a standalone repro under 2.0.41 first.
+- **Evidence:** Bend 2.0.39. A `+` value's second reference, pending
+  while the first consumer walks it, keeps the root's count at two, and
+  a match on a shared cell bumps every field's count (`span_fade`), so
+  that each next cell is shared in turn: the whole walk crosses shared
+  cells, each a count bumped and dropped, where with one reference each
+  match would free its cell. A call's fresh recipe spliced and then
+  measured for its size (`call.spliced`, glam/core.bend) cost the Church
+  workload 8.7% and the tails family 7.5%; reading the size first, so
+  that the splice took the template with one reference, removed it, the
+  output and every count alike (store run 394,
+  `cells-freeze.templates.apply.cheap.order`).
+- **Workaround:** take a value's cheap reads first, in a `let` before
+  the walk, so that the walk takes it last and alone; where a value must
+  be shared, prefer that its consumers read it shallowly.
+- **Revisit:** if Bend gains borrowed parameters or orders a call's
+  arguments by their cost.
+
 ### Array creation fills word by word
 
 - **Need:** the node store doubles as a net grows; each doubling makes a
@@ -512,14 +632,30 @@ of 2026-10-26, Bend 2.0.39.
   emits the same C, byte for byte, and builds the kernel at 2.8 to
   3.0 GB in three runs of four (the fourth 6.2 GB), 30 s; the rest of
   the gap to 2.0.39 is untraced.
-- **Workaround:** stay on 2.0.39. When taking a later release:
-  `spike/tools/inline_build.sh` forces `spin_` functions inline by
-  number (`spin_\d+`), and 2.0.40 names them for their functions
-  (`spin_vs_has`), so its forced-inline build would force none; the
-  `NEXT_FILL` patch no longer applies, and is no longer needed.
+- **Workaround:** none needed since 2.0.41, taken 2026-12-11. Until
+  then, 2.0.39. 2.0.40 and 2.0.41 name the C's `spin_` functions for
+  their functions (`spin_vs_has`) where 2.0.39 numbered them; the tools
+  match either (`spin_\w+`). The `NEXT_FILL` patch no longer applies,
+  and is no longer needed.
 - **Revisit:** at each release, by building the kernel under
   `CAPPED_REPORT=1 scripts/capped.sh`. Checked 2026-11-07: #2076 open,
-  no comment, 2.0.40 still the latest release.
+  no comment, 2.0.40 still the latest release. Checked 2026-12-11: #2076
+  closed 2026-11-10; 2.0.41 (released 2026-12-10) builds the assembler
+  (`glam/main.bend`) at a peak of 3,110 MB in 61 s against 2.0.39's
+  4,344 MB in 80 s, and runs every sample alike in output, exit and
+  counts in five modes; instructions 2% to 6% fewer on the call, lazy
+  data, serve and dict workloads, 2% more on the hello samples (store run
+  396). Bend's check of a proof file peaks as before
+  (`glam/CARRY_PROOF.bend` 3,988 MB against 3,963, `MATERIALIZE_PROOF`
+  3,775 MB against 3,875). Taken the same day, once its Base's break of three hub
+  packages' proofs was patched in vendored copies ("Base changes that
+  break published proofs", below). Its verdicts peak higher: the full
+  gate's largest, `glam/CARRY_PROOF.bend` at 4,887 MB and
+  `glam/MATERIALIZE_PROOF.bend` at 4,797 MB, against 3.7 GB the largest
+  under 2.0.39 on 2026-11-25 (the proofs grown since, so not a clean
+  comparison). A gate packing verdicts by peaks its failed runs had left
+  overran the container; `scripts/verdicts.py` now caps each run near
+  its own peak and runs one that outgrows it again alone.
 
 ## Watch
 

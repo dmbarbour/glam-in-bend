@@ -15,6 +15,7 @@ Build one natively, then run it:
 | `bend/zero_fill.bend` | making a zeroed array, filled word by word | log2 words |
 | `bend/node_read.bend` | reading a node's four words as four helpers, each carrying a rewrite's context on (mode 0), against one read returning the four (mode 1) | mode, steps |
 | `bend/const_flag/const_flag.bend` | whether a constant `Bool` from another file (`flag.bend`, as a generated file reporting a build's mode would) folds away: steps through a guarded check (mode 0) or none (mode 1); the guarded step from two call sites picked by parity (mode 2) or the same unguarded (mode 3) | mode, steps |
+| `bend/defs_stages.bend` | the assembler's front end on a module of n definitions `xI = "a"`, asm.result naming x0, taken through one stage of the core's start: 0 parsed, 1 its globals, 2 desugared and lifted, 3 versions, 4 parted, 5 started, 6 run, 7 the source alone, 8 lexed; a stage's cost its difference from the one before (`cells-freeze.defs`) | n, stage |
 
 Results on an i7-6700 (4 cores, 2 hyperthreads each), Bend 2.0.39,
 2026-10-26:

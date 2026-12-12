@@ -12,7 +12,7 @@ import ../spike/val.bend as V
 import ../spike/kmodel.bend as KMd
 import ./ring_model.bend as RG
 import ./loop_model.bend as LM
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: each word of each tracked node reads alike after growth (LM.kept,
 # lx_up's and grow_next's premise): the view of a heap of 2^(e + 2)

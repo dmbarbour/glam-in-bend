@@ -1,14 +1,15 @@
 # u32_eq_of_is_eq, from bend-mathlib 0.8.1.0's string.bend (hub package
 # 0x8ae61ec3a6615abd35f196c07232ad28; Apache-2.0, ./LICENSE), with the
 # helpers it needs. Changed here: copied into a file of their own, and
-# the lemma's law and def written as one typed def; the bodies are
+# the lemma's law and def written as one typed def, and bool.bend taken
+# from ../bend-mathlib-full, the copy glam vendors; the bodies are
 # bend-mathlib's. Why, and what uses it: ./SOURCE.md.
 #
 # The source file's notice:
 # bend-mathlib/string.bend: String append, reverse and length, and comparison.
 
 import Base
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MBool
+import ../bend-mathlib-full/bool.bend as MBool
 
 def internal_false_ne_true(e: {False{} == True{} : Bool}) -> Empty:
   %e : Bool.pick(Type, _, Empty, Unit)

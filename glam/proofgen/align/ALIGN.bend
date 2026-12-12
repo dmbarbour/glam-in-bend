@@ -8,17 +8,17 @@ import ../../../spike/kprim.bend as P
 import ../../../spike/kmodel.bend as KMd
 import ../../../glam/ring_model.bend as RG
 import ../../../glam/serve_model.bend as SV
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
+import ../../../vendor/bend-mathlib-full/bool.bend as MB
 import ../../../vendor/bend-mathlib/u32_eq.bend as MS
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x96ab58f86121cb4f3fb48b3c8a045989/PROOF.bend as WP
-import 0x96ab58f86121cb4f3fb48b3c8a045989/defs.bend as WD
+import ../../../vendor/bend-mathlib-full/equal.bend as ME
+import ../../../vendor/bend-mathlib-full/nat.bend as MN
+import ../../../vendor/lawful-arrays/defs.bend as AD
+import ../../../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../../../vendor/lawful-arrays/PROOF.bend as LAP
+import ../../../vendor/lawful-arrays/LAWS.bend as LA
+import ../../../vendor/lawful-words/LAWS.bend as WL
+import ../../../vendor/lawful-words/PROOF.bend as WP
+import ../../../vendor/lawful-words/defs.bend as WD
 
 # a static's word modulo 4 is 3
 def st_mod4(+r: U32, +h: {P.is_static(r) == True{} : Bool}) -> {Nat.mod(U32.to_nat(r), 4n) == 3n : Nat}:

@@ -76,23 +76,23 @@ import ../spike/net.bend as N
 import ./ring.bend as RN
 import ./freeze.bend as F
 import ./freeze_model.bend as FM
-import 0x8ae61ec3a6615abd35f196c07232ad28/bool.bend as MB
-import 0x8ae61ec3a6615abd35f196c07232ad28/nat.bend as MN
-import 0x8ae61ec3a6615abd35f196c07232ad28/u32.bend as MU
-import 0x8ae61ec3a6615abd35f196c07232ad28/equal.bend as ME
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/bend-mathlib-full/u32.bend as MU
+import ../vendor/bend-mathlib-full/equal.bend as ME
 import ../vendor/bend-mathlib/u32_eq.bend as MS
-import 0x8ae61ec3a6615abd35f196c07232ad28/list.bend as ML
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/LAWS.bend as LA
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/PROOF.bend as LAP
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_tree.bend as LAT
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_index.bend as LAI
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/proof_base.bend as LAB
-import 0x96ab58f86121cb4f3fb48b3c8a045989/LAWS.bend as WL
-import 0x96ab58f86121cb4f3fb48b3c8a045989/PROOF.bend as WP
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_u32.bend as WU
-import 0x96ab58f86121cb4f3fb48b3c8a045989/proof_bytes.bend as WY
-import 0x96ab58f86121cb4f3fb48b3c8a045989/defs.bend as WD
+import ../vendor/bend-mathlib-full/list.bend as ML
+import ../vendor/lawful-arrays/LAWS.bend as LA
+import ../vendor/lawful-arrays/PROOF.bend as LAP
+import ../vendor/lawful-arrays/proof_tree.bend as LAT
+import ../vendor/lawful-arrays/proof_index.bend as LAI
+import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-arrays/proof_base.bend as LAB
+import ../vendor/lawful-words/LAWS.bend as WL
+import ../vendor/lawful-words/PROOF.bend as WP
+import ../vendor/lawful-words/proof_u32.bend as WU
+import ../vendor/lawful-words/proof_bytes.bend as WY
+import ../vendor/lawful-words/defs.bend as WD
 import ./splice_model.bend as SM
 import ./SPLICE_LAWS.bend as SPL
 import ./SPLICE_PROOF.bend as SPP
@@ -169,6 +169,16 @@ def at_d_eq(+done: Bool, +tm: LAT.Tree<U32>, +b: U32, +i: U32, +mask: U32, +v: U
         {F.hm.at.k(_, b, i, mask) == mk3(LAT.fromT(U32, tm), pr.d(False{}, tm, b, i, mask, v)) : F.Hp}
       at_c_eq(U32.is_eq(wd(tm, (i << 1n : U32)), b), U32.is_eq(wd(tm, (i << 1n : U32)), 0), tm, i, mask)
 
+# a finished probe stays finished: the model walks its fuel out, the
+# code stops (cells-freeze.probe)
+def go_done(f: Nat, +tm: LAT.Tree<U32>, +b: U32, +mask: U32, +i: U32, +v: U32) ->
+  {pr.go(f, tm, b, mask, P3{i, True{}, v}) == P3{i, True{}, v} : P3}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+g:
+      go_done(g, tm, b, mask, i, v)
+
 def go_eq(f: Nat, +tm: LAT.Tree<U32>, +b: U32, +mask: U32, +p: P3) ->
   {F.hm.at.go(f, b, mask, mk3(LAT.fromT(U32, tm), p)) == mk3(LAT.fromT(U32, tm), pr.go(f, tm, b, mask, p)) : F.Hp}:
   match f:
@@ -177,9 +187,15 @@ def go_eq(f: Nat, +tm: LAT.Tree<U32>, +b: U32, +mask: U32, +p: P3) ->
     case 1n+g:
       match p:
         case P3{+i, +done, +v}:
-          %Equal.sym(F.Hp, F.hm.at.d(done, LAT.fromT(U32, tm), b, i, mask, v), mk3(LAT.fromT(U32, tm), pr.d(done, tm, b, i, mask, v)), at_d_eq(done, tm, b, i, mask, v)) :
-            {F.hm.at.go(g, b, mask, _) == mk3(LAT.fromT(U32, tm), pr.go(1n+g, tm, b, mask, P3{i, done, v})) : F.Hp}
-          go_eq(g, tm, b, mask, pr.d(done, tm, b, i, mask, v))
+          match done:
+            case True{}:
+              %Equal.sym(P3, pr.go(g, tm, b, mask, P3{i, True{}, v}), P3{i, True{}, v}, go_done(g, tm, b, mask, i, v)) :
+                {F.Hp{LAT.fromT(U32, tm), i, True{}, v} == mk3(LAT.fromT(U32, tm), _) : F.Hp}
+              {==}
+            case False{}:
+              %Equal.sym(F.Hp, F.hm.at.d(False{}, LAT.fromT(U32, tm), b, i, mask, v), mk3(LAT.fromT(U32, tm), pr.d(False{}, tm, b, i, mask, v)), at_d_eq(False{}, tm, b, i, mask, v)) :
+                {F.hm.at.go(g, b, mask, _) == mk3(LAT.fromT(U32, tm), pr.go(1n+g, tm, b, mask, P3{i, False{}, v})) : F.Hp}
+              go_eq(g, tm, b, mask, pr.d(False{}, tm, b, i, mask, v))
 def get_p_eq(+tm: LAT.Tree<U32>, +p: P3) -> {F.hm.get.p(mk3(LAT.fromT(U32, tm), p)) == (LAT.fromT(U32, tm), p3.v(p)) : Array<U32> & U32}:
   match p:
     case P3{+i, +done, +v}:

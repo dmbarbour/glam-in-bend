@@ -26,13 +26,33 @@ maintainer, 2026-11-13), and a node a splice makes, as the linked run's
 fans pay an interaction a node copied (cells-freeze.sharing.copies).
 Work that needs no argument is done once, however many times it is
 used. A family marked `loss` is known not to share until its step is
-built, and fails once it shares, until the mark is removed.
+built, and fails once it shares, until the mark is removed. Each family
+runs again with `--apply` (cells-freeze.templates.apply.sharing): the
+same bytes, and a use costing at most SLACK_ITRS interactions more than
+linked, cursor interactions counted but not the nodes a splice makes, a
+call's splice being the call itself; a mark written `shares/loss` gives
+the plain run's, then the `--apply` run's, and `loss:N` a known loss
+that a use may cost N interactions at most, so that what a step bought
+is not lost unseen while the loss stands.
 Then the growth families of glam/growth.txt: each sample's prefix,
 applied to a parenthesized argument, nested 16, 32 and 64 times under
 results/growth/, each size writing what the sample writes, and from 32
 to 64 an element costing at most the line's bound, counted as the
 sharing families count: a recursion's cost growing with its depth
-(cells-recursion.depth) fails it.
+(cells-recursion.depth) fails it. A bound may add `/xR`: an element's
+instructions (scripts/count.sh) from 32 to 64 then cost at most R times
+what they cost from 16 to 32, for a cost growing in work no count sees,
+such as a lookup walking a whole table (cells-freeze.probe). Each
+family runs again with `--apply`, writing the same, an element from 32
+to 64 within the bound, the nodes a splice makes not counted
+(cells-freeze.templates.apply.sharing); its mark is the plain run's.
+
+Every sample runs once more with `--apply`, calls applying function
+values, each a cell (the Cells plan's cells-freeze.templates.apply), until
+that way becomes the default (.thunk.switch): a hello sample must write
+the same bytes, an invalid one exit 1 and report its .expect file's lines,
+as the plain run must. That run adds `--check-values`, so that the values
+pass's output is checked on every sample (.values.check).
 
 Every hello sample and every size of a sharing family runs a third way,
 with `--refreeze`: each template loaded and frozen back before the run
@@ -47,12 +67,19 @@ frame meeting a need on the spot in its source goes on with its walk.
 Last, the creep check (ladder-measure.creep; cost-as-low-as-feasible):
 each hello sample's instructions (scripts/count.sh, under perf) and
 interactions (--count) against the baseline in glam/creep.txt, kept in
-git from the last performance review. A sample past it by more than 10%
-in either fails (interactions also past SLACK_ITRS, a small sample's
-count being a handful), so that rises too small to chase one at a time cannot
-add up unseen: a performance review looks, and moves the baseline with
+git from the last performance review. Start-up apart from operations
+(the performance review of 2026-12-12: a hello sample is 42% to 79% the
+process starting, Bend's runtime and loader): the start-up is a bare
+probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
+comment's bytes lexed), a sample's operations its count less the
+probe's, each against the baseline's. Past it by more than 10% fails:
+the start-up; a sample's operations (also past SLACK_INS, a small
+sample's operations a few thousand instructions); a sample's
+interactions (also past SLACK_ITRS, a small sample's count being a
+handful); so that rises too small to chase one at a time cannot add up
+unseen: a performance review looks, and moves the baseline with
 `--rebaseline`, in a commit of its own. A sample with no baseline is
-named, not failed.
+named, not failed; a baseline without the probe compares whole counts.
 
 The build is kept while its inputs are unchanged, keyed as scripts/kept.py
 keys a check (the file and every file it imports, and Bend as it stands),
@@ -84,6 +111,8 @@ GROWTH = os.path.join(ROOT, "glam", "growth.txt")
 GROWN = os.path.join(ROOT, "results", "growth")
 SIZES = (16, 32, 64)
 SLACK_ITRS = 8
+# a sample's operations past 10% must rise by this many instructions too
+SLACK_INS = 5000
 EXE = os.path.join(ROOT, "results", "build", "glam")
 HELLO = b"Hello, World!"
 TESTS = [os.path.join(ROOT, "glam", "test_freeze.bend"), os.path.join(ROOT, "glam", "test_cursor.bend"),
@@ -175,12 +204,33 @@ def refreeze_differs(path):
     return None
 
 
+def applied(path):
+    """the run with --apply"""
+    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--apply", "--check-values"], capture_output=True)
+
+
+def invalid_fails(rung, path, r, how):
+    """an invalid sample's run that exits other than 1 or misses a line of
+    its .expect file"""
+    err = r.stderr.decode("utf-8", "replace")
+    expect = os.path.join(ROOT, path[:-2] + ".expect")
+    if r.returncode != 1:
+        return f"FAIL {rung} {path}{how}: exit {r.returncode}, expected 1\n{err}"
+    missed = expect_ok(expect, diagnostics(err))
+    if missed:
+        return f"FAIL {rung} {path}{how}: not reported: {'; '.join(missed)}\n{err}"
+    return None
+
+
 def run_one(rung, path):
     r = subprocess.run([EXE, "-f", os.path.join(ROOT, path)], capture_output=True)
     err = r.stderr.decode("utf-8", "replace")
     if path.startswith("samples/hello/"):
         if r.returncode != 0 or r.stdout != HELLO:
             return f"FAIL {rung} {path}: exit {r.returncode}, stdout {r.stdout!r}\n{err}"
+        a = applied(path)
+        if (a.returncode, a.stdout) != (r.returncode, r.stdout):
+            return f"FAIL {rung} {path}: with --apply exit {a.returncode}, stdout {a.stdout!r}\n{a.stderr.decode('utf-8', 'replace')}"
         other = linked_differs(path, r.stdout)
         if other is not None:
             return f"FAIL {rung} {path}: with --link it writes {other!r}"
@@ -188,17 +238,13 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
-    expect = os.path.join(ROOT, path[:-2] + ".expect")
-    if r.returncode != 1:
-        return f"FAIL {rung} {path}: exit {r.returncode}, expected 1\n{err}"
-    missed = expect_ok(expect, diagnostics(err))
-    if missed:
-        return f"FAIL {rung} {path}: not reported: {'; '.join(missed)}\n{err}"
-    return None
+    return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, applied(path), " with --apply")
 
 
 def families():
-    """(step, path, known loss, prefix) for each line of glam/sharing.txt"""
+    """(step, path, known loss, known loss under --apply or its bound,
+    prefix) for each line of glam/sharing.txt, a mark `plain/apply` or one
+    for both; a loss `loss:N` under --apply its bound N"""
     out = []
     with open(SHARING) as f:
         for line in f:
@@ -206,7 +252,10 @@ def families():
             if not line or line.startswith("#"):
                 continue
             step, path, mark, prefix = line.split(None, 3)
-            out.append((step, path, mark == "loss", prefix))
+            plain, _, applied = mark.partition("/")
+            applied = applied or plain
+            aloss = (int(applied[5:]) if applied.startswith("loss:") else applied == "loss")
+            out.append((step, path, plain == "loss", aloss, prefix))
     return out
 
 
@@ -241,7 +290,9 @@ def nested(path, prefix, n):
 
 
 def growths():
-    """(step, path, bound, prefix) for each line of glam/growth.txt"""
+    """(step, path, bound, known loss, prefix, instructions' ratio or None)
+    for each line of glam/growth.txt, a bound written `loss:N` a known
+    loss, `N/xR` with a ratio"""
     out = []
     with open(GROWTH) as f:
         for line in f:
@@ -249,7 +300,10 @@ def growths():
             if not line or line.startswith("#"):
                 continue
             step, path, bound, prefix = line.split(None, 3)
-            out.append((step, path, int(bound), prefix))
+            loss = bound.startswith("loss:")
+            body = bound[5:] if loss else bound
+            n, _, ratio = body.partition("/x")
+            out.append((step, path, int(n), loss, prefix, float(ratio) if ratio else None))
     return out
 
 
@@ -273,10 +327,10 @@ def grown(path, prefix, n):
     return out
 
 
-def counted(path, linked):
+def counted(path, linked, apply=False):
     """(stdout, interactions, splices, serves, cursor interactions, nodes
     spliced) of a run with --count; None on failure"""
-    args = [EXE, "-f", path, "--count"] + (["--link"] if linked else [])
+    args = [EXE, "-f", path, "--count"] + (["--link"] if linked else []) + (["--apply"] if apply else [])
     r = subprocess.run(args, capture_output=True)
     m = re.search(rb"(\d+) interactions, (\d+) splices, \d+ values forced, (\d+) serves", r.stderr)
     cp = re.search(rb"(\d+) cursor interactions, (\d+) nodes spliced", r.stderr)
@@ -334,12 +388,38 @@ def family(step, path, loss, prefix):
     return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
 
 
-def growth(step, path, bound, prefix):
+def family_applied(step, path, loss, prefix):
+    """the family's report under --apply, as `family`'s plain one: its
+    nested copies written already"""
+    runs = {}
+    for n in USES:
+        src = nested(path, prefix, n)
+        t, l = counted(src, False, True), counted(src, True)
+        if t is None or l is None:
+            return f"FAIL {step} {path}: the run at {n} uses with --apply failed"
+        if t[0] != l[0]:
+            return f"FAIL {step} {path}: at {n} uses with --apply it writes {t[0]!r}, linked {l[0]!r}"
+        runs[n] = (t[1] + t[4], l[1] + l[4] + l[5], t[2])
+    a, b = runs[USES[-2]], runs[USES[-1]]
+    per = USES[-1] - USES[-2]
+    itrs, linked, splices = (b[0] - a[0]) / per, (b[1] - a[1]) / per, (b[2] - a[2]) / per
+    shares = itrs <= linked + SLACK_ITRS
+    said = f"with --apply a use costs {itrs:g} interactions in {splices:g} splices; {linked:g} linked"
+    if shares and loss:
+        return f"FAIL {step} {path}: marked a loss with --apply, but it shares ({said}): remove its mark"
+    if loss is not True and loss and itrs > loss:
+        return f"FAIL {step} {path}: a known loss with --apply bounded at {loss}, past it ({said})"
+    if not shares and not loss:
+        return f"FAIL {step} {path}: does not share with --apply ({said})"
+    return ("known loss" if loss else "ok") + f" {step} {path}: {said}"
+
+
+def growth(step, path, bound, loss, prefix, ratio):
     """the family's report, FAIL first where it went wrong"""
     want = counted(os.path.join(ROOT, path), False)
     if want is None:
         return f"FAIL {step} {path}: the sample's run failed"
-    runs = {}
+    runs, ins = {}, {}
     for n in SIZES:
         src = grown(path, prefix, n)
         if src is None:
@@ -350,11 +430,89 @@ def growth(step, path, bound, prefix):
         if t[0] != want[0]:
             return f"FAIL {step} {path}: at {n} it writes {t[0]!r}, the sample {want[0]!r}"
         runs[n] = t[1] + t[4] + t[5]
+        if ratio is not None:
+            m = measured_file(src)
+            if m is None:
+                return f"FAIL {step} {path}: no count of instructions at {n}"
+            ins[n] = m[1]
     a, b = SIZES[-2], SIZES[-1]
     per = (runs[b] - runs[a]) / (b - a)
     said = (f"an element costs {per:g} interactions from {a} to {b}, at most {bound}; "
             + ", ".join(f"{runs[n]} at {n}" for n in SIZES))
+    within = per <= bound
+    if ratio is not None:
+        z = SIZES[-3]
+        rise = ((ins[b] - ins[a]) / (b - a)) / ((ins[a] - ins[z]) / (a - z))
+        said += f"; its instructions from {a} to {b} {rise:.3f} times those from {z} to {a}, at most {ratio:g}"
+        within = within and rise <= ratio
+    if loss and within:
+        return f"FAIL {step} {path}: marked a loss, but within its bound ({said}): remove its mark"
+    if loss:
+        return f"known loss {step} {path}: {said}"
+    return ("ok" if within else "FAIL") + f" {step} {path}: {said}"
+
+
+def growth_applied(step, path, bound, prefix):
+    """the family's report under --apply: its grown copies written already"""
+    want = counted(os.path.join(ROOT, path), False)
+    runs = {}
+    for n in SIZES[-2:]:
+        t = counted(grown(path, prefix, n), False, True)
+        if t is None or want is None:
+            return f"FAIL {step} {path}: the run at {n} with --apply failed"
+        if t[0] != want[0]:
+            return f"FAIL {step} {path}: at {n} with --apply it writes {t[0]!r}, the sample {want[0]!r}"
+        runs[n] = t[1] + t[4]
+    a, b = SIZES[-2], SIZES[-1]
+    per = (runs[b] - runs[a]) / (b - a)
+    said = f"with --apply an element costs {per:g} interactions from {a} to {b}, at most {bound}"
     return ("ok" if per <= bound else "FAIL") + f" {step} {path}: {said}"
+
+
+# Modules of n top-level definitions at 16, 32 and 64, what the front end
+# costs a definition: a chain, each needing the next, asm.result the
+# first, ordered as one binding group by the needs (glam/desugar.bend;
+# cells-freeze.groups, n^4 until each binding's needs were found once),
+# and as many none of which asm.result needs, each checked against those
+# before it for a second definition and counted for versions
+# (cells-freeze.defs, n^2 until both went by hash). A definition's
+# instructions from 32 to 64 may cost at most DEF_RATIO times those from
+# 16 to 32: n^2 is twice, n log n near once.
+DEF_RATIO = 1.6
+
+
+def def_file(kind, n):
+    if kind == "chain":
+        lines = [f'x{i} = "a" ++ x{i + 1}' for i in range(n)] + [f'x{n} = ""']
+        lines.append('asm.result = "Hello, World!" ++ x0')
+    else:
+        lines = [f'x{i} = "a"' for i in range(n)] + ['asm.result = "Hello, World!" ++ x0']
+    os.makedirs(GROWN, exist_ok=True)
+    out = os.path.join(GROWN, f"def_{kind}_{n}.g")
+    with open(out, "w") as f:
+        f.write("\n".join(["language g0", ""] + lines) + "\n")
+    return out
+
+
+def def_family(kind):
+    """the definitions family's report, FAIL first where it went wrong"""
+    step = "cells-freeze.groups" if kind == "chain" else "cells-freeze.defs"
+    ins = {}
+    for n in SIZES:
+        src = def_file(kind, n)
+        r = subprocess.run([EXE, "-f", src], capture_output=True)
+        want = b"Hello, World!" + b"a" * (n if kind == "chain" else 1)
+        if r.returncode != 0 or r.stdout.strip() != want:
+            return f"FAIL {step} def {kind}: at {n} it writes {r.stdout[:80]!r}"
+        m = measured_file(src)
+        if m is None:
+            return f"FAIL {step} def {kind}: no count of instructions at {n}"
+        ins[n] = m[1]
+    z, a, b = SIZES
+    rise = ((ins[b] - ins[a]) / (b - a)) / ((ins[a] - ins[z]) / (a - z))
+    said = (f"a definition's instructions from {a} to {b} {rise:.3f} times those from {z} to {a}, "
+            f"at most {DEF_RATIO:g}; " + ", ".join(f"{ins[n]} at {n}" for n in SIZES))
+    return ("ok" if rise <= DEF_RATIO else "FAIL") + f" {step} def {kind}: {said}"
 
 
 def unit_test(path):
@@ -384,13 +542,19 @@ def unit_test(path):
 
 
 CREEP = os.path.join(ROOT, "glam", "creep.txt")
+START = "glam/creep_start.g"
 CREEP_LIMIT = 1.10
 
 
 def measured(path):
     """(interactions, instructions) of a hello sample's plain run, None
     where either is not reported"""
-    r = subprocess.run([os.path.join(HERE, "count.sh"), EXE, "-f", os.path.join(ROOT, path), "--count"],
+    return measured_file(os.path.join(ROOT, path))
+
+
+def measured_file(src):
+    """(interactions, instructions) of a plain run of the file at src"""
+    r = subprocess.run([os.path.join(HERE, "count.sh"), EXE, "-f", src, "--count"],
                        capture_output=True)
     i = re.search(rb"(\d+) interactions", r.stderr)
     n = re.search(rb"count\.sh: (\d+) instructions", r.stderr)
@@ -412,19 +576,32 @@ def creep(ss, rebase):
     """The creep check's lines and failures; with rebase, the baseline
     written from this run instead"""
     hello = [path for rung, path in ss if path.startswith("samples/hello/")]
-    got = {path: measured(path) for path in hello}
+    got = {path: measured(path) for path in [START] + hello}
     if rebase:
         with open(CREEP, "w") as f:
-            f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): each\n"
-                    "# hello sample's interactions and instructions at the last performance\n"
-                    "# review, written by `scripts/ladder.py --rebaseline`, moved by a review\n"
-                    "# alone (cost-as-low-as-feasible). path interactions instructions\n")
-            for path in hello:
+            f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): the\n"
+                    "# start-up probe's and each hello sample's interactions and instructions\n"
+                    "# at the last performance review, written by `scripts/ladder.py\n"
+                    "# --rebaseline`, moved by a review alone (cost-as-low-as-feasible).\n"
+                    "# path interactions instructions\n")
+            for path in [START] + hello:
                 if got[path]:
                     f.write(f"{path} {got[path][0]} {got[path][1]}\n")
-        return [f"creep: the baseline written, {len(hello)} samples"], 0
+        return [f"creep: the baseline written, the start-up probe and {len(hello)} samples"], 0
     base = creep_base()
     lines, bad, worst = [], 0, (0.0, "")
+    # the start-up, and what each sample's count is less: the probe's,
+    # where both the run and the baseline have it, else nothing
+    now0 = got[START][1] if got[START] and START in base else 0
+    was0 = base[START][1] if got[START] and START in base else 0
+    if now0:
+        rise = now0 / was0 if was0 else 1.0
+        if rise > CREEP_LIMIT:
+            bad += 1
+            lines.append(f"FAIL creep start-up ({START}): {now0} instructions against the baseline's {was0}, "
+                         f"+{(rise - 1) * 100:.1f}%: a performance review looks (Bend's runtime and loader, or "
+                         f"the front end's least), and moves the baseline (scripts/ladder.py --rebaseline)")
+        lines.append(f"creep: start-up {now0} instructions against {was0}, {(rise - 1) * 100:+.2f}%")
     for path in hello:
         if got[path] is None:
             lines.append(f"creep: {path} not counted (perf or --count missing)")
@@ -432,12 +609,13 @@ def creep(ss, rebase):
         if path not in base:
             lines.append(f"creep: {path} has no baseline")
             continue
-        for what, now, was in (("interactions", got[path][0], base[path][0]), ("instructions", got[path][1], base[path][1])):
-            rise = now / was if was else 1.0
+        for what, now, was, slack in (("interactions", got[path][0], base[path][0], SLACK_ITRS),
+                                      ("operations" if now0 else "instructions", got[path][1] - now0, base[path][1] - was0,
+                                       SLACK_INS if now0 else 0)):
+            rise = now / was if was > 0 else 1.0
             if rise > worst[0]:
                 worst = (rise, f"{path}'s {what}")
-            # interactions on a small sample are few: past 10% and SLACK_ITRS both
-            if rise > CREEP_LIMIT and (what == "instructions" or now - was > SLACK_ITRS):
+            if rise > CREEP_LIMIT and now - was > slack:
                 bad += 1
                 lines.append(f"FAIL creep {path}: {what} {now} against the baseline's {was}, "
                              f"+{(rise - 1) * 100:.1f}%: a performance review looks, and moves the baseline "
@@ -462,17 +640,33 @@ def main(args):
             print(f"ok {rung} {path}")
     fs = families()
     bad_fs, losses = 0, 0
-    for step, path, loss, prefix in fs:
-        said = family(step, path, loss, prefix)
+    for step, path, loss, aloss, prefix in fs:
+        plain = family(step, path, loss, prefix)
+        # a family failing plain (its prefix not met once, a run failing)
+        # has no run under --apply worth making, nor one that can be made
+        for said in (plain,) if plain.startswith("FAIL") else (plain, family_applied(step, path, aloss, prefix)):
+            print(said)
+            if said.startswith("FAIL"):
+                bad_fs += 1
+            elif said.startswith("known loss"):
+                losses += 1
+    gs = growths()
+    bad_gs, g_losses = 0, 0
+    for step, path, bound, loss, prefix, ratio in gs:
+        said = growth(step, path, bound, loss, prefix, ratio)
         print(said)
         if said.startswith("FAIL"):
-            bad_fs += 1
+            bad_gs += 1
         elif loss:
-            losses += 1
-    gs = growths()
-    bad_gs = 0
-    for step, path, bound, prefix in gs:
-        said = growth(step, path, bound, prefix)
+            g_losses += 1
+        if said.startswith("FAIL"):
+            continue
+        said = growth_applied(step, path, bound, prefix)
+        print(said)
+        if said.startswith("FAIL"):
+            bad_gs += 1
+    for kind in ("chain", "unused"):
+        said = def_family(kind)
         print(said)
         if said.startswith("FAIL"):
             bad_gs += 1
@@ -496,7 +690,7 @@ def main(args):
     for line in clines:
         print(line)
     print(f"{len(ss)} samples, {failures} failing; {len(fs)} sharing families, "
-          f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing; "
+          f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing, {g_losses} known losses; "
           f"{len(TESTS)} tests, {bad_ts} failing; "
           f"{len(NO_REWALK)} without walking again, {bad_rw} failing; "
           f"creep {bad_cr} past 10%")

@@ -72,6 +72,8 @@ def bname(+op: U32) -> String:
       "++"
     case 5:
       "a field's read"
+    case 8:
+      "a call"
     case _:
       "a builtin"
 
@@ -318,16 +320,26 @@ def dunion.k(+dup: Bool, r: Val) -> Val:
     case False{}:
       r
 
-# b's entries after acc's, each key new (dict-literals-introduce-in-order:
-# a union is shallow)
-def dunion(b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
+# whether some key of b is one of a's
+def dclash(b: List<&2, Ent>, +a: List<&2, Ent>) -> Bool:
   match b:
     case Nil{}:
-      VDict{acc}
+      False{}
     case Con{e, rest}:
       match e:
-        case Ent{+k, v}:
-          dunion.k(dhas(acc, k), dunion(rest, List.append(&2, Ent, acc, [Ent{k, v}])))
+        case Ent{k, v}:
+          dhas.k(dhas(a, k), dclash(rest, a))
+
+# b's entries after acc's, each key new (dict-literals-introduce-in-order:
+# a union is shallow). Each operand's keys are distinct already, a dict
+# being made only so (a tag's one entry, a literal refused a key twice at
+# lowering, an object's members, a union), so b's keys are looked for
+# among acc's alone and b appended once: a union costs |acc|·|b| key
+# comparisons, where looking each of b's among all before it, appended
+# one at a time, cost |b|·(|acc| + |b|), and a literal of n members
+# joined from the right n³ (the Cells plan's cells-freeze.dicts)
+def dunion(+b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
+  dunion.k(dclash(b, acc), VDict{List.append(&2, Ent, acc, b)})
 
 # a value that may key a dict: a number, a list, a dict, unit
 def comparable(v: Val) -> Bool:
@@ -601,10 +613,17 @@ def norm(v: Val) -> Val:
     case _:
       v
 
+def fun.last(+call: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match call:
+    case True{}:
+      VFun{8, 0, List.append(&2, Val, args, [norm(x)])}
+    case False{}:
+      builtin_last(op, args, x)
+
 def fun.go(+last: Bool, +op: U32, +need: U32, args: List<&2, Val>, x: Val) -> Val:
   match last:
     case True{}:
-      builtin_last(op, args, x)
+      fun.last(U32.is_eq(op, 8), op, args, x)
     case False{}:
       VFun{op, (need - 1 : U32), List.append(&2, Val, args, [norm(x)])}
 
@@ -619,10 +638,25 @@ def vp2.k(+arith: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
     case False{}:
       dict.l5(U32.is_eq(op, 5), op, [VNum{a}, VNum{b}], x)
 
+# Op 8, apply (functions-applied-by-operator; the Cells plan's
+# cells-freeze.templates.apply.thunk.op): a function value, the function's
+# handle the first of its collected arguments and its arity the need. Its
+# last argument computes nothing: a call is a cell the core makes, so
+# collecting it leaves the call's marker, apply saturated (need 0), every
+# argument collected as any is, normalized, which demand stops at
+# (kprim.bend's need_at) for the core to make a cell's handle of. Neither
+# builtin nor builtin_last has a case for op 8: collecting ends before them.
+def vp2.last(+call: Bool, +op: U32, +a: U32, +b: U32, x: Val) -> Val:
+  match call:
+    case True{}:
+      VFun{8, 0, [VNum{a}, VNum{b}, norm(x)]}
+    case False{}:
+      vp2.k(U32.is_lt(op, 5), op, a, b, x)
+
 def vp2.go(+last: Bool, +op: U32, +need: U32, +a: U32, +b: U32, x: Val) -> Val:
   match last:
     case True{}:
-      vp2.k(U32.is_lt(op, 5), op, a, b, x)
+      vp2.last(U32.is_eq(op, 8), op, a, b, x)
     case False{}:
       VFun{op, (need - 1 : U32), [VNum{a}, VNum{b}, norm(x)]}
 

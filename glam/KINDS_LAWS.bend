@@ -12,7 +12,7 @@ import ./ring_model.bend as RG
 import ../spike/net.bend as N
 import ../spike/rules.bend as R
 import ../spike/knet.bend as KN
-import 0x2c172a8ac85e328d5e6af8aa51cec1f8/defs.bend as AD
+import ../vendor/lawful-arrays/defs.bend as AD
 
 # LAW: each crossing records the word it faced (copied-set.serve.kinds.far):
 # writing the nodes reached (F.fz.emits) over a heap whose words are full

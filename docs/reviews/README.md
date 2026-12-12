@@ -17,6 +17,101 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Performance_2026-12-12.md`](Performance_2026-12-12.md): the review
+  the creep check called for: the creep Bend 2.0.41's, the code's share
+  netting to nothing across 33 commits; a hello sample mostly the
+  process starting (42% to 79%), which Bend could cut (no PIE, a lazy
+  free list); the cycle's gains on workloads that do work (Church -62%);
+  the baseline moved; two questions; the agent alone.
+- [`FlatTemplates_2026-12-10.md`](FlatTemplates_2026-12-10.md): flat
+  templates and the splice's laws; Bend's reference counting counted by
+  call site in the assembler, the template walk a third of it; a list of
+  words worse than today's, an owned array the lever, the lists kept as
+  the specification behind refinement laws; recipes written directly
+  first; four questions; the agent and Fable.
+- [`FlatTemplatesFable_2026-12-10.md`](FlatTemplatesFable_2026-12-10.md):
+  the second reviewer's reading of flat templates, by a Fable sub-agent,
+  kept as written beside `FlatTemplates_2026-12-10.md`.
+- [`NetDataStructures_2026-12-10.md`](NetDataStructures_2026-12-10.md):
+  NetData as structures with ports, against cells, cheaper cells and a
+  heap and an index: only the closed design a candidate, general only if
+  calls hold ports; the serve's square found to be the freeze's probe;
+  under `--apply` a partial call's work repeated at every call, floating
+  at lowering proposed; three questions; the agent and Fable.
+- [`NetDataStructuresFable_2026-12-10.md`](NetDataStructuresFable_2026-12-10.md):
+  the second reviewer's analysis of structures with ports, by a Fable
+  sub-agent, kept as written beside `NetDataStructures_2026-12-10.md`.
+- [`Linearity_2026-12-09.md`](Linearity_2026-12-09.md): the direction
+  after `.linear.last`, which is positional, not linear: a cell a lazy
+  field, a constant factor on lazy data at scale; three ways to hold a
+  pending call, by value, wire or reference; `.linear.last` kept as the
+  floor, cheaper cells and a measurement before an exact rule; three
+  questions; the agent and Fable.
+- [`LinearityFable_2026-12-09.md`](LinearityFable_2026-12-09.md): the
+  second reviewer's reading of the linearity direction, by a Fable
+  sub-agent, kept as written beside `Linearity_2026-12-09.md`.
+- [`CallSafety_2026-12-09.md`](CallSafety_2026-12-09.md): the two
+  doubts left by `.linear`: the splice beneath an operator, argued and
+  tested unobservable (E1, 2,278 programs), on two premises no law
+  holds; the conversion of held calls, incomplete four ways, one older
+  than `.linear`; holders dropped and calls converted at the serve
+  recommended; the agent and Fable together.
+- [`CallSafetyFable_2026-12-09.md`](CallSafetyFable_2026-12-09.md): the
+  second reviewer's reading of the call-safety doubts, by a Fable
+  sub-agent, kept as written beside `CallSafety_2026-12-09.md`.
+- [`CallSplice_2026-12-09.md`](CallSplice_2026-12-09.md): calls spliced
+  or made cells by the node meeting their marker, against a summary of
+  the walk and five alternatives: every costly cell a collected
+  argument, whose demand is the callee's fact, not the path's; the
+  linear marker and a fused splice first; two questions; two reviewers,
+  the agent and Fable.
+- [`CallSpliceFable_2026-12-09.md`](CallSpliceFable_2026-12-09.md): the
+  second review of calls spliced at run time, by a Fable sub-agent,
+  kept as written beside `CallSplice_2026-12-09.md`.
+- [`LevelsRemedies_2026-12-06.md`](LevelsRemedies_2026-12-06.md): the
+  levels' two remedies in the kernel, before building: controls holding
+  words (a constant factor on the arithmetic, linear interactions) and
+  the closed lazy value (a carrier and a lowering, its price deciding);
+  measure first, then words as a measurement build; two questions; two
+  reviewers, the agent and Fable.
+- [`LevelsRemediesFable_2026-12-06.md`](LevelsRemediesFable_2026-12-06.md):
+  the second review of the levels' remedies, by a Fable sub-agent, kept
+  as written beside `LevelsRemedies_2026-12-06.md`.
+- [`NetDataIdeas_2026-12-06.md`](NetDataIdeas_2026-12-06.md): what
+  NetData could be, brainstormed and measured at the maintainer's
+  request: structure crossing argument boxes pays the levels' controls,
+  quadratic for Scott lists, linear for folds and values; ideas,
+  reduced forms and a joint ranking of experiments; two brainstorms,
+  the agent's and Fable's.
+- [`NetDataIdeasFable_2026-12-06.md`](NetDataIdeasFable_2026-12-06.md):
+  the second brainstorm on NetData, by a Fable sub-agent, kept as
+  written beside `NetDataIdeas_2026-12-06.md`.
+- [`NetDataCalls_2026-12-06.md`](NetDataCalls_2026-12-06.md): NetData's
+  direction as far as calls need it, at the maintainer's pause: values
+  cross calls, a lazy value defined by what it reads and living where
+  the implementation chooses; calls as `Apply` built first with every
+  lazy value a cell; four questions; two reviewers, the agent and Fable.
+- [`NetDataCallsFable_2026-12-06.md`](NetDataCallsFable_2026-12-06.md):
+  the second reviewer's sketch of NetData for calls, by a Fable
+  sub-agent, kept as written beside `NetDataCalls_2026-12-06.md`.
+- [`Apply_2026-12-06.md`](Apply_2026-12-06.md): calls as the `Apply`
+  operator, before building: the operator needs value forms, today's
+  cells far too dear for a thunk a call, the frame's walk the one place
+  its rule is needed, a saturated call waiting as a unit; Fable's option
+  C by way of E, in seven slices, four questions; two reviewers, the
+  agent and Fable.
+- [`ApplyFable_2026-12-06.md`](ApplyFable_2026-12-06.md): the second
+  reviewer's review of calls as `Apply`, by a Fable sub-agent, kept as
+  written beside `Apply_2026-12-06.md`.
+- [`LiveTemplates_2026-12-06.md`](LiveTemplates_2026-12-06.md): a
+  function's template as a live source, measured before building: a
+  call through a source dearer than a splice, the stopgap cheaper, and a
+  recursive function-valued cell unfolding in its source today; families
+  and today's sources first, three questions; two reviewers, the agent
+  and Fable.
+- [`LiveTemplatesFable_2026-12-06.md`](LiveTemplatesFable_2026-12-06.md):
+  the second reviewer's review of live templates, by a Fable sub-agent,
+  kept as written beside `LiveTemplates_2026-12-06.md`.
 - [`LawsUtility_2026-12-05.md`](LawsUtility_2026-12-05.md): the laws'
   utility, at the maintainer's request: few useless one by one; their
   weakness where they sit (shape not content, the serve's body not its

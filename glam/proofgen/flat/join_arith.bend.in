@@ -1,0 +1,79 @@
+import Base
+import ../../../glam/FLAT_LAWS.bend as Laws
+import ../../../spike/tpl.bend as T
+import ../../../vendor/bend-mathlib-full/nat.bend as MN
+import ../../../vendor/bend-mathlib-full/u32.bend as MU
+import ../../../vendor/bend-mathlib-full/bool.bend as MB
+
+# the words the nodes and links take, by their counts
+def nwd.len(ts: List<&2, T.TNode>) -> {Laws.nwd(ts) == Nat.mul(List.length(&2, T.TNode, ts), 4n) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{t, +rest}:
+      %Equal.sym(Nat, Laws.nwd(rest), Nat.mul(List.length(&2, T.TNode, rest), 4n), nwd.len(rest)) : {Nat.add(4n, _) == Nat.add(4n, Nat.mul(List.length(&2, T.TNode, rest), 4n)) : Nat}
+      {==}
+
+def lwd.len(ls: List<&2, T.TLink>) -> {Laws.lwd(ls) == Nat.mul(List.length(&2, T.TLink, ls), 2n) : Nat}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +rest}:
+      %Equal.sym(Nat, Laws.lwd(rest), Nat.mul(List.length(&2, T.TLink, rest), 2n), lwd.len(rest)) : {Nat.add(2n, _) == Nat.add(2n, Nat.mul(List.length(&2, T.TLink, rest), 2n)) : Nat}
+      {==}
+
+# a sum above its right summand
+def le.addl(+x: Nat, +k: Nat) -> {Nat.is_le(x, Nat.add(k, x)) == True{} : Bool}:
+  %MN.add_comm(x, k) : {Nat.is_le(x, _) == True{} : Bool}
+  MN.le_add_right(x, k)
+
+def le.mul.s(+p: Nat, +k: Nat, ih: {Nat.is_le(p, Nat.mul(p, 1n+k)) == True{} : Bool}) -> {Nat.is_le(p, Nat.add(k, Nat.mul(p, 1n+k))) == True{} : Bool}:
+  MN.le_trans(p, Nat.mul(p, 1n+k), Nat.add(k, Nat.mul(p, 1n+k)), ih, le.addl(Nat.mul(p, 1n+k), k))
+
+# a count below its multiple
+def le.mul(+n: Nat, +k: Nat) -> {Nat.is_le(n, Nat.mul(n, 1n+k)) == True{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      le.mul.s(p, k, le.mul(p, k))
+
+# a count a U32 word's value is below 2^32, the power abstracted as P as
+# the hub abstracts it, so that no rewrite meets the power in its goal
+# (docs/BendIssues.md, Big constants)
+def lt.u(+m: U32, +k: Nat, +P: Nat, ep: {Nat.pow(2n, 32n) == P : Nat}, e: {U32.to_nat(m) == k : Nat}) -> MN.lt(k, P):
+  %e : MN.lt(_, P)
+  %ep : MN.lt(U32.to_nat(m), _)
+  MU.u32_to_nat_lt(m)
+
+def le.ln(+ln: Nat, +ll: Nat) -> {Nat.is_le(ln, Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))) == True{} : Bool}:
+  MN.le_trans(ln, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), MN.le_trans(ln, Nat.mul(ln, 4n), Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), le.mul(ln, 3n), MN.le_add_right(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), le.addl(Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), 5n))
+
+def le.ll(+ln: Nat, +ll: Nat) -> {Nat.is_le(ll, Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))) == True{} : Bool}:
+  MN.le_trans(ll, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), MN.le_trans(ll, Nat.mul(ll, 2n), Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), le.mul(ll, 1n), le.addl(Nat.mul(ll, 2n), Nat.mul(ln, 4n))), le.addl(Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)), 5n))
+
+def bn.of(+ln: Nat, +ll: Nat, +h: {Nat.is_eq(U32.to_nat(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))) == True{} : Bool}) -> {U32.to_nat(U32.from_nat(ln)) == ln : Nat}:
+  MU.u32_to_nat_from_nat(ln, MN.lt_of_le_of_lt(ln, Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), Nat.pow(2n, 32n), le.ln(ln, ll), lt.u(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), Nat.pow(2n, 32n), {==}, MN.eq_of_is_eq(U32.to_nat(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), h))))
+
+def bl.of(+ln: Nat, +ll: Nat, +h: {Nat.is_eq(U32.to_nat(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))) == True{} : Bool}) -> {U32.to_nat(U32.from_nat(ll)) == ll : Nat}:
+  MU.u32_to_nat_from_nat(ll, MN.lt_of_le_of_lt(ll, Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), Nat.pow(2n, 32n), le.ll(ln, ll), lt.u(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n)))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), Nat.pow(2n, 32n), {==}, MN.eq_of_is_eq(U32.to_nat(U32.from_nat(Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))))), Nat.add(5n, Nat.add(Nat.mul(ln, 4n), Nat.mul(ll, 2n))), h))))
+
+# a U32 order as the order of the values
+def u32.le(+a: U32, +b: U32, h: {U32.is_le(a, b) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(a), U32.to_nat(b)) == True{} : Bool}:
+  %MU.u32_is_le_to_nat(a, b) : {_ == True{} : Bool}
+  h
+
+def le.sub(+m: U32, +cap: U32, +n: U32, l1: {Nat.is_le(U32.to_nat(n), U32.to_nat(cap)) == True{} : Bool}, l2: {Nat.is_le(U32.to_nat(m), U32.to_nat((cap - n : U32))) == True{} : Bool}) -> {Nat.is_le(U32.to_nat(m), Nat.sub(U32.to_nat(cap), U32.to_nat(n))) == True{} : Bool}:
+  %MU.u32_sub_exact(cap, n, l1) : {Nat.is_le(U32.to_nat(m), _) == True{} : Bool}
+  l2
+
+# the room test, true: the fill plus the room asked within the capacity
+def room(+n: U32, +cap: U32, +m: U32, +h: {(U32.is_le(n, cap) && U32.is_le(m, (cap - n : U32))) == True{} : Bool}) -> {Nat.is_le(Nat.add(U32.to_nat(n), U32.to_nat(m)), U32.to_nat(cap)) == True{} : Bool}:
+  +h1 = MB.eq_true_of_and_left(U32.is_le(n, cap), U32.is_le(m, (cap - n : U32)), h)
+  +h2 = MB.eq_true_of_and_right(U32.is_le(n, cap), U32.is_le(m, (cap - n : U32)), h)
+  +l1 = u32.le(n, cap, h1)
+  %Equal.trans(Nat, Nat.add(U32.to_nat(n), Nat.sub(U32.to_nat(cap), U32.to_nat(n))), Nat.add(Nat.sub(U32.to_nat(cap), U32.to_nat(n)), U32.to_nat(n)), U32.to_nat(cap), MN.add_comm(U32.to_nat(n), Nat.sub(U32.to_nat(cap), U32.to_nat(n))), MN.sub_add_cancel(U32.to_nat(cap), U32.to_nat(n), l1)) : {Nat.is_le(Nat.add(U32.to_nat(n), U32.to_nat(m)), _) == True{} : Bool}
+  MN.add_le_add_left(U32.to_nat(m), Nat.sub(U32.to_nat(cap), U32.to_nat(n)), U32.to_nat(n), le.sub(m, cap, n, l1, u32.le(m, (cap - n : U32), h2)))
+
+def main() -> U32:
+  0
