@@ -768,10 +768,12 @@ def gm.mk(+many: Bool, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>, +k: N
     case False{}:
       GmFew{rs, vals}
 
-# the module's functions rs and value names vals
+# the module's functions rs and value names vals, in lists where they
+# are few, in trees past 8 (past 33 before; the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.step)
 def gm.of(+rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>) -> Gm:
   +k = Nat.add(Nat.add(List.length(&2, Ref, rs), List.length(&2, List<&2, U32>, vals)), 1n)
-  gm.mk(Nat.is_gt(k, 33n), rs, vals, k)
+  gm.mk(Nat.is_gt(k, 8n), rs, vals, k)
 
 def gm.ref(+gm: Gm, +n: List<&2, U32>) -> Maybe<&2, Ref>:
   match gm:

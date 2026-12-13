@@ -2554,7 +2554,11 @@ def cell_names.n(+vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U
 def cell_names.k(+vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
   cell_names.n(vs, W.vs.of(globals(vs), kf, G.HLeaf{}), among.s(fv, kf, W.vs.of(globals(vs), kf, G.HLeaf{})), kf)
 
-# the lists' fixpoint where values are few, the sets' where many (past 32)
+# the lists' fixpoint where values are few, the sets' where many (past 8:
+# at 32, the lists' fixpoint, a round a value, cost a module of 30 values
+# 16% more than the sets', a step in source_twice.g's growth; past 4 cost
+# a module of few values its sets' building, `hello_nested_wait.g` 2.7%;
+# the Cells plan's cells-freeze.templates.apply.thunk.switch.perf.step)
 def cells.fixl(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match k:
     case 0n:
@@ -2572,7 +2576,7 @@ def cell_names.m(+many: Bool, +vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>
 def cell_names(fs: List<&2, G.Def>, +vs: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
   +fv = fvs(fs)
   +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, fv)), 1n)
-  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, fv, kf)
+  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 8n), vs, fv, kf)
 
 # The book: the templates, then the cells' recipes, in the order of their
 # handles, or the first trouble lowering one
@@ -3564,7 +3568,7 @@ def pick.cm(+many: Bool, +vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>, +kf
 
 def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
   +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, cs)), 1n)
-  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, cs, kf)
+  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 8n), vs, cs, kf)
 
 def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)
