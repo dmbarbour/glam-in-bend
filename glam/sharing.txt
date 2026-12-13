@@ -25,3 +25,4 @@ cells-freeze.templates.families samples/sharing/never_whole.g shares g
 cells-freeze.templates.families samples/sharing/closed_one_arg.g loss/shares f
 cells-freeze.templates.apply.samples samples/sharing/closed_box_arg.g shares g
 cells-freeze.templates.apply.sharing samples/sharing/closed_in_lambda.g shares use
+cells-freeze.templates.apply.float.param samples/sharing/partial_param_work.g shares/loss:320 p
