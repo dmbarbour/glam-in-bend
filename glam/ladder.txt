@@ -61,3 +61,7 @@ cells-freeze.templates.apply.serve samples/hello/hello_served_call.g
 cells-freeze.templates.apply.values.overrides samples/hello/hello_override_staged.g
 cells-freeze.templates.apply.values.overrides samples/hello/hello_override_arity.g
 cells-freeze.templates.apply.values.overrides samples/hello/hello_override_values.g
+cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_function.g
+cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_closure.g
+cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_nested_closure.g
+cells-freeze.templates.apply.thunk.switch.corpus samples/hello/hello_value_lambda.g

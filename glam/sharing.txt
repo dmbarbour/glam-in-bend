@@ -6,22 +6,23 @@
 # repeated alike), as assembled and linked (--link), and each size must
 # write the same bytes both ways. From 4 uses to 8, a use may cost at
 # most 8 interactions more than it does linked, each node a serve copies
-# or a splice makes counted as one. A `loss` is known not to share until
-# its step is built; it fails the check once it shares, until its mark
-# is removed. Each runs again with --apply, a use there at most 8
-# interactions more than linked, cursor interactions counted, the nodes
-# a splice makes not (cells-freeze.templates.apply.sharing): a mark
-# `plain/apply` gives each run's, one mark both; `loss:N` bounds a known
-# loss with --apply at N interactions a use.
+# counted as one, the nodes a splice makes not (a call's splice being the
+# call itself; cells-freeze.templates.apply.sharing). A `loss` is known
+# not to share until its step is built; it fails the check once it
+# shares, until its mark is removed; `loss:N` bounds a known loss at N
+# interactions a use. Run as the assembler runs since the switch to calls
+# applied by operator (cells-freeze.templates.apply.thunk.switch.flip.default),
+# each mark the one it had with --apply before it.
 cells-freeze.templates.lift samples/sharing/closed_work.g shares f
 cells-freeze.cells samples/sharing/partial_in_cell.g shares use
 cells-splice.templates samples/sharing/partial_in_net.g shares g id
 cells-data.root samples/sharing/data_in_cell.g shares f
 cells-freeze.nested samples/sharing/nested_sources.g shares g{i} x
-cells-freeze.nested.host.splice.single samples/sharing/erased_args.g shares/loss:64 use
-cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_dup_args.g shares/loss:36 use
-cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_first_use.g shares/loss:330 use
+cells-freeze.nested.host.splice.single samples/sharing/erased_args.g loss:64 use
+cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_dup_args.g loss:36 use
+cells-freeze.sharing.cursors.growth.marks samples/sharing/erased_first_use.g loss:330 use
 cells-freeze.templates.families samples/sharing/never_whole.g shares g
-cells-freeze.templates.families samples/sharing/closed_one_arg.g loss/shares f
+cells-freeze.templates.families samples/sharing/closed_one_arg.g shares f
 cells-freeze.templates.apply.samples samples/sharing/closed_box_arg.g shares g
 cells-freeze.templates.apply.sharing samples/sharing/closed_in_lambda.g shares use
+cells-freeze.templates.apply.float.param samples/sharing/partial_param_work.g shares p

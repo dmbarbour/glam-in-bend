@@ -57,7 +57,8 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   assembler's definitions as cells: shared evaluation, function values
   frozen and spliced at their application's level, recursion, objects,
   and modules as objects with `.link` files. Under way:
-  `cells-freeze.templates.apply`, calls as cells under `--apply`.
+  `cells-freeze.templates.apply`, calls applied by operator, the default
+  since its switch; its performance cycle next (`.thunk.switch.perf`).
 - [`NetData_2026-11-02.md`](NetData_2026-11-02.md): `netdata-` steps for
   data in nets: a net's limits, the reference word and its immediates,
   numbers, the table, borrowed and shared heaps, remote lazies,

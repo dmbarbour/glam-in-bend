@@ -5,7 +5,8 @@ import ./lift.bend as LF
 import ./values.bend as VF
 
 # Work floated out of lambdas (the Cells plan's
-# cells-freeze.templates.apply.float, under --apply;
+# cells-freeze.templates.apply.float, where calls are applied by operator,
+# the default;
 # functions-share-closed-work): a function value is a recipe spliced
 # whole when its last value arrives, so work in its body that needs no
 # value it is still waiting for would run again at every call. Each
@@ -36,12 +37,17 @@ import ./values.bend as VF
 # work needing only the first T1 < n of them (T1 the least such), the
 # staged `f$s p1..pT1 = f$l p1..pT1 W1..Wm` computes that work, each Wj
 # the largest expression needing those parameters only, and `f$l` takes
-# the rest, `f$l p1..pT1 t1..tm pT1+1..pn = body`, each Wj its tj. Only
-# work headed by a module function, a builtin, a global value's name or a
-# field's reader is staged (sp.glob): a call of a
-# parameter is the caller's work (functions-share-closed-work), and a
-# Scott constructor's `c h t`, staged, would make a cell at every
-# constructor applied short. Every application of f short of n values,
+# the rest, `f$l p1..pT1 t1..tm pT1+1..pn = body`, each Wj its tj. Work
+# headed by a module function, a builtin, a global value's name or a
+# field's reader is staged (sp.glob); and a call of a parameter the stage
+# binds, `g ""` in `f g y = g "" ++ y`, which a partial application `f h`
+# can already do (sp.stage; the Cells plan's
+# cells-freeze.templates.apply.float.param), but only as a whole spine
+# standing apart: one applied further is a call made short (`tell x` in
+# `tell x k`), and a body that is such a call is a constructor's (a
+# Scott constructor's `c h t`), staged a cell at every one applied
+# short; calls against later parameters stay the caller's work
+# (functions-share-closed-work). Every application of f short of n values,
 # and f named unapplied, becomes one of `f$s`, so that a partial
 # application copied shares the work it can already do. The staged
 # functions are chosen on the bodies before that renaming.
@@ -201,24 +207,48 @@ def sp.glob(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
     case _:
       False{}
 
-# e's tree at depth d, env its locals' levels; a form not listed (one
-# desugaring leaves none of) pinned where it is
-def scan(+e: G.Expr, +d: U32, +env: List<&2, Lv>, +fns: List<&2, LF.Ar>) -> Mt:
+# whether an application's head is a local
+def sp.local(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      sp.local(f, env)
+    case G.EName{+l, +path}:
+      Bool.not(U32.is_eq(sc.name(path, env), 0))
+    case _:
+      False{}
+
+# whether work may be staged: the function's own (sp.glob); or a call of
+# a local, a parameter the stage binds, given what a partial
+# application already holds (the Cells plan's
+# cells-freeze.templates.apply.float.param, the maintainer, 2026-12-13),
+# but only as a whole spine standing apart (inner false): a local's
+# arity unknown, a spine applied further is a call made short, the
+# caller's (`tell x` in `tell x k`), and the body a function's lambdas
+# or a binding group lead to is a constructor's or a continuation's
+# (`cons h t c n = c h t`), staged a cell at every one applied short,
+# 1.6 to 2.2 times the Scott families' instructions
+def sp.stage(+e: G.Expr, +env: List<&2, Lv>, +inner: Bool) -> Bool:
+  sp.glob(e, env) || (sp.local(e, env) && Bool.not(inner))
+
+# e's tree at depth d, env its locals' levels, inner whether e is applied
+# further or the body that lambdas lead to (sp.stage); a form not listed
+# (one desugaring leaves none of) pinned where it is
+def scan(+e: G.Expr, +d: U32, +env: List<&2, Lv>, +fns: List<&2, LF.Ar>, +inner: Bool) -> Mt:
   match e:
     case G.EApp{+l, +f, +x}:
-      sc.app(sp.work(f, 1, fns, env), sp.glob(f, env), scan(f, d, env, fns), scan(x, d, env, fns))
+      sc.app(sp.work(f, 1, fns, env), sp.stage(f, env, inner), scan(f, d, env, fns, True{}), scan(x, d, env, fns, False{}))
     case G.ELam{+l, +x, +b}:
-      sc.lam((d + 1 : U32), scan(b, (d + 1 : U32), Con{Lv{x, (d + 1 : U32)}, env}, fns))
+      sc.lam((d + 1 : U32), scan(b, (d + 1 : U32), Con{Lv{x, (d + 1 : U32)}, env}, fns, inner))
     case G.EName{+l, +path}:
       ML{sc.name(path, env), False{}}
     case G.ETag{+l, +k, +v}:
-      sc.two(False{}, scan(k, d, env, fns), scan(v, d, env, fns))
+      sc.two(False{}, scan(k, d, env, fns, False{}), scan(v, d, env, fns, False{}))
     case G.EIndex{+l, +x, +k}:
-      sc.two(True{}, scan(x, d, env, fns), scan(k, d, env, fns))
+      sc.two(True{}, scan(x, d, env, fns, False{}), scan(k, d, env, fns, False{}))
     case G.EDict{+l, +ms}:
-      sc.two(False{}, scan(ms, d, env, fns), ML{0, False{}})
+      sc.two(False{}, scan(ms, d, env, fns, False{}), ML{0, False{}})
     case G.EMem{+m, +rest}:
-      sc.two(False{}, scan(m, d, env, fns), scan(rest, d, env, fns))
+      sc.two(False{}, scan(m, d, env, fns, False{}), scan(rest, d, env, fns, False{}))
     case G.EMemEnd{}:
       ML{0, False{}}
     case G.EText{s}:
@@ -581,7 +611,7 @@ def go.k(+line: U32, +path: List<&2, List<&2, U32>>, r: Fr) -> List<&2, G.Def>:
 def go.l(+lam: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +lo: U32, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   match lam:
     case True{}:
-      go.k(line, path, fl(e, scan(e, 0, Nil{}, fns), False{}, 0, 0, LF.base.of(path), line, lo, Fa{0, Nil{}, Nil{}}))
+      go.k(line, path, fl(e, scan(e, 0, Nil{}, fns, True{}), False{}, 0, 0, LF.base.of(path), line, lo, Fa{0, Nil{}, Nil{}}))
     case False{}:
       [G.Def{line, path, e}]
 
@@ -610,8 +640,8 @@ def stage.k(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, p: Pl, +st: List<
       stage.x(line, nm, n, t1, ps, ex(b, t, t1, sname(nm), line, Ex{0, Nil{}}), st, fns)
 
 def stage(+line: U32, +nm: List<&2, U32>, +body: G.Expr, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
-  stage.k(line, nm, VF.lam_n(body, 0), low(scan(body, 0, Nil{}, fns), VF.lam_n(body, 0), VF.lam_n(body, 0)),
-    peel(U32.to_nat(VF.lam_n(body, 0)), body, scan(body, 0, Nil{}, fns), Nil{}), st, fns)
+  stage.k(line, nm, VF.lam_n(body, 0), low(scan(body, 0, Nil{}, fns, True{}), VF.lam_n(body, 0), VF.lam_n(body, 0)),
+    peel(U32.to_nat(VF.lam_n(body, 0)), body, scan(body, 0, Nil{}, fns, True{}), Nil{}), st, fns)
 
 def one.k(+staged: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +body: G.Expr, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   match staged:
@@ -630,7 +660,7 @@ def one(d: G.Def, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def
 def staged.k(+two: Bool, +body: G.Expr, +n: U32, +fns: List<&2, LF.Ar>) -> Bool:
   match two:
     case True{}:
-      U32.is_lt(low(scan(body, 0, Nil{}, fns), n, n), n)
+      U32.is_lt(low(scan(body, 0, Nil{}, fns, True{}), n, n), n)
     case False{}:
       False{}
 

@@ -139,6 +139,9 @@ Surface and semantic rules settled for this implementation.
 - [`builtin-imports-compiler-local`](decisions/builtin-imports-compiler-local.md):
   built-in imports such as `import 'std` are the compiler's, presented as
   module imports, outside the module system.
+- [`dict-members-lazy`](decisions/dict-members-lazy.md): a dict's members
+  are lazy, evaluated only when read; a member forced with its dict is a
+  shortfall of the implementation.
 
 ## Language, from the Rust bootstrap
 
@@ -285,9 +288,6 @@ where the shared lazy state that Bend cannot hold goes.
   a function's closed work shared, the fix judged by that effect; a call
   against an argument from outside the caller's work, done in its copy;
   a call's copy bounded whatever came before.
-- [`closed-work-lifted-stopgap`](decisions/closed-work-lifted-stopgap.md):
-  a function's closed calls lifted into cells at desugaring, a stopgap
-  until its template is a live source.
 - [`finished-trees-cached`](decisions/finished-trees-cached.md): a tree
   frozen at a source's position is cached for later serves there, its
   space accounted and bounded against the time it saves.

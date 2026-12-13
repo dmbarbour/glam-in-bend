@@ -1,6 +1,6 @@
 # A function's net is copied as a live template: frozen where finished, cursors where not
 
-`copy-reduced-function-nets` · maintainer · rev 78181fe
+`copy-reduced-function-nets` · maintainer · rev 6c32fad
 
 **Context.** A function is a net and its remaining arity, and its copies
 share the reductions of its source (`functions-are-nets-with-arity`). In
@@ -36,10 +36,13 @@ freeze if or insofar as there's any residue".
 
 **Consequences.**
 - Every copy shares the work in the source, whether it is done before a
-  copy is taken or after. An active pair in the source reduces there
-  even when its wires reach the function's parameter, which is a free
-  wire in the source. Only what waits on an argument's data is done per
-  copy, from structure the copy takes as finished.
+  copy is taken or after. An active pair in the source that is no call
+  reduces there even when its wires reach the function's parameter,
+  which is a free wire in the source; a call against the parameter, an
+  operator waiting on data the source has not, is run in each copy with
+  its argument (`functions-applied-by-operator`). Only what waits on an
+  argument's data is done per copy, from structure the copy takes as
+  finished.
 - The source stays live while any copy can reach it by a cursor.
 - Copying a net whole is the case where nothing is left to reduce.
   There, small nets (128 nodes to start, `net-nodes-double`) and compact

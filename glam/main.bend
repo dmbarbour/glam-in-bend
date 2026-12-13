@@ -9,7 +9,7 @@ import ./core.bend as C
 # compiles only `.g`; any other extension, or none, fails the assembly
 # with exit status 1); a command line it cannot read exits 2.
 #
-#   glam -f FILE.g [--count] [--link] [--refreeze] [--apply [--check-values]]
+#   glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values]
 #
 # With --count, the kernel's interactions over every net reduced, the
 # templates spliced, the values forced, the live sources' serves, stops
@@ -18,15 +18,19 @@ import ./core.bend as C
 # store (HelloLadder's ladder-measure). With --link, every definition is
 # linked statically, top-level functions too, as before templates, for a
 # differential run (glam/core.bend). With --refreeze, every template is
-# loaded and frozen back before the run, a check of freezing. With
-# --apply, calls apply function values by an operator, each a cell or
-# spliced where taken at once (the Cells plan's
-# cells-freeze.templates.apply), until that way becomes the default; with
-# --check-values besides, the values pass's output is checked (the
-# ladder's runs; glam/values.bend's check).
+# loaded and frozen back before the run, a check of freezing. Calls
+# apply function values by an operator, each a cell or spliced where
+# taken at once (the Cells plan's cells-freeze.templates.apply, the
+# default since cells-freeze.templates.apply.thunk.switch.flip.default);
+# with --no-apply, calls are lowered as before it, an application
+# meeting a function's leaf splicing its template, a reference for
+# differential runs whose known gaps (a function held in data) stick,
+# and --link lowers so too; --apply, the switch's flag before it, is
+# accepted and changes nothing. With --check-values, the values pass's
+# output is checked (the ladder's runs; glam/values.bend's check).
 
 def usage() -> String:
-  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--apply [--check-values]]"
+  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values]"
 
 def diag_str.k(+no_line: Bool, +line: U32, msg: String) -> String:
   match no_line:
@@ -157,9 +161,9 @@ def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: B
         IO.exit(1)
 
 # the arguments read: the path after `-f`, and whether `--count`,
-# `--link`, `--refreeze`, `--apply` and `--check-values` were given
+# `--link`, `--refreeze`, `--no-apply` and `--check-values` were given
 type Args is Type:
-  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool}
+  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool}
 
 def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
   match want:
@@ -170,16 +174,16 @@ def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
 
 # the arguments walked once (an affine list), with whether the last was
 # `-f` and what was found so far
-def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> Args:
+def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool) -> Args:
   match xs:
     case Nil{}:
-      Args{found, count, lk, rf, ap, cv}
+      Args{found, count, lk, rf, na, cv}
     case Con{+a, rest}:
       match found:
         case Some{p}:
-          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), ap || String.eq(a, "--apply"), cv || String.eq(a, "--check-values"))
+          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"))
         case None{}:
-          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), ap || String.eq(a, "--apply"), cv || String.eq(a, "--check-values"))
+          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"))
 
 def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
   match m:
@@ -192,8 +196,8 @@ def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv
 
 def run.args(r: Args) -> IO(Unit):
   match r:
-    case Args{file, +count, +lk, +rf, +ap, +cv}:
-      run(file, count, lk, rf, ap, cv)
+    case Args{file, +count, +lk, +rf, +na, +cv}:
+      run(file, count, lk, rf, Bool.not(na || lk), cv)
 
 def main() -> IO(Unit):
   do IO<Unit>:

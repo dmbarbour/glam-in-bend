@@ -2226,19 +2226,10 @@ def reover(+ov: Bool, r: D.Ds) -> D.Ds:
     case False{}:
       r
 
-# definitions put in the list, each in turn
-def dput.ds(ls: List<&2, G.Def>, a: Dd) -> Dd:
-  match ls:
-    case Nil{}:
-      a
-    case Con{d, rest}:
-      match a:
-        case Dd{ds, es}:
-          dput.ds(rest, Dd{Con{d, ds}, es})
-
-# the module's definitions, lifted and their overrides made versions of
+# the module's definitions, their overrides made versions of
 # their own (vers), put in value form where calls apply function values
-# (--apply; glam/values.bend), their work floated out of lambdas first
+# (the default, not with --no-apply or --link; glam/values.bend), their
+# work floated out of lambdas first
 # (glam/float.bend): floating stages a function for every partial
 # application of it in the module, so that both run on the whole module,
 # the functions staging makes among those the values pass counts. After
@@ -2260,33 +2251,27 @@ def vforms(+ap: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
     case False{}:
       ds
 
-def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
-  match r:
-    case D.DOk{e}:
-      dput.ds(LF.defs(line, path, e, gs, ars), a)
-    case D.DErr{d}:
-      match a:
-        case Dd{ds, es}:
-          Dd{ds, Con{d, es}}
-
-# a definition desugared, the closed work of a function's body lifted out
-# of it into definitions of its own (glam/lift.bend, a stopgap until
-# cells-freeze.templates); an override kept as it is
-def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+# a definition desugared; an override kept as it is, its mark kept for
+# the versions (vers). The closed work of a function's body was lifted
+# here into definitions of its own (glam/lift.bend's lift, a stopgap):
+# retired with the switch to calls applied by operator, the float pass
+# sharing that work (glam/float.bend; the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.flip.default)
+def dput.ov(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match ov:
     case True{}:
       dput(reover.k(r), line, path, a)
     case False{}:
-      dlift.k(r, line, path, gs, ars, a)
+      dput(r, line, path, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall(rest, globals, ars, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
+          dall(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, a))
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -2408,7 +2393,8 @@ def ar.of(+ap: Bool, body: G.Expr) -> U32:
       0
 
 # each function's name and handle, its place among the functions, and its
-# arity where calls apply it as a value (--apply), else 0
+# arity where calls apply it as a value (the default), else 0 (with
+# --no-apply or --link)
 def refs(fs: List<&2, G.Def>, +i: U32, +ap: Bool) -> List<&2, W.Ref>:
   match fs:
     case Nil{}:
@@ -3555,10 +3541,10 @@ def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
     case Pt{fs, vs}:
       start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs, ap)
 
-# the values pass's output checked, with --apply and --check-values
-# (glam/values.bend's check; the Cells plan's
-# cells-freeze.templates.apply.values.check): 4% to 10% of a run under
-# --apply, so a test's (the ladder's), not every run's; only where the
+# the values pass's output checked, with --check-values where calls are
+# applied by operator (glam/values.bend's check; the Cells plan's
+# cells-freeze.templates.apply.values.check): 4% to 10% of a run, so a
+# test's (the ladder's), not every run's; only where the
 # module desugared, so that a definition missing from it reports no fault
 # of the pass
 def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
@@ -3568,8 +3554,8 @@ def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
     case False{}:
       Nil{}
 
-# the definitions in value form (vforms), checked with --apply and
-# --check-values, then run
+# the definitions in value form (vforms), checked with --check-values,
+# then run
 def start.vk(es: List<&2, G.Diag>, +ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
   match es:
     case Nil{}:
@@ -3592,13 +3578,8 @@ def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
     case Dd{+ds, es} Oz{obs, oes}:
       start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap, cv)
 
-def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
-  match ad:
-    case LF.Ad{+ars, +defs}:
-      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
-
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
-  start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
+  start.d(dall(defs, gl, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
 def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match p:
@@ -3691,6 +3672,7 @@ def refrozen(+on: Bool, r: Run) -> Run:
 
 # a ".g" source's bytes to its assembly; with ap, calls of the module's
 # functions applied as values (the Cells plan's
-# cells-freeze.templates.apply.thunk, under --apply)
+# cells-freeze.templates.apply.thunk, the default since
+# .thunk.switch.flip.default; not with --no-apply or --link)
 def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.p(G.parse(L.lex(bs)), lk, ap, cv)
