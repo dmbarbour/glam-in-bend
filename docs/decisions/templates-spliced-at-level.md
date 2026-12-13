@@ -1,6 +1,6 @@
 # A top-level function is a template, spliced at the level where it is applied
 
-`templates-spliced-at-level` · maintainer · experiment · rev 28a76d9
+`templates-spliced-at-level` · maintainer · experiment · rev 6c32fad
 
 **Context.** The static linker bound a module's top-level definitions
 around `asm.result` as one binding group, which cannot hold recursion.
@@ -17,16 +17,26 @@ there: the leaf is freed, the copy's root linked to the application in
 its place, and every level in the copy is raised by the application's
 level. It stands as an experiment, its
 evidence the differential run against the linker, proofs if confidence
-needs them.
+needs them. Since calls are applied by operator
+(`functions-applied-by-operator`), the splice is how a call runs where
+its result is taken at once: the call's operator, its arguments
+gathered, gives the function's net with them bound, which the core
+splices at the call's level, raised by it as above (glam/core.bend's
+`call.at`); a call's inlining, not the path of every call, a call whose
+value is collected becoming a cell.
 
 **Consequences.**
 - Recursion, direct and mutual, runs through templates: each use copies
   the template whole, as lowered. `copy-reduced-function-nets` would
   either reduce it first or leave its unfinished work in the source
   behind cursors; a template takes neither. So closed work in a
-  function's body is done again at every splice, where the linker shared
-  it: 147 interactions and 8 splices a use
-  (run 312 of the analysis store).
+  function's body, done again at every splice where the linker shared it
+  (147 interactions and 8 splices a use, run 312 of the analysis store),
+  is floated out of it at lowering, shared as a value of its own or a
+  stage of the function (glam/float.bend, `functions-share-closed-work`).
+- The splice at a leaf an application meets, the lowering before calls
+  were applied by operator, survives behind `--no-apply`, a reference
+  for differential runs.
 - The values a template names are root cells, forced once each on a
   task of their own. A value whose outcome is a function, spliced from
   its recipe at each use, would redo the work of the partial

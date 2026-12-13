@@ -1,6 +1,6 @@
 # A function value is applied by an operator; only a raw net is copied into its host
 
-`functions-applied-by-operator` · maintainer · rev d185808
+`functions-applied-by-operator` · maintainer · rev 6c32fad
 
 **Context.** A function is a net and its remaining arity
 (`functions-are-nets-with-arity`), and an application meeting a
@@ -100,11 +100,15 @@ lowering."
   (`copy-reduced-function-nets`). The rulings of
   `functions-share-closed-work` follow from the operator, with no mark
   in the live net.
-- The build departs from this: a template's splice and a
-  function-valued cell's copy at its use are `Ap >< Data(Fn)` unstuck,
-  which is how a source came to unfold a recursion against its own
-  parameter. They are to be replaced by the operator, a splice kept as
-  the lowering's inlining where it changes no sharing.
+- The build follows this: a call is written as the operator, which
+  gathers its arguments as values and, at the last, makes the call's
+  cell, or, where the call's result is taken at once, splices the
+  function's template there with them bound, the lowering's inlining
+  (`templates-spliced-at-level`). The earlier lowering, a template's
+  splice where an application met its leaf, `Ap >< Data(Fn)` unstuck,
+  under which a source came to unfold a recursion against its own
+  parameter, survives behind `--no-apply` as a reference for
+  differential runs.
 - Arguments forced before the call, or taken as wires into the
   caller's net, were weighed and set aside: the first makes calls
   strict, the second is today's splice, which unfolds against an absent

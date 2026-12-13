@@ -4,21 +4,26 @@
 # argument holding no parentheses; the family nests it 16, 32 and 64
 # times around that argument, under results/growth/, each size run with
 # --count and writing what the sample writes. From 32 to 64 an element
-# may cost at most the bound, interactions, cursor interactions and nodes
-# spliced counted alike as the sharing families count them: a cost that
-# grows with the size, a quadratic, shows as an element costing more. A
-# bound written `loss:N` marks a known loss: it fails once an element
-# costs N or less, until its mark is removed. A bound `N/xR` adds that an
-# element's instructions from 32 to 64 cost at most R times what they
-# cost from 16 to 32, for a cost no count sees (a lookup walking a whole
-# table, cells-freeze.probe). Each family runs again with --apply, an
-# element from 32 to 64 within the bound, the nodes a splice makes not
-# counted (cells-freeze.templates.apply.sharing); a mark is the plain
-# run's.
+# may cost at most the bound, interactions and cursor interactions
+# counted as the sharing families count them, the nodes a splice makes
+# not: a cost that grows with the size, a quadratic, shows as an element
+# costing more. A bound written `loss:N` marks a known loss: it fails
+# once an element costs N or less, until its mark is removed. A bound
+# `N/xR` adds that an element's instructions from 32 to 64 cost at most
+# R times what they cost from 16 to 32, for a cost no count sees (a
+# lookup walking a whole table, cells-freeze.probe). Since the switch to
+# calls applied by operator
+# (cells-freeze.templates.apply.thunk.switch.flip.default) none is a
+# loss: the five marked before it were quadratic in the earlier
+# lowering's levels, linear under the operator. `source_twice.g`'s ratio
+# went from 1.15 to 1.3 with it: an element's instructions 495K from 8 to
+# 16, 323K from 16 to 32, 408K from 32 to 64 and 416K from 64 to 128,
+# flat at the larger sizes, the dip from 16 to 32 a step the ratio at
+# these sizes compares across (store run 412).
 cells-recursion.depth samples/hello/hello_scott_walk.g 38 cons ""
-cells-freeze.templates.families samples/sharing/walk_source.g loss:38 cons ""
-cells-freeze.templates.apply.samples samples/sharing/partial_walk.g loss:39 cons ""
-pairing-overhead.stacks samples/sharing/nontail_walk.g loss:50 cons ""
-netdata-explore.experiments.trace samples/sharing/stream_tails.g loss:50 tail
-netdata-explore.experiments.folds samples/sharing/emit_left.g loss:64 more
-cells-freeze.probe samples/sharing/source_twice.g 90/x1.15 cons2 (lit "")
+cells-freeze.templates.families samples/sharing/walk_source.g 38 cons ""
+cells-freeze.templates.apply.samples samples/sharing/partial_walk.g 39 cons ""
+pairing-overhead.stacks samples/sharing/nontail_walk.g 50 cons ""
+netdata-explore.experiments.trace samples/sharing/stream_tails.g 50 tail
+netdata-explore.experiments.folds samples/sharing/emit_left.g 64 more
+cells-freeze.probe samples/sharing/source_twice.g 90/x1.3 cons2 (lit "")

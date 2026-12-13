@@ -1,6 +1,6 @@
 # A function's closed work shared, its calls the caller's: the fix judged by its effect
 
-`functions-share-closed-work` · maintainer · rev 59ac1b5
+`functions-share-closed-work` · maintainer · rev 6c32fad
 
 **Context.** The planned fix for a function's closed work,
 `cells-freeze.templates`, was worded as its form: every top-level
@@ -30,7 +30,14 @@ measurements raised:
   the same day, these follow from how a call runs: closed work in a
   function's net runs there, shared by every copy, and a call against
   the parameter waits for its copy. Carving closed work out at lowering
-  is an optimization at most.
+  would be an optimization at most where a function's net is a live
+  source; where its template is spliced whole at each call, as built, it
+  is how closed work is shared: the float pass moves work that reads none
+  of a lambda's variables out of it, and stages a function's work that
+  needs only its first parameters, so that a partial application does it
+  once (glam/float.bend). An earlier lift of closed calls into cells at
+  desugaring, a stopgap, retired with the switch to calls applied by
+  operator.
 - Today's unfolding of a recursion in a function-valued cell's source
   is a fault by this rule.
 - A serve copies no more than its own call needs, not what other calls
