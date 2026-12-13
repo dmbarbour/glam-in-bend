@@ -447,12 +447,22 @@ def list(r: Maybe<&2, List<&2, V.Val>>, +line: U32, b: B) -> Lw:
 # Dicts of literals
 # =================
 
-def has_key(+k: List<&2, U32>, ks: List<&2, List<&2, U32>>) -> Bool:
+# Bend evaluates both sides of `||`: the walk carries the last entry's
+# comparison and stops one entry past a match (lift.bend's arity.go; the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.perf)
+def has_key.go(ks: List<&2, List<&2, U32>>, +k: List<&2, U32>, +hit: Bool) -> Bool:
   match ks:
     case Nil{}:
-      False{}
+      hit
     case Con{m, rest}:
-      G.bytes_eq(k, m) || has_key(k, rest)
+      match hit:
+        case True{}:
+          True{}
+        case False{}:
+          has_key.go(rest, k, G.bytes_eq(k, m))
+
+def has_key(+k: List<&2, U32>, ks: List<&2, List<&2, U32>>) -> Bool:
+  has_key.go(ks, k, False{})
 
 # the entries of a constant dict literal, or the first trouble: a key
 # introduced twice. Its members are tags of literals (glam/desugar.bend),
