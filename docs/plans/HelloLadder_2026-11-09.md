@@ -375,7 +375,39 @@ named, and marked there when a rung is built.
    `1.08e2`, `216 / 2`, `_0b1`, `std.math.floor 13.9`. Exact rationals
    enter here (`netdata-numbers`), last, since every earlier rung stands
    on `U32`; and lists whose members are computed (`[1_00 + 1]`), which
-   want a list constructor (`ladder-lists`).
+   want a list constructor (`ladder-lists`). Begun 2026-12-13, after the
+   switch to calls applied by operator and its performance cycle (the
+   maintainer's order of 2026-12-13: numbers, then imports and `'std`,
+   then syntax). Numbers are unbounded exact rationals
+   (`docs/DistilledDesign.md`; `docs/Syntax.md`, Numbers), so that the
+   semantics are settled and the representation is the implementation's.
+   Waypoints, in order:
+   - `ladder-numbers.repr` — planned — a number's representation: a
+     natural below 2^32 stays `V.VNum`, the bytes' and every count's
+     fast path; any other an exact rational as Bend data, a sign and a
+     numerator and denominator as limbs of 16 bits (Bend has no 64-bit
+     integer, a limb's product fitting a `U32`; a `Nat` past 2^48 is a
+     fail-stop), normalized: lowest terms, a positive denominator, no
+     leading zero limb, and one that fits `V.VNum` is `V.VNum`, so that
+     equal numbers are equal values. Its arithmetic as Bend functions:
+     add, subtract, multiply, divide (an error value at zero), compare,
+     floor, and the greatest common divisor that normalizing needs;
+     laws for the normal form and for the operations' agreement with
+     `U32` arithmetic where both apply.
+   - `ladder-numbers.literals` — planned — the literal forms
+     (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
+     separator between digits, `0x` and `0b`, a decimal point and an
+     exponent (`1.08e2`, `1.23e_7`), each an exact rational; a literal
+     unbounded, never a `Nat` past 2^48.
+   - `ladder-numbers.ops` — planned — `+`, `-`, `*` and `/` as operators
+     with their precedence (the parser's operator frames), lowered to
+     builtins over numbers, errors for anything else.
+   - `ladder-numbers.lists` — planned — a list whose members are
+     computed (`[1_00 + 1]`): a list constructor, lists of literals
+     still one data node.
+   - `ladder-numbers.arith` — planned — `hello_arith.g` on the ladder;
+     `hello_floor.g` and `hello_mod.g` wait for `'std`
+     (`ladder-imports`).
 11. `ladder-invalid` — `samples/invalid/` with their `.expect` lines:
     diagnostics by severity, line and substrings, from the parser first.
     Not a rung of its own in time: each rung above takes the invalid
