@@ -1266,13 +1266,44 @@ def call.ent(v: V.Val) -> Maybe<&2, Ent>:
     case _:
       None{}
 
+# whether the book's next handle may be given: every handle stays below
+# the marker's stand-in (kprim.bend's marker_k, 2^32 - 2), which `need`
+# reads as a call's marker, and no_cell above it; past it a cell is an
+# error value, the assembly's failure at a machine limit, never a handle
+# misread (the Cells plan's cells-freeze.templates.apply.thunk.switch.handles)
+def handle_ok(+n: U32) -> Bool:
+  U32.is_lt(n, P.marker_k())
+
+def handles_spent() -> String:
+  "too many cells: the book's handles are spent (a machine limit)"
+
+# a cell's handle and the book holding its entry, or an error value and
+# the book as it was where the handles are spent
+type Hk is Data:
+  Hk{v: V.Val, b: Book}
+
+def hk.k(+ok: Bool, e: Ent, +b: Book) -> Hk:
+  match ok:
+    case True{}:
+      Hk{V.VLazy{book_n(b)}, book_add(b, e)}
+    case False{}:
+      Hk{V.err(handles_spent()), b}
+
+def hk.new(e: Ent, +b: Book) -> Hk:
+  hk.k(handle_ok(book_n(b)), e, b)
+
+def call.cell.h(r: Hk, d: KD.D) -> KD.D & Book:
+  match r:
+    case Hk{v, b}:
+      (KS.resume(d, v), b)
+
 # a call's cell, ECall, holding no name: a cycle through it, or its
 # source, named from its function's entry (call.name) only where reported,
 # a lookup at every call having cost every call's cell
 def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
     case Some{e}:
-      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, e))
+      call.cell.h(hk.new(e, b), d)
     case None{}:
       (KS.resume(d, V.err("a call made of no function")), b)
 
@@ -1401,10 +1432,15 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
 type Cv1 is Data:
   Cv1{v: V.Val, b: Book}
 
+def mk.cell.h(r: Hk) -> Cv1:
+  match r:
+    case Hk{v, b}:
+      Cv1{v, b}
+
 def mk.cell.t(m: Maybe<&2, Ent>, v: V.Val, +b: Book) -> Cv1:
   match m:
     case Some{e}:
-      Cv1{V.VLazy{book_n(b)}, book_add(b, e)}
+      mk.cell.h(hk.new(e, b))
     case None{}:
       Cv1{V.err("a call made of no function"), b}
 
@@ -2518,7 +2554,11 @@ def cell_names.n(+vs: List<&2, G.Def>, +vset: G.Ht, +named0: List<&2, List<&2, U
 def cell_names.k(+vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>, +kf: Nat) -> List<&2, List<&2, U32>>:
   cell_names.n(vs, W.vs.of(globals(vs), kf, G.HLeaf{}), among.s(fv, kf, W.vs.of(globals(vs), kf, G.HLeaf{})), kf)
 
-# the lists' fixpoint where values are few, the sets' where many (past 32)
+# the lists' fixpoint where values are few, the sets' where many (past 8:
+# at 32, the lists' fixpoint, a round a value, cost a module of 30 values
+# 16% more than the sets', a step in source_twice.g's growth; past 4 cost
+# a module of few values its sets' building, `hello_nested_wait.g` 2.7%;
+# the Cells plan's cells-freeze.templates.apply.thunk.switch.perf.step)
 def cells.fixl(k: Nat, +vs: List<&2, G.Def>, +vnames: List<&2, List<&2, U32>>, +named0: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match k:
     case 0n:
@@ -2536,7 +2576,7 @@ def cell_names.m(+many: Bool, +vs: List<&2, G.Def>, +fv: List<&2, List<&2, U32>>
 def cell_names(fs: List<&2, G.Def>, +vs: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
   +fv = fvs(fs)
   +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, fv)), 1n)
-  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, fv, kf)
+  cell_names.m(Nat.is_gt(List.length(&2, G.Def, vs), 8n), vs, fv, kf)
 
 # The book: the templates, then the cells' recipes, in the order of their
 # handles, or the first trouble lowering one
@@ -3528,7 +3568,7 @@ def pick.cm(+many: Bool, +vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>, +kf
 
 def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
   +kf = Nat.add(Nat.add(List.length(&2, G.Def, vs), List.length(&2, List<&2, U32>, cs)), 1n)
-  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 32n), vs, cs, kf)
+  pick.cm(Nat.is_gt(List.length(&2, G.Def, vs), 8n), vs, cs, kf)
 
 def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)

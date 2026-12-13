@@ -10,9 +10,21 @@ import ./parse.bend as G
 # with the switch to calls applied by operator (the Cells plan's
 # cells-freeze.templates.apply.thunk.switch.flip.default).
 
-# a global function's arity: the lambdas its parsed body begins with
+# a global function's arity: the lambdas its parsed body begins with; and
+# its name's hash, so that a lookup compares a number before the name's
+# bytes (the Cells plan's cells-freeze.templates.apply.thunk.switch.perf):
+# a walk of a shared name bumps and drops a count at every cell
+# (docs/BendIssues.md), and a lookup walked every entry's name until it
+# met its own
 type Ar is Data:
-  Ar{name: List<&2, U32>, +n: U32}
+  Ar{name: List<&2, U32>, +h: U32, +n: U32}
+
+# a name's hash, as the parser's table keys a path's segment
+def hash(+name: List<&2, U32>) -> U32:
+  G.mix(G.hash.b(name, 0))
+
+def ar(+name: List<&2, U32>, +n: U32) -> Ar:
+  Ar{name, hash(name), n}
 
 # a body's leading lambdas counted, and the body rebuilt
 type Ln is Data:
@@ -37,25 +49,34 @@ def pick(+hit: Bool, +k: U32, +other: U32) -> U32:
     case False{}:
       other
 
+# whether an entry of hash h and name m is n, of hash hn: its bytes
+# compared only where the hashes agree
+def named(+same_h: Bool, +n: List<&2, U32>, m: List<&2, U32>) -> Bool:
+  match same_h:
+    case True{}:
+      G.bytes_eq(n, m)
+    case False{}:
+      False{}
+
 # a global's arity, 0 for none: the first entry named n
 # (cells-freeze.defs.bytes), the walk stopping one entry past it, where
 # `pick(hit, k, arity(rest, n))` walked the whole list, the rest's scan
 # an argument evaluated whatever the hit; `hit` and `k0` the entry before
-def arity.go(ars: List<&2, Ar>, +n: List<&2, U32>, +hit: Bool, +k0: U32) -> U32:
+def arity.go(ars: List<&2, Ar>, +n: List<&2, U32>, +hn: U32, +hit: Bool, +k0: U32) -> U32:
   match ars:
     case Nil{}:
       pick(hit, k0, 0)
     case Con{r, rest}:
       match r:
-        case Ar{m, +k}:
+        case Ar{m, +h, +k}:
           match hit:
             case True{}:
               k0
             case False{}:
-              arity.go(rest, n, G.bytes_eq(n, m), k)
+              arity.go(rest, n, hn, named(U32.is_eq(hn, h), n, m), k)
 
 def arity(ars: List<&2, Ar>, +n: List<&2, U32>) -> U32:
-  arity.go(ars, n, False{}, 0)
+  arity.go(ars, n, hash(n), False{}, 0)
 
 # a definition's path as one name, its segments joined by `$`
 def base.of(path: List<&2, List<&2, U32>>) -> List<&2, U32>:

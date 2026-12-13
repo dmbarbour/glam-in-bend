@@ -305,21 +305,26 @@ def tag.t(+l: U32, k2: G.Expr, v2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: 
       Vr{G.ETag{l, k2, call(G.EName{l, [vname(base, n)]}, cs, l)},
         Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}}}
 
-def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, v2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
     case True{}:
-      tag.t(l, k2, v2, caps(D.fv(v), locals), base, a)
+      tag.t(l, k2, v2, caps(D.fv(v2), locals), base, a)
     case False{}:
       Vr{G.ETag{l, k2, v2}, a}
 
 # an argument x transformed, x2, put back as it is, or lifted; its
 # captures, the locals among its free names, asked only then: asked at
 # every application, a list nested n deep cost n^2 (lift.bend's scan
-# met the same)
-def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, x2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+# met the same). Asked of x2, not x: each argument lifted inside it is a
+# call of its captures in the order first met, so that x2's free locals
+# are x's in the same order, and x2 holds no lifted argument's body, so
+# that an argument nested n deep, lifted at every level, costs n walks
+# of a call each rather than of all below it (n^2; the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf, nested_sources.g)
+def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
     case True{}:
-      app.t(l, f2, x2, caps(D.fv(x), locals), base, a)
+      app.t(l, f2, x2, caps(D.fv(x2), locals), base, a)
     case False{}:
       Vr{G.EApp{l, f2, x2}, a}
 
@@ -509,7 +514,7 @@ def defs(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
 def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, +ar: U32, acc: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match fn path:
     case True{} Con{+n, more}:
-      Con{LF.Ar{n, ar}, acc}
+      Con{LF.ar(n, ar), acc}
     case _ _:
       acc
 

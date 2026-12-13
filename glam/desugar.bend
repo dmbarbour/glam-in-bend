@@ -29,12 +29,22 @@ type Ds is Data:
   DOk{e: G.Expr}
   DErr{d: G.Diag}
 
-def has(+n: List<&2, U32>, ns: List<&2, List<&2, U32>>) -> Bool:
+# Bend evaluates both sides of `||`: the walk carries the last entry's
+# comparison and stops one entry past a match (lift.bend's arity.go; the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.perf)
+def has.go(ns: List<&2, List<&2, U32>>, +n: List<&2, U32>, +hit: Bool) -> Bool:
   match ns:
     case Nil{}:
-      False{}
+      hit
     case Con{m, rest}:
-      G.bytes_eq(n, m) || has(n, rest)
+      match hit:
+        case True{}:
+          True{}
+        case False{}:
+          has.go(rest, n, G.bytes_eq(n, m))
+
+def has(+n: List<&2, U32>, ns: List<&2, List<&2, U32>>) -> Bool:
+  has.go(ns, n, False{})
 
 def without.k(+drop: Bool, n: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match drop:
@@ -158,6 +168,15 @@ type Ns is Data:
   NsLeaf{}
   NsNode{+h: U32, ns: List<&2, List<&2, U32>>, l: Ns, r: Ns}
 
+# whether n is among a node's names, asked only where the node's hash is
+# n's: `c == 2 && has(n, ns)` scanned every node's names on the way down
+def ns.at(+eq: Bool, +n: List<&2, U32>, ns: List<&2, List<&2, U32>>) -> Bool:
+  match eq:
+    case True{}:
+      has(n, ns)
+    case False{}:
+      False{}
+
 def ns.has(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Ns) -> Bool:
   match f:
     case 0n:
@@ -172,7 +191,7 @@ def ns.has(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Ns) -> Bool:
               False{}
             case NsNode{+h2, ns, l, r}:
               +c = ord3(h, h2)
-              (U32.is_eq(c, 2) && has(n, ns)) || ns.has(g, U32.is_eq(c, 0), h, n, l) || ns.has(g, U32.is_eq(c, 1), h, n, r)
+              ns.at(U32.is_eq(c, 2), n, ns) || ns.has(g, U32.is_eq(c, 0), h, n, l) || ns.has(g, U32.is_eq(c, 1), h, n, r)
 
 def ns.cons(+hit: Bool, n: List<&2, U32>, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match hit:

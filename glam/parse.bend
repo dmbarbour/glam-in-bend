@@ -1983,12 +1983,22 @@ type Ht is Data:
   HLeaf{}
   HNode{+h: U32, ps: List<&2, List<&2, List<&2, U32>>>, l: Ht, r: Ht}
 
-def any_eq(+p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> Bool:
+# Bend evaluates both sides of `||`: the walk carries the last entry's
+# comparison and stops one entry past a match (lift.bend's arity.go; the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.perf)
+def any_eq.go(ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, +hit: Bool) -> Bool:
   match ps:
     case Nil{}:
-      False{}
+      hit
     case Con{p2, rest}:
-      path_eq(p, p2) || any_eq(p, rest)
+      match hit:
+        case True{}:
+          True{}
+        case False{}:
+          any_eq.go(rest, p, path_eq(p, p2))
+
+def any_eq(+p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> Bool:
+  any_eq.go(ps, p, False{})
 
 def u.pick(+hit: Bool, +k: U32, +other: U32) -> U32:
   match hit:
@@ -2000,6 +2010,17 @@ def u.pick(+hit: Bool, +k: U32, +other: U32) -> U32:
 # 0 below, 1 above, 2 equal
 def ht.cmp(+h: U32, +h2: U32) -> U32:
   u.pick(U32.is_lt(h, h2), 0, u.pick(U32.is_gt(h, h2), 1, 2))
+
+# whether path p is among a node's paths, asked only where the node's
+# hash is p's: Bend evaluates both sides of `&&`, so that
+# `c == 2 && any_eq(p, ps)` compared p's bytes with every node's paths on
+# the way down (the Cells plan's cells-freeze.templates.apply.thunk.switch.perf)
+def ht.at(+eq: Bool, +p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> Bool:
+  match eq:
+    case True{}:
+      any_eq(p, ps)
+    case False{}:
+      False{}
 
 # whether path p, of hash h, is in the tree: go where the search leads,
 # f fuel past the tree's depth
@@ -2017,7 +2038,7 @@ def ht.has(f: Nat, +go: Bool, +h: U32, +p: List<&2, List<&2, U32>>, t: Ht) -> Bo
               False{}
             case HNode{+h2, ps, l, r}:
               +c = ht.cmp(h, h2)
-              (U32.is_eq(c, 2) && any_eq(p, ps)) || ht.has(g, U32.is_eq(c, 0), h, p, l) || ht.has(g, U32.is_eq(c, 1), h, p, r)
+              ht.at(U32.is_eq(c, 2), p, ps) || ht.has(g, U32.is_eq(c, 0), h, p, l) || ht.has(g, U32.is_eq(c, 1), h, p, r)
 
 def ht.ps(+hit: Bool, p: List<&2, List<&2, U32>>, ps: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
   match hit:

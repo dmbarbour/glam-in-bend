@@ -670,7 +670,7 @@ def staged(+body: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
 def st.k(+take: Bool, +nm: List<&2, U32>, +n: U32, rest: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match take:
     case True{}:
-      Con{LF.Ar{nm, n}, rest}
+      Con{LF.ar(nm, n), rest}
     case False{}:
       rest
 
@@ -698,7 +698,7 @@ def defs(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
 def ars.k(+staged: Bool, +nm: List<&2, U32>, +e: G.Expr, rest: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match staged:
     case True{}:
-      Con{LF.Ar{nm, VF.lam_n(e, 0)}, rest}
+      Con{LF.ar(nm, VF.lam_n(e, 0)), rest}
     case False{}:
       rest
 

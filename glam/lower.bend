@@ -447,12 +447,22 @@ def list(r: Maybe<&2, List<&2, V.Val>>, +line: U32, b: B) -> Lw:
 # Dicts of literals
 # =================
 
-def has_key(+k: List<&2, U32>, ks: List<&2, List<&2, U32>>) -> Bool:
+# Bend evaluates both sides of `||`: the walk carries the last entry's
+# comparison and stops one entry past a match (lift.bend's arity.go; the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.perf)
+def has_key.go(ks: List<&2, List<&2, U32>>, +k: List<&2, U32>, +hit: Bool) -> Bool:
   match ks:
     case Nil{}:
-      False{}
+      hit
     case Con{m, rest}:
-      G.bytes_eq(k, m) || has_key(k, rest)
+      match hit:
+        case True{}:
+          True{}
+        case False{}:
+          has_key.go(rest, k, G.bytes_eq(k, m))
+
+def has_key(+k: List<&2, U32>, ks: List<&2, List<&2, U32>>) -> Bool:
+  has_key.go(ks, k, False{})
 
 # the entries of a constant dict literal, or the first trouble: a key
 # introduced twice. Its members are tags of literals (glam/desugar.bend),
@@ -758,10 +768,12 @@ def gm.mk(+many: Bool, +rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>, +k: N
     case False{}:
       GmFew{rs, vals}
 
-# the module's functions rs and value names vals
+# the module's functions rs and value names vals, in lists where they
+# are few, in trees past 8 (past 33 before; the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.step)
 def gm.of(+rs: List<&2, Ref>, +vals: List<&2, List<&2, U32>>) -> Gm:
   +k = Nat.add(Nat.add(List.length(&2, Ref, rs), List.length(&2, List<&2, U32>, vals)), 1n)
-  gm.mk(Nat.is_gt(k, 33n), rs, vals, k)
+  gm.mk(Nat.is_gt(k, 8n), rs, vals, k)
 
 def gm.ref(+gm: Gm, +n: List<&2, U32>) -> Maybe<&2, Ref>:
   match gm:
