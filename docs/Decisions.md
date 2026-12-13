@@ -139,6 +139,9 @@ Surface and semantic rules settled for this implementation.
 - [`builtin-imports-compiler-local`](decisions/builtin-imports-compiler-local.md):
   built-in imports such as `import 'std` are the compiler's, presented as
   module imports, outside the module system.
+- [`dict-members-lazy`](decisions/dict-members-lazy.md): a dict's members
+  are lazy, evaluated only when read; a member forced with its dict is a
+  shortfall of the implementation.
 
 ## Language, from the Rust bootstrap
 
