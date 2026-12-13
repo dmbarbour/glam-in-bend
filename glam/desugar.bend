@@ -548,6 +548,17 @@ def group(r: Ds) -> Ds:
     case DErr{d}:
       DErr{d}
 
+# the names of a chain the body needs, through each other, as group
+# reckons them before nesting the live ones (glam/values.bend's `bound`)
+def live.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> List<&2, List<&2, U32>>:
+  +gs = set_of(group, k, NsLeaf{})
+  +nd = nds(bs, gs, k, NmLeaf{})
+  +ns0 = only.s(fv(body), k, gs)
+  grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd)
+
+def live(+g: G.Expr) -> List<&2, List<&2, U32>>:
+  live.k(gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
+
 # Scope
 # =====
 

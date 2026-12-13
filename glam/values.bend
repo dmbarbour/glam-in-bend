@@ -356,18 +356,154 @@ def defs.k(+line: U32, path: List<&2, List<&2, U32>>, r: Vr) -> List<&2, G.Def>:
         case Vf{+n, ds}:
           Con{G.Def{line, path, e}, ds}
 
+# a value that may be a lambda left in the net: a lambda, or a binding
+# group whose body may be one; a call's value is a handle or a value, a
+# builtin's data, and a name's what its binding is
+def may_lam(e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      True{}
+    case G.EApp{+l, f, x}:
+      match f:
+        case G.ELam{+l2, y, b}:
+          may_lam(b)
+        case _:
+          False{}
+    case _:
+      False{}
+
+# a module value of one name, which the core binds around asm.result in a
+# binding group of the module's values (glam/core.bend's link)
+def one_name(path: List<&2, List<&2, U32>>) -> Bool:
+  match path:
+    case Con{n, more}:
+      match more:
+        case Nil{}:
+          True{}
+        case _:
+          False{}
+    case Nil{}:
+      False{}
+
+# A module value (a definition whose body begins with no lambda, a
+# function's own lambdas its arity) live in that group, which asm.result
+# needs through the module's values (desugar.bend's `live`), is bound to a
+# value, as a binding
+# group's argument is (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.corpus): one that may be a
+# lambda left in the net, `g = (\a -> \b -> b) x`, is lifted as a closed
+# argument is, `g$vAA $u = ...` and `g = g$vAA 0`, a call and so a lazy
+# value; left so, the lambda would meet the operator of a call that
+# takes g, stuck where the default runs. Any other module value is a
+# value already or data by its form, and lifting it would cost a cell;
+# one only functions name is a root cell, its handle a value
+# (glam/core.bend's Ent), and lifting it would cost a call.
+def bound.k(+lifted: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +base: List<&2, U32>, r: Vr) -> Vr:
+  match lifted:
+    case True{}:
+      match r:
+        case Vr{e, a}:
+          match a:
+            case Vf{+n, ds}:
+              Vr{call(G.EName{line, [vname(base, n)]}, Nil{}, line),
+                Vf{(n + 1 : U32), Con{G.Def{line, [vname(base, n)], lams(params(Nil{}), line, e)}, ds}}}
+    case False{}:
+      r
+
+# a module value of one name that may be a lambda left in the net
+def may_bind(+path: List<&2, List<&2, U32>>, +e: G.Expr) -> Bool:
+  one_name(path) && Bool.not(is_lam(e)) && may_lam(e)
+
+def first(path: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match path:
+    case Con{n, more}:
+      n
+    case Nil{}:
+      Nil{}
+
+# live tested only where the value may be a lambda, a lookup per such
+# value, few, and none for most modules
+def lifted(+may: Bool, +path: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>) -> Bool:
+  match may:
+    case True{}:
+      D.has(first(path), live)
+    case False{}:
+      False{}
+
+def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> Vr:
+  bound.k(lifted(may_bind(path, e), path, live), line, path, LF.base.of(path), vf(e, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
+
+# the module's values of one name as the chain the core binds them in
+# around asm.result's body (glam/core.bend's link), so that desugar.bend's
+# `live` reckons which it needs; a module with no asm.result needs none
+def chain.k(+keep: Bool, +line: U32, path: List<&2, List<&2, U32>>, e: G.Expr, rest: G.Expr) -> G.Expr:
+  match keep:
+    case True{}:
+      G.EBind{line, first(path), e, rest}
+    case False{}:
+      rest
+
+def chain(ds: List<&2, G.Def>, body: G.Expr) -> G.Expr:
+  match ds:
+    case Nil{}:
+      G.EIn{body}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +e}:
+          chain.k(one_name(path) && Bool.not(is_lam(e)), line, path, e, chain(rest, body))
+
+def root.k(+hit: Bool, e: G.Expr, more: Unit -> G.Expr) -> G.Expr:
+  match hit:
+    case True{}:
+      e
+    case False{}:
+      more(Unit{})
+
+# asm.result's body, or a literal needing nothing
+def root(ds: List<&2, G.Def>) -> G.Expr:
+  match ds:
+    case Nil{}:
+      G.ENum{0}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, path, e}:
+          root.k(G.path_eq(path, [[97, 115, 109], [114, 101, 115, 117, 108, 116]]), e, u => root(rest))
+
 # a definition in value form, and the definitions lifted out of it
-def def1(d: G.Def, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def def1(d: G.Def, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
   match d:
     case G.Def{+line, +path, +e}:
-      defs.k(line, path, vf(e, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
+      defs.k(line, path, bound(line, path, e, fns, live))
 
-def defs(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def defs.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
-      List.append(&2, G.Def, def1(d, fns), defs(rest, fns))
+      List.append(&2, G.Def, def1(d, fns, live), defs.go(rest, fns, live))
+
+# whether any module value may be a lambda left in the net
+def any_may(ds: List<&2, G.Def>) -> Bool:
+  match ds:
+    case Nil{}:
+      False{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+line, +path, +e}:
+          may_bind(path, e) || any_may(rest)
+
+# the module values asm.result needs, reckoned only where some value may
+# be a lambda: none for most modules, the reckoning some 38K instructions
+# on a module of four (hello_nested_through.g)
+def live.if(+any: Bool, +ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
+  match any:
+    case True{}:
+      D.live(chain(ds, root(ds)))
+    case False{}:
+      Nil{}
+
+def defs(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+  defs.go(ds, fns, live.if(any_may(ds), ds))
 
 def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, +ar: U32, acc: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match fn path:
@@ -406,7 +542,9 @@ def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
 # premise that every host argument is a value): a control that leaks past
 # the builtin meets only values. A failure is the pass's own fault,
 # reported at the definition's line. It guards
-# the pass's decisions (`lifts`), not `is_value`, which it shares.
+# the pass's decisions (`lifts`), not `is_value`, which it shares. And
+# every module value of one name live around asm.result is no lambda
+# left in the net (`bound`; `may_lam` and `live`, which it shares).
 def chk.arg(+exempt: Bool, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
   match exempt:
     case True{}:
@@ -438,15 +576,23 @@ def check.k(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
     case False{}:
       [G.Diag{line, "under --apply, a call's argument is left a computation: a fault of the values pass (glam/values.bend)"}]
 
-def check.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Diag>:
+def check.b(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
+  match ok:
+    case True{}:
+      Nil{}
+    case False{}:
+      [G.Diag{line, "under --apply, a module value is left a lambda in the net: a fault of the values pass (glam/values.bend)"}]
+
+def check.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> List<&2, G.Diag>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          List.append(&2, G.Diag, check.k(chk(body, fns, Nil{}), line), check.go(rest, fns))
+          List.append(&2, G.Diag, check.k(chk(body, fns, Nil{}), line),
+            List.append(&2, G.Diag, check.b(Bool.not(lifted(may_bind(path, body), path, live)), line), check.go(rest, fns, live)))
 
 # the definitions after the pass, lifted ones among them, checked
 def check(+ds: List<&2, G.Def>) -> List<&2, G.Diag>:
-  check.go(ds, fnames(ds))
+  check.go(ds, fnames(ds), live.if(any_may(ds), ds))
