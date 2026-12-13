@@ -629,8 +629,9 @@ def top(e: G.Expr, +line: U32) -> Top:
 # template there (glam/splice.bend); a function may so name itself.
 
 # a function's name, its handle, and its arity where calls apply it as a
-# value (the Cells plan's cells-freeze.templates.apply.thunk.op, under
-# --apply), 0 where its leaf is spliced where demand meets it, as before
+# value (the Cells plan's cells-freeze.templates.apply.thunk.op, the
+# default), 0 where its leaf is spliced where demand meets it, as before
+# the switch (--no-apply, --link)
 type Ref is Data:
   Ref{name: List<&2, U32>, +id: U32, +ar: U32}
 

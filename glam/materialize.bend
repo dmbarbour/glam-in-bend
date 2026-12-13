@@ -324,7 +324,8 @@ def sv.stop(d: KD.D, h: P.H, +acc: U32) -> Sv:
       SvStop{KD.D{s, path, top, depth, n, st}, h, (acc + n : U32)}
 
 # whether a node's header is a call's marker: data in the table of the
-# marker's field (kprim.bend's marker_fld; under --apply alone)
+# marker's field (kprim.bend's marker_fld; where calls are applied by
+# operator, not with --no-apply)
 def is_call(+hd: U32) -> Bool:
   U32.is_eq(P.rk(hd), 5) && U32.is_eq(P.form(hd), 0) && U32.is_eq(P.fld(hd), P.marker_fld())
 

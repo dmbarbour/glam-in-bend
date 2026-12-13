@@ -2228,7 +2228,8 @@ def reover(+ov: Bool, r: D.Ds) -> D.Ds:
 
 # the module's definitions, their overrides made versions of
 # their own (vers), put in value form where calls apply function values
-# (--apply; glam/values.bend), their work floated out of lambdas first
+# (the default, not with --no-apply or --link; glam/values.bend), their
+# work floated out of lambdas first
 # (glam/float.bend): floating stages a function for every partial
 # application of it in the module, so that both run on the whole module,
 # the functions staging makes among those the values pass counts. After
@@ -2392,7 +2393,8 @@ def ar.of(+ap: Bool, body: G.Expr) -> U32:
       0
 
 # each function's name and handle, its place among the functions, and its
-# arity where calls apply it as a value (--apply), else 0
+# arity where calls apply it as a value (the default), else 0 (with
+# --no-apply or --link)
 def refs(fs: List<&2, G.Def>, +i: U32, +ap: Bool) -> List<&2, W.Ref>:
   match fs:
     case Nil{}:
@@ -3539,10 +3541,10 @@ def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
     case Pt{fs, vs}:
       start.fv(List.reverse(&2, G.Def, fs), List.reverse(&2, G.Def, vs), obs, ap)
 
-# the values pass's output checked, with --apply and --check-values
-# (glam/values.bend's check; the Cells plan's
-# cells-freeze.templates.apply.values.check): 4% to 10% of a run under
-# --apply, so a test's (the ladder's), not every run's; only where the
+# the values pass's output checked, with --check-values where calls are
+# applied by operator (glam/values.bend's check; the Cells plan's
+# cells-freeze.templates.apply.values.check): 4% to 10% of a run, so a
+# test's (the ladder's), not every run's; only where the
 # module desugared, so that a definition missing from it reports no fault
 # of the pass
 def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
@@ -3552,8 +3554,8 @@ def vcheck(+cv: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Diag>:
     case False{}:
       Nil{}
 
-# the definitions in value form (vforms), checked with --apply and
-# --check-values, then run
+# the definitions in value form (vforms), checked with --check-values,
+# then run
 def start.vk(es: List<&2, G.Diag>, +ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool) -> Run:
   match es:
     case Nil{}:
@@ -3670,6 +3672,7 @@ def refrozen(+on: Bool, r: Run) -> Run:
 
 # a ".g" source's bytes to its assembly; with ap, calls of the module's
 # functions applied as values (the Cells plan's
-# cells-freeze.templates.apply.thunk, under --apply)
+# cells-freeze.templates.apply.thunk, the default since
+# .thunk.switch.flip.default; not with --no-apply or --link)
 def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.p(G.parse(L.lex(bs)), lk, ap, cv)

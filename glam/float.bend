@@ -5,7 +5,8 @@ import ./lift.bend as LF
 import ./values.bend as VF
 
 # Work floated out of lambdas (the Cells plan's
-# cells-freeze.templates.apply.float, under --apply;
+# cells-freeze.templates.apply.float, where calls are applied by operator,
+# the default;
 # functions-share-closed-work): a function value is a recipe spliced
 # whole when its last value arrives, so work in its body that needs no
 # value it is still waiting for would run again at every call. Each

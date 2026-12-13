@@ -3,8 +3,8 @@ import ./parse.bend as G
 import ./desugar.bend as D
 import ./lift.bend as LF
 
-# Value forms (the Cells plan's cells-freeze.templates.apply.values, under
-# --apply; functions-applied-by-operator): a call takes values, so an
+# Value forms (the Cells plan's cells-freeze.templates.apply.values, where
+# calls are applied by operator, the default; functions-applied-by-operator): a call takes values, so an
 # argument of a call that is no value is made one. A name, a literal, a
 # builtin or a field's reader unapplied, a literal list (constants alone,
 # lower.bend's consts), and a call whose spine's head is one of the
@@ -15,7 +15,7 @@ import ./lift.bend as LF
 # which applying would force, where `Apply` takes its head unforced (the
 # maintainer, 2026-12-07). An argument of a builtin or a field's reader
 # stays where it stands, every builtin strict: reduced when the builtin
-# is, as without --apply, where a cell would cost tens of thousands of
+# is, as in the earlier lowering, where a cell would cost tens of thousands of
 # instructions; but a lambda there, or a dict member's, is lifted as a
 # call's argument is, a function value then and no cell, where left a
 # lambda in the net it would stick the builtin that stores it (the Cells
@@ -148,7 +148,7 @@ def builtin_head(+e: G.Expr) -> Bool:
 # whether it escapes, free in an argument of an application whose head is
 # no builtin's, where a call would collect it or a lifted argument capture
 # it. A binding group's computation whose name never escapes stays bound
-# in the net, as without --apply: used by builtins, applied, or returned,
+# in the net, as in the earlier lowering: used by builtins, applied, or returned,
 # it is demanded where it is used, its work shared by the net's copies,
 # where a cell costs tens of thousands of instructions. One walk of the
 # body gives both, so that no subtree's names are asked twice.
@@ -575,14 +575,14 @@ def check.k(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
     case True{}:
       Nil{}
     case False{}:
-      [G.Diag{line, "under --apply, a call's argument is left a computation: a fault of the values pass (glam/values.bend)"}]
+      [G.Diag{line, "a call's argument is left a computation: a fault of the values pass (glam/values.bend)"}]
 
 def check.b(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
   match ok:
     case True{}:
       Nil{}
     case False{}:
-      [G.Diag{line, "under --apply, a module value is left a lambda in the net: a fault of the values pass (glam/values.bend)"}]
+      [G.Diag{line, "a module value is left a lambda in the net: a fault of the values pass (glam/values.bend)"}]
 
 def check.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> List<&2, G.Diag>:
   match ds:

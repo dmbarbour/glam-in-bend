@@ -15,10 +15,11 @@ the values pass's output is checked on every sample (.values.check). A
 hello sample runs twice more, as references: with `--no-apply`, calls
 lowered as before the switch, an application meeting a function's leaf
 splicing its template; and with `--link`, every definition linked
-statically as before templates. Where a reference succeeds, it must write
-the same bytes (a differential run); one that refuses or sticks, the
-linker on recursion, either on a function held in data, is compared with
-nothing. An invalid sample must fail alike with `--no-apply`.
+statically as before templates. Each reference must write the same bytes
+(a differential run), but for its known gaps, compared with nothing:
+the linker's on recursion, where it refuses or sticks, and the earlier
+lowering's on a function held in data, the samples NO_APPLY_STICKS
+names. An invalid sample must fail alike with `--no-apply`.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -201,12 +202,26 @@ def reference(path):
     return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--no-apply"], capture_output=True)
 
 
+# the hello samples the earlier lowering cannot run, a function held in
+# data sticking it (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.closures): each other's
+# --no-apply run must write the sample's bytes, so that the reference
+# cannot rot unseen
+NO_APPLY_STICKS = {
+    "samples/hello/hello_dict_function.g",
+    "samples/hello/hello_dict_closure.g",
+    "samples/hello/hello_dict_nested_closure.g",
+}
+
+
 def reference_differs(path, stdout):
-    """the bytes the --no-apply run writes, where it succeeds and they
-    differ"""
+    """what the --no-apply run wrote and its status, where it differs:
+    for a sample of NO_APPLY_STICKS only where it succeeds"""
     r = reference(path)
-    if r.returncode == 0 and r.stdout != stdout:
-        return r.stdout
+    if path in NO_APPLY_STICKS and r.returncode != 0:
+        return None
+    if r.returncode != 0 or r.stdout != stdout:
+        return (r.returncode, r.stdout)
     return None
 
 
@@ -231,7 +246,7 @@ def run_one(rung, path):
             return f"FAIL {rung} {path}: exit {r.returncode}, stdout {r.stdout!r}\n{err}"
         other = reference_differs(path, r.stdout)
         if other is not None:
-            return f"FAIL {rung} {path}: with --no-apply it writes {other!r}"
+            return f"FAIL {rung} {path}: with --no-apply exit {other[0]}, it writes {other[1]!r}"
         other = linked_differs(path, r.stdout)
         if other is not None:
             return f"FAIL {rung} {path}: with --link it writes {other!r}"

@@ -91,8 +91,8 @@ def stage.m(m: G.Mod, +p: U32, +bs: List<&2, U32>) -> U32:
       sel(U32.is_eq(p, 2), u => dd.n(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 3), u => ndefs(C.vers(defs)), u =>
       sel(U32.is_eq(p, 4), u => pt.n(C.part(C.vers(defs), False{}, C.Pt{Nil{}, Nil{}})), u =>
-      sel(U32.is_eq(p, 5), u => started(C.start(bs, False{}, False{}, False{})), u =>
-      run.go(1000000n, C.start(bs, False{}, False{}, False{}))))))))
+      sel(U32.is_eq(p, 5), u => started(C.start(bs, False{}, True{}, False{})), u =>
+      run.go(1000000n, C.start(bs, False{}, True{}, False{}))))))))
 
 def ntoks(l: L.Lx) -> U32:
   match l:
