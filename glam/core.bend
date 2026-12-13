@@ -1266,13 +1266,44 @@ def call.ent(v: V.Val) -> Maybe<&2, Ent>:
     case _:
       None{}
 
+# whether the book's next handle may be given: every handle stays below
+# the marker's stand-in (kprim.bend's marker_k, 2^32 - 2), which `need`
+# reads as a call's marker, and no_cell above it; past it a cell is an
+# error value, the assembly's failure at a machine limit, never a handle
+# misread (the Cells plan's cells-freeze.templates.apply.thunk.switch.handles)
+def handle_ok(+n: U32) -> Bool:
+  U32.is_lt(n, P.marker_k())
+
+def handles_spent() -> String:
+  "too many cells: the book's handles are spent (a machine limit)"
+
+# a cell's handle and the book holding its entry, or an error value and
+# the book as it was where the handles are spent
+type Hk is Data:
+  Hk{v: V.Val, b: Book}
+
+def hk.k(+ok: Bool, e: Ent, +b: Book) -> Hk:
+  match ok:
+    case True{}:
+      Hk{V.VLazy{book_n(b)}, book_add(b, e)}
+    case False{}:
+      Hk{V.err(handles_spent()), b}
+
+def hk.new(e: Ent, +b: Book) -> Hk:
+  hk.k(handle_ok(book_n(b)), e, b)
+
+def call.cell.h(r: Hk, d: KD.D) -> KD.D & Book:
+  match r:
+    case Hk{v, b}:
+      (KS.resume(d, v), b)
+
 # a call's cell, ECall, holding no name: a cycle through it, or its
 # source, named from its function's entry (call.name) only where reported,
 # a lookup at every call having cost every call's cell
 def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
   match m:
     case Some{e}:
-      (KS.resume(d, V.VLazy{book_n(b)}), book_add(b, e))
+      call.cell.h(hk.new(e, b), d)
     case None{}:
       (KS.resume(d, V.err("a call made of no function")), b)
 
@@ -1401,10 +1432,15 @@ def needed.c(ch: Ch, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) ->
 type Cv1 is Data:
   Cv1{v: V.Val, b: Book}
 
+def mk.cell.h(r: Hk) -> Cv1:
+  match r:
+    case Hk{v, b}:
+      Cv1{v, b}
+
 def mk.cell.t(m: Maybe<&2, Ent>, v: V.Val, +b: Book) -> Cv1:
   match m:
     case Some{e}:
-      Cv1{V.VLazy{book_n(b)}, book_add(b, e)}
+      mk.cell.h(hk.new(e, b))
     case None{}:
       Cv1{V.err("a call made of no function"), b}
 
