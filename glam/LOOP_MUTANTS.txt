@@ -7,10 +7,10 @@ Its laws' proofs import glam/PROOF.bend, which the crossings' laws
 (crossings_after, crossings_kept) grew past the default cap's 1500 MB
 (word1_left killed at 22 s, caught at 4000 MB; 2026-12-02); the largest
 run 1965 MB cold, the cap a quarter above (2026-12-04,
-docs/reviews/Gate_2026-12-04.md, G5):
+cursor-laws.proofs.gate.trim):
 cap: 2500 300
 
-Named where they first break (docs/reviews/Gate_2026-12-04.md, G4):
+Named where they first break (docs/Proving.md, a mutant of a shared model):
 serve_loop, cxs_head, serve_next, serve_root_loop and serve_root_next
 fail at PROOF.bend's cxp.k on cursor_relisted (named at cxs_distinct),
 and serve_next, serve_root_next and serve_ends at SERVE_PROOF's

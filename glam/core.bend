@@ -1838,7 +1838,6 @@ def src.calls(h: P.H, +b: Book) -> P.H & Book:
 # (src.node), the source put back, and the frame run again, its serve now
 # finding the cell's handle, which every use shares; a call copied out of
 # a source ran once a use, where the default shares it through the source
-# (docs/reviews/CallSafety_2026-12-09.md, F4)
 def frame.call.r(r: P.H & Book, cx: Cx, +i: U32, +k: U32, +nc: U32, +pos: U32, c: Cn, ss: Srcs) -> Run:
   (hs, b) = r
   run.fr(FrN{k, nc, pos}, cx, b, c, srcs.put(ss, i, hs))

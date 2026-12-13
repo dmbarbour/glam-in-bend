@@ -16,8 +16,8 @@ import ./freeze.bend as F
 # - a LiftC at a source's interface, taken by freezing the finished tree
 #   under it, is marked; read back whole, it is not;
 # - an eraser at that LiftC's port 1 makes its event, the LiftC an
-#   eraser node, unless it is marked (copied-nodes-untouched; the erasers
-#   review's X1).
+# eraser node, unless it is marked (copied-nodes-untouched;
+# cells-freeze.sharing.cursors.growth.marks).
 # - a duplicating fan a copy has taken makes no event, an eraser at its
 #   port 2 left in the link word, where one no copy took is rewritten
 #   linear (cells-freeze.sharing.cursors.growth.marks; it was rewritten

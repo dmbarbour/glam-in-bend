@@ -976,8 +976,8 @@ def apply_fld() -> U32:
 # 9, collects a call's marker unforced, the call it completes holding it.
 # So no value holds a call but a call's own marker, and no operator's
 # payload holds one: values that held calls were copied by every rule and
-# serve that copies a payload, each taught to stop after the fact
-# (docs/reviews/CallSafety_2026-12-09.md, F1 to F3).
+# serve that copies a payload, each taught to stop after the fact (the
+# holes of cells-freeze.templates.apply.linear).
 def more_fld() -> U32:
   10
 
@@ -1083,8 +1083,8 @@ def need_at(+ha: U32, +hb: U32) -> Bool:
 # collecting the value as an argument holds it lazily, so that no
 # argument turns strict; a copy or a control holds it for others, and
 # the site's level, which a splice beneath them would need, was dropped
-# when the application became the operator (the CallSplice review of
-# 2026-12-09, F4): each makes the call a cell, whose handle the copies
+# when the application became the operator (krules.bend's
+# rw.Ap.Data.yes): each makes the call a cell, whose handle the copies
 # share (CALL_LAWS.bend's collected_call_kept, held_call_shared).
 def call_at_once(+top: U32, +hd: U32) -> Bool:
   U32.is_eq(top, iface()) || U32.is_eq(rk(hd), 2) || (U32.is_eq(rk(hd), 9) && Bool.not(apply_fam(fld(hd))))

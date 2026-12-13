@@ -3,14 +3,15 @@
 `gate-submission-full` · maintainer · rev b2eecfb
 
 **Context.** The gate on a commit that touches proofs grew to 600 to
-1,000 s (docs/reviews/Gate_2026-12-04.md). A proof file's verdict is
-mostly BendTT written for its whole import closure, Bend's own check
+1,000 s. A proof file's verdict is mostly BendTT written for its whole
+import closure, Bend's own check
 14 to 35% of it, so a change to one widely imported file reruns many
 verdicts whose own text did not change. The laws compose by importing
 each other's proofs, so the closures only grow.
 
-**Decision.** The maintainer (2026-12-04), on the review's proposal:
-"The proposal for point 3 looks good. Full verification at merge or
+**Decision.** The maintainer (2026-12-04), on a review of the gate's
+cost: "The proposal for point 3 looks good. Full verification at merge
+or
 commit to main is acceptable for now, and we can opportunistically favor
 more steps in side branches to iterate faster where it aligns with
 feature development." Two gates:

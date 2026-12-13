@@ -5,7 +5,7 @@ language g0
 # host's recursion makes the source unfold `walk` against its own
 # parameter, one level deeper a level, and the later short walk's serve
 # copies the whole unfolding: an element of the long walk costs more the
-# longer it is (docs/reviews/LiveTemplates_2026-12-06.md, T3). A call
+# longer it is (measured 2026-12-06, cells-freeze.templates). A call
 # against an argument from outside is the caller's work, in its copy
 # (`functions-share-closed-work`), so the source should not grow, nor a
 # call's copy depend on what earlier calls finished. glam/growth.txt

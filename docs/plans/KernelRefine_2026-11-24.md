@@ -35,9 +35,9 @@ kernel's own state, which no law has yet been stated over
     over the words' tree exists already (`spike/WIRED_PROOF.bend`'s `b.go`
     and `wired_back`, built for `wired_port`); what remains is the
     abstraction `KA` and `W.wired`'s side. Also the free mark's tie that
-    `cursor-laws.alloc.mark` moved here (`free-mark-internal`;
-    docs/reviews/Records_2026-12-04.md, R2): the audit's free test
-    (`KN.free_ok`'s `fz.one`, `P.hd_free`) agrees with `KMd.free_at` on the
+    `cursor-laws.alloc.mark` moved here (`free-mark-internal`; found by
+    `cursor-laws.records.stale`): the audit's free test (`KN.free_ok`'s
+    `fz.one`, `P.hd_free`) agrees with `KMd.free_at` on the
     heap's view, and the wiring's audit reading a free node by kind 0's
     arity with `KMd.used_at`, a law each.
   - `kernel-refine.probe` — planned — one generated rewrite, the
@@ -65,8 +65,13 @@ kernel's own state, which no law has yet been stated over
     whose reserve it covers.
   - `kernel-refine.discharge` — planned — the wiring premise discharged
     for the materializer's laws; `sv.front.c`'s check replaced by its
-    law (`cursor-laws.noself.frontier`). `front_apart` and the serve's
-    laws (`front_joins`, `front_joins1`) owe two premises on the
+    law (whether the check then goes is
+    `corruption-reported-when-cheap`'s, one compare a serve; what the
+    laws hold is that a served cursor is never joined to itself, a
+    double free if false, `front_faces`, `front_apart`, and
+    `front_joins`, `front_joins1` restated at the composition)
+    (`cursor-laws.noself.frontier`). `front_apart` and the serve's laws
+    (`front_joins`, `front_joins1`) owe two premises on the
     frontier's heap: wired, and the served position a live node's port
     below its kind's arity, which holds of a finished node as long as
     the walks leave it untouched (`copied-nodes-untouched`).

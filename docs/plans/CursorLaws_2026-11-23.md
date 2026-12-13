@@ -1159,8 +1159,9 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
         `rt.xo`, `emem_left.go` 1.1 kB), each in a file that imports no
         file holding the original. A shared module would add an import to
         each of eight verdicts, and its every change would rerun them all
-        (docs/reviews/Gate_2026-12-04.md, G1), to save those 5 kB;
-        `LOOP_PROOF`'s `ba.*` (20 kB) states bases apart by slots in
+        (`.proofs.gate`: a change to `glam/ring_model.bend` reruns 13
+        verdicts, about 750 s), to save those 5 kB; `LOOP_PROOF`'s `ba.*`
+        (20 kB) states bases apart by slots in
         range, no copy of the walk's alignment lemmas. Kept as they are.
     - `cursor-laws.proofs.imports` — built 2026-11-25, `.rules`
       tentative — what the proofs import
@@ -1221,9 +1222,9 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       the gate's times; splitting the large proof files' imports;
       proof-only mutants named at the law whose proof first breaks rather
       than at each law composing it. Taken next, before `.index`. M.
-      Reviewed 2026-12-04 (docs/reviews/Gate_2026-12-04.md, store runs 360
-      to 362): a verdict is mostly BendTT over its imports (Bend's check
-      14 to 35% of it); witnesses on loaded nets 2,370 s of the mutants'
+      Reviewed 2026-12-04 (store runs 360 to 362): a verdict is mostly
+      BendTT over its imports (Bend's check 14 to 35% of it); witnesses on
+      loaded nets 2,370 s of the mutants'
       3,669 s cold, their heap at depth 7 cutting KINDS' witness control
       from 115 s to 44 s; 45 proof-only runs, 614 s, failing in imported
       proofs; Blend's gate and the laws' history check, 40 s on every
@@ -1231,10 +1232,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       commits; mutants named where they first break; the witness nets at a
       smaller depth; caps from recorded peaks; and, the maintainer's call,
       verdicts on a side branch only for files whose own text changed.
-      - `cursor-laws.proofs.gate.trim` — built 2026-12-04 — the review's
-        G6, G4, G3 and G5, which lose no checking (the maintainer,
-        2026-12-04, agreeing to the review's points 1 and 2): Blend's gate
-        kept for the commit the submodule has checked out, clean, with
+      - `cursor-laws.proofs.gate.trim` — built 2026-12-04 — the first four
+        proposals above, which lose no checking (the maintainer,
+        2026-12-04): Blend's gate kept for the commit the submodule has
+        checked out, clean, with
         Bend, Lean, Node and Python unchanged (`scripts/kept.py blend`, 27
         s to 0.1 s); main's commits kept by the laws check once passed
         under its rules (`scripts/check_laws.py`, 11 s to 0.1 s);
@@ -2461,13 +2462,19 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       does not hold. Left for the next change to `spike/kprim.bend`: its
       comment "Only raises fuse" above `compose`, which fuses drop runs
       too; corrected with the marks (2026-12-05). The four reviewed with
-      Fable (docs/reviews/Records_2026-12-04.md, the second reviewer's
-      RecordsFable_2026-12-04.md): the check decided and never built,
-      and a records cleanup that cut its "stopgap"; the audit's tie
-      deferred to a step that does not name it; the marks on every
-      copied kind built on controls alone, a gap open for fans and
+      Fable, 2026-12-04, each with its history: the check decided and
+      never built, and a records cleanup that cut its "stopgap"; the
+      audit's tie deferred to a step that does not name it; the marks on
+      every copied kind built on controls alone, a gap open for fans and
       operators; the 10% the agent's own starting point, never
-      AGENTS.md's. Each with a recommendation and a narrow question.
+      AGENTS.md's. Answered 2026-12-05: the check built
+      (`cells-freeze.nested.host.splice.entry`; the maintainer: "go with
+      the recommended"); the tie named in `kernel-refine.audit`, the
+      record revised; the marks for every kind
+      (`cells-freeze.sharing.cursors.growth.marks`); the 10% kept as the
+      maintainer's boundary, with tests forcing a review
+      (`cost-as-low-as-feasible`, `ladder-measure.creep`). The lesson in
+      docs/Decisions.md: a condition is not a when.
   - `cursor-laws.watch` — planned — throughout: the gate's sections and
     the proofs' check times recorded at each step's commit. A step that
     slows iteration much is followed by one that speeds it (the

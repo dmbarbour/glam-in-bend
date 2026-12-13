@@ -217,7 +217,7 @@ law inv_del:
 # (copied-set.serve.kinds.climb.complete .short, .tree, .kif) and the
 # source's reduction (kernel-refine.discharge). Its first conjunct was a
 # law of its own, climb_done, retired as this one's corollary
-# (copied-set.laws, L4).
+# (copied-set.laws.dispositions).
 # Record: interface-principal-root
 # Record: cursors-face-finished
 # Record: cursors-indexed

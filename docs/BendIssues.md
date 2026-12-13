@@ -165,7 +165,8 @@ since 2026-12-11.
   fast the gate can be; the gate's longest are the kernel's importers'.
   Each verdict writes BendTT for its whole import closure again, so a law
   proved once is re-emitted by every file composing it: Bend's own check
-  is 14 to 35% of a verdict (docs/reviews/Gate_2026-12-04.md, G2).
+  is 14 to 35% of a verdict (the eight largest proof files, 2026-12-04,
+  store run 361; `cursor-laws.proofs.gate`).
 - **Upstream:** none asks for BendTT emitted once per module, or a verdict
   over its imports' kept verdicts (searched 2026-12-04). Bend stores
   nothing between runs by policy; caches live outside it:
@@ -369,9 +370,10 @@ since 2026-12-11.
   (`results/perf_review/upstream_startup.md`, out of git), left
   unraised: Bend's start-up is Bend's to tend unless it grows egregious
   (the maintainer, 2026-12-12).
-- **Evidence:** Bend 2.0.41, callgrind (docs/reviews/Performance_2026-12-12.md,
-  P3, P4): of `hello_text.g`'s 625,566 instructions, the dynamic loader
-  and its relocations 213K, the allocator's first misses 171K
+- **Evidence:** Bend 2.0.41, callgrind and store run 401 (2026-12-12, the
+  performance review `ladder-measure.creep` called for): of `hello_text.g`'s
+  625,566 instructions, the dynamic loader and its relocations 213K, the
+  allocator's first misses 171K
   (`heap_alloc_miss` threads a free list through every cell of a fresh
   quantum, 32,768 for the smallest class, at each class's first miss),
   libc's copies 112K (the banks laid out, the static image copied); the

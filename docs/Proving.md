@@ -703,8 +703,7 @@ it alone taught. Add to this file what a new proof teaches.
   the model (`FM.src.view(h)`, `FM.tree.curs(h, v)`) stands for the term
   it names in a law's statement, and the checker unfolds it where a
   proof meets the term: the proofs written over the long terms checked
-  unchanged when five laws files took the names
-  (`docs/reviews/Laws_2026-12-04.md`, L3).
+  unchanged when five laws files took the names (`copied-set.laws`).
 - **A returned pair is destructured by a helper.** `(+x, +g) = f(...)`
   is refused, a match on a computed value: pass the call's result to a
   helper whose parameter is the pair, and destructure it there
@@ -955,6 +954,6 @@ it alone taught. Add to this file what a new proof teaches.
   laws over that model (`serve_ends`), such a catch shows only that
   some proof needs the model as it is; no mutation of the code reaches
   the law's own proof. So such a mutant names the law whose own proof first
-  breaks on it, and a law composed over it names it not: its mutants
-  file says where its mutation is caught (docs/reviews/Gate_2026-12-04.md,
-  G4: 45 runs re-proved imported failures, 614 s of Bend cold).
+  breaks on it, and a law composed over it names it not: its mutants file
+  says where its mutation is caught (`cursor-laws.proofs.gate`: 45 runs
+  had re-proved imported failures, 614 s of Bend cold, store run 360).

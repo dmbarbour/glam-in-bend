@@ -195,7 +195,7 @@ def void_root() -> T.Tpl:
   T.Tpl{[T.TN{R.KEraP{}, V.PNone{}}], Nil{}, T.TE{0, 0}, 1}
 
 # An eraser held as a node where the loader leaves the static, which
-# freezing reads alike (representations-interchangeable; E1, E3): at the
+# freezing reads alike (representations-interchangeable): at the
 # function's variable (reference 34) or at the interface (28)
 def era_at.r(r: P.H & U32, +at: U32) -> P.H:
   (h, +e) = r

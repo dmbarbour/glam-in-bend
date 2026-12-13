@@ -5,10 +5,10 @@ cs.* and fin) each read a node's second word for its principal's, where the
 contract keeps the principal's only; the code's change a serve. The
 largest run 1402 MB cold, 1762 MB in the gate, near the default cap; this
 one a quarter above the larger (2026-12-04,
-docs/reviews/Gate_2026-12-04.md, G5):
+cursor-laws.proofs.gate.trim):
 cap: 2500 300
 
-Named where they first break (docs/reviews/Gate_2026-12-04.md, G4):
+Named where they first break (docs/Proving.md, a mutant of a shared model):
 tree_comp, tree_comp_b and root_keep, on a crossing recording the word
 after its port's, fail at FREEZE_PROOF's br.v, the same mutation KINDS'
 cursor_far_next_word refutes by witnesses; climb_value composes

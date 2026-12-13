@@ -4,8 +4,8 @@
 
 **Context.** Under calls applied by operator
 (`functions-applied-by-operator`), a review of calls spliced at run time
-(`docs/reviews/CallSplice_2026-12-09.md`) found every costly cell to be
-a call's value collected as an argument by another call. It proposed
+found every costly cell to be a call's value collected as an argument by
+another call. It proposed
 keeping such a call unforced, made a cell only where a copy meets it.
 The price: a cycle running through call arguments alone would no longer
 be reported as a value needing itself, and would run until the

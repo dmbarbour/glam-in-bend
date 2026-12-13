@@ -14,10 +14,9 @@ unstuck by splicing the function's net into its host. The build
 followed that reading with no ruling: a top-level function is a
 template spliced where demand meets it (`templates-spliced-at-level`,
 an experiment), and a function-valued cell's source is copied where it
-is used. The live-templates review then found a recursive
-function-valued cell unfolding in its own source
-(docs/reviews/LiveTemplates_2026-12-06.md, T3). The agent proposed
-rules for when a source may splice. The maintainer corrected the model
+is used. Measured before building, a recursive function-valued cell was
+found unfolding in its own source. The agent proposed rules for when a
+source may splice. The maintainer corrected the model
 beneath them.
 
 **Decision.** The maintainer (2026-12-06): "A function is not
@@ -63,8 +62,8 @@ function wrapper)."
   an operator (`operator-nodes`).
 - `Apply` makes its result from an unforced head: a handle in the
   function's position is taken as the value it is, so no call ever
-  forces anything to be made (the maintainer, 2026-12-07, "Yes", to the
-  levels review's question: docs/reviews/LevelsRemedies_2026-12-06.md).
+  forces anything to be made (the maintainer, 2026-12-07, "Yes", asked
+  whether a call may take a handle in the function's position unforced).
 - `Bind >< Data(Net)` copies a raw net into its host. It is the only
   direct copy of a net, reached by users through `interaction_net`, and
   it is not a call.

@@ -206,9 +206,10 @@ Run `scripts/check.sh` before every commit. Two gates
 full gate, every check below; on a side branch, the submission gate, the
 same but that a proof file whose own text and its laws file's are as at
 the merge base with main is checked by Bend (`--check-only`) rather than
-verdicted, a verdict's cost being BendTT over its imports
-(docs/reviews/Gate_2026-12-04.md). The script picks by the branch;
-`--full` or `--submit` chooses. Side branches may carry more steps
+verdicted, a verdict's cost being mostly BendTT over its imports, Bend's
+own check 14 to 35% of it (docs/BendIssues.md, BendTT emission time).
+The script picks by the branch; `--full` or `--submit` chooses. Side
+branches may carry more steps
 between merges where that speeds iteration on feature work (the
 maintainer, 2026-12-04).
 
@@ -227,7 +228,8 @@ Bend file's typecheck, the library's whole run; `scripts/kept.py`,
 `spike/tools/library.py`), never a failure: 13 s when only the docs
 change; a commit to proofs 600 to 1,000 s under the full gate, the
 longest verdicts CARRY's 122 s and COPIED's 105 s, the mutants 823 s cold
-(2026-12-04, docs/reviews/Gate_2026-12-04.md). Blend has its own gate,
+(2026-12-04: the verdicts alone, store run 361; the mutants, store run
+363, `cursor-laws.proofs.gate.trim`). Blend has its own gate,
 `blend/check.sh`, which this one runs as a section at the commit the
 submodule has checked out, its pass kept while that commit is clean and
 the tools unchanged; git leaves Blend's files out of the others.

@@ -3,9 +3,8 @@ import ./kprim.bend as P
 import ./knet.bend as KN
 
 # The laws of a copy's mark (copied-nodes-untouched; kprim.bend's cmark),
-# which freeze writes on each control, fan and operator a copy takes and
-# every event reads (law-utility.marks; docs/reviews/LawsUtility_2026-12-05.md,
-# U1). Proved in spike/MARK_PROOF.bend.
+# which freeze writes on each control, fan and operator a copy takes and every
+# event reads (law-utility.marks). Proved in spike/MARK_PROOF.bend.
 
 # LAW: the mark keeps a header's kind: the readers that dispatch on the
 # kind (rules, events, the walks) read a marked node as they read it

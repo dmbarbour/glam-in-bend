@@ -32,8 +32,7 @@ Blend's directory), its passes kept under that project's results/kept/:
                                                pass kept for the commit the
                                                submodule has checked out, clean,
                                                with Bend, Lean, Node and Python
-                                               unchanged (docs/reviews/
-                                               Gate_2026-12-04.md, G6)
+                                               unchanged (cursor-laws.proofs.gate.trim)
   --fresh after the mode checks every file again, the kept passes ignored
   (passes still kept)
 """

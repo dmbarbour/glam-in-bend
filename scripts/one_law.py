@@ -364,7 +364,7 @@ def check(path, cap, dest=None, want=None):
                          env=dict(os.environ, CAPPED_REPORT="1"))
     lines = (run.stdout + run.stderr).splitlines()
     # the run's peak, as scripts/capped.sh reports it, for the file's
-    # largest (docs/reviews/Gate_2026-12-04.md, G5)
+    # largest (cursor-laws.proofs.gate.trim)
     peak = [int(m.group(1)) for m in (re.match(r"capped\.sh: peak (\d+) MB", l) for l in lines) if m]
     check.peaks.extend(peak)
     lines = [l for l in lines if not l.startswith("capped.sh: peak")]

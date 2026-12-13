@@ -5,10 +5,10 @@ witness, a realized index in a heap being costly to build: each is
 caught by its law's proof failing on it. Its laws' proofs reach the
 loop's (room_rounds), more than the default cap holds: the largest run
 2879 MB cold, the cap a quarter above (2026-12-04,
-docs/reviews/Gate_2026-12-04.md, G5):
+cursor-laws.proofs.gate.trim):
 cap: 3600 300
 
-Named where it first breaks (docs/reviews/Gate_2026-12-04.md, G4):
+Named where it first breaks (docs/Proving.md, a mutant of a shared model):
 room_serve and room_need compose room_rounds and fail at its rr.lZ on
 the guard's growth unchecked (room_grown_unchecked, at room_rounds).
 

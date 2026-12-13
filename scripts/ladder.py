@@ -68,9 +68,9 @@ Last, the creep check (ladder-measure.creep; cost-as-low-as-feasible):
 each hello sample's instructions (scripts/count.sh, under perf) and
 interactions (--count) against the baseline in glam/creep.txt, kept in
 git from the last performance review. Start-up apart from operations
-(the performance review of 2026-12-12: a hello sample is 42% to 79% the
-process starting, Bend's runtime and loader): the start-up is a bare
-probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
+(ladder-measure.creep: a hello sample is 42% to 79% the process
+starting, Bend's runtime and loader, store run 401): the start-up is a
+bare probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
 comment's bytes lexed), a sample's operations its count less the
 probe's, each against the baseline's. Past it by more than 10% fails:
 the start-up; a sample's operations (also past SLACK_INS, a small

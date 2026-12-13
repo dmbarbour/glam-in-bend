@@ -531,8 +531,8 @@ law rewrite_placed_wired:
 # (KP.in_step) and holds enough, and the pair's nodes are distinct and
 # live. The model's, not the kernel's: kplace.bend places an eraser as a
 # node where the kernel makes it static, and keeps no reserve
-# (heap-laws-align.statics; docs/reviews/LawsUtility_2026-12-05.md, U5),
-# so this law and the five after it, kernel_ in name, are of the model
+# (heap-laws-align.statics; law-utility.retire), so this law and the
+# five after it, kernel_ in name, are of the model
 # kernel-refine.align would restate.
 # Record: net-nodes-double
 law kernel_slots_ok:
@@ -1100,8 +1100,8 @@ law kernel_events_in_step:
 # Growth: the Nat model's growth laws (free_list_grow, grow_in_step,
 # grow_kind_at, grow_wired, grow_has) were retired 2026-12-05, the laws
 # over the kernel's own growth (spike/GROW_LAWS.bend) superseding them
-# (docs/reviews/LawsUtility_2026-12-05.md, U5); growth inside alloc, in
-# the kernel's order, is kernel-refine.align's to state if its
+# (law-utility.retire); growth inside alloc, in the kernel's order, is
+# kernel-refine.align's to state if its
 # refinement needs it.
 #
 # The kernel refining the models (spike-refinement). KA, an abstraction

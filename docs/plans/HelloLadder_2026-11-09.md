@@ -516,10 +516,15 @@ named, and marked there when a rung is built.
       against `glam/creep.txt`, the baseline written by `--rebaseline`
       from the build of 2026-12-05 (32 samples), moved by the
       performance review of 2026-12-12 to 73a1f13's build (39 samples;
-      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's);
-      start-up apart from operations since (the maintainer, 2026-12-12,
-      the review's question 1: "If you think tracking Bend or glam
-      runtime start-up creep separate from operations creep makes sense
+      9850289): the creep since was Bend 2.0.41's, its largest +7.41%,
+      2.0.41 +1.25% on the baseline's own code and the 33 code commits
+      since netting to +0.01%, the largest code rise the lift-closed
+      merge's (80f720c, +2.2% to +3.2% on four samples), the rest spread
+      thin (store run 401); start-up apart from operations since (the
+      maintainer, 2026-12-12, asked whether the check should subtract
+      start-up, a hello sample 42% to 79% of it: "If you think tracking
+      Bend or glam runtime start-up creep separate from operations creep
+      makes sense
       and isn't difficult, do so."): a bare probe's count
       (glam/creep_start.g, `asm.result = ""`) the start-up, a sample's
       count less it its operations, each failing past 10% (operations
