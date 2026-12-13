@@ -1,6 +1,7 @@
-# authoring aid (cells-freeze.sharing.cursors.index.ring.premises.compose,
-# IndexPremises P1): each step law's conclusion the invariant and the
-# words full, which its proof's core already gives: the six entries
+# authoring aid
+# (cells-freeze.sharing.cursors.index.ring.premises.compose): each step
+# law's conclusion the invariant and the words full, which its proof's
+# core already gives: the six entries
 # (cpx.m, jpx.m, cxp.m, crossings_pend.m, lpx.m, jnpx.m) keep their core's
 # pair instead of projecting the invariant, and the laws of glam/LAWS.bend
 # state it. Run by regen.sh after the generators, before the cut;

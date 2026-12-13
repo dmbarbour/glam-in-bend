@@ -140,151 +140,116 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
   mutants re-proving imported failures, sections that never change) and
   what to trim, in order; the agent alone, drafted for the maintainer at
   their request (`cursor-laws.proofs.gate`).
-- [`Interface_2026-11-30.md`](Interface_2026-11-30.md): the interface's
-  representation and the materializer's frontier climb, before
-  `copied-set.serve.kinds.climb`'s law: the laws' "finished" holds of no
-  kernel node but the interface, the climb has no stop at the root, and
-  the options (the interface with an auxiliary port, a finished bit, a
-  stop, key completeness); two reviewers, the agent and Fable; drafted for
-  the maintainer at their request.
-- [`InterfaceFable_2026-11-30.md`](InterfaceFable_2026-11-30.md): the
-  second reviewer's review of the same question, by a Fable sub-agent,
-  kept as written beside `Interface_2026-11-30.md`, which summarizes it.
-
-- [`Refs_2026-11-18.md`](Refs_2026-11-18.md): how references are
-  encoded (statics at port bits `00`, a node's ports at `01` to `11`,
-  the maintainer's question) and how far the laws state the encoding.
-  The second review checked against the source, five findings added.
-  Recommended: laws over a link word that is a `Maybe`, none for a
-  static, first; the encoding decided with `netdata-refs`'s integer
-  tag, before immediates land. Five questions. Drafted for the
-  maintainer.
-- [`RefsFable_2026-11-18.md`](RefsFable_2026-11-18.md): the second
-  reviewer's review of the same question, by a Fable sub-agent, kept as
-  written beside `Refs_2026-11-18.md`, which checks and extends it.
-- [`Splice_2026-11-19.md`](Splice_2026-11-19.md): the splice's frame
-  law, three questions with pros and cons (the fresh nodes, the
-  template's premises, the header's words), the second reviewer's advice
-  checked against the source. Recommended: the fresh nodes a premise
-  now, the allocator's prefix law to discharge it; a template predicate
-  discharged by a law on freeze; the header's words as an exact list. A
-  fault to confirm first: an eraser node at a source's root. Drafted for
-  the maintainer.
-- [`SpliceFable_2026-11-19.md`](SpliceFable_2026-11-19.md): the second
-  reviewer's advice on the same questions, by a Fable sub-agent, kept as
-  written beside `Splice_2026-11-19.md`.
-- [`Freeze_2026-11-21.md`](Freeze_2026-11-21.md): what freeze does, where
-  it sits, what a fully evaluated net becomes, caching and compression;
-  a discussion with the maintainer before the full review of freeze and
-  templates. Their direction: finished trees cached per position, a
-  wholly finished source frozen into its cell's value, early evaluation
-  and net-layer GC finding nets to freeze; a bytecode with stacks the
-  likely frozen form. Six findings; then the full review, the agent's
-  recommendations and the second reviewer's checked against the source
-  (three latent faults, a stale far end a cache must not keep),
-  compared, with an order proposed.
-- [`Erasers_2026-11-21.md`](Erasers_2026-11-21.md): every place an
-  eraser node is treated otherwise than its static, the review
-  `representations-interchangeable` asks for. Plain demand runs eraser
-  events, so copied nodes are not kept from them (X1, correcting the
-  freeze review); a whole freeze of a static root, positioned demand off
-  the interface and freeze's count to fix; the collector's count to
-  measure.
-- [`RingIndex_2026-11-22.md`](RingIndex_2026-11-22.md): a copy's cursors
-  indexed, the designs for the maintainer's discussion: what a serve
-  walks (three walks, not one), the designs compared, where the agent and
-  the second reviewer agree (replace the ring, word 3 naming the
-  situating node, measure first) and differ (the index in the heap's
-  nodes or a value in the data table); option B not low-hanging.
-- [`RingIndexFable_2026-11-22.md`](RingIndexFable_2026-11-22.md): the
-  second reviewer's brainstorm of index designs, kept as written.
-- [`DeadCursorsFable_2026-11-22.md`](DeadCursorsFable_2026-11-22.md): the
-  second reviewer's scouting of forgetting dead cursors (option B), kept
-  as written: not low-hanging.
-- [`Cost_2026-11-22.md`](Cost_2026-11-22.md): instructions against what
-  they buy (`ladder-measure.roi`), first findings on the cursor
-  workload: the machinery around the kernel is the cost, half of it
-  Bend's reference counting on shared values; the core's book a list
-  walked for each lookup, a splice's template a list, values dropped on
-  branches that leave them; the front end a fifth. For the
-  maintainer's direction before anything is trimmed.
-- [`ClimbFable_2026-11-22.md`](ClimbFable_2026-11-22.md): the second
-  reviewer's review of positioned demand's climb
-  (`cells-freeze.sharing.cursors.growth.climb`): sound, but because
-  finished is closed along the climb, not because walks stop at marks
-  (they run to the root); the bound of eight fitted to one term and
-  failing on wider cells, as measured; the climb to a known-finished
-  node or the interface, fuelled by the source's nodes, then marks on
-  every copied kind; laws on finishedness, not on the walk. Kept as
-  written; its prediction checked.
-- [`StacksFable_2026-11-22.md`](StacksFable_2026-11-22.md): the second
-  reviewer's brainstorm on `pairing-overhead.stacks`, a walk of a list
-  built by exponentiation carrying a stack of raises down the list's
-  tail: no simple sound remedy; fusing, reordering and raise-drop
-  cancelling refuted in the model; a control holding its word sound and
-  modelled, days of kernel work; a safety criterion unsettled. Kept as
-  written; its deciding facts checked against the traces.
-- [`RecursionFable_2026-11-21.md`](RecursionFable_2026-11-21.md): the
-  second reviewer's account of why a recursion through a lambda costs
-  interactions quadratic in its depth (`cells-recursion.depth`): one
-  unit drop more a call on the tail's wire, drops never fusing; drop
-  runs in the kernel (`pairing-fusion.drops.kernel`) to cut it six fold,
-  a whole-run crossing to end it. Kept as written; checked against a
-  trace.
-- [`FreezeFable_2026-11-21.md`](FreezeFable_2026-11-21.md): the second
-  reviewer's review of freeze and templates, by a Fable sub-agent, kept
-  as written beside `Freeze_2026-11-21.md`, which checks it.
-- [`IndexPremises_2026-11-23.md`](IndexPremises_2026-11-23.md): the
-  premises of the laws over a copy's index, against the ring-era laws
-  they replaced, for the review before the branch's merge: two lookups
-  stated over the index after a step (F1, F2), the live nodes' distinctness
-  (F3), the frames' regions widened to the tracked nodes (F6), the law
-  check reading `LAWS.bend` alone, 71 laws at the merge (F8); and what
-  the branch did without approval; then, with the second reviewer,
-  eleven proposals ranked (P1 to P11), four proposed before merge.
-  Drafted by the agent.
-- [`IndexPremisesFable_2026-11-23.md`](IndexPremisesFable_2026-11-23.md):
-  the second reviewer's review of the same premises, by a Fable
-  sub-agent, kept as written beside `IndexPremises_2026-11-23.md`, which
-  checks it: the laws do not compose as stated (no conclusion returns the
-  words full or the layout), nothing establishes the invariant, the wire
-  a join makes is stated by no law, three premises implied by others.
-- [`IndexHolistic_2026-11-23.md`](IndexHolistic_2026-11-23.md): the
-  index's merge reviewed whole after it, against `cursors-indexed`: the
-  proofs' generators outside git, one cursor a position not yet a law,
-  a template freeze builds outside the serve's laws, the ring's wording
-  left in the code, the frontier check untested, the materializer no
-  law's subject; the costs holding (run 340); then, with the second
-  reviewer's H1 to H12 checked, seven questions. Drafted by the agent.
-- [`IndexHolisticFable_2026-11-23.md`](IndexHolisticFable_2026-11-23.md):
-  the second reviewer's holistic review of the same merge, by a Fable
-  sub-agent, written apart and kept as written beside
-  `IndexHolistic_2026-11-23.md`.
-- [`Alloc_2026-11-26.md`](Alloc_2026-11-26.md): how the laws manage
-  allocation and the heap's growth (`cursor-laws.alloc`), at the
-  maintainer's request after `LM.ext.ok`'s eight premises. Two reviewers,
-  compared:
-  - the premises are the recorded prefix law
-    (`splice-frame-premises`), three of them redundant;
-  - the layout is arithmetic, given a range the loop's invariant lacks;
-  - a free node is marked by its zero header, which the wiring needs as
-    well;
-  - the host reduces between serves, so the loop closes only with the
-    kernel refinement.
-
-  Five recommendations, five questions; after the maintainer's answers,
-  a second round on the mark, room and who owes it, four questions.
-  Drafted for the maintainer.
-- [`AllocFable_2026-11-26.md`](AllocFable_2026-11-26.md): the second
-  reviewer's review of the same question, by a Fable sub-agent, kept as
-  written beside `Alloc_2026-11-26.md`, which compares the two.
-- [`AllocChoicesFable_2026-11-26.md`](AllocChoicesFable_2026-11-26.md):
-  the second reviewer's second round on the free list's mark, room
-  before a serve, and who owes it, by a Fable sub-agent, kept as written;
-  compared in `Alloc_2026-11-26.md`'s second round.
-
 ## Retired
 
+- `Refs_2026-11-18.md`: how references are encoded and how far the laws
+  state the encoding, with a second reviewer; its laws over a link word
+  in `laws-name-link-words`, built in `cells-freeze.nested.host.repr`
+  with witness heaps built by the kernel's writes, the encoding and its
+  conditions left to `netdata-refs`; last commit 21846a7.
+- `RefsFable_2026-11-18.md`: the second reviewer's review of how
+  references are encoded; its frame laws' repair and model in
+  `laws-name-link-words`, its encoding's arithmetic in `netdata-refs`;
+  last commit 21846a7.
+- `Splice_2026-11-19.md`: the splice's frame law, three questions and a
+  fault at a source's root, with a second reviewer; its decision in
+  `splice-frame-premises`, built as the waypoints of
+  `cells-freeze.nested.host.splice`, the allocator's target in
+  `.host.alloc`, freeze's law as `tpl_ok`, the fault fixed in `pd.v`;
+  last commit 21846a7.
+- `SpliceFable_2026-11-19.md`: the second reviewer's advice on the
+  splice's frame law; in `splice-frame-premises` and `.host.alloc`, its
+  order built as `cells-freeze.nested.host.splice`'s waypoints; last
+  commit 21846a7.
+- `Freeze_2026-11-21.md`: what freeze does and where it goes, a
+  discussion with the maintainer, then the review of freeze and
+  templates with a second reviewer; its decisions in
+  `finished-sources-freeze`, `finished-trees-cached` and
+  `representations-interchangeable`, its steps `cells-freeze.fragments`,
+  `.whole`, `.release`, `.early`, `.melt` and `.format`, its faults
+  fixed (c5eb02a, 3645e29); last commit 21846a7.
+- `FreezeFable_2026-11-21.md`: the second reviewer's review of freeze
+  and templates; its fragment cache in `cells-freeze.fragments`, its
+  whole source built as `.whole`, its release, melt and format in
+  `.release`, `.melt` and `.format`, its obligations as `tpl_ok`; last
+  commit 21846a7.
+- `RecursionFable_2026-11-21.md`: the second reviewer's account of a
+  recursion's quadratic, an unfused unit drop more a call; checked by a
+  trace in `cells-recursion.depth`, its remedy built as
+  `pairing-fusion.drops.kernel` (`drop-runs-fuse`); last commit 21846a7.
+- `Erasers_2026-11-21.md`: every place an eraser node is treated
+  otherwise than its static, as `representations-interchangeable` asks;
+  events at copied nodes refused (`copied-controls-unfused`,
+  `cells-freeze.sharing.cursors.growth.marks`), its three faults fixed
+  (c5eb02a), the collector's count left to `cells-freeze.early`; last
+  commit 21846a7.
+- `RingIndex_2026-11-22.md`: a copy's cursors indexed, designs for the
+  maintainer's discussion; its three walks measured in
+  `cells-freeze.sharing.cursors.index.measure`, the ring replaced by an
+  index in the net's nodes (`cursors-indexed`), the designs weighed in
+  `cells-freeze.sharing.cursors.index`; last commit 21846a7.
+- `RingIndexFable_2026-11-22.md`: the second reviewer's brainstorm of
+  index designs; its walks counted in `.index.measure`, its chosen
+  design built (`cursors-indexed`), its path as `.index.laws`, `.spike`
+  and `.ring`; last commit 21846a7.
+- `ClimbFable_2026-11-22.md`: the second reviewer's review of positioned
+  demand's climb; its bound in
+  `cells-freeze.sharing.cursors.growth.climb`, its count in
+  `.growth.count`, the climb to a mark or the interface built as
+  `.growth.finished`, marks on every copied kind as `.growth.marks`, its
+  laws and mutants in `.growth.law`; last commit 21846a7.
+- `DeadCursorsFable_2026-11-22.md`: the second reviewer's scouting of
+  forgetting dead cursors, not low-hanging; its criteria and polarities
+  in `cells-freeze.sharing.cursors.erased`, dead cursors kept by
+  `cursors-indexed`; last commit 21846a7.
+- `StacksFable_2026-11-22.md`: the second reviewer's brainstorm on a
+  stack of raises down a list's tail; its mechanism and refuted remedies
+  in `pairing-fusion.drops.fixpoint` and `pairing-overhead.stacks`, its
+  word controls built as `.stacks.words`, designed as `.stacks.design`
+  and `.stacks.kernel`; last commit 21846a7.
+- `Cost_2026-11-22.md`: instructions against what they buy, first
+  findings on the cursor workload, in `ladder-measure.roi`; no target,
+  ruled as `cost-as-low-as-feasible`; the book's walks cut in
+  `cells-freeze.templates.apply.store` and `.cheap`, templates made flat
+  in `.cheap.flat`; last commit 21846a7.
+- `IndexHolistic_2026-11-23.md`: the index's merge reviewed whole, with
+  the second reviewer; its findings and the maintainer's answers made
+  the `cursor-laws` plan, its records `generated-outputs-checked-in`,
+  `implementation-errors-stop` and `laws-over-tests`; last commit
+  21846a7.
+- `IndexHolisticFable_2026-11-23.md`: the second reviewer's holistic
+  review of the index's merge; taken by the `cursor-laws` plan
+  (`.sources`, `.materializer.compose`, `.loop.base`, `.index`); last
+  commit 21846a7.
+- `IndexPremises_2026-11-23.md`: the premises of the laws over a copy's
+  index, eleven proposals ranked with a second reviewer; P1 to P4 built
+  in `cells-freeze.sharing.cursors.index.ring.premises`, its records
+  `step-laws-conclude-next-premises` and `laws-files-all-checked`, P5 to
+  P11 in `cursor-laws`; last commit 21846a7.
+- `IndexPremisesFable_2026-11-23.md`: the second reviewer's reading of
+  the same premises; in `.premises.compose`, `.lookups` and `.implied`,
+  and in `cursor-laws.loop`; last commit 21846a7.
+- `Alloc_2026-11-26.md`: how the laws manage allocation and growth, two
+  rounds with a second reviewer; in `cursor-laws.alloc`, built as
+  `.mark`, `.count` and `.guard`, its decisions `free-list-sound`,
+  `laws-across-steps-iterative`, `free-mark-internal` and
+  `collect-before-growth`; last commit 21846a7.
+- `AllocFable_2026-11-26.md`: the second reviewer's first round on
+  allocation and growth; its redundant premises cut in
+  `cursor-laws.loop.shape.next.extend`, its range in
+  `cursor-laws.loop.shape.grow`, its sound list in `free-list-sound`;
+  last commit 21846a7.
+- `AllocChoicesFable_2026-11-26.md`: the second reviewer's second round
+  on the free list's mark and room; in `free-mark-internal`,
+  `cursor-laws.alloc.mark` and `.alloc.guard`, growth kept between steps
+  in `cursor-laws.alloc`; last commit 21846a7.
+- `Interface_2026-11-30.md`: the interface's representation and the
+  frontier climb, with a second reviewer; its ruling
+  `interface-principal-root`, built in `copied-set.serve.kinds.climb` as
+  `.fin`, `.stop` and `.complete`; last commit 21846a7.
+- `InterfaceFable_2026-11-30.md`: the second reviewer's review of the
+  interface and the frontier climb; in `copied-set.serve.kinds.climb`
+  and `interface-principal-root`; last commit 21846a7.
 - `Direction_2026-11-09.md`: the project's direction against the path to
   the product, ten findings and eight recommendations; its decisions in
   `lambdas-lower-to-nets` and `cost-as-low-as-feasible`, its slice built

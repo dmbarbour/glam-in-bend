@@ -311,9 +311,9 @@ one, is tried at `bridge-recursion`.
        copies on `c` cancelling against them one at a time, six
        interactions a control a cell; the stack doubles at each of the
        exponent's seams, n/4 controls on the last n/2 cells (the second
-       reviewer's correction of the agent's first reading,
-       `docs/reviews/StacksFable_2026-11-22.md`). Fusion cannot merge the
-       stack: only a contiguous raise run stands for exactly its units
+       reviewer's correction of the agent's first reading). Fusion cannot
+       merge the stack: only a contiguous raise run stands for exactly
+       its units
        (`fuse-control-runs`). The drop run beside them (`1-49` at n = 64)
        is fused and crossed whole, as built. Remedies:
        `pairing-overhead.stacks`.
@@ -361,8 +361,8 @@ one, is tried at `bridge-recursion`.
      exploration, the maintainer: "Go ahead and unpark") — a stack of raises at mixed indices carried down a
      list's tail, quadratic in a walk of a list built by exponentiation
      (`pairing-fusion.drops.fixpoint`). The second reviewer's account
-     (`docs/reviews/StacksFable_2026-11-22.md`): the stack is a pending
-     shift of the list's tail, an application meeting a LiftC copying
+     (2026-11-22): the stack is a pending shift of the list's tail, an
+     application meeting a LiftC copying
      each control onto its argument, the next cell's; each control costs
      six interactions a cell (crossing the cell's Fn and FnD, the unit
      drop on `c`, two applications, the cancel against its twin); the

@@ -271,9 +271,9 @@ on a `+` value is the fade (F4). The nearest thing is to make the reader
 the owner: the book linear, an entry swapped out for the splice and put
 back (`Array.swap`). Then today's lists, unshared, would be matched
 free and rebuilt cell by cell (an allocation each), or simply be arrays
-(C, with the book its arena). This is C3's original verdict in
-`docs/reviews/Cost_2026-11-22.md` ("an indexed book, an array or map by
-cell number, unshared") carried to templates: one linear world holding
+(C, with the book its arena). This is C3's original verdict in the cost
+review at d34886e ("an indexed book, an array or map by cell number,
+unshared") carried to templates: one linear world holding
 the book, the templates and the sources. It is the largest change, to
 every function that takes `+b: Book`, and the one that removes the
 book's walks too.
@@ -424,8 +424,8 @@ own would be R1's shape, the direct write equal to the copy of
 would take about 5% to 6% off the workloads measured; wide cells half
 that.** Two ways to the figure, which agree:
 
-- *`seq`* (`docs/reviews/Cost_2026-11-22.md`, C1 and C4, at 17e943f):
-  189K instructions an element, 28 nodes spliced, the splice 9.0% of
+- *`seq`* (the cost review at d34886e, C1 and C4, at 17e943f): 189K
+  instructions an element, 28 nodes spliced, the splice 9.0% of
   them with the runtime's work charged to it: 17K an element, 608 a node
   spliced with its links. E2's list copy is 467 a node and link, the
   same order, on templates without table values. E2's saving, 309 a

@@ -38,7 +38,7 @@ and the pending placeholders.
   not by reading the heap as it changes.
 - The port a leave links in its cursor's place (the copy's root port,
   or the eraser) is faceable by `leave_pend`'s `po.all` premise
-  (`port_of_po`; `docs/reviews/IndexPremises_2026-11-23.md`, P3).
+  (`port_of_po`).
 - The situating node's word 1, its static eraser, is not protected: no
   law reads it, and naming it in `port.ok` would single out the
   situating node in every list the faces are stated against. Whether it

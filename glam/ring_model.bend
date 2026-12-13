@@ -184,7 +184,7 @@ def off.pos(ys: List<&2, U32>, +d: Nat, +i: U32) -> Bool:
 # 11, so r + 1 in 00, a node's word 0, while a member is a node's base
 # (bases) and the heap's depth at least 2 (layout), so that a slot keeps
 # a word's low two bits and a member's words 2 and 3 end in 10 and 11
-# (docs/reviews/Refs_2026-11-18.md, Corrections)
+# (laws-name-link-words)
 def port.ok(+M: List<&2, U32>, +d: Nat, +r: U32) -> Bool:
   off.links(M, d, (r + 1 : U32)) && off.pos(M, d, (r + 1 : U32))
 

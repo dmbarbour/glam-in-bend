@@ -400,7 +400,8 @@ From the plans, the library and the log (searches for "fault", "found",
 | the wiring model not the kernel's (`heap-laws-align.statics`) | a review of the laws against the code |
 | an unclamped drop commuting with raising, so `raise_lift_drop` did not pin it (`spike/LAWS.bend:236`) | an audit of witnesses; `lift_lvl_drop` added |
 | `events_as_components` too weak (HeapModel:3470) | a mutation |
-| a copied lift turned into an eraser (Erasers review, X1); a copied fan made linear (07f0d6d) | a review; a measurement build and a search |
+| a copied lift turned into an eraser (526e229); a copied fan made linear
+(07f0d6d) | a review; a measurement build and a search |
 | a join's and a leave's missing frames (`glam/LAWS.bend:484`, "the frame law leave lacked: .host.witness.audit") | an audit of witnesses |
 
 I found no entry where a law's proof failing exposed a fault in code

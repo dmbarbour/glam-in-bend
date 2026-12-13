@@ -190,7 +190,7 @@ def fn_cur() -> T.Tpl:
 
 # a net whose value is void: the eraser alone at the interface, a static
 # once loaded; frozen whole or finished, the eraser again, not the cursor
-# of "nothing finished" (docs/reviews/Erasers_2026-11-21.md, E1)
+# of "nothing finished" (representations-interchangeable)
 def void_root() -> T.Tpl:
   T.Tpl{[T.TN{R.KEraP{}, V.PNone{}}], Nil{}, T.TE{0, 0}, 1}
 

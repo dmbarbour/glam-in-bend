@@ -118,7 +118,7 @@ support, in order:
 2. **`.cheap.count`**, planned: the count a word of the entry, a walk
    less a splice.
 3. **`term_sink` and `ctr_take` by site** (13% each): the values the
-   core carries and drops (the Cost review's C5); a further count by
+   core carries and drops (`ladder-measure.roi`); a further count by
    their callers before any change.
 4. **After the reference-counting discussion, templates owned**: an
    arena of words the run threads (Fable's C), or one linear world, book

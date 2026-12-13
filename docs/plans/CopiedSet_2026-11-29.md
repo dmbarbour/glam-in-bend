@@ -404,10 +404,10 @@ tree's crossings).
       - `copied-set.serve.kinds.climb` — built 2026-12-02 — a climb done
         stops at a node whose principal faces a key the index finds, so
         that its tree is served as a value's is. S to M. Reviewed
-        2026-11-30 before its law, at the maintainer's request
-        ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
-        with Fable's): the laws' `FM.fin` holds of no kernel node but
-        the interface (the root's principal faces the interface's port
+        2026-11-30 before its law, at the maintainer's request, by two
+        reviewers, the agent and Fable: the laws' `FM.fin` holds of no
+        kernel node but the interface (the root's principal faces the
+        interface's port
         0, which the model's step refuses), so the laws premised on it
         say nothing of serves beneath the root; the climb has no stop at
         the root. Ruled 2026-11-30 (`interface-principal-root`): the
@@ -453,8 +453,7 @@ tree's crossings).
           finished start) waits for `.complete`, which reasons over the
           source's heap anyway. The interface test is redundant on kernel
           heaps (the interface's one port, 28, has port bits 0) and kept
-          for the laws' two-port layout and for option 1 should it come.
-          S.
+          for the laws' two-port layout, as for a root on port 1. S.
         - `copied-set.serve.kinds.climb.complete` — built 2026-11-30 —
           key completeness, so that the climb meets a key. A predicate
           of its own, `FM.cs.comp`, beside `FM.cs.inv`, not within it:
@@ -1059,8 +1058,13 @@ tree's crossings).
         (spike/GROW_MUTANTS.txt).
     - `copied-set.laws.bundles` — tentative — the bundles through the laws
       that state them (the maintainer, 2026-12-05: "Put remainder on
-      docket, tentative future plan"), after `FM.src.ok`'s trial on
-      `tpl_iface`: the source's in the 23 laws of KINDS, WALK, COPIED and
+      docket, tentative future plan"), and `hhd`, a fact of the depth
+      alone that 23 laws take (`KMd.off.words(KMd.hdr_words(), d,
+      P.at_fh())`), each caller discharging it through slots, stated as a
+      bound on `d` (`hdr_apart`) so that one lemma discharges it
+      everywhere, after growth too (found 2026-11-23); after `FM.src.ok`'s
+      trial on `tpl_iface`: the source's in the 23 laws of KINDS, WALK,
+      COPIED and
       CARRY that still state its nine premises, 8 binders saved in each; a
       host's bundle (`serve_pend`'s premises) in about 15 laws of SERVE,
       LOOP and CARRY. Each proof's entry rewritten to carry the bundle to

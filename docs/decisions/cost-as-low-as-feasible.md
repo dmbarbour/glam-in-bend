@@ -2,9 +2,9 @@
 
 `cost-as-low-as-feasible` · maintainer · rev f5b5927
 
-**Context.** The cost review (`docs/reviews/Cost_2026-11-22.md`,
-`ladder-measure.roi`) found the cursor workload at about 7,600
-instructions an interaction against the kernel's 590 to 940, and the
+**Context.** A review of cost (`ladder-measure.roi`) found the cursor
+workload at about 7,600 instructions an interaction against the kernel's
+590 to 940, and the
 agent proposed setting a target per interaction once the first trims
 were measured.
 

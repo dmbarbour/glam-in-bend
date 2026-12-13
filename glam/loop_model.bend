@@ -35,8 +35,8 @@ def tl(L: List<&2, U32>) -> List<&2, U32>:
 # the free list's tracked prefix F, chained after it, none twice and
 # none of the tracked nodes N, in range (RG.nodes.in), so laid out apart
 # from them (bases_apart), no live node's faced port linking into them,
-# each its own base, past the header; the
-# kernel's to discharge (kernel-refine; docs/reviews/Alloc_2026-11-26.md)
+# each its own base, past the header; the kernel's to discharge
+# (kernel-refine; laws-across-steps-iterative)
 def ext.ok(+v: List<&2, U32>, +d: Nat, +s: U32, +I: IM.Ix, +L: List<&2, U32>, +F: List<&2, U32>, +N: List<&2, U32>, +E: List<&2, U32>) -> Bool:
   KMd.chain(List.append(&2, U32, F, E), v, d, KMd.word(v, d, P.at_fh())) && (RG.distinct(E) && (RG.none.in(E, N) && (RG.px.off(L, v, d, L, E) && (RG.bases(E) && (KMd.past(E, d) && (RG.nodes.in(E, d)))))))
 

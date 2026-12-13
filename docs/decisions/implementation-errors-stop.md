@@ -7,9 +7,8 @@ them corruption detected for free (`corruption-reported-when-cheap`) and
 an index insert meeting its own key. The count was read only when a
 cell's value was forced or the run ended. So a serve that met corruption
 went on: the crossings continued, the serve returned as if whole, and
-the core could read a half-made cursor's words before anything
-reported it (`docs/reviews/IndexHolistic_2026-11-23.md`; the second
-reviewer's H7).
+the core could read a half-made cursor's words before anything reported
+it.
 
 **Decision.** The maintainer (2026-11-23), asked whether a serve should
 stop at the first error it reports: "Yes. We won't push through glam

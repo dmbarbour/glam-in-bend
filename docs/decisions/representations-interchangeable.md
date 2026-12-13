@@ -4,13 +4,12 @@
 
 **Context.** An eraser is held two ways: an allocated eraser node, or a
 static in the link word of the port it faces (`static-links-count-as-nodes`,
-`erasure-at-write`). The freeze review found code that tells them apart:
+`erasure-at-write`). A review of freeze found code that tells them apart:
 positioned demand serves an eraser node as the static only at the
 interface, so elsewhere the eraser's tree is frozen as a value and falls
-outside the serve's laws (`docs/reviews/Freeze_2026-11-21.md`, C1), and
-a whole freeze of a net whose root is a static gives a cursor instead of
-the eraser (B1). The agent put the first to the maintainer as a question
-about one function.
+outside the serve's laws, and a whole freeze of a net whose root is a
+static gives a cursor instead of the eraser. The agent put the first to
+the maintainer as a question about one function.
 
 **Decision.** The maintainer (2026-11-21): "it should always be valid to
 transform equivalent representations (modulo reflection) in context,

@@ -5,11 +5,10 @@
 **Context.** A function-valued cell keeps its net live as a source, each
 use copying from it (`copy-reduced-function-nets`). A source stays live
 for the run: nothing frees it or freezes it again, even once nothing is
-left to reduce (`docs/reviews/Freeze_2026-11-21.md`, F2). A net with no
-active pair and no vicious circle is finished wherever its interface
-reaches, so freezing its finished part leaves no cursor (the same
-review, F4): "a net freezes only insofar as nothing is left to reduce"
-(`copy-reduced-function-nets`).
+left to reduce. A net with no active pair and no vicious circle is
+finished wherever its interface reaches, so freezing its finished part
+leaves no cursor: "a net freezes only insofar as nothing is left to
+reduce" (`copy-reduced-function-nets`).
 
 **Decision.** The maintainer (2026-11-21): "When a source is wholly
 finished, its cell should reduce to an evaluated value, a frozen net

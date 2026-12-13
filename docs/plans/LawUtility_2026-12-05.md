@@ -112,5 +112,8 @@ mutants between.
     `freeze_frame` comment and its proof's on the marks;
     FREEZE_PROOF's copies of the mark lemmas replaced by MARK_PROOF's
     (`wk.rkm` = `MP.mk`). S.
-  - `law-utility.onenet` — tentative — the one-net path keeps the
-    copied set's contract (U3, N4). M.
+  - `law-utility.onenet` — tentative — the one-net path keeps the copied
+    set's contract (U3, N4). M. Its frontier check is written twice,
+    `sv1.` beside `sv.`, the two paths twins: written once as a
+    template, the one-net path would carry the two-net path's laws
+    (found 2026-11-23).

@@ -9,15 +9,15 @@ edits of the `cursor-laws.records.stale` read).
 
 ### History
 
-- The question came from the splice's frame law. The first review
-  (`docs/reviews/Splice_2026-11-19.md`, Q2, lines 131-148) set a law on
-  freeze (a) against a check where templates enter (b), and recommended
+- The question came from the splice's frame law. The first review (the
+  splice review at ae35b82, Q2, lines 131-148) set a law on freeze (a)
+  against a check where templates enter (b), and recommended
   both, each for its own producer: "for the compiler's templates, which
   do not pass through the serve, a check at `book.tk` marked a stopgap
   until `S.splice` gets a law of its own". The second reviewer said the
-  same and gave the shape (`docs/reviews/SpliceFable_2026-11-19.md`
-  Q2.4, lines 301-304: "once per module, negligible, refusing with a
-  `BkErr`"; Q2.6, lines 333-337: "mark it a stopgap under direction 1,
+  same and gave the shape (its review at 3786d2d, Q2.4, lines 301-304:
+  "once per module, negligible, refusing with a `BkErr`"; Q2.6, lines
+  333-337: "mark it a stopgap under direction 1,
   to be replaced by a law over `lower.bend`'s `size` counter").
 - The maintainer (2026-11-19): "We'll go with the recommended options".
   Commit `a14054a` recorded it. The record then read: "for the
@@ -127,9 +127,9 @@ stay unchecked until a law on lowering covers them?"
 
 ### History
 
-- `cursor-laws.alloc`'s second round (`docs/reviews/Alloc_2026-11-26.md`;
-  the second reviewer's C5, `docs/reviews/AllocChoicesFable_2026-11-26.md:161-190`)
-  asked whether laws may rely on "a free node's header is 0". C5 found
+- `cursor-laws.alloc`'s second round (the allocation review at 553dbb9; C5,
+  `AllocChoicesFable_2026-11-26.md:161-190` at e8516c1) asked whether laws may
+  rely on "a free node's header is 0". C5 found
   the mark "spelled once in a model, inline" (`spike/wired_model.bend:22`)
   and no law saying it of the free list.
 - The maintainer (2026-11-26): "I'm not fond of assuming the 0
@@ -277,22 +277,23 @@ is tied to the name by a law?"
   to build the bitmap first; the agent withdrew that order
   (`cells-freeze.nested.self`), on the belief that
   sources run no events.
-- 2026-11-21: that belief was wrong. The erasers review's X1
-  (`docs/reviews/Erasers_2026-11-21.md:18-29`): "Plain demand runs
-  eraser events ... `copied-nodes-untouched`'s 'no eraser event modifies
+- 2026-11-21: that belief was wrong. The erasers review's X1 (at
+  526e229, lines 18-29): "Plain demand runs eraser events...
+  `copied-nodes-untouched`'s 'no eraser event modifies
   a marked node' is not built, and the marks are built for controls
   alone". The fix reused the controls' header mark for events
   (`ev.ctl_marked`, `ev.at`, `spike/knet.bend:731-748`, whose comment
   ends "Other kinds wait on a mark of their own"). The freeze review's
-  B3 said the same of the record (`FreezeFable_2026-11-21.md:776-792`).
+  B3 said the same of the record (FreezeFable at 3786d2d, lines
+  776-792).
 - 2026-11-22 on: the climb review recommended "marks on every copied
-  kind, as `copied-nodes-untouched` already rules"
-  (`ClimbFable_2026-11-22.md:271-296`), which became the step
-  `cells-freeze.sharing.cursors.growth.marks`, tentative
+  kind, as `copied-nodes-untouched` already rules" (at 2456fb4:271-296),
+  which became the step `cells-freeze.sharing.cursors.growth.marks`,
+  tentative
   (`docs/plans/Cells_2026-11-09.md:619-625`). The copied-set plan keeps a
   ghost set where the marks would be (`CopiedSet_2026-11-29.md`, Open:
   "the marks `copied-nodes-untouched` plans"); the interface review
-  notes it again (`InterfaceFable_2026-11-30.md:329-331`).
+  notes it again (`InterfaceFable_2026-11-30.md:329-331` at 8fd2945).
 
 ### How record and repository came to differ
 
@@ -390,9 +391,9 @@ fusion should read it too or keep the header bit.
 ### History
 
 - The record was written once, in `d34886e` (2026-11-22), and not
-  changed since. Its Decision is the maintainer's sentence answering
-  the cost review's proposed target (`docs/reviews/Cost_2026-11-22.md`,
-  "No target", line 84; `ladder-measure.roi`).
+  changed since. Its Decision is the maintainer's sentence answering the
+  cost review's proposed target (at d34886e, "No target", line 84;
+  `ladder-measure.roi`).
 - The 10% comes from the direction review, thirteen days earlier
   (`b1d0be5`, 2026-11-09). On "the threshold below which kernel tuning
   waits" (Recommendation 4) the maintainer answered: "**Push several

@@ -742,8 +742,8 @@ def ev.at.k(~S: Type, ~note: S -> @+x:U32 -> @+y:U32 -> S, ~room: S -> @+n:U32 -
 # modifies a node a copy took, the eraser left in the link word, as
 # strategies that run no events leave it (copied-nodes-untouched); plain
 # demand runs events in a source, and one turned a copied lift into an
-# eraser (docs/reviews/Erasers_2026-11-21.md, X1), another a copied fan
-# linear (cells-freeze.sharing.cursors.growth.marks).
+# eraser (copied-controls-unfused), another a copied fan linear
+# (cells-freeze.sharing.cursors.growth.marks).
 def ev.at(~S: Type, ~note: S -> @+x:U32 -> @+y:U32 -> S, ~room: S -> @+n:U32 -> S, ok: Bool, h: P.H, st: S, ws: List<&2, U32>, +a: U32, +b: U32, +ha: U32, +hb: U32, +p: U32) -> Ev<S>:
   ev.at.k(~S, ~note, ~room, ok && Bool.not(P.cmarked(ha)), h, st, ws, a, b, ha, hb, p)
 

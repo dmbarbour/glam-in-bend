@@ -55,8 +55,8 @@ it alone taught. Add to this file what a new proof teaches.
   the loader links the root to the interface's principal, and nine laws
   premised on a finished parent said nothing of a serve beneath the root
   for weeks (`interface-principal-root`,
-  `docs/reviews/Interface_2026-11-30.md`). The witnesses hid it, laid out
-  by hand in the model's shape, not the loader's. A closed law over the
+  `copied-set.serve.kinds.climb.fin`). The witnesses hid it, laid out by
+  hand in the model's shape, not the loader's. A closed law over the
   constructor's output (`loaded_root_fin`, `KN.load` of a small
   template) costs `{==}`, and a mutant reverting the model fails it.
   Lay a witness's heap out by the constructor too (`glam/witness_nets.bend`,
@@ -393,8 +393,8 @@ it alone taught. Add to this file what a new proof teaches.
   ones plus one wraps to the head; it holds of every static, because
   `bases` and `layout`, conjuncts beside it, make a member's words 2 and
   3 end in `10` and `11` and a static's `r + 1` ends in `00`
-  (`docs/reviews/Refs_2026-11-18.md`, Corrections). What a predicate's
-  other conjuncts give decides what a change to one of them changes.
+  (`laws-name-link-words`). What a predicate's other conjuncts give
+  decides what a change to one of them changes.
 - **A step whose middle does not reduce is crossed by a lemma over its
   result.** The value table's put matches on a word it reads
   (`dt_put`), so it never reduces over symbolic words, and the pair it

@@ -1,6 +1,7 @@
-# authoring aid (cells-freeze.sharing.cursors.index.ring.premises.implied,
-# IndexPremises P3): glam/PROOF.bend imports the alignment lemmas of
-# align/ALIGN.bend, checked there, rather than holding copies of them
+# authoring aid
+# (cells-freeze.sharing.cursors.index.ring.premises.implied):
+# glam/PROOF.bend imports the alignment lemmas of align/ALIGN.bend,
+# checked there, rather than holding copies of them
 # (cursor-laws.proofs.shared.align): a static port's link word off a
 # base's words 2 and 3 at a depth of 2 or more (st_off, d2), port_of_po,
 # faces_fresh, po_static, dyn_one, which the leave's stages call as AL's;

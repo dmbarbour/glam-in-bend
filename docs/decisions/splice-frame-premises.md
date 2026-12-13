@@ -8,9 +8,7 @@ does not make: that the fresh nodes it pops are free, apart and past the
 net's header; that the template's links name nodes and ports in range;
 and which header words a value or an error
 writes. Three questions on where each fact comes from, with options,
-pros and cons, and a fault found on the way
-([`Splice_2026-11-19`](../reviews/Splice_2026-11-19.md), with the second
-reviewer's advice beside it).
+pros and cons from two reviewers, and a fault found on the way.
 
 **Decision.** The maintainer (2026-11-19): "We'll go with the
 recommended options, including reproduction of the fault. We should

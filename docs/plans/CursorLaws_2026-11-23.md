@@ -1,10 +1,9 @@
 # The cursors' laws after the index's merge
 
-`cursor-laws` steps: what the holistic review of the index's merge found,
-ordered as the maintainer's answers direct
-(`docs/reviews/IndexHolistic_2026-11-23.md`, its second reviewer's
-`IndexHolisticFable_2026-11-23.md`). Drafted at the maintainer's request,
-a rough plan (2026-11-23: "Ordering is up to you. Prepare a rough plan.
+`cursor-laws` steps: what the holistic review of the index's merge found
+(2026-11-23, two reviewers), ordered as the maintainer's answers direct.
+Drafted at the maintainer's request, a rough plan (2026-11-23: "Ordering
+is up to you. Prepare a rough plan.
 Partition, merge, reorder tasks where it makes sense."). Work proceeds in
 this order unless the maintainer reorders it.
 
@@ -27,8 +26,8 @@ law first. We can back off if it's impractical."
    since it measures what it changes.
 3. `cursor-laws.dup`: the decision's own law, of the index alone.
 4. `cursor-laws.materializer`: the materializer under laws, with the
-   root's laws composed of laws (`crossings_look`, carried here from the
-   premises review) and the template freeze builds when nothing has
+   root's laws composed of laws (`crossings_look`, carried here from
+   `.premises.later`) and the template freeze builds when nothing has
    finished.
 5. `cursor-laws.noself`, at `.materializer`'s end: the kernel's law
    that no port of a net faces itself, so that the frontier's check
@@ -68,8 +67,8 @@ own plan if it grows) and `.frame.adopt` (after it and
 `.proofs.shared.model`, `.proofs.imports.rules`, `.proofs.bridge`) are
 taken only if the gate's times call for them.
 
-Merged: `crossings_look` into `.materializer`; F3 into `.materializer`;
-the measurement (H4) into `.stop`. The premises review's P5 to P11
+Merged: `crossings_look` and the empty template into `.materializer`;
+the measurement into `.stop`. Proposals P5 to P11
 (`cells-freeze.sharing.cursors.index.ring.premises.later`) are spread
 over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
 
@@ -77,8 +76,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
 
 - `cursor-laws` — built 2026-12-05, the arc closed (`.alloc.collect`,
   `.frame.adopt` planned past it) — the steps below.
-  - `cursor-laws.sources` — built 2026-11-23 — the proofs' generators
-    in git (F1, H1), `glam/proofgen/` (its README).
+  - `cursor-laws.sources` — built 2026-11-23 — the proofs' generators in
+    git, `glam/proofgen/` (its README).
     - `cursor-laws.sources.commit` — built 2026-11-23 — 26 Python
       stages moved from `results/index_bits/` with `regen.sh`, now
       `glam/proofgen/regen.sh`, its paths made the repository's own by
@@ -110,7 +109,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       --check`, a generator kind `check`; the run takes about 2 s, so
       no kept pass is needed.
   - `cursor-laws.stop` — built 2026-11-23 — implementation errors stop
-    the run (`implementation-errors-stop`; H7).
+    the run (`implementation-errors-stop`).
     - A serve's completed ends read both nets' error counts
       (`frame.ok`, `frame.ok1` in `glam/core.bend`, as `cell.done`
       reads the host's), and a count above 0 stops the run with "the
@@ -125,10 +124,10 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `insert_tree`'s premise to every caller.
     - Measured: 52 instructions a serve, +0.05% on `seq` and `deep` at
       every size from 100 to 1,600 (store run 341 against run 340, the
-      merged code's, now cited in `cursors-indexed`).
+      merged code's).
   - `cursor-laws.dup` — built 2026-11-23 — one cursor a position as a
-    law (F2, H3; P9, P8), investigated first, backed off if impractical.
-    `insert_dup` merged (9f00bcd, approved); `cxs_start` on the side
+    law, investigated first, backed off if impractical. `insert_dup`
+    merged (9f00bcd, approved); `cxs_start` on the side
     branch `cursor-laws-cxs`, for approval at its merge.
     - `insert_dup`, built 2026-11-23: an insert meeting its own key
       equals the heap with one error counted
@@ -165,7 +164,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       positions of copied trees' boundaries not yet joined, so that no
       serve meets its own.
   - `cursor-laws.materializer` — built 2026-12-04 — the materializer's
-    composition under laws (`laws-over-tests`; F6, H2, F3). M to L.
+    composition under laws (`laws-over-tests`). M to L.
     - `cursor-laws.materializer.compose` — built 2026-11-24 — on the
       side branch `cursor-laws-serve`. The copy, its crossings and the
       root's leave moved unchanged into `glam/serve.bend` (`SC.serve`),
@@ -224,8 +223,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       obligations to the serve's laws, as laws of freeze: a
       materialization's template meets `SM.tpl.ok`, `SV.copy.ok` and
       `SV.root.ok`, its crossings at distinct positions (from `.dup`).
-      F3 was read out 2026-11-24, and needs no widening. The template
-      freeze builds when nothing has finished is never served by the
+      Read out 2026-11-24, needing no widening: the template freeze
+      builds when nothing has finished is never served by the
       copy: the materializer freezes a tree only at a node positioned
       demand found finished (`PdValue`) or a climb reached
       (`glam/materialize.bend`, `materialize`'s two calls), so that a
@@ -421,8 +420,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           is the listed nodes' port positions distinct as one list
           (`FM.ports`: `b + 0`, `b + 1`, `b + 2` per base), so its proof
           has no word arithmetic, and `b + p` stays out of its text. That
-          is the encoding's nearest point: the references review puts a
-          port's reference at `b + p + 1` under statics at `00`.
+          is the encoding's nearest point: statics at `00`
+          (`netdata-refs`) put a port's reference at `b + p + 1`.
           - The template's argument moves from port to port (`~nx`). No
             invariant at one fixed argument can tell two ports' pushes
             apart.
@@ -1330,11 +1329,11 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       is reverted or justified.
     - M.
   - `cursor-laws.loop` — built 2026-12-02 — the invariant established
-    and kept across serves (F7, H5).
+    and kept across serves.
     - `cursor-laws.loop.base` — built 2026-11-25 — `.code` and
-      `.situate`. As planned: the first use made through
-      `R.cursor` on an empty index (H8). `situate_pend` (P6): a fresh
-      situating node is an empty index, and `cursor_pend` the base case.
+      `.situate`. As planned: the first use made through `R.cursor` on
+      an empty index. `situate_pend` (P6): a fresh situating node is an
+      empty index, and `cursor_pend` the base case.
       S to M, measured on the sharing families.
       - `cursor-laws.loop.base.code` — built 2026-11-25 — the core's
         first use (`use.situ`, `glam/core.bend`) writes the situating
@@ -1838,9 +1837,9 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
           and the faced ports' link words off `E`'s nodes, with the free
           list's chain over `F ++ E`, each its own base, past the header;
           with `bases_app`, `past_app`, `pxoff_app`. Cut 2026-11-26 from
-          eight conjuncts to five on `cursor-laws.alloc`'s review (its
-          second reviewer's F5): `F ++ E` distinct and `E` none of the
-          live nodes nor `s` nor the index's follow from the layout and
+          eight conjuncts to five (`cursor-laws.alloc`): `F ++ E`
+          distinct and `E` none of the live nodes nor `s` nor the
+          index's follow from the layout and
           the invariant's sub-lists (`SP.lay_dist`, `SP.none_of_dist`,
           `GP.none_sub`, `GP.sub_has`, `dist_app`). Named by no
           mutation: every fact it concludes over the grown lists is a
@@ -1889,15 +1888,14 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       `GP.lvfr.k`, from `join_keeps`' and `leave_keeps`' generators),
       then the link's own writes (`JP.lk`, `LA.get_set_same`,
       `LA.get_set_other`); the faced ports named by binders with their
-      equations, so that the premises read as the review drafted them.
-      By `results/grow/gen_wires.py`. Their mutants, a join linking y's
+      equations, so that the premises read as first drafted (P7). By
+      `results/grow/gen_wires.py`. Their mutants, a join linking y's
       port one word on and a leave linking one word past p, refuted by
       witnesses on `glam/witness.bend`'s heaps, which glam/LOOP_PROOF.bend
       now imports.
   - `cursor-laws.alloc` — built 2026-12-04, `.collect` planned and
-    `.sound` tentative past the arc — reviewed 2026-11-26
-    (`docs/reviews/Alloc_2026-11-26.md`, the second reviewer's
-    `AllocFable_2026-11-26.md`); five questions to the maintainer.
+    `.sound` tentative past the arc — reviewed 2026-11-26 by two
+    reviewers, the agent and Fable; five questions to the maintainer.
     Found:
     - `LM.ext.ok` is the prefix law `splice-frame-premises` recorded,
       and three of its conjuncts are a fourth said again;
@@ -1918,18 +1916,29 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     make room first, but I also think the laws should be ambivalent
     where feasible"), and who owes the room, a second round of pros and
     cons with recommendations, two reviewers again, weighing simplicity,
-    extensibility, modularity and runtime performance.
-    The second round (2026-11-26, `AllocChoicesFable_2026-11-26.md`
-    beside): the mark named once (`KMd.free_at`, `KMd.used_at`), the
-    sound list over it at a head given as an argument; room a premise of
+    extensibility, modularity and runtime performance. The second round
+    (2026-11-26, two reviewers again): the mark named once
+    (`KMd.free_at`, `KMd.used_at`), the sound list over it at a head
+    given as an argument; room a premise of
     every step law, growth stated once as `grow_more`'s law; room made
     first by the materializer's guard at `mz.fz.t`, on a measurement.
+    Why growth stays between steps (the second round): the step laws
+    take room as a premise (`hl` with the chain), so they hold whether
+    or not the code would have grown, and growth composes between any
+    two steps a law covers, by `grow_more`'s law and an invariant kept
+    at d + 1. Not within a pass: the node pass names its nodes by one
+    chain from the heap it starts on, and nodes past a doubling are on
+    no such chain; the splice's write list cannot be exact both for a
+    pass that grows (the capacity, the head, each new node's link) and
+    for one that does not; an insert between crossings would want a
+    growth law at every pending state. Nor over a whole serve, the two
+    codes taking different nodes. So room is made first (`.guard`).
     Found on the way: a template may carry the free kind, whose header
     reads free (C6); a serve that cannot grow writes over the interface
     before the run stops (C3); no glam net keeps a reserve. Four
-    questions to the maintainer, answered the same day (the review's
-    last section; `free-mark-internal`, `collect-before-growth`). Its
-    sub-steps, ordered:
+    questions to the maintainer, answered the same day
+    (`free-mark-internal`, `collect-before-growth`; two more in
+    `.guard`). Its sub-steps, ordered:
     - `cursor-laws.alloc.mark` — built 2026-11-26 — on the side branch
       `cursor-laws-alloc-mark`:
       - `KMd.free_at` and `KMd.used_at` in `spike/kmodel.bend`, the
@@ -2283,8 +2292,14 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       mark and the primitives' laws (a pop, a free, `grow.done`,
       `grow_more`), before `kernel-refine.align`; with `.mark`'s moved
       pieces: a node made with a kind in use reads in use, and a
-      template's nodes of kinds in use (C6).
-    The growth law and the range are `cursor-laws.loop.shape.grow`'s,
+      template's nodes of kinds in use (C6); with them, the index's
+      realization asking a leaf's header to be a cursor's, not only no
+      branch's (`IM.tr.real`), so that the kind the serve dispatches on
+      is kept by the invariant, not trusted; and `HEAP_LAWS`' three
+      allocation laws (`node_keeps`, `node_next`, `node_index`) stated
+      through `KMd.at_idx`, which owns the link's encoding elsewhere
+      (found 2026-11-23 and 11-26). The growth law and the range are
+      `cursor-laws.loop.shape.grow`'s,
     narrowed to `grow_more` between steps.
     Recommended in round one: `LM.ext.ok` cut to five conjuncts before
     `.loop.shape.next` merges (done 2026-11-26, and `serve_next`'s
@@ -2360,9 +2375,8 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
       (`cursor-laws.alloc.collect`). Each measured against its
       step-by-step form when built; one found dearer recorded with why.
   - `cursor-laws.index` — built 2026-12-04 — the index's laws by
-    disposition, as `.retire`'s were (H6, H9, H12), at the review's
-    proposal (docs/reviews/IndexHolisticFable_2026-11-23.md). 55 laws, 54
-    after `at_first`:
+    disposition, as `.retire`'s were, at the merge review's proposal. 55
+    laws, 54 after `at_first`:
     - Used by a proof downstream: 44, through glam/PROOF.bend, SERVE,
       JOIN (by its generators), LOOP, COPIED and MATERIALIZE. Standing
       alone, each for a reason: `ne_found`, the insert's scan of two
@@ -2396,7 +2410,7 @@ over `.dup` (P8, P9) and `.loop` (P5, P6, P7, P10, P11).
     - Branches, which no port reaches, stated in `cursors-indexed`'s
       consequences: a sweep or mark from the ports must reach the tree
       through the situating node.
-    - H4: the six- and eight-head families again
+    - The six- and eight-head families again
       (`results/measure/climb/heads.py`, store run 364): 477K and 468K
       an element at 100 and 400 for six heads, 587K and 576K for eight,
       the record's figures within 0.2% and linear; so `ds.run`'s second

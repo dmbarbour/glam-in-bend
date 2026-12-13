@@ -468,9 +468,22 @@ named, and marked there when a rung is built.
       positioned demand, the core's frames). The review: where each
       element's instructions go, by layer; what each layer's work buys
       against what it costs; what can be trimmed, cached or left out;
-      and what a target per interaction should be (none: the
-      maintainer, `cost-as-low-as-feasible`). First findings,
-      2026-11-22: `docs/reviews/Cost_2026-11-22.md` (C1 to C7).
+      and what a target per interaction should be (none: the maintainer,
+      `cost-as-low-as-feasible`). First findings, 2026-11-22: `seq` at
+      1,600 elements, 17e943f, perf by call graph, the runtime charged
+      to the Bend function above it (`results/measure/roi/`, out of
+      git). The core 31.6%, the front end 23.3%, demand's walk 11.0%,
+      the splice 9.0%, materialize 8.6%, freeze 7.1%, the interactions
+      near 20K of 189K: the machinery around the kernel is the cost.
+      Half of all instructions are Bend's reference counting
+      (`term_drop`, `span_fade`, `rfc_wrap`), matches on shared
+      constructors and drops of what a branch leaves. Its sites: the
+      book, a list walked for each lookup (12%), to be indexed and
+      unshared; a splice's walk of its shared template (6.4%), templates
+      flat or owned; whole values dropped on branches that leave them
+      (the core's ending, materialize's pieces, 6.7%), for an audit of
+      the core's records for fields carried unused. Then demand's walk
+      measured again.
     - `ladder-measure.workload` — tentative — a workload nearer what
       glam is for than the capstone. The maintainer (2026-11-09): the
       direct-style hello world "is perhaps the closest, though even that's

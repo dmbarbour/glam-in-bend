@@ -8,9 +8,8 @@ placeholders' invariant. Each concluded the invariant alone, though the
 next step's premises also ask the words full and, after the copy, the
 map full and the tracked nodes after laid out apart, each its own base.
 The proofs had these facts, so that the laws composed only inside the
-proof files (`docs/reviews/IndexPremises_2026-11-23.md`, P1; the second
-reviewer's A1). The review proposed laws beside each step for them
-(`_full`, `copy_lay`).
+proof files. A review of the premises proposed laws beside each step for
+them (`_full`, `copy_lay`).
 
 **Decision.** The maintainer (2026-11-23), asked to approve the merge
 with each step law's conclusion widened instead: "Approved." One law a

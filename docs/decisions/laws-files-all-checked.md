@@ -9,7 +9,7 @@ only from files named `LAWS.bend`, while glam's laws had spread to files
 beside their proofs (`glam/INDEX_LAWS.bend`, `JOIN_LAWS.bend`,
 `SERVE_LAWS.bend`, `SPLICE_LAWS.bend`; `spike/HEAP_LAWS.bend`): a trial
 merge of the index's branch asked trailers for 25 of the 71 laws it
-changes (`docs/reviews/IndexPremises_2026-11-23.md`, F8).
+changes.
 
 **Decision.** The maintainer (2026-11-23), asked whether the check
 should read every `*LAWS.bend`, main's history then rechecked against

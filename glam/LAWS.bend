@@ -83,9 +83,10 @@ law cursor_head:
   {Pair.snd(P.H, U32, P.rd(R.cursor(P.H{KM.MG{w}, a}, s, x, src, neg), x)) == P.hd2(18, R.cur.form(neg), 0) : U32}
 
 # LAW: the serve's first pending placeholder x made a cursor keeps the
-# pending placeholders' invariant over the index (RG.px.ok) and the words
-# full, what the next step asks (IndexPremises P1): x put in the index at its position src, absent from it (one cursor a position), the
-# put's branch, in a tree, the free list's first node b (the list's first
+# pending placeholders' invariant over the index (RG.px.ok) and the words full,
+# what the next step asks: x put in the index at its position src, absent from
+# it (one cursor a position), the put's branch, in a tree, the free list's first
+# node b (the list's first
 # nodes IM.ix.take(I, b, F) before, F after); every node a serve touches
 # in N, laid out apart, each its own base
 # (cells-freeze.sharing.cursors.index.ring.inv).
@@ -185,9 +186,9 @@ law cross_pend:
 # premises at every step (RG.cxs.ok): each crossing that makes a cursor
 # finds its position absent and a node for its branch, keys leaving only
 # through a join's removal and entering only at an earlier crossing's
-# position (cxs_ab and cxs_room of the IndexPremises review, P8; the
-# CursorLaws plan's cursor-laws.dup). Over the model alone: whether
-# freeze's crossings are such is not claimed.
+# position (cxs_ab and cxs_room, joined in the CursorLaws plan's
+# cursor-laws.dup). Over the model alone: whether freeze's crossings are
+# such is not claimed.
 # Record: cursors-indexed
 # Record: serve-premises-over-index
 law cxs_start:
@@ -382,7 +383,7 @@ law crossings_keeps:
 # nodes, the free list's first nodes c and the parent the removal frees
 # (cells-freeze.sharing.cursors.index.ring.leave). That the live nodes
 # may face p (RG.port.ok) follows, the nodes laid out apart and their own
-# bases (port_of_po; IndexPremises P3).
+# bases (port_of_po).
 # Record: copy-reduced-function-nets
 # Record: cursors-indexed
 # Record: copy-links-two-way
@@ -413,9 +414,9 @@ law leave_pend:
 # its place (R.leave(h, P.era(), c): the materializer's erasing site)
 # keeps the pending placeholders' invariant over the index and the words
 # full, as leave_pend has it: a static has no link word, so that the
-# port's premise holds of the eraser by computation (po_static;
-# IndexPremises P3). Not claimed: the leave's frame, leave_keeps': a
-# static written a "link word" (the mutant leave_links_static) leaves
+# port's premise holds of the eraser by computation (po_static). Not
+# claimed: the leave's frame, leave_keeps': a static written a "link
+# word" (the mutant leave_links_static) leaves
 # this invariant whole.
 # Record: copy-reduced-function-nets
 # Record: cursors-indexed

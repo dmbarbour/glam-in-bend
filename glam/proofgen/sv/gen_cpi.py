@@ -587,7 +587,7 @@ CPF=[f'RG.px.ok({V1}, d, s, I, {PLS}, {Lp}, F, {Mp})', f'AD.full(U32, {W1}, d)',
 sec4+=f'''
 # the copy's invariant, and what the crossings ask besides: the words and
 # the map full, the tracked nodes after (M, then the holes) laid out
-# apart, each its own base (IndexPremises P1)
+# apart, each its own base
 def cpf.core({CORE_P}) ->
   {T(conj(CPF))}:
 {lets}  +hpx = cpi.core({CORE_A})
@@ -639,7 +639,7 @@ def Laws.copy_pend(w, a, map, d, dm, ts, ls, by, ns, s, t, cs, I, F, M, hf, hd32
 
 # a serve away from the source's root, its copy then its crossings:
 # copy_pend, then crossings_pend on what it gives, the laws composed as
-# laws (IndexPremises P1); the arrays mirrored, each read more than once
+# laws; the arrays mirrored, each read more than once
 MAPx=lambda w,a,m: f'SM.map({SPLw(w,a,m)})'
 CXx=lambda w,a,m: f"RG.cxs(cs, AD.view(U32, {MAPx(w,a,m)}), dm, I, {AP(L0, PLSw(w,a,m))}, F)"
 CRx=lambda w,a,m,h: f'Pair.snd(Array<U32>, P.H, R.crossings(cs, ({MAPx(w,a,m)}, {h}), s))'
@@ -650,7 +650,7 @@ HOK=lambda w,a,m: T(f'RG.cxs.ok(cs, AD.view(U32, {MAPx(w,a,m)}), dm, I, F)')
 CPt=CPFw(T0,TA,TM); SPLt=SPLw(T0,TA,TM)
 sec4+=f"""
 # a serve away from the source's root, its copy then its crossings:
-# copy_pend, then crossings_pend on what it gives (IndexPremises P1)
+# copy_pend, then crossings_pend on what it gives
 def sp.go(-w: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +d: Nat, +dm: Nat, +ts: List<&2, T.TNode>, +ls: List<&2, T.TLink>, +by: U32, +ns: List<&2, U32>, +s: U32, +t: List<&2, U32>, +cs: List<&2, R.FzC>,
   +I: IM.Ix, +F: List<&2, U32>, +M: List<&2, U32>, +nc: U32, +rn: U32, +rp: U32, hf: {{AD.full(U32, w, d) == True{{}} : Bool}}, +hd32: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, hfm: {{AD.full(U32, map, dm) == True{{}} : Bool}}, +hdm: {{Nat.is_lt(dm, 32n) == True{{}} : Bool}},
   +hN: {T(f'RG.layout({MN}, d)')}, +hB: {T(f'RG.bases({MN})')}, hp: {HPw('w')}, +hl: {{SM.made(ts) == List.length(&2, U32, ns) : Nat}}, +hpa: {T(f'KMd.past({MN}, d)')},
@@ -871,7 +871,7 @@ HE=f'P.H{{KM.MG{{{W1}}}, {A1}}}'
 CX=f'RG.cxs(cs, {MAPV}, dm, I, {Lp}, F)'; CXI=f'RG.cxs.I({CX})'; CXL=f'RG.cxs.L({CX})'; CXF=f'RG.cxs.F({CX})'
 PEXP=lambda heap: f'(Pair.snd(Array<U32>, U32, Array.get(U32, Pair.fst(Array<U32>, P.H, R.crossings(cs, ({MAP1}, {heap}), s)), rn)) + rp : U32)'
 H2=CR(HE)
-# the invariant after the leave and the words full (IndexPremises P1)
+# the invariant after the leave and the words full
 LVc=lambda heap, leave_h=None: f"R.leave({leave_h if leave_h else CR(heap)}, {PEXP(heap)}, nc)"
 CONC=lambda heap, leave_h=None: (f"RG.px.ok(AD.view(U32, RG.words({LVc(heap, leave_h)})), d, s, IM.ix.del({CXI}, nc, k), [], RG.without({CXL}, nc), "
                                  f"Con{{nc, IM.mb.cons(IM.ix.par({CXI}, nc, k), {CXF})}}, {Mp}) && AD.full(U32, RG.words({LVc(heap, leave_h)}), d)")
