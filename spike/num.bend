@@ -1,6 +1,6 @@
 import Base
-import 0x6b36ca35f3471ed4d4f08be26914f985/bigint.bend as Big
-import 0x6b36ca35f3471ed4d4f08be26914f985/rational.bend as Rat
+import ../vendor/bend-kit-bignum/bigint.bend as Big
+import ../vendor/bend-kit-bignum/rational.bend as Rat
 
 # glam's numbers (HelloLadder's ladder-numbers.repr; netdata-numbers
 # holds the lasting representation, this its first form): unbounded
@@ -9,8 +9,8 @@ import 0x6b36ca35f3471ed4d4f08be26914f985/rational.bend as Rat
 # hold (`numbers-small-tier-immediate`: 29 bits, small_bits), is small
 # (NSmall), held two's-complement in a `U32` until the reference word
 # packs it; any other number is a rational in lowest terms with a
-# positive denominator, the hub package bend-kit-bignum's (imported by
-# hash, `vendored-sources`), and never one in the small range: so that
+# positive denominator, the hub package bend-kit-bignum's (vendored,
+# vendor/bend-kit-bignum), and never one in the small range: so that
 # equal numbers are equal terms, and comparing values compares numbers.
 # Each operation takes the small path where both operands are small and
 # its result is in range, the rationals' otherwise; each small path
@@ -258,11 +258,12 @@ def floor.q(+neg: Bool, +q: Big.BigInt, +rz: Bool) -> Big.BigInt:
     case False{}:
       q
 
-def floor.pair(+neg: Bool, qr: Big.BigInt & Big.BigInt) -> Nr:
-  (+q, +r) = qr
-  of_rat(Rat.Rational.from_bigint(floor.q(neg, q, Big.BigInt.is_zero(r))))
+def floor.pair(+neg: Bool, qr: Big.QR) -> Nr:
+  match qr:
+    case Big.QR{+q, +r}:
+      of_rat(Rat.Rational.from_bigint(floor.q(neg, q, Big.BigInt.is_zero(r))))
 
-def floor.qr(+neg: Bool, m: Maybe<&1, Big.BigInt & Big.BigInt>) -> Nr:
+def floor.qr(+neg: Bool, m: Maybe<&2, Big.QR>) -> Nr:
   match m:
     case Some{qr}:
       floor.pair(neg, qr)

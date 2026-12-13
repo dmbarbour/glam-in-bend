@@ -1,4 +1,6 @@
 import Base
+import ../vendor/bend-kit-bignum/rational.bend as Rat
+import ./num.bend as N
 
 # glam values, as far as the spike needs them: grown step by step.
 type Val is Data:
@@ -30,6 +32,11 @@ type Val is Data:
   # copies takes without touching a list (kprim.bend), one number being
   # held in the node itself; V.norm turns it back
   VP2{+op: U32, +need: U32, +a: U32, +b: U32}
+  # a number not small: a rational in lowest terms that is no integer in
+  # the small range (spike/num.bend's NBig; `numbers-small-tier-
+  # immediate`), VNum holding the small ones, two's-complement. An entry
+  # of a net's table, as a list is, never encoded in a node.
+  VRat{r: Rat.Rational}
 
 # a dict's entry: its key, a comparable value, and its value
 type Ent is Data:
@@ -72,6 +79,14 @@ def bname(+op: U32) -> String:
       "++"
     case 5:
       "a field's read"
+    case 9:
+      "+"
+    case 10:
+      "-"
+    case 11:
+      "*"
+    case 12:
+      "/"
     case 8:
       "a call"
     case _:
@@ -236,6 +251,8 @@ def veq.step(q: Pq, rest: List<&2, Pq>) -> Maybe<&2, List<&2, Pq>>:
           zipe(xs, ys, rest)
         case VUnit{} VUnit{}:
           Some{rest}
+        case VRat{x} VRat{y}:
+          keep(N.eq(N.NBig{x}, N.NBig{y}), rest)
         case _ _:
           None{}
 
@@ -540,12 +557,120 @@ def tag.l(args: List<&2, Val>, x: Val) -> Val:
         case Con{v, u}:
           tagv(k, v)
 
+# Builtins on numbers, ops 9 to 12, each needing two numbers: `+`, `-`,
+# `*` and `/` over glam's numbers, exact (spike/num.bend), division by
+# zero an error. Each an entry of a net's table as the dicts' are
+# (kprim.bend's bfits admits ops below 5 alone to the native path, whose
+# `U32` arithmetic is a placeholder's), so that they meet the general
+# path alone (HelloLadder's ladder-numbers.ops).
+def num(n: N.Nr) -> Val:
+  match n:
+    case N.NSmall{+x}:
+      VNum{x}
+    case N.NBig{r}:
+      VRat{r}
+
+def nr(v: Val) -> Maybe<&2, N.Nr>:
+  match v:
+    case VNum{+x}:
+      Some{N.NSmall{x}}
+    case VRat{r}:
+      Some{N.NBig{r}}
+    case _:
+      None{}
+
+def quot(m: Maybe<&2, N.Nr>) -> Val:
+  match m:
+    case Some{n}:
+      num(n)
+    case None{}:
+      err("division by zero")
+
+def nop.div(+t: Bool, +op: U32, a: N.Nr, b: N.Nr) -> Val:
+  match t:
+    case True{}:
+      quot(N.div(a, b))
+    case False{}:
+      nocase(op)
+
+def nop.mul(+t: Bool, +op: U32, a: N.Nr, b: N.Nr) -> Val:
+  match t:
+    case True{}:
+      num(N.mul(a, b))
+    case False{}:
+      nop.div(U32.is_eq(op, 12), op, a, b)
+
+def nop.sub(+t: Bool, +op: U32, a: N.Nr, b: N.Nr) -> Val:
+  match t:
+    case True{}:
+      num(N.sub(a, b))
+    case False{}:
+      nop.mul(U32.is_eq(op, 11), op, a, b)
+
+def nop.add(+t: Bool, +op: U32, a: N.Nr, b: N.Nr) -> Val:
+  match t:
+    case True{}:
+      num(N.add(a, b))
+    case False{}:
+      nop.sub(U32.is_eq(op, 10), op, a, b)
+
+def nop.m(+op: U32, ma: Maybe<&2, N.Nr>, mb: Maybe<&2, N.Nr>) -> Val:
+  match ma mb:
+    case Some{a} Some{b}:
+      nop.add(U32.is_eq(op, 9), op, a, b)
+    case _ _:
+      nocase(op)
+
+# op on two values, numbers both or no case
+def nop(+op: U32, a: Val, b: Val) -> Val:
+  nop.m(op, nr(a), nr(b))
+
+def nums.b(+op: U32, args: List<&2, Val>) -> Val:
+  match args:
+    case Con{a, t}:
+      match t:
+        case Con{b, u}:
+          nop(op, a, b)
+        case _:
+          nocase(op)
+    case _:
+      nocase(op)
+
+def nums.l(+op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match args:
+    case Nil{}:
+      nocase(op)
+    case Con{a, t}:
+      match t:
+        case Nil{}:
+          nop(op, a, x)
+        case Con{b, u}:
+          nop(op, a, b)
+
+def nums.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
+  match t:
+    case True{}:
+      nums.b(op, args)
+    case False{}:
+      nocase(op)
+
+def nums.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match t:
+    case True{}:
+      nums.l(op, args, x)
+    case False{}:
+      nocase(op)
+
+# whether op is one of the numbers' builtins
+def is_numop(+op: U32) -> Bool:
+  U32.is_ge(op, 9) && U32.is_le(op, 12)
+
 def dict.b7(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
     case True{}:
       tag.b(args)
     case False{}:
-      nocase(op)
+      nums.bk(is_numop(op), op, args)
 
 def dict.b6(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -566,7 +691,7 @@ def dict.l7(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
     case True{}:
       tag.l(args, x)
     case False{}:
-      nocase(op)
+      nums.lk(is_numop(op), op, args, x)
 
 def dict.l6(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
   match t:

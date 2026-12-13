@@ -6,6 +6,7 @@ import ./store.bend as S
 import ./rules.bend as R
 import ./net.bend as N
 import ./val.bend as V
+import ./num.bend as NR
 import ./ctl.bend as CT
 import ./kprim.bend as P
 import ./freelist.bend as FL
@@ -627,6 +628,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
       match x:
         case V.VUnit{}:
           {==}
+        case V.VRat{+rq}:
+          {==}
         case V.VNum{n}:
           {==}
         case V.VLazy{k}:
@@ -647,6 +650,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
       match h1:
         case V.VUnit{}:
           {==}
+        case V.VRat{+rq}:
+          {==}
         case V.VLazy{k}:
           {==}
         case V.VFun{o, nd, l}:
@@ -660,6 +665,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
             case Nil{}:
               match x:
                 case V.VUnit{}:
+                  {==}
+                case V.VRat{+rq}:
                   {==}
                 case V.VNum{n}:
                   {==}
@@ -680,6 +687,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
             case Con{h2, t2}:
               match h2:
                 case V.VUnit{}:
+                  {==}
+                case V.VRat{+rq}:
                   {==}
                 case V.VNum{n}:
                   {==}
@@ -707,6 +716,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
               match x:
                 case V.VUnit{}:
                   {==}
+                case V.VRat{+rq}:
+                  {==}
                 case V.VNum{n}:
                   {==}
                 case V.VLazy{k}:
@@ -726,6 +737,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
             case Con{h2, t2}:
               match h2:
                 case V.VUnit{}:
+                  {==}
+                case V.VRat{+rq}:
                   {==}
                 case V.VLazy{k}:
                   {==}
@@ -747,6 +760,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
                       match x:
                         case V.VUnit{}:
                           {==}
+                        case V.VRat{+rq}:
+                          {==}
                         case V.VNum{n}:
                           {==}
                         case V.VLazy{k}:
@@ -766,6 +781,8 @@ def agrees_n(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.builtin_last.n(o
                     case Con{h3, t3}:
                       match h3:
                         case V.VUnit{}:
+                          {==}
+                        case V.VRat{+rq}:
                           {==}
                         case V.VNum{n}:
                           {==}
@@ -795,6 +812,8 @@ def get_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.get.l(args, x) == V.get.b(Li
           match x:
             case V.VUnit{}:
               {==}
+            case V.VRat{+rq}:
+              {==}
             case V.VNum{n1}:
               {==}
             case V.VLazy{h1}:
@@ -814,6 +833,8 @@ def get_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.get.l(args, x) == V.get.b(Li
         case Con{+y, +r}:
           match y:
             case V.VUnit{}:
+              {==}
+            case V.VRat{+rq}:
               {==}
             case V.VNum{n1}:
               {==}
@@ -837,6 +858,8 @@ def union_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.union.l(args, x) == V.unio
     case Nil{}:
       match x:
         case V.VUnit{}:
+          {==}
+        case V.VRat{+rq}:
           {==}
         case V.VNum{n1}:
           {==}
@@ -862,6 +885,8 @@ def union_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.union.l(args, x) == V.unio
               match x:
                 case V.VUnit{}:
                   {==}
+                case V.VRat{+rq}:
+                  {==}
                 case V.VNum{n1}:
                   {==}
                 case V.VLazy{h1}:
@@ -882,6 +907,8 @@ def union_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.union.l(args, x) == V.unio
               match y:
                 case V.VUnit{}:
                   {==}
+                case V.VRat{+rq}:
+                  {==}
                 case V.VNum{n1}:
                   {==}
                 case V.VLazy{h1}:
@@ -899,6 +926,8 @@ def union_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.union.l(args, x) == V.unio
                 case V.VErr{e1}:
                   {==}
         case V.VUnit{}:
+          {==}
+        case V.VRat{+rq}:
           {==}
         case V.VNum{n1}:
           {==}
@@ -926,12 +955,32 @@ def tag_ag(+args: List<&2, V.Val>, +x: V.Val) -> {V.tag.l(args, x) == V.tag.b(Li
         case Con{+v, +r}:
           {==}
 
+# the numbers' builtins (ops 9 to 12) given their last argument where
+# it would follow the collected ones: each takes the first two arguments
+def nums_ag(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.l(op, args, x) == V.nums.b(op, List.append(&2, V.Val, args, [x])) : V.Val}:
+  match args:
+    case Nil{}:
+      {==}
+    case Con{+a, +t}:
+      match t:
+        case Nil{}:
+          {==}
+        case Con{+c, +r}:
+          {==}
+
+def nums_k_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.lk(t, op, args, x) == V.nums.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
+  match t:
+    case True{}:
+      nums_ag(op, args, x)
+    case False{}:
+      {==}
+
 def ag7(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.dict.l7(t, op, args, x) == V.dict.b7(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
     case True{}:
       tag_ag(args, x)
     case False{}:
-      {==}
+      nums_k_ag(V.is_numop(op), op, args, x)
 
 def ag6(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.dict.l6(t, op, args, x) == V.dict.b6(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
@@ -985,6 +1034,8 @@ def vp2_by(t: Bool, +op: U32, -need: U32, +a: U32, +b: U32, +x: V.Val) -> {V.nor
       match x:
         case V.VUnit{}:
           {==}
+        case V.VRat{+rq}:
+          {==}
         case V.VNum{y}:
           {==}
         case V.VLazy{k}:
@@ -1006,6 +1057,8 @@ def Laws.flat_two_applies_as_fun(op, need, a, b, x):
   match x:
     case V.VUnit{}:
       vp2_by(U32.is_eq(need, 1), op, need, a, b, V.VUnit{})
+    case V.VRat{+rq}:
+      vp2_by(U32.is_eq(need, 1), op, need, a, b, V.VRat{rq})
     case V.VNum{y}:
       vp2_by(U32.is_eq(need, 1), op, need, a, b, V.VNum{y})
     case V.VLazy{k}:
@@ -1068,6 +1121,8 @@ def x1_ok(+b: Bool, +op: U32, +x: V.Val) -> {Bool.or(b, V.clean(V.last.x1(op, x)
   match x:
     case V.VUnit{}:
       or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
     case V.VNum{y}:
       num1_ok(b, U32.is_eq(op, 1), y)
     case V.VLazy{k}:
@@ -1089,6 +1144,8 @@ def x2_ok(+b: Bool, +op: U32, +a: U32, +x: V.Val) -> {Bool.or(b, V.clean(V.last.
   match x:
     case V.VUnit{}:
       num1_ok(b, U32.is_eq(op, 1), a)
+    case V.VRat{+rq}:
+      num1_ok(b, U32.is_eq(op, 1), a)
     case V.VNum{y}:
       num2_ok(b, U32.is_eq(op, 2), a, y)
     case V.VLazy{k}:
@@ -1109,6 +1166,8 @@ def x2_ok(+b: Bool, +op: U32, +a: U32, +x: V.Val) -> {Bool.or(b, V.clean(V.last.
 def x3_ok(+b: Bool, +op: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(b, V.clean(V.last.x3(op, a, e, x))) == True{} : Bool}:
   match x:
     case V.VUnit{}:
+      num2_ok(b, U32.is_eq(op, 2), a, e)
+    case V.VRat{+rq}:
       num2_ok(b, U32.is_eq(op, 2), a, e)
     case V.VNum{y}:
       num3_ok(b, U32.is_eq(op, 3), a, e, y)
@@ -1141,6 +1200,8 @@ def member_fun(+b: Bool, +t: Bool, +o: U32, +n: U32, +args: List<&2, V.Val>, e: 
 def member_ok(+b: Bool, +v: V.Val) -> {Bool.or(b, V.clean(V.member(v))) == True{} : Bool}:
   match v:
     case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
       or_true(b)
     case V.VNum{y}:
       or_true(b)
@@ -1206,6 +1267,8 @@ def last_ok_n(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
                           num3_ok(b, U32.is_eq(op, 3), a, e, g)
                         case V.VUnit{}:
                           num2_ok(b, U32.is_eq(op, 2), a, e)
+                        case V.VRat{+rq}:
+                          num2_ok(b, U32.is_eq(op, 2), a, e)
                         case V.VLazy{k}:
                           num2_ok(b, U32.is_eq(op, 2), a, e)
                         case V.VFun{o, nd, l}:
@@ -1221,6 +1284,8 @@ def last_ok_n(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
                         case V.VErr{er}:
                           num2_ok(b, U32.is_eq(op, 2), a, e)
                 case V.VUnit{}:
+                  num1_ok(b, U32.is_eq(op, 1), a)
+                case V.VRat{+rq}:
                   num1_ok(b, U32.is_eq(op, 1), a)
                 case V.VLazy{k}:
                   num1_ok(b, U32.is_eq(op, 1), a)
@@ -1238,6 +1303,8 @@ def last_ok_n(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
                   num1_ok(b, U32.is_eq(op, 1), a)
         case V.VUnit{}:
           or_true(b)
+        case V.VRat{+rq}:
+          or_true(b)
         case V.VLazy{k}:
           or_true(b)
         case V.VFun{o, nd, l}:
@@ -1251,6 +1318,8 @@ def last_ok_n(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
             case Nil{}:
               match x:
                 case V.VUnit{}:
+                  or_true(b)
+                case V.VRat{+rq}:
                   or_true(b)
                 case V.VNum{n}:
                   or_true(b)
@@ -1271,6 +1340,8 @@ def last_ok_n(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
             case Con{h2, t2}:
               match h2:
                 case V.VUnit{}:
+                  or_true(b)
+                case V.VRat{+rq}:
                   or_true(b)
                 case V.VNum{n}:
                   or_true(b)
@@ -1325,6 +1396,8 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
           match x:
             case V.VUnit{}:
               or_true(b)
+            case V.VRat{+rq}:
+              or_true(b)
             case V.VNum{n1}:
               or_true(b)
             case V.VLazy{h1}:
@@ -1344,6 +1417,8 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
         case Con{+y, +r}:
           match y:
             case V.VUnit{}:
+              or_true(b)
+            case V.VRat{+rq}:
               or_true(b)
             case V.VNum{n1}:
               or_true(b)
@@ -1374,6 +1449,8 @@ def union_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.cle
               match x:
                 case V.VUnit{}:
                   or_true(b)
+                case V.VRat{+rq}:
+                  or_true(b)
                 case V.VNum{n1}:
                   or_true(b)
                 case V.VLazy{h1}:
@@ -1394,6 +1471,8 @@ def union_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.cle
               match y:
                 case V.VUnit{}:
                   or_true(b)
+                case V.VRat{+rq}:
+                  or_true(b)
                 case V.VNum{n1}:
                   or_true(b)
                 case V.VLazy{h1}:
@@ -1411,6 +1490,8 @@ def union_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.cle
                 case V.VErr{e1}:
                   or_true(b)
         case V.VUnit{}:
+          or_true(b)
+        case V.VRat{+rq}:
           or_true(b)
         case V.VNum{n1}:
           or_true(b)
@@ -1438,12 +1519,87 @@ def tag_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
         case Con{+v, +r}:
           tagv_ok(b, k, v)
 
+# a number made a value, and a quotient's, are clean: no function
+def num_ok(+b: Bool, +n: NR.Nr) -> {Bool.or(b, V.clean(V.num(n))) == True{} : Bool}:
+  match n:
+    case NR.NSmall{+x}:
+      or_true(b)
+    case NR.NBig{+r}:
+      or_true(b)
+
+def quot_ok(+b: Bool, +m: Maybe<&2, NR.Nr>) -> {Bool.or(b, V.clean(V.quot(m))) == True{} : Bool}:
+  match m:
+    case Some{+n}:
+      num_ok(b, n)
+    case None{}:
+      or_true(b)
+
+def nop_div_ok(+b: Bool, +t: Bool, +op: U32, +a: NR.Nr, +c: NR.Nr) -> {Bool.or(b, V.clean(V.nop.div(t, op, a, c))) == True{} : Bool}:
+  match t:
+    case True{}:
+      quot_ok(b, NR.div(a, c))
+    case False{}:
+      or_true(b)
+
+def nop_mul_ok(+b: Bool, +t: Bool, +op: U32, +a: NR.Nr, +c: NR.Nr) -> {Bool.or(b, V.clean(V.nop.mul(t, op, a, c))) == True{} : Bool}:
+  match t:
+    case True{}:
+      num_ok(b, NR.mul(a, c))
+    case False{}:
+      nop_div_ok(b, U32.is_eq(op, 12), op, a, c)
+
+def nop_sub_ok(+b: Bool, +t: Bool, +op: U32, +a: NR.Nr, +c: NR.Nr) -> {Bool.or(b, V.clean(V.nop.sub(t, op, a, c))) == True{} : Bool}:
+  match t:
+    case True{}:
+      num_ok(b, NR.sub(a, c))
+    case False{}:
+      nop_mul_ok(b, U32.is_eq(op, 11), op, a, c)
+
+def nop_add_ok(+b: Bool, +t: Bool, +op: U32, +a: NR.Nr, +c: NR.Nr) -> {Bool.or(b, V.clean(V.nop.add(t, op, a, c))) == True{} : Bool}:
+  match t:
+    case True{}:
+      num_ok(b, NR.add(a, c))
+    case False{}:
+      nop_sub_ok(b, U32.is_eq(op, 10), op, a, c)
+
+def nopm_ok(+b: Bool, +op: U32, +ma: Maybe<&2, NR.Nr>, +mb: Maybe<&2, NR.Nr>) -> {Bool.or(b, V.clean(V.nop.m(op, ma, mb))) == True{} : Bool}:
+  match ma:
+    case Some{+a}:
+      match mb:
+        case Some{+c}:
+          nop_add_ok(b, U32.is_eq(op, 9), op, a, c)
+        case None{}:
+          or_true(b)
+    case None{}:
+      or_true(b)
+
+def nop_ok(+b: Bool, +op: U32, +a: V.Val, +c: V.Val) -> {Bool.or(b, V.clean(V.nop(op, a, c))) == True{} : Bool}:
+  nopm_ok(b, op, V.nr(a), V.nr(c))
+
+def nums_l_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.nums.l(op, args, x))) == True{} : Bool}:
+  match args:
+    case Nil{}:
+      or_true(b)
+    case Con{+a, +t}:
+      match t:
+        case Nil{}:
+          nop_ok(b, op, a, x)
+        case Con{+c, +r}:
+          nop_ok(b, op, a, c)
+
+def nums_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.nums.lk(t, op, args, x))) == True{} : Bool}:
+  match t:
+    case True{}:
+      nums_l_ok(b, op, args, x)
+    case False{}:
+      or_true(b)
+
 def dl7_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.dict.l7(t, op, args, x))) == True{} : Bool}:
   match t:
     case True{}:
       tag_l_ok(b, args, x)
     case False{}:
-      or_true(b)
+      nums_lk_ok(b, V.is_numop(op), op, args, x)
 
 def dl6_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.dict.l6(t, op, args, x))) == True{} : Bool}:
   match t:
@@ -1474,6 +1630,8 @@ def app_ok(+l: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np
       match x:
         case V.VUnit{}:
           {==}
+        case V.VRat{+rq}:
+          {==}
         case V.VNum{y}:
           {==}
         case V.VLazy{k}:
@@ -1493,6 +1651,8 @@ def app_ok(+l: List<&2, V.Val>, +x: V.Val) -> {Bool.or(Bool.or(Bool.not(V.all_np
     case Con{h, t}:
       match h:
         case V.VUnit{}:
+          app_ok(t, x)
+        case V.VRat{+rq}:
           app_ok(t, x)
         case V.VNum{y}:
           app_ok(t, x)
@@ -1550,6 +1710,8 @@ def vp2_ok(+t: Bool, +op: U32, +need: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool
       match x:
         case V.VUnit{}:
           {==}
+        case V.VRat{+rq}:
+          {==}
         case V.VNum{y}:
           {==}
         case V.VLazy{k}:
@@ -1572,6 +1734,8 @@ def fun_e_ok(+op: U32, +need: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.o
   match x:
     case V.VUnit{}:
       fun_ok(U32.is_eq(need, 1), op, need, args, V.VUnit{})
+    case V.VRat{+rq}:
+      fun_ok(U32.is_eq(need, 1), op, need, args, V.VRat{rq})
     case V.VNum{y}:
       fun_ok(U32.is_eq(need, 1), op, need, args, V.VNum{y})
     case V.VLazy{k}:
@@ -1593,6 +1757,8 @@ def vp2_e_ok(+op: U32, +need: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is
   match x:
     case V.VUnit{}:
       vp2_ok(U32.is_eq(need, 1), op, need, a, e, V.VUnit{})
+    case V.VRat{+rq}:
+      vp2_ok(U32.is_eq(need, 1), op, need, a, e, V.VRat{rq})
     case V.VNum{y}:
       vp2_ok(U32.is_eq(need, 1), op, need, a, e, V.VNum{y})
     case V.VLazy{k}:
@@ -1613,6 +1779,8 @@ def vp2_e_ok(+op: U32, +need: U32, +a: U32, +e: U32, +x: V.Val) -> {Bool.or(V.is
 def Laws.norm_not_placeholder(v):
   match v:
     case V.VUnit{}:
+      {==}
+    case V.VRat{+rq}:
       {==}
     case V.VNum{y}:
       {==}
@@ -1635,6 +1803,8 @@ def Laws.apply_keeps_clean(f, x):
   match f:
     case V.VUnit{}:
       or_true(V.is_free(x))
+    case V.VRat{+rq}:
+      or_true(V.is_free(x))
     case V.VNum{y}:
       or_true(V.is_free(x))
     case V.VLazy{k}:
@@ -1655,6 +1825,8 @@ def Laws.apply_keeps_clean(f, x):
 def Laws.norm_keeps_clean(v):
   match v:
     case V.VUnit{}:
+      {==}
+    case V.VRat{+rq}:
       {==}
     case V.VNum{y}:
       {==}

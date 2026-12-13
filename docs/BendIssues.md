@@ -549,6 +549,33 @@ since 2026-12-11.
 - **Revisit:** if Bend gains borrowed parameters or orders a call's
   arguments by their cost.
 
+### An affine Maybe of a pair slows the program
+
+- **Need:** glam's numbers (HelloLadder's `ladder-numbers.repr`) use
+  bend-kit-bignum, whose integer division answers `Maybe<&1, BigInt &
+  BigInt>`, an affine `Maybe` of a pair.
+- **Upstream:** not raised (comment upstream only when the maintainer
+  asks); no standalone reproduction yet.
+- **Evidence:** Bend 2.0.41, store run 416. glam at 6fd16a1 built with
+  one small function of its own answering `Maybe<&1, U32 & U32>`,
+  reachable only behind a path no run takes, costs `hello_church_calls.g`
+  13% more instructions (3.02M to 3.42M), the same counts and output;
+  the same with every function forced inline. The cause is the type,
+  however it is matched (a `Some{(q, r)}` pattern or the pair taken
+  apart after), not the code added: 100 plain functions cost 0.14%,
+  100 closures 0.25%, the package's addition, `show`, multiplication and
+  gcd each 0.13%, `Maybe<&2, R>` of a data record 0.16%; its rationals,
+  its decimals' `lowest` and its `divmod`, each answering or taking the
+  affine pair, 13% each. A loop of its own (results/affpair, `Maybe<&2,
+  U32>` and pairs in the loop, the affine `Maybe` behind a branch) shows
+  nothing, so that what in glam's hot path pays is not yet known.
+- **Workaround:** no `Maybe<&1, A & B>` in glam or in what it imports: a
+  data record in a `Maybe<&2, R>` instead. The package is vendored so
+  patched (vendor/bend-kit-bignum: `BigInt.divmod` answering
+  `Maybe<&2, QR>`), glam with it within 0.4% of before.
+- **Revisit:** a standalone reproduction, with glam's hot path cut down
+  until the cost goes, for upstream if the maintainer asks.
+
 ### Array creation fills word by word
 
 - **Need:** the node store doubles as a net grows; each doubling makes a

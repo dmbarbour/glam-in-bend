@@ -114,6 +114,8 @@ def put2_f(t: List<&2, V.Val>, +op: U32, +need: U32, +a: U32, +v: V.Val, +t0: LA
               pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VUnit{}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
+        case V.VRat{+rq}:
+          pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VLazy{+h}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VFun{+op2, +need2, +args2}:
@@ -143,6 +145,8 @@ def putgo_f(args: List<&2, V.Val>, +op: U32, +need: U32, +v: V.Val, +t0: LAT.Tre
             case Con{+y, +z}:
               put2_f(Con{y, z}, op, need, n, v, t0, ta, d, hft)
         case V.VUnit{}:
+          pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
+        case V.VRat{+rq}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VLazy{+h}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
@@ -178,6 +182,8 @@ def put_f(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hft: {AD
       putfun_f(P.bfits(op, need), [V.VNum{a}, V.VNum{b}], op, need, V.VP2{op, need, a, b}, t0, ta, d, hft)
       case V.VUnit{}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VUnit{}), 0, d, tab_full(t0, ta, V.VUnit{}, d, hft))
+      case V.VRat{+rq}:
+        pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VRat{rq}), 0, d, tab_full(t0, ta, V.VRat{rq}, d, hft))
       case V.VLazy{+h}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VLazy{h}), 0, d, tab_full(t0, ta, V.VLazy{h}, d, hft))
       case V.VList{+xs}:

@@ -1,6 +1,6 @@
 import Base
-import 0x6b36ca35f3471ed4d4f08be26914f985/rational.bend as Rat
-import 0x6b36ca35f3471ed4d4f08be26914f985/bigint.bend as Big
+import ../vendor/bend-kit-bignum/rational.bend as Rat
+import ../vendor/bend-kit-bignum/bigint.bend as Big
 import ./NUM_LAWS.bend as Laws
 import ./num.bend as N
 import ../vendor/bend-mathlib-full/bool.bend as MB
@@ -98,14 +98,14 @@ def Laws.div_normal(a, b):
     case N.NBig{+r}:
       divr(Rat.Rational.div(N.rat(N.NBig{r}), N.rat(b)))
 
-def floorp(+neg: Bool, qr: Big.BigInt & Big.BigInt) -> {Laws.normal(N.floor.pair(neg, qr)) == True{} : Bool}:
+def floorp(+neg: Bool, +qr: Big.QR) -> {Laws.normal(N.floor.pair(neg, qr)) == True{} : Bool}:
   match qr:
-    case (+q, +r):
+    case Big.QR{+q, +r}:
       Laws.of_rat_normal(Rat.Rational.from_bigint(N.floor.q(neg, q, Big.BigInt.is_zero(r))))
 
-def floorm(+neg: Bool, m: Maybe<&1, Big.BigInt & Big.BigInt>) -> {Laws.normal(N.floor.qr(neg, m)) == True{} : Bool}:
+def floorm(+neg: Bool, +m: Maybe<&2, Big.QR>) -> {Laws.normal(N.floor.qr(neg, m)) == True{} : Bool}:
   match m:
-    case Some{qr}:
+    case Some{+qr}:
       floorp(neg, qr)
     case None{}:
       {==}

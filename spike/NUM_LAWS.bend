@@ -14,7 +14,7 @@
 # guard narrower than that costs time, never a wrong answer).
 
 import Base
-import 0x6b36ca35f3471ed4d4f08be26914f985/rational.bend as Rat
+import ../vendor/bend-kit-bignum/rational.bend as Rat
 import ./num.bend as N
 
 # a number in normal form: small and in range, or a rational not made
