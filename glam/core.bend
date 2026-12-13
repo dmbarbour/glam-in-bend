@@ -2271,22 +2271,32 @@ def dlift.k(r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, L
 
 # a definition desugared, the closed work of a function's body lifted out
 # of it into definitions of its own (glam/lift.bend, a stopgap until
-# cells-freeze.templates); an override kept as it is
-def dlift(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+# cells-freeze.templates); an override kept as it is. Not under --apply,
+# whose float pass shares that work (glam/float.bend): there the lift
+# changed no family's sharing and cost 1.5% of the samples' instructions
+# (the Cells plan's cells-freeze.templates.apply.thunk.switch.flip.lift)
+def dlift.ap(+ap: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+  match ap:
+    case True{}:
+      dput(r, line, path, a)
+    case False{}:
+      dlift.k(r, line, path, gs, ars, a)
+
+def dlift(+ov: Bool, +ap: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, +gs: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
   match ov:
     case True{}:
       dput(reover.k(r), line, path, a)
     case False{}:
-      dlift.k(r, line, path, gs, ars, a)
+      dlift.ap(ap, r, line, path, gs, ars, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, a: Dd) -> Dd:
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, +ars: List<&2, LF.Ar>, +ap: Bool, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall(rest, globals, ars, dlift(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
+          dall(rest, globals, ars, ap, dlift(G.is_over(body), ap, D.expr(unover(body), Nil{}, globals), line, path, globals, ars, a))
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -3595,7 +3605,7 @@ def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
 def start.ga(+gl: List<&2, List<&2, U32>>, ad: LF.Ad, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match ad:
     case LF.Ad{+ars, +defs}:
-      start.d(dall(defs, gl, ars, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
+      start.d(dall(defs, gl, ars, ap, Dd{Nil{}, Nil{}}), ext.all(exts, gl, ob.all(objs, gl, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
 def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.ga(gl, LF.arities(defs), objs, exts, lk, ap, cv)
