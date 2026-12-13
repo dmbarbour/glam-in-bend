@@ -6,7 +6,7 @@ language g0
 # source, shared by every use, as linked. Its last argument is neither
 # data nor waiting on a parameter: the case a source must drive to one
 # or the other before it may run the call, lazily
-# (docs/reviews/ApplyFable_2026-12-06.md, F11).
+# (`copied-nodes-untouched`).
 c2 f x = f (f x)
 wrap x = x
 h s = s ++ ""

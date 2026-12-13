@@ -199,7 +199,7 @@ law lx_split:
 # (px.off over E), the host's wiring (net-obvious-errors). Besides: the
 # free list's chain over F ++ E, each its own base, past the header. That
 # E is none of the live nodes, s or the index's follows from its being
-# none of the tracked (docs/reviews/AllocFable_2026-11-26.md, F5).
+# none of the tracked (cursor-laws.loop.shape.next.extend).
 # Record: cursors-indexed
 # Record: net-obvious-errors
 law lx_extend:
@@ -225,7 +225,7 @@ law lx_extend:
 # take ++ drop, its tracked list the rest, then those, as serve_loop asks.
 # Two serves with no kernel step between: the host reduces between serves
 # (host.go), and carrying the invariant across its steps is the kernel
-# refinement's (docs/reviews/Alloc_2026-11-26.md).
+# refinement's (laws-across-steps-iterative).
 # Record: cursors-indexed
 # Record: serve-premises-over-index
 # Record: copy-reduced-function-nets
@@ -289,8 +289,8 @@ law bases_apart:
 # LAW: the wider invariant with the free list's tracked prefix dropped
 # (cursor-laws.loop.shape.grow.copy.drop): between serves the kernel's
 # steps take and give free nodes, so the prefix one serve leaves is not
-# the next one's (docs/reviews/AllocFable_2026-11-26.md, F9); the
-# invariant handed on holds nothing of the free list, which the next
+# the next one's (laws-across-steps-iterative); the invariant handed on
+# holds nothing of the free list, which the next
 # serve's contract asks afresh (LM.ext.ok at F = Nil). Structural: it
 # forgets facts, so no mutation of the code can make it false.
 # Record: cursors-indexed

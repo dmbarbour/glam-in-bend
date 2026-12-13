@@ -7,9 +7,9 @@
 argument becomes a cell, a shared lazy value, unless an optimization
 lets it travel unforced. `.linear` let it travel inside the function
 value collecting it and missed copy paths; `.linear.last` let it travel
-only as the value completing its collector, a cell otherwise. The
-linearity review (`docs/reviews/Linearity_2026-12-09.md`) asked whether
-"no cell unless work is shared" is a cost goal or a property the design
+only as the value completing its collector, a cell otherwise. A review
+of that direction asked whether "no cell unless work is shared" is a
+cost goal or a property the design
 must hold.
 
 **Decision.** The maintainer (2026-12-10): "It's a cost goal. If we

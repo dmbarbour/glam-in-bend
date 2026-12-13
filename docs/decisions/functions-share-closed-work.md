@@ -5,14 +5,14 @@
 **Context.** The planned fix for a function's closed work,
 `cells-freeze.templates`, was worded as its form: every top-level
 function's template a live source, its calls materializations. Measured
-before building (docs/reviews/LiveTemplates_2026-12-06.md, with Fable),
-a call through a source costs more than a template's splice, the
-stopgap lift shares the closed work more cheaply, and a recursive
+before building, by two reviewers, a call through a source costs more
+than a template's splice, the stopgap lift shares the closed work more
+cheaply, and a recursive
 function-valued cell unfolds in its source today, its own parameter
 symbolic, a later short call copying the whole unfolding.
 
-**Decision.** The maintainer (2026-12-06), on the review's three
-questions:
+**Decision.** The maintainer (2026-12-06), on three questions the
+measurements raised:
 - "Fix is for effect, sharing work": the fix is judged by closed work
   shared, not by every function becoming a live template; calls may stay
   splices.

@@ -8,7 +8,8 @@ Approved by the maintainer 2026-10-27, after a revision following their
 first reading; skip a step (and its dependents) and say so here if it
 sprawls. Paused the same day after `spike-net-rules`, for
 [NetPairing](NetPairing_2026-10-26.md). The code lives in `spike/`, with
-its own `LAWS.bend` and `PROOF.bend`. The code is throwaway; what it
+its own `LAWS.bend` and `PROOF.bend`. The code was first throwaway; the
+kernel it built is the evaluator (`lambdas-lower-to-nets`), and what it
 learns becomes decision records. How fans pair has a plan of its
 own, [NetPairing](NetPairing_2026-10-26.md).
 
@@ -638,9 +639,9 @@ Parallelism:
      evaluating a search's alternatives ahead of demand, the leftmost
      first, abandoned when a cut makes their value unreachable; state
      threaded through chains; reflection tasks met in sparked work
-     surfacing only once demand reaches it. Proposed by the heap review
-     ([`Heap_2026-11-09.md`](../reviews/Heap_2026-11-09.md)), whose
-     open questions it waits on: pages may not stay the unit of
+     surfacing only once demand reaches it. Proposed 2026-11-09; it
+     waits on `bridge-parallel`'s questions: pages may not stay the unit
+     of
      ownership.
 10. `spike-deep-parallelism` — parallelism found inside a task: nested
     parallel calls for pure work over what its worker holds (its pages,

@@ -36,7 +36,8 @@ A record is `decisions/<slug>.md`. Its slug is its stable name: cite it as
 - **A condition is not a when.** A condition under which a decision ends
   stays in it ("a stopgap until a law replaces it" says why), and a
   record states as built only what is built, the rest as decided
-  (`docs/reviews/Records_2026-12-04.md`).
+  (`cursor-laws.records.stale`: four records found written ahead of the
+  code, 2026-12-04).
 - **Delete what no longer holds**, with its index line, once nothing cites
   its slug. A successor may name what it replaced in a sentence.
 - **maintainer** marks a decision the maintainer made or ratified; **agent**

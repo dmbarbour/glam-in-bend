@@ -1,6 +1,7 @@
-# authoring aid (cells-freeze.sharing.cursors.index.ring.premises.implied,
-# IndexPremises P3): leave_era_pend, the leave at the eraser's site
-# (R.leave(h, P.era(), nc), glam/materialize.bend), leave_pend with no
+# authoring aid
+# (cells-freeze.sharing.cursors.index.ring.premises.implied):
+# leave_era_pend, the leave at the eraser's site (R.leave(h, P.era(), nc),
+# glam/materialize.bend), leave_pend with no
 # port premise, po_static giving the eraser's link words off. Run by
 # regen.sh after the leave's stages; the law added to LAWS.bend if missing.
 import re
@@ -16,9 +17,9 @@ if 'law leave_era_pend:' not in l:
 # its place (R.leave(h, P.era(), c): the materializer's erasing site)
 # keeps the pending placeholders' invariant over the index and the words
 # full, as leave_pend has it: a static has no link word, so that the
-# port's premise holds of the eraser by computation (po_static;
-# IndexPremises P3). Not claimed: the leave's frame, leave_keeps': a
-# static written a "link word" (the mutant leave_links_static) leaves
+# port's premise holds of the eraser by computation (po_static). Not
+# claimed: the leave's frame, leave_keeps': a static written a "link
+# word" (the mutant leave_links_static) leaves
 # this invariant whole.
 # Record: copy-reduced-function-nets
 # Record: cursors-indexed

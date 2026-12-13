@@ -55,8 +55,8 @@ it alone taught. Add to this file what a new proof teaches.
   the loader links the root to the interface's principal, and nine laws
   premised on a finished parent said nothing of a serve beneath the root
   for weeks (`interface-principal-root`,
-  `docs/reviews/Interface_2026-11-30.md`). The witnesses hid it, laid out
-  by hand in the model's shape, not the loader's. A closed law over the
+  `copied-set.serve.kinds.climb.fin`). The witnesses hid it, laid out by
+  hand in the model's shape, not the loader's. A closed law over the
   constructor's output (`loaded_root_fin`, `KN.load` of a small
   template) costs `{==}`, and a mutant reverting the model fails it.
   Lay a witness's heap out by the constructor too (`glam/witness_nets.bend`,
@@ -94,7 +94,7 @@ it alone taught. Add to this file what a new proof teaches.
   breaks it even where the law stays true of the mutated code (an
   unlink that also clears its predecessor's position breaks
   `join_keeps`'s proof, which allows that word;
-  `docs/reviews/JoinLaws_2026-11-14.md`, F1). So a mutation with a
+  `cells-freeze.nested.host.join`). So a mutation with a
   witness is caught by its witness alone, which the tool runs every
   time, a broken proof beside a witness that holds reported not
   caught. A witness whose mutated code walks out a fuel far past the
@@ -393,8 +393,8 @@ it alone taught. Add to this file what a new proof teaches.
   ones plus one wraps to the head; it holds of every static, because
   `bases` and `layout`, conjuncts beside it, make a member's words 2 and
   3 end in `10` and `11` and a static's `r + 1` ends in `00`
-  (`docs/reviews/Refs_2026-11-18.md`, Corrections). What a predicate's
-  other conjuncts give decides what a change to one of them changes.
+  (`laws-name-link-words`). What a predicate's other conjuncts give
+  decides what a change to one of them changes.
 - **A step whose middle does not reduce is crossed by a lemma over its
   result.** The value table's put matches on a word it reads
   (`dt_put`), so it never reduces over symbolic words, and the pair it
@@ -703,8 +703,7 @@ it alone taught. Add to this file what a new proof teaches.
   the model (`FM.src.view(h)`, `FM.tree.curs(h, v)`) stands for the term
   it names in a law's statement, and the checker unfolds it where a
   proof meets the term: the proofs written over the long terms checked
-  unchanged when five laws files took the names
-  (`docs/reviews/Laws_2026-12-04.md`, L3).
+  unchanged when five laws files took the names (`copied-set.laws`).
 - **A returned pair is destructured by a helper.** `(+x, +g) = f(...)`
   is refused, a match on a computed value: pass the call's result to a
   helper whose parameter is the pair, and destructure it there
@@ -955,6 +954,6 @@ it alone taught. Add to this file what a new proof teaches.
   laws over that model (`serve_ends`), such a catch shows only that
   some proof needs the model as it is; no mutation of the code reaches
   the law's own proof. So such a mutant names the law whose own proof first
-  breaks on it, and a law composed over it names it not: its mutants
-  file says where its mutation is caught (docs/reviews/Gate_2026-12-04.md,
-  G4: 45 runs re-proved imported failures, 614 s of Bend cold).
+  breaks on it, and a law composed over it names it not: its mutants file
+  says where its mutation is caught (`cursor-laws.proofs.gate`: 45 runs
+  had re-proved imported failures, 614 s of Bend cold, store run 360).

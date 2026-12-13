@@ -9,10 +9,9 @@ one-wire model had checked drop runs (NetPairing's
 drops meet (analysis store run 320). glam's walk of a Scott list shows
 them piling up: each recursive call is spliced a level deeper and leaves
 a unit drop on the tail's wire, unfused, and each later step's controls
-cross every one, so a walk of n costs 6n² + 15n + 9 interactions
-(`docs/reviews/RecursionFable_2026-11-21.md`, the Cells plan's
-`cells-recursion.depth`). The agent asked whether drop runs should be
-allowed to fuse.
+cross every one, so a walk of n costs 6n² + 15n + 9 interactions (the
+Cells plan's `cells-recursion.depth`). The agent asked whether drop runs
+should be allowed to fuse.
 
 **Decision.** Two drops at one index fuse into one dropping by their
 sum, b unit drops at n: the maintainer (2026-11-21), asked whether drop

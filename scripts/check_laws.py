@@ -172,7 +172,7 @@ def check_named(where, names, message):
 # main's commits checked once: a commit and its parent never change, so a
 # commit that passed under these rules (this file, by its contents) passes
 # again; its hash is kept in results/kept/laws_history/ (out of git), a
-# failure never (docs/reviews/Gate_2026-12-04.md, G6)
+# failure never (cursor-laws.proofs.gate.trim)
 KEPT = pathlib.Path("results", "kept", "laws_history")
 
 

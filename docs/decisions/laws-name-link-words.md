@@ -8,12 +8,11 @@ they link, `r + 1`, static ports included. A static has no node and no
 link word, and `P.link_xx` writes none for it; for a static other than
 the eraser, `r + 1` is an arbitrary node's header, which nothing writes
 and which the laws then said nothing of (found with `crossings_keeps`,
-2026-11-18). The maintainer asked that laws abstract the
-representation, its details in definitions and proof lemmas
-([`Refs_2026-11-18`](../reviews/Refs_2026-11-18.md), B1).
+2026-11-18). The maintainer asked that laws abstract the representation,
+its details in definitions and proof lemmas.
 
-**Decision.** The maintainer (2026-11-18), on B1: "Sure." Laws name a
-port's link word through a heap model shared by `spike/` and `glam/`:
+**Decision.** The maintainer (2026-11-18): "Sure." Laws name a port's
+link word through a heap model shared by `spike/` and `glam/`:
 `KMd.lw(r)`, a `Maybe`, none for a static, and `KMd.off.port(d, r, j)`,
 word `j` not `r`'s link word. The frame laws state their link-word
 premises through it, and the crossings' region (`RG.off.ports`) too.
@@ -24,8 +23,7 @@ premises through it, and the crossings' region (`RG.off.ports`) too.
   port, refuted at that word, which their earlier premises could not
   refute.
 - `RG.port.ok` is unchanged: it holds of every static by alignment, a
-  member being a node's base and the heap's depth at least 2 (the
-  review's Corrections).
+  member being a node's base and the heap's depth at least 2.
 - An encoding change touches `KMd.lw.k` and the proof lemmas that
   unfold it (`link2`, the join's and the splice's), not the laws' text.
 

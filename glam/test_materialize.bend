@@ -22,7 +22,7 @@ import ./materialize.bend as M
 # - `\x -> (\y -> \z -> z) x` applied to 7: a function;
 # - an erased source applied to 7, its root a static eraser or an eraser
 #   node (what an eraser event leaves facing the interface): void alike,
-#   the eraser node served as the static is (Splice_2026-11-19.md, S1;
+# the eraser node served as the static is (splice-frame-premises;
 #   copied, its statics pass read a word the pop left and wrote a header
 #   word, and the host stuck);
 # - `\x -> void`, its variable and body facing eraser nodes, applied to
@@ -241,8 +241,7 @@ def report(+s: String) -> String:
 
 # A climb that found no position of the index, which only corruption
 # reaches: reported, nothing copied, the core stopping with an error
-# rather than serving the cursor again (docs/reviews/Freeze_2026-11-21.md,
-# B4)
+# rather than serving the cursor again (corruption-reported-when-cheap)
 def climb_err.v(v: M.Sv) -> String:
   match v:
     case M.SvOk{s, h, +n, +m}:
@@ -275,8 +274,7 @@ def climb_root(+t: T.Tpl) -> String:
 
 # A frontier whose index finds the served cursor itself, which only
 # corruption reaches: reported, nothing joined, on the serve's path and on
-# the one net's (corruption-reported-when-cheap; the IndexPremises
-# review's rulings, `.host.join.self`)
+# the one net's (corruption-reported-when-cheap; `.host.join.self`)
 def front_self(+t: T.Tpl) -> String:
   climb_err.v(M.sv.front.m((KN.load(t), Some{36}), KN.load(t), 0, 0, 36, 0, 0))
 

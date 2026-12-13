@@ -5,10 +5,9 @@
 **Context.** The index's merge left the materializer's own code outside
 every law and mutant: the serve's laws restate its sequence by hand,
 and only the ladder's samples would catch a change to it. One template
-freeze builds also lies outside the serve's laws' premises
-(`docs/reviews/IndexHolistic_2026-11-23.md`, F3 and F6; the second
-reviewer's H2). The review asked whether the materializer's sequence
-should come under the laws, or be left to tests and the ladder.
+freeze builds also lies outside the serve's laws' premises. A review of
+the merge asked whether the materializer's sequence should come under
+the laws, or be left to tests and the ladder.
 
 **Decision.** The maintainer (2026-11-23): "we should favor laws over
 tests for any property important (for correctness or performance) or

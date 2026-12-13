@@ -335,7 +335,7 @@ def port_one.k(+st: Bool, +y: U32, +r: U32, +L: List<&2, U32>, +d: Nat, +N: List
 
 # port r faceable by members xs of N none live (RG.port.ok): its link
 # word off every tracked node's words where not live (RG.po.all), the
-# nodes laid out apart and their own bases (IndexPremises P3)
+# nodes laid out apart and their own bases
 def port_of_po(xs: List<&2, U32>, +r: U32, +L: List<&2, U32>, +d: Nat, +N: List<&2, U32>, +hpo: {RG.po.all(r, L, d, N) == True{} : Bool}, +hs: {RG.sub(xs, N) == True{} : Bool},
   +hn: {RG.none.in(xs, L) == True{} : Bool}, +hN: {RG.layout(N, d) == True{} : Bool}, +hB: {RG.bases(N) == True{} : Bool}) -> {RG.port.ok(xs, d, r) == True{} : Bool}:
   match xs:
@@ -383,8 +383,7 @@ def dyn_of_bases(ns: List<&2, U32>, +hB: {RG.bases(ns) == True{} : Bool}) -> {SV
 
 # the live nodes ys face ports faceable by the fresh nodes xs
 # (RG.faces), from the invariant's link words off them (RG.px.off): xs
-# tracked and none live, laid out apart, their own bases (IndexPremises
-# P3)
+# tracked and none live, laid out apart, their own bases
 def faces_fresh(ys: List<&2, U32>, +t0: LAT.Tree<U32>, +d: Nat, +L: List<&2, U32>, +N: List<&2, U32>, +xs: List<&2, U32>, +hf: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool},
   +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +hpx: {RG.px.off(ys, AD.view(U32, LAT.fromT(U32, t0)), d, L, N) == True{} : Bool}, +hs: {RG.sub(xs, N) == True{} : Bool}, +hn: {RG.none.in(xs, L) == True{} : Bool}, +hN: {RG.layout(N, d) == True{} : Bool},
   +hB: {RG.bases(N) == True{} : Bool}) -> {RG.faces(ys, AD.view(U32, LAT.fromT(U32, t0)), d, xs) == True{} : Bool}:

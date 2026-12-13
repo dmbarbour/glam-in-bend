@@ -10,8 +10,8 @@ import ./position.bend as Q
 import ./ring.bend as R
 import ./serve.bend as SC
 
-# Materializing (the Cells plan's cells-freeze.cursors.materialize, the
-# design in docs/reviews/Joins_2026-11-11.md): a copy's cursor served
+# Materializing (the Cells plan's cells-freeze.cursors.materialize): a
+# copy's cursor served
 # from its live source, the newly finished nodes copied into the host
 # and every wire leaving them joined.
 #
@@ -273,7 +273,7 @@ def sv.pair(r: Mz, +n: U32) -> Sv:
 # a port no parent's: corruption, which a well-formed source and index
 # never reach (each tree a copy takes hangs from a node it holds, not from
 # the interface), reported and nothing copied
-# (corruption-reported-when-cheap; docs/reviews/Freeze_2026-11-21.md, B4)
+# (corruption-reported-when-cheap)
 def sv.climbed.k(+done: Bool, s: P.H, h: P.H, +x: U32, +situ: U32, +k: U32, +nc: U32, +n: U32) -> Sv:
   match done:
     case True{}:

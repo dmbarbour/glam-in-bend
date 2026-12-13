@@ -27,16 +27,16 @@ import ../vendor/lawful-arrays/defs.bend as AD
 # nodes, the tracked nodes M then the holes alone (a hole faces a port of
 # a copy node that is no hole, which no tracked node but a live one may
 # hold the link word of). With it, what the crossings ask besides
-# (crossings_pend; IndexPremises P1): the words and the map full, the
-# tracked nodes after laid out apart, each its own base. Premises
+# (crossings_pend): the words and the map full, the tracked nodes after
+# laid out apart, each its own base. Premises
 # besides: the tracked nodes laid out apart, their own bases, past the
 # header's words; ns as many as the template makes; the live nodes
 # distinct; the template's (SM.tpl.ok) and the crossings' (SV.copy.ok)
 # (cells-freeze.sharing.cursors.index.ring.copy). That ns are no statics
 # (SV.dyn) and that no port a live node faces is linked into them
 # (RG.faces against ns) follow, from their bases and the invariant's
-# link words (dyn_of_bases, faces_fresh; IndexPremises P3).
-# Not claimed: growth; that ns are free. That freeze builds such
+# link words (dyn_of_bases, faces_fresh). Not claimed: growth; that ns
+# are free. That freeze builds such
 # templates is tpl_written's (glam/FREEZE_LAWS.bend), for the finished
 # part's walk, the walk's facts its premises.
 # Record: copy-reduced-function-nets
@@ -124,8 +124,8 @@ law copy_root_off:
 # (R.crossings, the holes joined to the cursors the index finds or made
 # cursors), keeps the pending placeholders' invariant over the index and
 # the words full: copy_pend, then crossings_pend on what it gives, the
-# laws composed as laws (IndexPremises P1). Over the crossings' model
-# (RG.cxs) from the index, the live nodes and the free list the copy
+# laws composed as laws. Over the crossings' model (RG.cxs) from the
+# index, the live nodes and the free list the copy
 # leaves; none pending after, the tracked nodes M then the holes.
 # Premises: copy_pend's, and the crossings' over the map the copy leaves
 # (RG.cxs.ok).
@@ -176,8 +176,9 @@ law serve_pend:
 # list's), the header's a value or an error writes, and the link words of
 # the ports the live nodes faced; under copy_pend's premises and the
 # crossings' (RG.cxs.ok, over the index and the free list the copy leaves)
-# (cells-freeze.sharing.cursors.index.ring.leave). The bound the
-# Hierarchy review asked of a serve, what the demand's walk resumed may
+# (cells-freeze.sharing.cursors.index.ring.leave). The bound
+# cells-freeze.nested.host asks of a serve, what the demand's walk
+# resumed may
 # read past. At the source's root the served cursor leaves after
 # (R.leave), serve_root_keeps.
 # Stated over SC.serve, the materializer's own composition
@@ -229,8 +230,8 @@ law serve_keeps:
 # served cursor nc leaving, the copy's root port (read through the map as
 # the materializer reads it, glam/serve.bend's rt) linked in its place,
 # keeps the pending placeholders' invariant over the index and the words
-# full (IndexPremises P1): nc out of the index and of the live nodes the
-# crossings leave, the free list's first nodes nc
+# full: nc out of the index and of the live nodes the crossings leave,
+# the free list's first nodes nc
 # and the removal's parent, then the crossings' (leave_pend on
 # crossings_pend on copy_pend). Premises: copy_pend's, the crossings'
 # (RG.cxs.ok), nc found at k in the index before them and no crossing

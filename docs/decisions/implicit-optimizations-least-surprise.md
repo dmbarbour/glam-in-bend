@@ -2,9 +2,9 @@
 
 `implicit-optimizations-least-surprise` · maintainer · rev 6a83d07
 
-**Context.** The flat-templates review (`docs/reviews/FlatTemplates_2026-12-10.md`)
-asked whether a call evaluated at once may have its code put straight
-into the evaluator's heap, by an analysis that it is safe, rather than
+**Context.** A review of flat templates asked whether a call evaluated at once
+may have its code put straight into the evaluator's heap, by an analysis that it
+is safe, rather than
 through the general path. Floating work out of lambdas
 (`cells-freeze.templates.apply.float`) and splicing calls at run time
 (`cells-freeze.templates.apply.splice`) are optimizations of the same

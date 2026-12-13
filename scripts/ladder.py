@@ -68,9 +68,9 @@ Last, the creep check (ladder-measure.creep; cost-as-low-as-feasible):
 each hello sample's instructions (scripts/count.sh, under perf) and
 interactions (--count) against the baseline in glam/creep.txt, kept in
 git from the last performance review. Start-up apart from operations
-(the performance review of 2026-12-12: a hello sample is 42% to 79% the
-process starting, Bend's runtime and loader): the start-up is a bare
-probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
+(ladder-measure.creep: a hello sample is 42% to 79% the process
+starting, Bend's runtime and loader, store run 401): the start-up is a
+bare probe's count (glam/creep_start.g, `asm.result = ""`, no comment, a
 comment's bytes lexed), a sample's operations its count less the
 probe's, each against the baseline's. Past it by more than 10% fails:
 the start-up; a sample's operations (also past SLACK_INS, a small
@@ -594,6 +594,11 @@ def creep(ss, rebase):
     # where both the run and the baseline have it, else nothing
     now0 = got[START][1] if got[START] and START in base else 0
     was0 = base[START][1] if got[START] and START in base else 0
+    if START in base and not got[START]:
+        # the samples then compared whole, as before the probe; said, so
+        # that a broken probe does not pass unseen
+        lines.append(f"creep: the start-up probe ({START}) not counted (perf or --count missing): "
+                     f"samples compared whole")
     if now0:
         rise = now0 / was0 if was0 else 1.0
         if rise > CREEP_LIMIT:
@@ -612,7 +617,9 @@ def creep(ss, rebase):
         for what, now, was, slack in (("interactions", got[path][0], base[path][0], SLACK_ITRS),
                                       ("operations" if now0 else "instructions", got[path][1] - now0, base[path][1] - was0,
                                        SLACK_INS if now0 else 0)):
-            rise = now / was if was > 0 else 1.0
+            # a baseline of none: any count past the slack a rise past
+            # the limit (a sample of no interactions gaining some)
+            rise = now / was if was > 0 else (1.0 if now <= slack else float("inf"))
             if rise > worst[0]:
                 worst = (rise, f"{path}'s {what}")
             if rise > CREEP_LIMIT and now - was > slack:

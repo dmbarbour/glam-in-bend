@@ -84,8 +84,8 @@ def apart.all(ys: List<&2, U32>, +d: Nat) -> Bool:
     case Con{+y, +t}:
       apart(t, d, y) && apart.all(t, d)
 
-# a list with x taken out, for laws stated by membership (JoinExact
-# review, F1)
+# a list with x taken out, for laws stated by membership
+# (cells-freeze.nested.host.ring.exact)
 def keep(+b: Bool, +y: U32) -> List<&2, U32>:
   match b:
     case True{}:
@@ -101,8 +101,8 @@ def without(ys: List<&2, U32>, +x: U32) -> List<&2, U32>:
     case Con{+y, t}:
       List.append(&2, U32, keep(U32.is_eq(y, x), y), without(t, x))
 
-# The nodes laid out (JoinExact review, F3; the second reviewer's F2,
-# F4): facts of the nodes' words, stated on the list alone, so that
+# The nodes laid out (cells-freeze.nested.host.ring.exact): facts of the
+# nodes' words, stated on the list alone, so that
 # taking nodes out keeps them by computation
 
 # a node's four words
@@ -184,7 +184,7 @@ def off.pos(ys: List<&2, U32>, +d: Nat, +i: U32) -> Bool:
 # 11, so r + 1 in 00, a node's word 0, while a member is a node's base
 # (bases) and the heap's depth at least 2 (layout), so that a slot keeps
 # a word's low two bits and a member's words 2 and 3 end in 10 and 11
-# (docs/reviews/Refs_2026-11-18.md, Corrections)
+# (laws-name-link-words)
 def port.ok(+M: List<&2, U32>, +d: Nat, +r: U32) -> Bool:
   off.links(M, d, (r + 1 : U32)) && off.pos(M, d, (r + 1 : U32))
 

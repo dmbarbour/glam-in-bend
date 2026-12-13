@@ -4,9 +4,9 @@
 #   python3 -I scripts/one_law.py spike/PROOF.bend LAW --mutants spike/MUTANTS.txt
 #
 #
-# Laws no mutation here names, each with its reason (law-utility.mutants;
-# docs/reviews/LawsUtility_2026-12-05.md, U6): the rule table's other laws
-# are closed enumerations over spike/rules.bend's table, a decision
+# Laws no mutation here names, each with its reason (law-utility.mutants):
+# the rule table's other laws are closed enumerations over
+# spike/rules.bend's table, a decision
 # procedure each, so a fault of the table they forbid fails them by
 # evaluation; the table's mutations below sample one fault of each kind.
 # Two faults no law forbade, found by them: a new node of a kind holding

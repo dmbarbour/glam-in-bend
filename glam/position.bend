@@ -11,8 +11,8 @@ import ../spike/kdemand.bend as KD
 # ordinary walks, no change to them. Each walk starts at the node whose
 # output the position faces and runs until that node is rewritten, when
 # the walk, at depth 0, goes back to the interface and ends done; the
-# position is then read again (`Positions_2026-11-11.md`: a walk keeps
-# no path across a stop and walks again from its position).
+# position is then read again (cells-freeze.cursors.positioned: no path
+# kept across a stop, the walk again from the position).
 #
 # It ends at one of:
 # - a value: a principal port faces the position, the newly finished
@@ -131,16 +131,17 @@ def pd.v.k(+cur: Bool, +era: Bool, h: P.H, +q: U32, +acc: U32) -> PdS:
 # (representations-interchangeable, static-links-count-as-nodes), so that
 # no eraser is copied as a tree of its own: at the interface its one port
 # the root, which the splice's statics pass would read before the root is
-# linked (docs/reviews/Splice_2026-11-19.md, S1); elsewhere a placeholder
-# made, joined and freed for nothing, its template outside the serve's
-# laws (docs/reviews/Erasers_2026-11-21.md, E2); else a value
+# linked (cells-freeze.nested.host.splice); elsewhere a placeholder made,
+# joined and freed for nothing, its template outside the serve's laws;
+# else a value
 def pd.v(r: P.H & U32, +q: U32, +acc: U32) -> PdS:
   (h, +hd) = r
   pd.v.k(U32.is_eq(P.rk(hd), 18), U32.is_eq((P.rk(hd) .|. 1 : U32), 7), h, q, acc)
 
-# A walk's start known finished (cells-freeze.sharing.cursors.growth,
-# docs/reviews/ClimbFable_2026-11-22.md): a walk from a finished node
-# climbs by principal-on-auxiliary links to the root, does nothing and
+# A walk's start known finished
+# (cells-freeze.sharing.cursors.growth.climb and .finished): a walk from
+# a finished node climbs by principal-on-auxiliary links to the root,
+# does nothing and
 # ends at the frontier, state 7, a finishedness test paid in a path. So
 # the test is made directly, by the same links: a node is finished
 # exactly when that climb reaches the interface, and finished is closed

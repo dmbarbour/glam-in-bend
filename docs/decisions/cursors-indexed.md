@@ -7,11 +7,10 @@ every serve walked it three ways: lookups by position, the predecessor
 before each unlink, the situating node twice. Dead cursors stay by
 design (`cells-freeze.cursors`, "Erasure, under review"), so a host that
 drops parts of what it is given made every serve dearer as the copy went
-on (`cells-freeze.sharing.cursors.erased`). The agent and the second
-reviewer brainstormed indexes (`docs/reviews/RingIndex_2026-11-22.md`,
-`RingIndexFable_2026-11-22.md`); forgetting dead cursors was scouted and
-found not low-hanging (`DeadCursorsFable_2026-11-22.md`). The maintainer
-ruled the ring replaced, its order dropped, dead cursors kept and one
+on (`cells-freeze.sharing.cursors.erased`). The agent and a second
+reviewer brainstormed indexes; forgetting dead cursors was scouted and
+found not low-hanging. The maintainer ruled the ring replaced, its order
+dropped, dead cursors kept and one
 cursor a position a law (2026-11-22: "Q1. Nobody cares about the ring
 if it's replaced. Q2. I lean towards index in net nodes. But as you
 mentioned, we can measure first. Q3. Sounds like a useful law. ... Q4.
@@ -51,9 +50,9 @@ Why the net's nodes, for performance:
 - The tree is read and written as words, nothing allocated or counted
   by Bend. A persistent value in the data table, the other home weighed,
   would allocate and count references on every change, and reference
-  counting is half of all instructions (the cost review,
-  `cost-as-low-as-feasible`). Short rings, the common case, pay for the
-  tree no more than for the ring: the ladder's samples −0.02% to +0.26%.
+  counting is half of all instructions (a profile of the cursor
+  workload). Short rings, the common case, pay for the tree no more than
+  for the ring: the ladder's samples −0.02% to +0.26%.
 - A branch is one node of the free list, taken at an insert and given
   back at a removal, with the store the net already has.
 

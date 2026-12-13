@@ -5,8 +5,8 @@ import ./val.bend as V
 import ../vendor/lawful-arrays/defs.bend as AD
 
 # The heap's words as the laws name them (cells-freeze.nested.host.repr,
-# docs/reviews/Refs_2026-11-18.md): no code calls these; laws in spike/
-# and glam/ name them, so that a law does not spell the encoding, and
+# laws-name-link-words): no code calls these; laws in spike/ and glam/
+# name them, so that a law does not spell the encoding, and
 # proofs unfold them.
 
 # the link word of port r: a node's port links at its reference plus one;
@@ -34,7 +34,7 @@ def off.port(+d: Nat, +r: U32, +j: U32) -> Bool:
   off.lw(lw(r), d, j)
 
 # the reference of port p of the node at b (the code writes b + p in
-# place); for witnesses built by the code's writes (Refs_2026-11-18, R4)
+# place); for witnesses built by the code's writes (glam/witness.bend)
 def ref(+b: U32, +p: U32) -> U32:
   (b + p : U32)
 

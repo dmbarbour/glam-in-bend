@@ -1648,7 +1648,7 @@ def cpi.core(+t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +d: N
 
 # the copy's invariant, and what the crossings ask besides: the words and
 # the map full, the tracked nodes after (M, then the holes) laid out
-# apart, each its own base (IndexPremises P1)
+# apart, each its own base
 def cpf.core(+t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +d: Nat, +dm: Nat, +ts: List<&2, T.TNode>, +ls: List<&2, T.TLink>, +by: U32, +ns: List<&2, U32>, +s: U32, +t: List<&2, U32>, +cs: List<&2, R.FzC>,
   +I: IM.Ix, +F: List<&2, U32>, +M: List<&2, U32>, +hft: {AD.full(U32, LAT.fromT(U32, t0), d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, +hfmt: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +hdm: {Nat.is_lt(dm, 32n) == True{} : Bool},
   +hN: {RG.layout(List.append(&2, U32, M, ns), d) == True{} : Bool}, +hB: {RG.bases(List.append(&2, U32, M, ns)) == True{} : Bool}, +hp: {IM.ix.real(AD.view(U32, LAT.fromT(U32, t0)), d, s, I) && (IM.ix.inv(I) && (IM.ix.lay(I, s, d) && (RG.sub(Con{s, IM.ix.leaves(I)}, Con{s, t}) && (RG.sub([], Con{s, t}) && (RG.none.in([], Con{s, IM.ix.nodes(I)}) && (RG.distinct([]) && (RG.none.in(Con{s, t}, IM.ix.branches(I)) && (KMd.chain(List.append(&2, U32, ns, F), AD.view(U32, LAT.fromT(U32, t0)), d, KMd.word(AD.view(U32, LAT.fromT(U32, t0)), d, P.at_fh())) && (RG.distinct(List.append(&2, U32, ns, F)) && (RG.none.in(List.append(&2, U32, ns, F), Con{s, IM.ix.nodes(I)}) && (RG.none.in(List.append(&2, U32, ns, F), Con{s, t}) && (RG.sub(Con{s, t}, List.append(&2, U32, M, ns)) && (RG.sub(List.append(&2, U32, ns, F), List.append(&2, U32, M, ns)) && (RG.sub(IM.ix.nodes(I), List.append(&2, U32, M, ns)) && (RG.faces(Con{s, t}, AD.view(U32, LAT.fromT(U32, t0)), d, Con{s, t}) && (RG.px.off(Con{s, t}, AD.view(U32, LAT.fromT(U32, t0)), d, Con{s, t}, List.append(&2, U32, M, ns)) && RG.px.tw(Con{s, t}, AD.view(U32, LAT.fromT(U32, t0)), d, Con{s, t}))))))))))))))))) == True{} : Bool}, +hl: {SM.made(ts) == List.length(&2, U32, ns) : Nat}, +hdy: {SV.dyn(ns) == True{} : Bool}, +hpaMN: {KMd.past(List.append(&2, U32, M, ns), d) == True{} : Bool},
@@ -1719,7 +1719,7 @@ def Laws.copy_pend(w, a, map, d, dm, ts, ls, by, ns, s, t, cs, I, F, M, hf, hd32
   cpi.go(w, a, map, d, dm, ts, ls, by, ns, s, t, cs, I, F, M, hf, hd32, hfm, hdm, hN, hB, hp, hl, hpa, hhd, hLd, ht, hcp, LAT.mirror(U32, w), LAT.mirror(V.Val, a), LAT.mirror(U32, map))
 
 # a serve away from the source's root, its copy then its crossings:
-# copy_pend, then crossings_pend on what it gives (IndexPremises P1)
+# copy_pend, then crossings_pend on what it gives
 def sp.go(-w: Array<U32>, -a: Array<V.Val>, -map: Array<U32>, +d: Nat, +dm: Nat, +ts: List<&2, T.TNode>, +ls: List<&2, T.TLink>, +by: U32, +ns: List<&2, U32>, +s: U32, +t: List<&2, U32>, +cs: List<&2, R.FzC>,
   +I: IM.Ix, +F: List<&2, U32>, +M: List<&2, U32>, +nc: U32, +rn: U32, +rp: U32, hf: {AD.full(U32, w, d) == True{} : Bool}, +hd32: {Nat.is_lt(d, 32n) == True{} : Bool}, hfm: {AD.full(U32, map, dm) == True{} : Bool}, +hdm: {Nat.is_lt(dm, 32n) == True{} : Bool},
   +hN: {RG.layout(List.append(&2, U32, M, ns), d) == True{} : Bool}, +hB: {RG.bases(List.append(&2, U32, M, ns)) == True{} : Bool}, hp: {RG.px.ok(AD.view(U32, w), d, s, I, [], Con{s, t}, List.append(&2, U32, ns, F), List.append(&2, U32, M, ns)) == True{} : Bool}, +hl: {SM.made(ts) == List.length(&2, U32, ns) : Nat}, +hpa: {KMd.past(List.append(&2, U32, M, ns), d) == True{} : Bool},

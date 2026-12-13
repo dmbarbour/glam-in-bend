@@ -1,8 +1,8 @@
 # The hello ladder: `.g` samples run end to end — 2026-11-09
 
 **Drafted for the maintainer's review before building.** From the
-direction review (`docs/reviews/Direction_2026-11-09.md`, F1 and
-Recommendation 1) and the maintainer's answer to it: a part of `.g` is
+direction review of 2026-11-09, asking for one sample run end to end,
+and the maintainer's answer to it: a part of `.g` is
 hard to make usable, and the Rust bootstrap's hello samples built the
 syntax up incrementally. So this plan climbs that ladder:
 `samples/hello/` in the order of the syntax each sample introduces, each
@@ -468,9 +468,22 @@ named, and marked there when a rung is built.
       positioned demand, the core's frames). The review: where each
       element's instructions go, by layer; what each layer's work buys
       against what it costs; what can be trimmed, cached or left out;
-      and what a target per interaction should be (none: the
-      maintainer, `cost-as-low-as-feasible`). First findings,
-      2026-11-22: `docs/reviews/Cost_2026-11-22.md` (C1 to C7).
+      and what a target per interaction should be (none: the maintainer,
+      `cost-as-low-as-feasible`). First findings, 2026-11-22: `seq` at
+      1,600 elements, 17e943f, perf by call graph, the runtime charged
+      to the Bend function above it (`results/measure/roi/`, out of
+      git). The core 31.6%, the front end 23.3%, demand's walk 11.0%,
+      the splice 9.0%, materialize 8.6%, freeze 7.1%, the interactions
+      near 20K of 189K: the machinery around the kernel is the cost.
+      Half of all instructions are Bend's reference counting
+      (`term_drop`, `span_fade`, `rfc_wrap`), matches on shared
+      constructors and drops of what a branch leaves. Its sites: the
+      book, a list walked for each lookup (12%), to be indexed and
+      unshared; a splice's walk of its shared template (6.4%), templates
+      flat or owned; whole values dropped on branches that leave them
+      (the core's ending, materialize's pieces, 6.7%), for an audit of
+      the core's records for fields carried unused. Then demand's walk
+      measured again.
     - `ladder-measure.workload` — tentative — a workload nearer what
       glam is for than the capstone. The maintainer (2026-11-09): the
       direct-style hello world "is perhaps the closest, though even that's
@@ -503,10 +516,15 @@ named, and marked there when a rung is built.
       against `glam/creep.txt`, the baseline written by `--rebaseline`
       from the build of 2026-12-05 (32 samples), moved by the
       performance review of 2026-12-12 to 73a1f13's build (39 samples;
-      docs/reviews/Performance_2026-12-12.md, the creep Bend 2.0.41's);
-      start-up apart from operations since (the maintainer, 2026-12-12,
-      the review's question 1: "If you think tracking Bend or glam
-      runtime start-up creep separate from operations creep makes sense
+      9850289): the creep since was Bend 2.0.41's, its largest +7.41%,
+      2.0.41 +1.25% on the baseline's own code and the 33 code commits
+      since netting to +0.01%, the largest code rise the lift-closed
+      merge's (80f720c, +2.2% to +3.2% on four samples), the rest spread
+      thin (store run 401); start-up apart from operations since (the
+      maintainer, 2026-12-12, asked whether the check should subtract
+      start-up, a hello sample 42% to 79% of it: "If you think tracking
+      Bend or glam runtime start-up creep separate from operations creep
+      makes sense
       and isn't difficult, do so."): a bare probe's count
       (glam/creep_start.g, `asm.result = ""`) the start-up, a sample's
       count less it its operations, each failing past 10% (operations

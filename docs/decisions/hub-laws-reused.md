@@ -4,8 +4,8 @@
 
 **Context.** The proof ladder of `cells-freeze.nested.host` reads the
 kernel's heap after writes, and the heap's words are a Bend array indexed
-by shifts and masks. Other users have proven what that needs: the
-ArrayLaws review (`docs/reviews/ArrayLaws_2026-11-13.md`) found
+by shifts and masks. Other users have proven what that needs: a search
+of the hub found
 `lawful-arrays` proving a read after a write and `lawful-words` the
 shifts and masks, both checked under the Bend glam pins with `--verdict`,
 MIT, their statements reviewed by AI models but not by their
@@ -23,5 +23,6 @@ hub packages.
 - The gate's verdict rechecks an imported package's proofs with glam's
   own, as imports of `PROOF.bend`; a package that stops checking under a
   new Bend fails the gate like glam's own proofs.
-- What the packages lack is listed by package in the ArrayLaws review,
+- What the packages lack is listed by package in the Cells plan's
+  `cells-freeze.nested.host.array`,
   to offer upstream when the maintainer chooses.

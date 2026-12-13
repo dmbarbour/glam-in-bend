@@ -245,7 +245,7 @@ law lift_fits:
 # alike, two payloads test as they did, and a control acting on a raised
 # payload gives what it gave, raised. These are the pieces of "a closed
 # net reduced and then raised is the net raised and then reduced, rule by
-# rule" (docs/reviews/Levels_2026-11-12.md, L1), which templates spliced
+# rule" (cells-freeze.levels.shift), which templates spliced
 # at level and live templates' copies assume. Each holds where no sum
 # wraps; in the lift laws a payload's level, the control's amount and
 # the raise sum below 2^31, so that no fan's level is the marker of a fan
@@ -345,8 +345,7 @@ law raise_compose:
 # LAW: fusion refuses a control a copy has taken: two controls in series,
 # either marked (kprim.bend's mark), fuse into nothing, so a control a
 # live template's copy took keeps its index and offset while its source
-# lives, as the copy's later joins assume (docs/reviews/Levels_2026-11-12.md,
-# position stability).
+# lives, as the copy's later joins assume (cells-freeze.cursors.stability).
 # Record: copied-controls-unfused
 law marked_unfused:
   for +h1: U32
@@ -532,8 +531,8 @@ law rewrite_placed_wired:
 # (KP.in_step) and holds enough, and the pair's nodes are distinct and
 # live. The model's, not the kernel's: kplace.bend places an eraser as a
 # node where the kernel makes it static, and keeps no reserve
-# (heap-laws-align.statics; docs/reviews/LawsUtility_2026-12-05.md, U5),
-# so this law and the five after it, kernel_ in name, are of the model
+# (heap-laws-align.statics; law-utility.retire), so this law and the
+# five after it, kernel_ in name, are of the model
 # kernel-refine.align would restate.
 # Record: net-nodes-double
 law kernel_slots_ok:
@@ -1101,8 +1100,8 @@ law kernel_events_in_step:
 # Growth: the Nat model's growth laws (free_list_grow, grow_in_step,
 # grow_kind_at, grow_wired, grow_has) were retired 2026-12-05, the laws
 # over the kernel's own growth (spike/GROW_LAWS.bend) superseding them
-# (docs/reviews/LawsUtility_2026-12-05.md, U5); growth inside alloc, in
-# the kernel's order, is kernel-refine.align's to state if its
+# (law-utility.retire); growth inside alloc, in the kernel's order, is
+# kernel-refine.align's to state if its
 # refinement needs it.
 #
 # The kernel refining the models (spike-refinement). KA, an abstraction

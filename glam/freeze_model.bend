@@ -353,9 +353,9 @@ def walk.cap(r: P.H & P.HS, +v: U32) -> F.FzR:
 def tree.walk(h: P.H, +v: U32) -> F.FzR:
   walk.cap(P.stats(h), v)
 
-# Names for the terms the laws repeat (copied-set.laws, the laws review's
-# L3): the source's words as a view, a word of it, its capacity's word,
-# and the crossings freeze_tree writes from v. Plain definitions, which
+# Names for the terms the laws repeat (copied-set.laws): the source's
+# words as a view, a word of it, its capacity's word, and the crossings
+# freeze_tree writes from v. Plain definitions, which
 # the checker unfolds where a proof meets the terms they name.
 def src.view(h: P.H) -> List<&2, U32>:
   AD.view(U32, RG.words(h))
@@ -652,9 +652,10 @@ def pw.off(L: List<&2, U32>, +d: Nat) -> Bool:
       pw.offb(b, d) && pw.off(r, d)
 
 
-# The source's and its root's premises that read the words' view (the laws
-# review's L2), as the tree's laws take them: d below 32 and at least 2,
-# v a base in range and no interface, its parent finished within k, the
+# The source's and its root's premises that read the words' view
+# (copied-set.laws.bundles), as the tree's laws take them: d below 32 and
+# at least 2, v a base in range and no interface, its parent finished
+# within k, the
 # capacity within 2^j, j below 30, v's kind one a copy takes. The words'
 # fullness and wiring, which read the heap, stay premises of their own.
 def src.ok(+V: List<&2, U32>, +v: U32, +d: Nat, +k: Nat, +j: Nat) -> Bool:

@@ -32,7 +32,7 @@ law call_args_unforced:
 # meeting a call's marker needs the core, which makes the call a cell, so
 # that no function value, and no operator's payload, ever holds a call:
 # what held one was copied by every rule and serve that copies a payload
-# (docs/reviews/CallSafety_2026-12-09.md, F1 to F3). A handle it takes
+# (the holes of cells-freeze.templates.apply.linear). A handle it takes
 # unforced (call_args_unforced's case of a handle is this one's too).
 # Record: functions-applied-by-operator
 # Record: evaluation-tuned-modulo-reflection

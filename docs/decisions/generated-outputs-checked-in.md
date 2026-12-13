@@ -7,9 +7,8 @@ committed beside them and checked current, Python a development tool only.
 The proofs of the serve and the index's merge grew past it. Their text,
 4.3 MB in `glam/PROOF.bend` and `glam/SERVE_PROOF.bend`, lines to 62,811
 characters, was written by Python generators kept under the gitignored
-`results/`, none of them in git then, so that a fresh clone could check
-the proofs but not change them as they were made (`docs/reviews/IndexHolistic_2026-11-23.md`,
-F1; the second reviewer's H1).
+`results/`, none of them in git then, so that a fresh clone could check the
+proofs but not change them as they were made.
 
 **Decision.** The maintainer (2026-11-23), asked whether proof files
 written by programs fall under `generated-sources`, their generators

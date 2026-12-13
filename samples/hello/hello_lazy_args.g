@@ -11,7 +11,7 @@ language g0
 # uses, so that `bad` and `loop` are cells, met only on demand. A
 # call made strict, or a source that forces an argument to decide
 # whether a call may run there, reports the cycle
-# (docs/reviews/Apply_2026-12-06.md; `early-evaluation-optimization`:
+# (`functions-applied-by-operator`; `early-evaluation-optimization`:
 # evaluation ahead of demand never changes an outcome).
 k x y = x
 wrap x = x

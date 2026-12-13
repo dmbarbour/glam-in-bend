@@ -23,7 +23,7 @@ import ./ring.bend as RN
 # Frozen finished (`freeze_finished`), only the finished part is: the
 # interface's principal tree, each node whose principal faces the
 # interface or an auxiliary port of a finished node, which no pair can
-# ever reach (the Cursors review). A wire from a finished node to one
+# ever reach (cursors-face-finished). A wire from a finished node to one
 # that is not is a cursor, kept as a placeholder node and listed: the
 # source's reference of the finished node's port, and whether that port
 # is negative (the copy awaits a value there) or positive (the copy
@@ -45,9 +45,9 @@ def fz.at(+r: U32) -> U32:
 # The nodes reached, by base, their template indices plus one (0 for
 # none): open addressing over pairs of words, a base (never 0) then its
 # value, twice as many pairs as the nodes it holds, so that a freeze of a
-# tree costs the tree, not its source (docs/reviews/Freeze_2026-11-21.md,
-# F1: an array the size of the source, filled and dropped at every
-# serve, near half of a lazy list's serves at 400 elements)
+# tree costs the tree, not its source (cells-freeze.sharing.cursors: an
+# array the size of the source, filled and dropped at every serve, near
+# half of a lazy list's serves at 400 elements)
 type Hp is Type:
   Hp{a: Array<U32>, +i: U32, +done: Bool, +v: U32}
 
@@ -510,7 +510,7 @@ def fz.start(r: P.H & U32, +all: Bool, map: Array<U32>) -> FzR:
 # the interface facing a static or an eraser node, the void: the eraser
 # alone, its root, no node read back (the loader makes it the static
 # again), whether the whole net or its finished part is frozen; not the
-# cursor of "nothing finished" (docs/reviews/Erasers_2026-11-21.md, E1)
+# cursor of "nothing finished" (representations-interchangeable)
 def fz.void.in(h: P.H) -> P.H & Fz:
   (h, Fz{T.Tpl{[fz.era(R.Neg{})], Nil{}, T.TE{0, 0}, 1}, Nil{}, 0})
 

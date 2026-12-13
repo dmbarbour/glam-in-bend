@@ -6,8 +6,8 @@
 # loaded). Each net loads into the kernel's first heap at depth 6, its
 # capacity 16 nodes: laid out as P.h_new lays it, in fewer words, so that
 # a witness that normalizes a walk over the heap costs a quarter of one at
-# depth 9 (docs/reviews/Gate_2026-12-04.md, G3). Beside
-# glam/witness.bend, whose heaps the kernel's primitives build without the
+# depth 9 (cursor-laws.proofs.gate.trim). Beside glam/witness.bend, whose
+# heaps the kernel's primitives build without the
 # loader: glam/PROOF.bend imports that one and no loader, which would add
 # to its verdict; the proof files importing this one import the loader
 # already.

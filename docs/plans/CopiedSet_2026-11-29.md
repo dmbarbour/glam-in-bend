@@ -404,10 +404,10 @@ tree's crossings).
       - `copied-set.serve.kinds.climb` — built 2026-12-02 — a climb done
         stops at a node whose principal faces a key the index finds, so
         that its tree is served as a value's is. S to M. Reviewed
-        2026-11-30 before its law, at the maintainer's request
-        ([`Interface_2026-11-30.md`](../reviews/Interface_2026-11-30.md),
-        with Fable's): the laws' `FM.fin` holds of no kernel node but
-        the interface (the root's principal faces the interface's port
+        2026-11-30 before its law, at the maintainer's request, by two
+        reviewers, the agent and Fable: the laws' `FM.fin` holds of no
+        kernel node but the interface (the root's principal faces the
+        interface's port
         0, which the model's step refuses), so the laws premised on it
         say nothing of serves beneath the root; the climb has no stop at
         the root. Ruled 2026-11-30 (`interface-principal-root`): the
@@ -453,8 +453,7 @@ tree's crossings).
           finished start) waits for `.complete`, which reasons over the
           source's heap anyway. The interface test is redundant on kernel
           heaps (the interface's one port, 28, has port bits 0) and kept
-          for the laws' two-port layout and for option 1 should it come.
-          S.
+          for the laws' two-port layout, as for a root on port 1. S.
         - `copied-set.serve.kinds.climb.complete` — built 2026-11-30 —
           key completeness, so that the climb meets a key. A predicate
           of its own, `FM.cs.comp`, beside `FM.cs.inv`, not within it:
@@ -542,8 +541,8 @@ tree's crossings).
                 `bd.cp_at`, `bd.orf`, `bd.orm`) live here now, COPIED's
                 copies gone. S to M.
               - `copied-set.serve.kinds.climb.complete.tree.walk.shared`
-                — tentative (2026-12-05: no fourth instance came, the
-                laws review leaving it; taken when one does) — one
+                — tentative (2026-12-05: no fourth instance came,
+                `copied-set.laws` leaving it; taken when one does) — one
                 per-node condition for the write phase's ladder
                 instances in glam/KINDS_PROOF.bend (`tpl_word`'s `wc`,
                 `tpl_live`'s `lc` and `lvw`, `tpl_comp`'s `bc` and
@@ -960,8 +959,15 @@ tree's crossings).
     and `value_carry`, `root_carry` and `climb_value` with them. A
     review first, its findings for the maintainer, then the changes on a
     side branch, each law change named at the merge. M to L. Reviewed
-    2026-12-04 (docs/reviews/Laws_2026-12-04.md): L1 to L6, its order
-    proposed for the maintainer. L3 built 2026-12-05 (the maintainer:
+    2026-12-04, the agent alone: a few laws carry most of the text (355
+    laws; CARRY's step laws 50 to 64 binders), the cause three premise
+    bundles restated law by law (the source's and its root's, as
+    `tpl_word` takes them; the host's, as `serve_pend` does; the grown
+    heap's) and long terms repeated (`AD.view(U32, RG.words(h))` 78
+    times, freeze's crossings 67); 140 laws no other proof uses, 61 of
+    them glam's; superseded laws kept (`tree_comp`). Its order, for the
+    maintainer: the terms named, the bundles, `tree_comp` retired, the
+    rest's dispositions. The names built 2026-12-05 (the maintainer:
     "The proposed law updates seem reasonable"): the model's names for
     the terms the statements repeat (glam/freeze_model.bend:
     `FM.src.view`, `FM.src.word`, `FM.src.cap`, `FM.tree.curs`), plain
@@ -969,8 +975,9 @@ tree's crossings).
     of it unchanged, then through the statements of CARRY, COPIED,
     KINDS, WALK and FREEZE (about 7 kB less), every proof unchanged and
     the regen matching. Each restated law a law change at the merge, its
-    meaning the same. Next: L2's bundles, L5, L4. L2's trial,
-    2026-12-05: the source's premises over its view as one predicate
+    meaning the same. Next: the bundles, `tree_comp`, the dispositions.
+    The bundles' trial, 2026-12-05: the source's premises over its view
+    as one predicate
     (`FM.src.ok`: d's bounds, v a base in range and no interface, its
     parent finished within k, the capacity within 2^j, j below 30, v's
     kind), the words' fullness and wiring, which read the heap, left
@@ -981,15 +988,16 @@ tree's crossings).
     run time, so a bundle over the array's view is read only after the
     mirror. `root_step` builds it in one call (`KP.so.mk`). To take it
     through the other laws that state these premises, each proof's entry
-    is rewritten so, and each call builds the bundle. L5, 2026-12-05:
-    `tree_comp` retired, `tree_comp_b` the stronger; its one caller,
+    is rewritten so, and each call builds the bundle. `tree_comp`,
+    2026-12-05: `tree_comp` retired, `tree_comp_b` the stronger; its one
+    caller,
     `value_keep`'s proof (`vk.m`), reads the invariant after for the two
     parts `tree_comp_b` asks (`rk.wk`, moved before it), and
     `tree_comp_b`'s comment states the law whole; with it its two
-    helpers (`tc.m`, `tc.k`). The retirement named at the merge. L4,
-    2026-12-05: below.
-    - `copied-set.laws.dispositions` — built 2026-12-05 — L4: each law
-      no other proof calls given its user or its reason, as
+    helpers (`tc.m`, `tc.k`). The retirement named at the merge. The
+    dispositions, 2026-12-05: below.
+    - `copied-set.laws.dispositions` — built 2026-12-05 — each law no
+      other proof calls given its user or its reason, as
       `cursor-laws.index` gave the index's, at the review's proposal. 61
       of glam's (the scan, `results/laws_review/uses.py`; GROW's and
       HEAP's four among them), the index's nine already dispositioned;
@@ -1059,12 +1067,23 @@ tree's crossings).
         (spike/GROW_MUTANTS.txt).
     - `copied-set.laws.bundles` — tentative — the bundles through the laws
       that state them (the maintainer, 2026-12-05: "Put remainder on
-      docket, tentative future plan"), after `FM.src.ok`'s trial on
-      `tpl_iface`: the source's in the 23 laws of KINDS, WALK, COPIED and
+      docket, tentative future plan"), and `hhd`, a fact of the depth
+      alone that 23 laws take (`KMd.off.words(KMd.hdr_words(), d,
+      P.at_fh())`), each caller discharging it through slots, stated as a
+      bound on `d` (`hdr_apart`) so that one lemma discharges it
+      everywhere, after growth too (found 2026-11-23); after `FM.src.ok`'s
+      trial on `tpl_iface`: the source's in the 23 laws of KINDS, WALK,
+      COPIED and
       CARRY that still state its nine premises, 8 binders saved in each; a
       host's bundle (`serve_pend`'s premises) in about 15 laws of SERVE,
-      LOOP and CARRY. Each proof's entry rewritten to carry the bundle to
-      the tree's view once after the mirror and read it back (`so.*`),
+      LOOP and CARRY. A third, the grown heap's (`wc`, `e`, `hw` as
+      `to_nat(wc) == 2^e`, `he3`, `he27`), in 21 laws of GROWN and GROW, a
+      predicate in `grow_model`. With the bundles, one predicate for
+      layout and one for absence, so that `layout_ok`, `layout_sep` and
+      `lacks_keys`, which equate two models of each (`RG.layout` with
+      `IM.nd.ok` and `IM.nd.sep`; `RG.lacks` with the keys' list), go.
+      Each proof's entry rewritten to carry the bundle to the tree's view
+      once after the mirror and read it back (`so.*`),
       each call building it (`so.mk`). CARRY's step laws to about 40 to 45
       binders. M to L.
 

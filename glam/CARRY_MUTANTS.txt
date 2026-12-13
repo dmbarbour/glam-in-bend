@@ -5,7 +5,7 @@ wants a host heap on the serve's premises and a source on the copied
 set's, together: the laws compose others' and their mutants are caught by
 the proofs they compose.
 
-No mutation here (docs/reviews/Gate_2026-12-04.md, G4: a proof-only
+No mutation here (docs/Proving.md: a proof-only
 mutant named where it first breaks): value_carry, root_carry,
 value_step, root_step and front_step compose others' laws, and a
 mutation of what they follow fails there first, each run of theirs

@@ -8,9 +8,7 @@ too, since the wiring's model reads a live node by its header. Today a
 free node's header word is 0: `free` zeroes it and growth's fresh words
 are zero. The audit (`KN.free_ok`) and the wiring's model already read
 it so. The alternatives cost more: ghost sets of free and used nodes
-carried through every write, or an abstraction of the whole heap
-([`Alloc_2026-11-26`](../reviews/Alloc_2026-11-26.md), second round;
-the second reviewer's C5).
+carried through every write, or an abstraction of the whole heap.
 
 **Decision.** The maintainer (2026-11-26): "TBH, I'm not fond of
 assuming the 0 header/kind indicates a free node as a law. It feels

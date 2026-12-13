@@ -12,8 +12,7 @@ laws premised on it said nothing of serves beneath the root (their
 witnesses had laid the interface out with the root on an auxiliary
 port). The maintainer asked whether the interface need be special so:
 an interface with only an auxiliary port, or a finished bit compared in
-place of the interface, were weighed with the second reviewer
-(`docs/reviews/Interface_2026-11-30.md`).
+place of the interface, were weighed by two reviewers.
 
 **Decision.** The maintainer (2026-11-30): "We'll go with
 recommendations."

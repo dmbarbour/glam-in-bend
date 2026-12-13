@@ -9,9 +9,7 @@ is exact. It is sound, each listed slot free, and complete, every free
 slot listed. A serve can be hurt only by the first failing: a listed
 node in use. Completeness is what the kernel's reserve breaks
 (`heap-laws-align.statics`: the reserve cut from the free list fails
-`FL.ok`'s one list), and what a leak would break. Two reviewers
-([`Alloc_2026-11-26`](../reviews/Alloc_2026-11-26.md), the second
-reviewer's A0.2).
+`FL.ok`'s one list), and what a leak would break.
 
 **Decision.** The maintainer (2026-11-26): "We can separate no leaks.
 Make sure it's planned, though."

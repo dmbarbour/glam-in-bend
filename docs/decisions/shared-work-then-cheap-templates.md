@@ -2,9 +2,9 @@
 
 `shared-work-then-cheap-templates` · maintainer · rev 3a26d4a
 
-**Context.** The flat-templates review (`docs/reviews/FlatTemplates_2026-12-10.md`)
-found that reading a function's compiled form is a third of Bend's
-reference counting on call-heavy programs, and asked, restated at the
+**Context.** A review of flat templates found that reading a function's compiled
+form is a third of Bend's reference counting on call-heavy programs, and asked,
+restated at the
 design level, whether a program's compiled definitions should be an
 immutable value any number of evaluations share freely, or a resource
 one evaluation owns at a time, cheap to read but copied for each.
@@ -36,7 +36,7 @@ work with lazy cells and eventually replace the cell by a value."
 - The finished form is reached through codecs where it differs from the
   lists the laws speak of: laws over the lists as the meaning, an
   encoder with laws that it encodes consistently (the maintainer,
-  2026-12-11, the review's answers).
+  2026-12-11).
 - Not only whole: the maintainer (2026-12-11), on the same question:
   "for templates, there seems to be a clear opportunity for incremental
   approaches, i.e. we can sort of have fragmented templates binding a

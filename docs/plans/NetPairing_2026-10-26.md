@@ -311,9 +311,9 @@ one, is tried at `bridge-recursion`.
        copies on `c` cancelling against them one at a time, six
        interactions a control a cell; the stack doubles at each of the
        exponent's seams, n/4 controls on the last n/2 cells (the second
-       reviewer's correction of the agent's first reading,
-       `docs/reviews/StacksFable_2026-11-22.md`). Fusion cannot merge the
-       stack: only a contiguous raise run stands for exactly its units
+       reviewer's correction of the agent's first reading). Fusion cannot
+       merge the stack: only a contiguous raise run stands for exactly
+       its units
        (`fuse-control-runs`). The drop run beside them (`1-49` at n = 64)
        is fused and crossed whole, as built. Remedies:
        `pairing-overhead.stacks`.
@@ -361,8 +361,8 @@ one, is tried at `bridge-recursion`.
      exploration, the maintainer: "Go ahead and unpark") — a stack of raises at mixed indices carried down a
      list's tail, quadratic in a walk of a list built by exponentiation
      (`pairing-fusion.drops.fixpoint`). The second reviewer's account
-     (`docs/reviews/StacksFable_2026-11-22.md`): the stack is a pending
-     shift of the list's tail, an application meeting a LiftC copying
+     (2026-11-22): the stack is a pending shift of the list's tail, an
+     application meeting a LiftC copying
      each control onto its argument, the next cell's; each control costs
      six interactions a cell (crossing the cell's Fn and FnD, the unit
      drop on `c`, two applications, the cancel against its twin); the
@@ -461,10 +461,10 @@ one, is tried at `bridge-recursion`.
      known loss.
      - `pairing-overhead.stacks.evidence` — built 2026-12-06 — why it
        was unparked: NetData's exploration (the NetData plan's
-       `netdata-explore.experiments`,
-       docs/reviews/NetDataIdeas_2026-12-06.md and Fable's folds report)
-       found the controls' growth in most natural shapes, not one rare
-       walk: every Scott consumer but a lone tail walk; a stream read
+       `netdata-explore.ideas` and `netdata-explore.experiments`,
+       `.folds` and `.trace` among them) found the controls' growth in
+       most natural shapes, not one rare walk: every Scott consumer but
+       a lone tail walk; a stream read
        through nested `tail`s, 3n^2 + 24n + 20 interactions, its
        controls drops at rising indices by 1 and 2; and in writer
        programs grown to the left, plain recursive loops, `zip`, results
@@ -558,14 +558,19 @@ one, is tried at `bridge-recursion`.
        (`fusions-as-components`). Words stay the candidate.
      - `pairing-overhead.stacks.design` — built 2026-12-06 — the kernel
        design of words and of the closed lazy value, reviewed before
-       building (docs/reviews/LevelsRemedies_2026-12-06.md, with Fable):
-       under words interactions turn linear but the arithmetic stays
+       building by the agent and Fable (the words' details in
+       `.stacks.kernel`, the lazy value's in the Cells plan's
+       `cells-freeze.templates.apply.thunk`): under words interactions
+       turn linear but the arithmetic stays
        quadratic, a factor of 20 to 60 cheaper, and a word's level map
        has at most three pieces in 99% of crossings; no new table entry
        (today's peeling and cancel cover facing words); `marked` must
        become a bit test first; a control owning a table entry is a new
        class of owner. Measure first; then words as a measurement build;
-       two questions to the maintainer.
+       two questions to the maintainer, answered 2026-12-07: words a
+       measurement build at most (`.stacks.kernel`), and `Apply` taking
+       a handle in the function's position unforced
+       (`functions-applied-by-operator`).
      - `pairing-overhead.stacks.census` — built 2026-12-06 — a
        measurement build counting where `compose` refuses two controls
        in series and how long such chains get, over the growth families,
@@ -619,8 +624,23 @@ one, is tried at `bridge-recursion`.
        `prefix`, `whole` and `span` in `peel_ctl`, no summary; checked
        by the entries' audit, the differential run and the library, the
        unit path's instructions, the families in instructions. Then the
-       laws in slices on a side branch. Deferred 2026-12-07: the
-       maintainer, on whether a net spliced at a level stays the usual
+       laws in slices on a side branch. Its details for that build
+       (2026-12-06, the agent and Fable): units, not runs, inside a
+       word, since a control crossing a drop run can reach its index
+       partway and runs would need `cross_whole`'s cases at every pair;
+       a word holds at least two units `compose` refuses inline, one
+       shrunk to a run going back inline, so that a control has one
+       representation; units a `VList` of numbers for the measurement
+       build only, a `Val` constructor the honest form (76 proof arms
+       gain a case); the fold reads the table, so every lifting rewrite
+       threads the heap, in the generator; no retry at fusion's sites,
+       which changes no family's count; `whole` only with `span` or a
+       test that fails fast, alone n^2.7 unit lifts on the left family;
+       the level map's three-piece summary the build's first question.
+       If the form bit costs the unit path past the creep check, two new
+       kinds; failing both, a chain crossed in one interaction, perhaps
+       a fifth of the gain. Deferred 2026-12-07: the maintainer, on
+       whether a net spliced at a level stays the usual
        path once calls take values: "A front-end compiler would be
        unable to distinguish curried vs completed calls without hints,
        excepting for language-defined operators", so the optimizer's
@@ -841,9 +861,8 @@ one, is tried at `bridge-recursion`.
    and a proper net's reduction is simulated on its unfolding. The
    properties to prove first: a copy meets only deeper nodes, and fans
    meeting at one level are residuals of one duplication. Attempt it, or
-   find the restriction under which it holds. The Levels review
-   (`../reviews/Levels_2026-11-12.md`, with its second reviewer's) lists
-   what live templates add:
+   find the restriction under which it holds. The Cells plan's
+   `cells-freeze.levels` lists what live templates add:
    - shift equivariance, to be proved in Bend first;
    - the splice premise, that a box's content lies deeper than its
      door, kept by every rule;
@@ -853,8 +872,12 @@ one, is tried at `bridge-recursion`.
    Fan pairing is to be proven as part of this larger GAL proof, for
    nets with splices and copies as well as lowered terms (the
    maintainer, 2026-11-12: "we should ensure fan pairings are proven
-   later as part of the larger GAL proof"). The dedicated build of the
-   Levels review only tests it.
+   later as part of the larger GAL proof"). The dedicated build of
+   `cells-freeze.levels` only tests it. Lean's rule table is to be
+   generated from `spike/tools/rules_dump.bend`, with a Bend law that
+   the dump is `R.rule`, so that Lean proves facts of the table the
+   kernel is generated from, not of a copy typed again
+   (`generated-sources`).
 12. `pairing-verdict` — choose how each kind of net pairs (labels, levels),
    and record it.
 13. `pairing-docs` — revise the standing docs to the verdict. Design.md's

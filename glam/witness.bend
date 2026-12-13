@@ -6,7 +6,7 @@ import ../spike/kmodel.bend as KMd
 import ./ring_model.bend as RG
 
 # Witness heaps built by the code's own writes, not spelled word by word
-# (docs/reviews/Refs_2026-11-18.md, R4): a face by P.link, a static by
+# (cells-freeze.nested.host.repr): a face by P.link, a static by
 # P.put_st, a header by P.hd2, a reference by KMd.ref; so that a change
 # of encoding changes them with the code. Only the kernel's primitives,
 # which glam's mutations leave alone: a witness built by R.cursor would

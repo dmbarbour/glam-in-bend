@@ -4,12 +4,11 @@
 
 **Context.** Each serve at a source's position walks the finished tree
 there and reads it back anew (`freeze_tree`), though a finished tree
-never changes: no rewrite reaches it, and `copied-nodes-untouched`
-keeps eraser events, fusion and the collector off copied nodes. The
-second reviewer proposed fragments "cached in the source, so the second
-copy to demand it splices the fragment instead of walking"
-(`docs/reviews/CursorsFable_2026-11-10.md`, idea 3); the agent raised it
-again as option B (`docs/reviews/Freeze_2026-11-21.md`, F3).
+never changes: no rewrite reaches it, and `copied-nodes-untouched` keeps
+eraser events, fusion and the collector off copied nodes. A second
+reviewer of the cursors' design proposed fragments "cached in the
+source, so the second copy to demand it splices the fragment instead of
+walking"; the agent raised it again in a discussion of freeze.
 
 **Decision.** The maintainer (2026-11-21): "I like the idea of tree
 caching per position, but I'm a bit concerned about space overheads. I

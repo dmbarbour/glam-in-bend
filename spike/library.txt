@@ -812,9 +812,9 @@ unfused: demand 1
 
 name: scott-walk-16
 why: a recursion walking a Scott numeral of 16 to its end, by a fixpoint,
-  the shape of glam's walk of a Scott list
-  (docs/reviews/RecursionFable_2026-11-21.md), where each step left a
-  unit drop on the tail wire, unfused, and each later step's controls
+  the shape of glam's walk of a Scott list (cells-recursion.depth),
+  where each step left a unit drop on the tail wire, unfused, and each
+  later step's controls
   crossed every one. With drops at one index fused into a run that a
   control crosses whole (pairing-fusion.drops.kernel), glam's walk is
   linear; here demand fell from about 5.8n^2 + 88n interactions to

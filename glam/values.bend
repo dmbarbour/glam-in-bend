@@ -373,9 +373,10 @@ def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
 # reader nor a lambda (a binding group, whose computation may stay, see
 # `uses`), is a value form (`is_value`), the functions the pass lifted
 # counted among the module's. The splice of a call beneath a strict
-# builtin rests on it (docs/reviews/CallSafety_2026-12-09.md, A, premise
-# P6): a control that leaks past the builtin meets only values. A failure
-# is the pass's own fault, reported at the definition's line. It guards
+# builtin rests on it (cells-freeze.templates.apply.splice.levels, its
+# premise that every host argument is a value): a control that leaks past
+# the builtin meets only values. A failure is the pass's own fault,
+# reported at the definition's line. It guards
 # the pass's decisions (`lifts`), not `is_value`, which it shares.
 def chk.arg(+exempt: Bool, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
   match exempt:

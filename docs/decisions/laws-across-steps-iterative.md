@@ -9,8 +9,6 @@ what a cursor faces. Carrying the cursors' invariant from one serve to
 the next therefore needs a law that the kernel's steps keep it. That is
 the kernel refinement's work (`kernel-refine`), and it is large. Asking
 for it before the loop's laws are stated would hold them back.
-([`Alloc_2026-11-26`](../reviews/Alloc_2026-11-26.md), the second
-reviewer's F9.)
 
 **Decision.** The maintainer (2026-11-26): "I want to eventually reach
 a point where laws carry invariants across multi-step evaluations. But
