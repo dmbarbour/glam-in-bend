@@ -9,18 +9,21 @@ cap: 3000 300
 a rational that fits made a rational, one that does not made small
 --- num.bend
     case True{}:
-      match r:
-        case Rat.Rational{n, d}:
-          NSmall{big.u32(n)}
+      NSmall{small.of(r)}
     case False{}:
       NBig{r}
 +++
     case True{}:
       NBig{r}
     case False{}:
-      match r:
-        case Rat.Rational{n, d}:
-          NSmall{big.u32(n)}
+      NSmall{small.of(r)}
+
+=== small_unchecked of_rat_normal
+a rational made small on fitting alone, its small form's range unchecked
+--- num.bend
+  Bool.and(in_range(small.of(r)), fits(r))
++++
+  fits(r)
 
 === add_fast_off add_small
 addition's fast path one too many
@@ -50,9 +53,9 @@ multiplication's fast path adding
 +++
       NSmall{(x + y : U32)}
 
-=== div_fast_mod div_small
-division's fast path the remainder
+=== div_fast_unsigned div_small
+division's fast path unsigned, the quotient of the magnitudes
 --- num.bend
-      Some{NSmall{(x / y : U32)}}
+      Some{NSmall{div.q(x, y)}}
 +++
-      Some{NSmall{(x % y : U32)}}
+      Some{NSmall{(mag(x) / mag(y) : U32)}}

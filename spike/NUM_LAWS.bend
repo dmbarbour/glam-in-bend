@@ -1,27 +1,30 @@
 # The numbers' laws (HelloLadder's ladder-numbers.repr): spike/num.bend's
-# normal form, a natural below 2^32 always a `U32` (NSmall) and any other
-# number a rational (NBig), so that equal numbers are equal terms; and
-# its fast paths, each the `U32` operation where its guard admits it.
-# Not claimed here: the rationals' arithmetic itself, the hub package's
-# (its own laws prove signed addition, subtraction and multiplication of
-# integers against exact arithmetic; spike/num.bend's results are checked
-# against Python's Fraction, results/numtest/gen.py); nor that each fast
-# path's guard admits every case whose exact result is small (a guard
-# narrower than that costs time, never a wrong answer, the slow path's
-# result normalized all the same).
+# normal form, an integer in the small range always small (NSmall, in
+# range) and any other number a rational (NBig, no integer in range), so
+# that equal numbers are equal terms (`numbers-small-tier-immediate`);
+# and its small paths, each the `U32` operation where its guard admits
+# it, each guard checking its result's range. Not claimed here: that the
+# range test and the two's-complement arithmetic mean what they say (an
+# offset comparison, a `U32` sum not wrapping for two small operands),
+# nor the rationals' arithmetic itself (the hub package's, whose own laws
+# prove signed addition, subtraction and multiplication of integers):
+# spike/num.bend's results are checked against Python's Fraction,
+# randomly and on every pair of boundary values (results/numtest/gen.py);
+# nor that each guard admits every case whose exact result is small (a
+# guard narrower than that costs time, never a wrong answer).
 
 import Base
 import 0x6b36ca35f3471ed4d4f08be26914f985/rational.bend as Rat
 import ./num.bend as N
 
-# a number in normal form: a rational only where it is no natural below
-# 2^32
+# a number in normal form: small and in range, or a rational not made
+# small
 def normal(n: N.Nr) -> Bool:
   match n:
     case N.NSmall{+x}:
-      True{}
+      N.in_range(x)
     case N.NBig{r}:
-      Bool.not(N.fits(r))
+      Bool.not(N.small_val(r))
 
 def normal_m(m: Maybe<&2, N.Nr>) -> Bool:
   match m:
@@ -30,72 +33,74 @@ def normal_m(m: Maybe<&2, N.Nr>) -> Bool:
     case None{}:
       True{}
 
-# LAW: a rational in lowest terms made a number is in normal form: small
-# where it is a natural below 2^32.
+# LAW: a rational in lowest terms made a number is in normal form.
+# Record: numbers-small-tier-immediate
 # Record: laws-over-tests
 law of_rat_normal:
   for +r: Rat.Rational
   {normal(N.of_rat(r)) == True{} : Bool}
 
-# LAW: every operation's result is in normal form, whatever its operands:
-# so that comparing two results as values compares them as numbers.
-# Record: laws-over-tests
+# LAW: every operation's result is in normal form, whatever its operands
+# (floor's of a number in normal form): so that comparing two results as
+# values compares them as numbers.
+# Record: numbers-small-tier-immediate
 law add_normal:
   for +a: N.Nr
   for +b: N.Nr
   {normal(N.add(a, b)) == True{} : Bool}
 
-# Record: laws-over-tests
+# Record: numbers-small-tier-immediate
 law sub_normal:
   for +a: N.Nr
   for +b: N.Nr
   {normal(N.sub(a, b)) == True{} : Bool}
 
-# Record: laws-over-tests
+# Record: numbers-small-tier-immediate
 law mul_normal:
   for +a: N.Nr
   for +b: N.Nr
   {normal(N.mul(a, b)) == True{} : Bool}
 
-# Record: laws-over-tests
+# Record: numbers-small-tier-immediate
 law div_normal:
   for +a: N.Nr
   for +b: N.Nr
   {normal_m(N.div(a, b)) == True{} : Bool}
 
-# Record: laws-over-tests
+# Record: numbers-small-tier-immediate
 law floor_normal:
   for +a: N.Nr
+  for +h: {normal(a) == True{} : Bool}
   {normal(N.floor(a)) == True{} : Bool}
 
-# LAW: the fast paths: two small numbers whose `U32` sum does not wrap
-# add to it; whose difference is no negative subtract to it; below 2^16
-# both multiply to their product; and divide exactly to their quotient,
-# the divisor no zero.
+# LAW: the small paths: two small numbers whose `U32` sum is in range add
+# to it; likewise their difference; multiply to their product where
+# mul.ok admits it; and divide to their signed quotient where div.ok
+# does.
 # Record: cost-as-low-as-feasible
 law add_small:
   for +x: U32
   for +y: U32
-  for +h: {U32.is_ge((x + y : U32), x) == True{} : Bool}
+  for +h: {N.in_range((x + y : U32)) == True{} : Bool}
   {N.add(N.NSmall{x}, N.NSmall{y}) == N.NSmall{(x + y : U32)} : N.Nr}
 
 # Record: cost-as-low-as-feasible
 law sub_small:
   for +x: U32
   for +y: U32
-  for +h: {U32.is_ge(x, y) == True{} : Bool}
+  for +h: {N.in_range((x - y : U32)) == True{} : Bool}
   {N.sub(N.NSmall{x}, N.NSmall{y}) == N.NSmall{(x - y : U32)} : N.Nr}
 
 # Record: cost-as-low-as-feasible
 law mul_small:
   for +x: U32
   for +y: U32
-  for +h: {(U32.is_lt(x, 65536) && U32.is_lt(y, 65536)) == True{} : Bool}
+  for +h: {N.mul.ok(x, y) == True{} : Bool}
   {N.mul(N.NSmall{x}, N.NSmall{y}) == N.NSmall{(x * y : U32)} : N.Nr}
 
 # Record: cost-as-low-as-feasible
 law div_small:
   for +x: U32
   for +y: U32
-  for +h: {(U32.is_ne(y, 0) && U32.is_eq((x % y : U32), 0)) == True{} : Bool}
-  {N.div(N.NSmall{x}, N.NSmall{y}) == Some{N.NSmall{(x / y : U32)}} : Maybe<&2, N.Nr>}
+  for +h: {N.div.ok(x, y) == True{} : Bool}
+  {N.div(N.NSmall{x}, N.NSmall{y}) == Some{N.NSmall{N.div.q(x, y)}} : Maybe<&2, N.Nr>}

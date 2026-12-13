@@ -382,14 +382,25 @@ named, and marked there when a rung is built.
    (`docs/DistilledDesign.md`; `docs/Syntax.md`, Numbers), so that the
    semantics are settled and the representation is the implementation's.
    Waypoints, in order:
-   - `ladder-numbers.repr` — active — a number's representation: a
-     natural below 2^32 stays `V.VNum`, the bytes' and every count's
-     fast path; any other an exact rational as Bend data, a sign and a
-     numerator and denominator as limbs of 16 bits (Bend has no 64-bit
-     integer, a limb's product fitting a `U32`; a `Nat` past 2^48 is a
-     fail-stop), normalized: lowest terms, a positive denominator, no
-     leading zero limb, and one that fits `V.VNum` is `V.VNum`, so that
-     equal numbers are equal values. Its arithmetic as Bend functions:
+   - `ladder-numbers.repr` — active — a number's representation: an
+     integer in the small range NetData's integer immediates will hold,
+     signed, 29 bits (`numbers-small-tier-immediate`), small, held
+     two's-complement in a `U32` where `V.VNum` is today until the
+     reference word packs it; any other an exact rational as Bend data,
+     normalized, never an integer in the small range, so that equal
+     numbers are equal values. First planned as a natural below 2^32
+     kept as `V.VNum`, the kernel's placeholder; the maintainer
+     (2026-12-13), on a tier between that NetData would retire: "I'm
+     mostly concerned about the inevitable disruption if we develop
+     around the assumption of an intermediate representation". Reworked
+     so the same day: small numbers signed, the range one constant
+     (`small_bits`) and one offset comparison (`in_range`), each small
+     path checking its result's range (a product only of operands in
+     [-2^14, 2^14), a quotient signed and exact, never -2^28 / -1);
+     1,200 random cases and every pair of 25 boundary values (0, ±1,
+     ±2^14 and its neighbours, ±2^28 and its, ±2^31, ±2^32) alike
+     against Fraction; the laws restated, a small number normal where in
+     range, seven mutants caught. Its arithmetic as Bend functions:
      add, subtract, multiply, divide (an error value at zero), compare,
      floor, and the greatest common divisor that normalizing needs;
      laws for the normal form and for the operations' agreement with
@@ -405,7 +416,8 @@ named, and marked there when a rung is built.
      a rational small where it fits; add, subtract, multiply, divide
      (none by zero), compare, floor, and literals' values (digits in a
      base; a decimal with its point and exponent), each a `U32` fast path
-     guarded where it cannot wrap. Checked against Python's Fraction on
+     guarded where it cannot wrap (as first built, the small tier a
+     natural below 2^32). Checked against Python's Fraction on
      1,040 random cases, boundary values among them (results/numtest,
      native builds, Bend's interpreter too slow for it), all alike. Laws
      (spike/NUM_LAWS.bend, by computation, verdict in a second): a

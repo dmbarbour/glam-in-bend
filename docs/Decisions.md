@@ -142,6 +142,9 @@ Surface and semantic rules settled for this implementation.
 - [`dict-members-lazy`](decisions/dict-members-lazy.md): a dict's members
   are lazy, evaluated only when read; a member forced with its dict is a
   shortfall of the implementation.
+- [`numbers-small-tier-immediate`](decisions/numbers-small-tier-immediate.md):
+  a number's small form is the signed range NetData's integer immediates
+  will hold (29 bits); every other number a rational in lowest terms.
 
 ## Language, from the Rust bootstrap
 
