@@ -382,7 +382,7 @@ named, and marked there when a rung is built.
    (`docs/DistilledDesign.md`; `docs/Syntax.md`, Numbers), so that the
    semantics are settled and the representation is the implementation's.
    Waypoints, in order:
-   - `ladder-numbers.repr` — active — a number's representation: an
+   - `ladder-numbers.repr` — built 2026-12-13 — a number's representation: an
      integer in the small range NetData's integer immediates will hold,
      signed, 29 bits (`numbers-small-tier-immediate`), small, held
      two's-complement in a `U32` where `V.VNum` is today until the
@@ -450,11 +450,49 @@ named, and marked there when a rung is built.
      ops 9 to 12 (`.ops`); the places reading a number as a count
      unchecked for a negative or a rational
      (`numbers-small-tier-immediate`; `.ops`).
-   - `ladder-numbers.literals` — planned — the literal forms
+   - `ladder-numbers.literals` — built 2026-12-13 — the literal forms
      (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
      separator between digits, `0x` and `0b`, a decimal point and an
      exponent (`1.08e2`, `1.23e_7`), each an exact rational; a literal
-     unbounded, never a `Nat` past 2^48.
+     unbounded, never a `Nat` past 2^48. Built: spike/num.bend's `read`,
+     one pass over a literal's bytes, the Rust bootstrap's number.rs the
+     reference: `_` a sign before the first digit, a separator between
+     two digits and nowhere else; `0x`, `0b`; a decimal's point and
+     exponent, the exponent's own sign `_`; either case for the prefix,
+     the exponent's `e` and hex digits, as the bootstrap reads them
+     (docs/Syntax.md shows lowercase); an exponent's magnitude at most
+     100000, the bootstrap's bound (10^112500 built and shown in 0.3 s).
+     A plain decimal of at most 8 digits is read by one fold, any other
+     literal by the state machine and the rationals. The lexer joins a
+     decimal point: a word joint to a `.` joint to a number's word joins
+     it (glam/lex.bend), so that `1.e5`, `1._5` and `1.2.3` are refused
+     whole as literals, no field read lost, a number having none. The
+     parser's `ENum` carries a number in normal form, lowered by
+     `V.num`; `_` before a digit begins a number, never a prior's mark.
+     The law `read_normal` (spike/NUM_LAWS.bend): every literal read is
+     in normal form, by case splits, the fast paths' ranges checked;
+     four mutants caught. The reader against a Python reference written
+     from the bootstrap's rules on 2,400 random literals, valid and
+     malformed, none differing (store run 417); the lexer's join on 18
+     edge cases (results/numtest/lexj). The consumers of a number from
+     source audited: the output's bytes refuse a negative and a
+     rational already (samples byte_negative, byte_rational); a message
+     shows a non-byte as `?`; a dict's key may be a rational
+     (`comparable`), shown as written, `[3/2]`; ops 1 to 3 are the test
+     nets' `U32` placeholders, which no source reaches. Samples:
+     hello_number_forms, hello_number_keys, the invalid number_literals,
+     byte_negative, byte_rational, dict_key_twice_number. Cost (store
+     run 419): the operations past the start-up probe of a hello
+     sample with many literals rise 6.3 to 6.6% (`hello_list`, 14
+     literals, about 800 instructions each, half the join pass's copies
+     of each token, half the reader), 0.5% on text, 0.6 to 1.7%
+     elsewhere; the same with every function forced inline; a join
+     peeking at a word's first bytes rather than copying them cost more
+     (7.0%). Noted, not chased. On the
+     way: a join as each word ended split the lexer's byte loop out of
+     the segment it compiles into, 100 instructions a byte; a loop in
+     the byte loop's exit split it too; so the join runs once, after
+     the loop.
    - `ladder-numbers.ops` — planned — `+`, `-`, `*` and `/` as operators
      with their precedence (the parser's operator frames), lowered to
      builtins over numbers, errors for anything else.

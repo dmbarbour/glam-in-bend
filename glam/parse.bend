@@ -2,6 +2,7 @@ import Base
 import ./lex.bend as L
 import ./layout.bend as Y
 import ../spike/val.bend as V
+import ../spike/num.bend as N
 
 # The ".g" parser, as far as the hello ladder has climbed (HelloLadder,
 # ladder-text): the language declaration first (docs/Syntax.md, Language
@@ -23,7 +24,8 @@ import ../spike/val.bend as V
 
 type Expr is Data:
   EText{s: List<&2, U32>}
-  ENum{+n: U32}
+  # a number literal, read (spike/num.bend), in normal form
+  ENum{n: N.Nr}
   EList{xs: List<&2, Expr>}
   # a name, or a dotted path of names
   EName{+line: U32, path: List<&2, List<&2, U32>>}
@@ -469,41 +471,22 @@ def lams(ps: List<&2, List<&2, U32>>, +line: U32, body: Expr) -> Expr:
     case Con{p, rest}:
       ELam{line, p, lams(rest, line, body)}
 
-# Numbers: decimal digits, at most ten and below 2^32 for now, exact
-# rationals coming with ladder-numbers; past that a diagnostic, never a
-# Nat past 2^48, which would stop the program (AGENTS.md: a crash on user
-# input is a bug).
+# Numbers: a literal's bytes, its decimal point joined by the lexer,
+# read by spike/num.bend's `read` (docs/Syntax.md, Numbers): an exact
+# rational, unbounded, in normal form, an integer in the small range
+# small (numbers-small-tier-immediate); a malformed literal a
+# diagnostic, never a fail-stop (AGENTS.md: a crash on user input is a
+# bug).
 
-def all_digits(s: List<&2, U32>) -> Bool:
-  match s:
-    case Nil{}:
-      True{}
-    case Con{+b, rest}:
-      L.is_digit(b) && all_digits(rest)
-
-def nat_of(s: List<&2, U32>, acc: Nat) -> Nat:
-  match s:
-    case Nil{}:
-      acc
-    case Con{+b, rest}:
-      nat_of(rest, Nat.add(Nat.mul(acc, 10n), U32.to_nat((b - 48 : U32))))
-
-def num.v(+small: Bool, st: List<&2, Fr>, +line: U32, +v: Nat) -> Pm:
-  match small:
-    case True{}:
-      MHave{st, ENum{U32.from_nat(v)}}
-    case False{}:
-      fail(line, "a number past 2^32 - 1 is not supported yet")
-
-def num.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
-  match ok:
-    case True{}:
-      num.v(Nat.is_le(nat_of(s, 0n), 4294967295n), st, line, nat_of(s, 0n))
-    case False{}:
-      fail(line, "this number form is not supported yet: " ++ str(s))
+def num.lit(l: N.Lit, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
+  match l:
+    case N.LOk{n}:
+      MHave{st, ENum{n}}
+    case N.LBad{+w}:
+      fail(line, "invalid number literal " ++ str(s) ++ ": " ++ N.why(w))
 
 def number(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
-  num.k(all_digits(s) && Nat.is_le(List.length(&2, U32, s), 10n), st, line, s)
+  num.lit(N.read(s), st, line, s)
 
 def word_kind.k(+digit: Bool, +letter: Bool) -> U32:
   match digit letter:
@@ -514,12 +497,12 @@ def word_kind.k(+digit: Bool, +letter: Bool) -> U32:
     case False{} False{}:
       0
 
-# a word's first byte: 1 a digit, 2 a letter or `_`, a prior's mark
-# (`_name`), 0 anything else
+# a word's first byte: 1 a digit, or `_` before one (a negative
+# number), 2 a letter or `_`, a prior's mark (`_name`), 0 anything else
 def word_kind(s: List<&2, U32>) -> U32:
   match s:
     case Con{+b, rest}:
-      word_kind.k(L.is_digit(b), L.is_letter(b) || U32.is_eq(b, 95))
+      word_kind.k(Bool.or(L.is_digit(b), Bool.and(U32.is_eq(b, 95), L.digit_led(rest))), L.is_letter(b) || U32.is_eq(b, 95))
     case Nil{}:
       0
 
@@ -528,7 +511,7 @@ def word_kind(s: List<&2, U32>) -> U32:
 def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
   match kw:
     case 2:
-      MGroup{Con{FGroup{1, line, 0, False{}, Nil{}, ENum{0}}, st}}
+      MGroup{Con{FGroup{1, line, 0, False{}, Nil{}, ENum{N.NSmall{0}}}, st}}
     case 1:
       fail(line, "expected an expression, found in")
     case 3:

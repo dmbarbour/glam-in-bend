@@ -1,4 +1,7 @@
 # Arbitrary-precision signed integers: add, sub, mul, divmod, pow, modpow, gcd and decimal text.
+# Modified for glam, 2026-12-13: BigInt.divmod answers a record, QR, in
+# place of an affine pair (vendor/bend-kit-bignum/SOURCE.md); the changes
+# marked `glam:`.
 import Base
 
 # A magnitude is a list of base-10^4 limbs in U32, least significant first,

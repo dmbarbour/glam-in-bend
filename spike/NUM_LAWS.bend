@@ -104,3 +104,20 @@ law div_small:
   for +y: U32
   for +h: {N.div.ok(x, y) == True{} : Bool}
   {N.div(N.NSmall{x}, N.NSmall{y}) == Some{N.NSmall{N.div.q(x, y)}} : Maybe<&2, N.Nr>}
+
+def lit_normal(l: N.Lit) -> Bool:
+  match l:
+    case N.LOk{n}:
+      normal(n)
+    case N.LBad{+w}:
+      True{}
+
+# LAW: a literal read is in normal form, whatever its bytes: so that a
+# literal compares as the number it spells (the parser's ENum,
+# glam/parse.bend). Not claimed here: that it spells the number the
+# syntax says (results/numtest/litgen.py checks the reader against a
+# reference written from the bootstrap's rules).
+# Record: numbers-small-tier-immediate
+law read_normal:
+  for +s: List<&2, U32>
+  {lit_normal(N.read(s)) == True{} : Bool}

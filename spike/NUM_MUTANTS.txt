@@ -59,3 +59,31 @@ division's fast path unsigned, the quotient of the magnitudes
       Some{NSmall{div.q(x, y)}}
 +++
       Some{NSmall{(mag(x) / mag(y) : U32)}}
+
+=== lit_fast_unchecked read_normal
+a literal of few digits made small without its range checked
+--- num.bend
+      lit.small(in_range(pick(neg, negate(v), v)), pick(neg, negate(v), v), neg, ws, base)
++++
+      lit.small(True{}, pick(neg, negate(v), v), neg, ws, base)
+
+=== lit_decimal_raw read_normal
+a decimal literal's rational kept as it is, never made small
+--- num.bend
+  of_rat(neg.k(neg, scaled(eneg, e, digits(List.append(&2, U32, ws, fs), 10), pow10(List.length(&2, U32, fs)))))
++++
+  NBig{neg.k(neg, scaled(eneg, e, digits(List.append(&2, U32, ws, fs), 10), pow10(List.length(&2, U32, fs))))}
+
+=== lit_integer_raw read_normal
+an integer literal of many digits kept a rational, never made small
+--- num.bend
+  of_rat(neg.k(neg, Rat.Rational.from_bigint(digits(ds, base))))
++++
+  NBig{neg.k(neg, Rat.Rational.from_bigint(digits(ds, base)))}
+
+=== lit_plain_unchecked read_normal
+a plain decimal made small without its range checked
+--- num.bend
+  read.small(in_range(v), v, s)
++++
+  read.small(True{}, v, s)

@@ -336,3 +336,275 @@ def show(a: Nr) -> String:
       match r:
         case Rat.Rational{n, d}:
           Big.BigInt.show(n) ++ "/" ++ Big.BigInt.show(d)
+
+def sign_us.k(+m: Bool, +code: U32, rest: String) -> String:
+  match m:
+    case True{}:
+      SCon{Chr{95}, rest}
+    case False{}:
+      SCon{Chr{code}, rest}
+
+# a leading `-` made `_`
+def sign_us(s: String) -> String:
+  match s:
+    case SCon{c, rest}:
+      match c:
+        case Chr{+code}:
+          sign_us.k(U32.is_eq(code, 45), code, rest)
+    case SNil{}:
+      SNil{}
+
+# a number as glam writes it: `_` its sign, a rational's two parts
+# divided (`_3/2`), for a diagnostic
+def gshow(a: Nr) -> String:
+  sign_us(show(a))
+
+# Reading a literal (docs/Syntax.md, Numbers; the Rust bootstrap's
+# number.rs the reference): `_` before the first digit its sign; `0x` or
+# `0b`, either case, its base, else decimal: digits, perhaps a point and
+# more digits, perhaps an exponent after `e`, either case, with a sign
+# `_` of its own; `_` between two digits a separator, nowhere else. An
+# exponent's magnitude is at most 100000, the bootstrap's bound, so that
+# a short literal never asks for a number past memory (10^100000, a
+# hundred thousand digits, takes a tenth of a second). One pass over the
+# bytes, a step a byte, structural on them; an integer of few digits (8
+# decimal, 7 hex, 28 binary, so below 2^28) is its `U32` at once, any
+# other literal built by the rationals.
+
+type Lit is Data:
+  LOk{n: Nr}
+  # why: 1 a `_` not between two digits, 2 a byte out of place or no
+  # digit of the base, 3 digits missing, 4 an exponent past the bound
+  LBad{+why: U32}
+
+def why(+w: U32) -> String:
+  match w:
+    case 1:
+      "a `_` stands only between two digits"
+    case 2:
+      "a character out of place, or no digit of the number's base"
+    case 3:
+      "digits missing"
+    case _:
+      "an exponent's magnitude is at most 100000"
+
+# the reader's state: ph the part being read (0 the whole digits, 1 the
+# fraction's, 2 just past `e`, 3 the exponent's); bad its first fault, 0
+# none; us whether the last byte was a separator; any whether the part
+# has a digit yet; the whole and fraction digits, each reversed; the
+# whole's count and value (wrapping, read only where the count is few);
+# the exponent's sign and magnitude, held at 100001 past the bound
+type Rs is Data:
+  Rs{+ph: U32, +bad: U32, +us: Bool, +any: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32}
+
+# a byte's value as a hex digit, 99 where it is none
+def hexval(+b: U32) -> U32:
+  pick(Bool.and(U32.is_ge(b, 48), U32.is_lt(b, 58)), (b - 48 : U32),
+    pick(Bool.and(U32.is_ge(b, 97), U32.is_le(b, 102)), (b - 87 : U32),
+      pick(Bool.and(U32.is_ge(b, 65), U32.is_le(b, 70)), (b - 55 : U32), 99)))
+
+# a byte's class: 0 a digit of the base, 1 `_`, 2 `.`, 3 `e` or `E`, 4
+# any other (a hex `e` a digit first)
+def cls(+b: U32, +base: U32) -> U32:
+  pick(U32.is_lt(hexval(b), base), 0,
+    pick(U32.is_eq(b, 95), 1,
+      pick(U32.is_eq(b, 46), 2,
+        pick(Bool.or(U32.is_eq(b, 101), U32.is_eq(b, 69)), 3, 4))))
+
+# an exponent's next digit, held at 100001 past the bound
+def esat(+x: U32) -> U32:
+  pick(U32.is_gt(x, 100000), 100001, x)
+
+def st.digit(+ph: U32, +d: U32, +base: U32, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Rs:
+  match ph:
+    case 0:
+      Rs{0, 0, False{}, True{}, Con{d, ws}, fs, (nw + 1 : U32), ((v * base : U32) + d : U32), eneg, e}
+    case 1:
+      Rs{1, 0, False{}, True{}, ws, Con{d, fs}, nw, v, eneg, e}
+    case _:
+      Rs{3, 0, False{}, True{}, ws, fs, nw, v, eneg, esat(((e * 10 : U32) + d : U32))}
+
+# `_`: the exponent's sign just past `e`, else a separator after a digit
+def st.under(+sign: Bool, +sep: Bool, +ph: U32, +any: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Rs:
+  match sign sep:
+    case True{} _:
+      Rs{3, 0, False{}, False{}, ws, fs, nw, v, True{}, e}
+    case False{} True{}:
+      Rs{ph, 0, True{}, any, ws, fs, nw, v, eneg, e}
+    case False{} False{}:
+      Rs{ph, 1, False{}, any, ws, fs, nw, v, eneg, e}
+
+# `.` after the whole digits, or `e` after the whole's or the fraction's,
+# in a decimal: the next part begun, its digits none yet
+def st.mark(+ok: Bool, +to: U32, +us: Bool, +ph: U32, +any: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Rs:
+  match ok:
+    case True{}:
+      Rs{to, 0, False{}, False{}, ws, fs, nw, v, eneg, e}
+    case False{}:
+      Rs{ph, pick(us, 1, 2), us, any, ws, fs, nw, v, eneg, e}
+
+def st.cls(+c: U32, +d: U32, +base: U32, +ph: U32, +us: Bool, +any: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Rs:
+  match c:
+    case 0:
+      st.digit(ph, d, base, ws, fs, nw, v, eneg, e)
+    case 1:
+      st.under(Bool.and(U32.is_eq(ph, 2), Bool.not(eneg)), Bool.and(any, Bool.not(us)), ph, any, ws, fs, nw, v, eneg, e)
+    case 2:
+      st.mark(Bool.and(Bool.and(U32.is_eq(ph, 0), U32.is_eq(base, 10)), Bool.and(any, Bool.not(us))), 1, us, ph, any, ws, fs, nw, v, eneg, e)
+    case 3:
+      st.mark(Bool.and(Bool.and(U32.is_lt(ph, 2), U32.is_eq(base, 10)), Bool.and(any, Bool.not(us))), 2, us, ph, any, ws, fs, nw, v, eneg, e)
+    case _:
+      Rs{ph, 2, us, any, ws, fs, nw, v, eneg, e}
+
+def st.go(+ok: Bool, +b: U32, +base: U32, +ph: U32, +bad: U32, +us: Bool, +any: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Rs:
+  match ok:
+    case True{}:
+      st.cls(cls(b, base), hexval(b), base, ph, us, any, ws, fs, nw, v, eneg, e)
+    case False{}:
+      Rs{ph, bad, us, any, ws, fs, nw, v, eneg, e}
+
+# one byte read, a fault kept once met
+def step(+base: U32, +b: U32, st: Rs) -> Rs:
+  match st:
+    case Rs{+ph, +bad, +us, +any, ws, fs, +nw, +v, +eneg, +e}:
+      st.go(U32.is_eq(bad, 0), b, base, ph, bad, us, any, ws, fs, nw, v, eneg, e)
+
+def scan(s: List<&2, U32>, +base: U32, st: Rs) -> Rs:
+  match s:
+    case Con{+b, rest}:
+      scan(rest, base, step(base, b, st))
+    case Nil{}:
+      st
+
+# the most digits of an integer read as a `U32` at once: below 2^28
+def fast(+base: U32) -> U32:
+  pick(U32.is_eq(base, 10), 8, pick(U32.is_eq(base, 16), 7, 28))
+
+# an integer of few digits: its value, signed, small where in range
+# (always, by the digits' count; checked, so that the form is normal by
+# a case split), else read by the rationals
+def lit.small(+ok: Bool, +x: U32, +neg: Bool, ws: List<&2, U32>, +base: U32) -> Nr:
+  match ok:
+    case True{}:
+      NSmall{x}
+    case False{}:
+      integer(neg, List.reverse(&2, U32, ws), base)
+
+def lit.int(+few: Bool, +neg: Bool, ws: List<&2, U32>, +base: U32, +v: U32) -> Nr:
+  match few:
+    case True{}:
+      lit.small(in_range(pick(neg, negate(v), v)), pick(neg, negate(v), v), neg, ws, base)
+    case False{}:
+      integer(neg, List.reverse(&2, U32, ws), base)
+
+def lit.val(+int: Bool, +neg: Bool, +base: U32, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Nr:
+  match int:
+    case True{}:
+      lit.int(U32.is_le(nw, fast(base)), neg, ws, base, v)
+    case False{}:
+      decimal(neg, List.reverse(&2, U32, ws), List.reverse(&2, U32, fs), eneg, U32.to_nat(e))
+
+def lit.bound(+ok: Bool, +neg: Bool, +base: U32, +ph: U32, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Lit:
+  match ok:
+    case True{}:
+      LOk{lit.val(U32.is_eq(ph, 0), neg, base, ws, fs, nw, v, eneg, e)}
+    case False{}:
+      LBad{4}
+
+# the bytes read: well formed where no fault was met, the last part has
+# a digit and no separator ends it
+def lit.end(+ok: Bool, +neg: Bool, +base: U32, +ph: U32, +bad: U32, +us: Bool, ws: List<&2, U32>, fs: List<&2, U32>, +nw: U32, +v: U32, +eneg: Bool, +e: U32) -> Lit:
+  match ok:
+    case True{}:
+      lit.bound(U32.is_le(e, 100000), neg, base, ph, ws, fs, nw, v, eneg, e)
+    case False{}:
+      LBad{pick(U32.is_ne(bad, 0), bad, pick(us, 1, 3))}
+
+def read.end(+neg: Bool, +base: U32, st: Rs) -> Lit:
+  match st:
+    case Rs{+ph, +bad, +us, +any, ws, fs, +nw, +v, +eneg, +e}:
+      lit.end(Bool.and(U32.is_eq(bad, 0), Bool.and(any, Bool.not(us))), neg, base, ph, bad, us, ws, fs, nw, v, eneg, e)
+
+def read.digits(+neg: Bool, +base: U32, s: List<&2, U32>) -> Lit:
+  read.end(neg, base, scan(s, base, Rs{0, 0, False{}, False{}, Nil{}, Nil{}, 0, 0, False{}, 0}))
+
+# the base a literal's first two bytes give: `0x` 16, `0b` 2, else 10
+def base_of(+b0: U32, +b1: U32) -> U32:
+  pick(U32.is_eq(b0, 48),
+    pick(Bool.or(U32.is_eq(b1, 120), U32.is_eq(b1, 88)), 16,
+      pick(Bool.or(U32.is_eq(b1, 98), U32.is_eq(b1, 66)), 2, 10)),
+    10)
+
+# decimal, the first two bytes digits; else past the base's prefix (a
+# Bool, not a match on the base: a proof splits it)
+def read.pre(+dec: Bool, +base: U32, +neg: Bool, +b0: U32, +b1: U32, r: List<&2, U32>) -> Lit:
+  match dec:
+    case True{}:
+      read.digits(neg, 10, Con{b0, Con{b1, r}})
+    case False{}:
+      read.digits(neg, base, r)
+
+def read.base(+neg: Bool, s: List<&2, U32>) -> Lit:
+  match s:
+    case Con{+b0, r0}:
+      match r0:
+        case Con{+b1, r1}:
+          read.pre(U32.is_eq(base_of(b0, b1), 10), base_of(b0, b1), neg, b0, b1, r1)
+        case Nil{}:
+          read.digits(neg, 10, [b0])
+    case Nil{}:
+      LBad{3}
+
+def read.sign(+neg: Bool, +b: U32, rest: List<&2, U32>) -> Lit:
+  match neg:
+    case True{}:
+      read.base(True{}, rest)
+    case False{}:
+      read.base(False{}, Con{b, rest})
+
+def read.full(s: List<&2, U32>) -> Lit:
+  match s:
+    case Con{+b, rest}:
+      read.sign(U32.is_eq(b, 95), b, rest)
+    case Nil{}:
+      LBad{3}
+
+# Most literals are plain decimals of a few digits (`72`, `0`), read by
+# one fold, no state: a count of the digits, 9 once past 8 or at a byte
+# no digit; their value, wrapping, read only where the count is 1 to 8
+def plain(s: List<&2, U32>, +n: U32) -> U32:
+  match s:
+    case Con{+b, rest}:
+      plain(rest, pick(Bool.and(Bool.and(U32.is_ge(b, 48), U32.is_lt(b, 58)), U32.is_lt(n, 8)), (n + 1 : U32), 9))
+    case Nil{}:
+      n
+
+def plain.val(s: List<&2, U32>, +v: U32) -> U32:
+  match s:
+    case Con{+b, rest}:
+      plain.val(rest, ((v * 10 : U32) + (b - 48 : U32) : U32))
+    case Nil{}:
+      v
+
+# a plain decimal's value, small where in range (always, below 10^8;
+# checked, so that the form is normal by a case split), else read whole
+def read.small(+ok: Bool, +v: U32, s: List<&2, U32>) -> Lit:
+  match ok:
+    case True{}:
+      LOk{NSmall{v}}
+    case False{}:
+      read.full(s)
+
+def read.v(+v: U32, s: List<&2, U32>) -> Lit:
+  read.small(in_range(v), v, s)
+
+def read.k(+p: Bool, +s: List<&2, U32>) -> Lit:
+  match p:
+    case True{}:
+      read.v(plain.val(s, 0), s)
+    case False{}:
+      read.full(s)
+
+# a literal's bytes, as the lexer gives them (a decimal point joined in)
+def read(+s: List<&2, U32>) -> Lit:
+  read.k(U32.is_lt((plain(s, 0) - 1 : U32), 8), s)

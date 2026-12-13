@@ -292,6 +292,10 @@ def key_show(k: Val) -> List<&2, Val>:
           text("{}")
     case VList{t}:
       List.append(&2, Val, text("[\""), List.append(&2, Val, t, text("\"]")))
+    case VNum{+n}:
+      text("[" ++ N.gshow(N.NSmall{n}) ++ "]")
+    case VRat{r}:
+      text("[" ++ N.gshow(N.NBig{r}) ++ "]")
     case _:
       text("a key")
 
@@ -362,6 +366,8 @@ def dunion(+b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
 def comparable(v: Val) -> Bool:
   match v:
     case VNum{+n}:
+      True{}
+    case VRat{r}:
       True{}
     case VList{xs}:
       True{}

@@ -65,3 +65,9 @@ cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_func
 cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_closure.g
 cells-freeze.templates.apply.thunk.switch.closures samples/hello/hello_dict_nested_closure.g
 cells-freeze.templates.apply.thunk.switch.corpus samples/hello/hello_value_lambda.g
+ladder-numbers.literals samples/hello/hello_number_forms.g
+ladder-numbers.literals samples/hello/hello_number_keys.g
+ladder-numbers.literals samples/invalid/syntax/number_literals.g
+ladder-numbers.literals samples/invalid/eval/byte_negative.g
+ladder-numbers.literals samples/invalid/eval/byte_rational.g
+ladder-numbers.literals samples/invalid/eval/dict_key_twice_number.g

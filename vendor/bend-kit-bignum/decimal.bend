@@ -1,4 +1,6 @@
 # Exact signed decimals: a BigInt coefficient over a power of ten.
+# Modified for glam, 2026-12-13: the divisions take bigint.bend's QR
+# record (vendor/bend-kit-bignum/SOURCE.md); the changes marked `glam:`.
 import Base
 import ./bigint.bend as Big
 
