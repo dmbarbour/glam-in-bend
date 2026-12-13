@@ -16,7 +16,11 @@ import ./lift.bend as LF
 # maintainer, 2026-12-07). An argument of a builtin or a field's reader
 # stays where it stands, every builtin strict: reduced when the builtin
 # is, as without --apply, where a cell would cost tens of thousands of
-# instructions. Any other argument, a builtin applied, a lambda, a
+# instructions; but a lambda there, or a dict member's, is lifted as a
+# call's argument is, a function value then and no cell, where left a
+# lambda in the net it would stick the builtin that stores it (the Cells
+# plan's cells-freeze.templates.apply.thunk.switch.closures). Any other
+# argument, a builtin applied, a lambda, a
 # binding group applied in place, a dict, is lifted into a top-level
 # function of the locals it reads, its captures, and the argument becomes
 # that function applied to them: a call, so a lazy value, formed once its
@@ -211,8 +215,25 @@ def bound_escapes(+f: G.Expr) -> Bool:
 
 # whether f's argument x is lifted: x no value, f no builtin's spine, and
 # for a binding group, its name escaping
+# a lambda, which no builtin takes as data
+def is_lam(+e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      True{}
+    case _:
+      False{}
+
+def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+  match builtin:
+    case True{}:
+      is_lam(x)
+    case False{}:
+      Bool.not(is_value(x, fns, locals)) && bound_escapes(f)
+
+# a builtin's argument lifted only where it is a lambda, which no builtin
+# takes as data
 def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
-  Bool.not(builtin_head(f)) && Bool.not(is_value(x, fns, locals)) && bound_escapes(f)
+  lifts.k(builtin_head(f), f, x, fns, locals)
 
 def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match take:
@@ -276,6 +297,21 @@ def app.t(+l: U32, f2: G.Expr, x2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: 
       Vr{G.EApp{l, f2, call(G.EName{l, [vname(base, n)]}, cs, l)},
         Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}}}
 
+# a dict member's value lifted where it is a lambda, as a builtin's
+# argument is
+def tag.t(+l: U32, k2: G.Expr, v2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match a:
+    case Vf{+n, ds}:
+      Vr{G.ETag{l, k2, call(G.EName{l, [vname(base, n)]}, cs, l)},
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}}}
+
+def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, v2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match lifted:
+    case True{}:
+      tag.t(l, k2, v2, caps(D.fv(v), locals), base, a)
+    case False{}:
+      Vr{G.ETag{l, k2, v2}, a}
+
 # an argument x transformed, x2, put back as it is, or lifted; its
 # captures, the locals among its free names, asked only then: asked at
 # every application, a list nested n deep cost n^2 (lift.bend's scan
@@ -301,7 +337,7 @@ def vf(+e: G.Expr, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +bas
       vr.then(vf(body, Con{x, locals}, fns, base, a), b2 => a1 => Vr{G.ELam{l, x, b2}, a1})
     case G.ETag{+l, +k, +v}:
       vr.then(vf(k, locals, fns, base, a), k2 => a1 =>
-        vr.then(vf(v, locals, fns, base, a1), v2 => a2 => Vr{G.ETag{l, k2, v2}, a2}))
+        vr.then(vf(v, locals, fns, base, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
     case G.EIndex{+l, +x, +k}:
       vr.then(vf(x, locals, fns, base, a), x2 => a1 =>
         vr.then(vf(k, locals, fns, base, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
@@ -348,13 +384,6 @@ def lam_n(e: G.Expr, +n: U32) -> U32:
       lam_n(b, (n + 1 : U32))
     case _:
       n
-
-def is_lam(+e: G.Expr) -> Bool:
-  match e:
-    case G.ELam{+l, x, b}:
-      True{}
-    case _:
-      False{}
 
 # the module's functions and their arities: the definitions whose body
 # begins with a lambda

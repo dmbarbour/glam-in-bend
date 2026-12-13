@@ -2,8 +2,9 @@
 """The hello ladder's check (HelloLadder): the assembler built from
 glam/main.bend, then each sample of glam/ladder.txt run through it. A
 sample under samples/hello/ must write `Hello, World!` to stdout and exit
-0 (samples/README.md: every hello sample produces it); one under
-samples/invalid/ must exit 1 and report, on stderr, every line of its
+0 (samples/README.md: every hello sample produces it), one under
+samples/apply/ the same with --apply alone, until that is the default; one
+under samples/invalid/ must exit 1 and report, on stderr, every line of its
 .expect file, `severity|line|substring...`: a diagnostic of that severity
 at that line whose message holds every substring (the shell writes them
 as `error at line N: message`).
@@ -223,6 +224,14 @@ def invalid_fails(rung, path, r, how):
 
 
 def run_one(rung, path):
+    if path.startswith("samples/apply/"):
+        # a sample that runs under --apply alone until it becomes the
+        # default (the Cells plan's cells-freeze.templates.apply.thunk.switch):
+        # held to the greeting with --apply, the default's gap known
+        a = applied(path)
+        if a.returncode != 0 or a.stdout != HELLO:
+            return f"FAIL {rung} {path}: with --apply exit {a.returncode}, stdout {a.stdout!r}\n{a.stderr.decode('utf-8', 'replace')}"
+        return None
     r = subprocess.run([EXE, "-f", os.path.join(ROOT, path)], capture_output=True)
     err = r.stderr.decode("utf-8", "replace")
     if path.startswith("samples/hello/"):

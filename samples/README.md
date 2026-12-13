@@ -16,6 +16,9 @@ Use cases:
   - `unit_tests.g` is reserved for Rust CLI tests; do not use it for manual preferences
 - `hello/` self-contained source-to-output examples that produce `Hello, World!`.
   - `hello/libs/` contains their relative-import fixtures.
+- `apply/` hello examples that run with `--apply` alone, until it becomes the
+  default (the Cells plan's `cells-freeze.templates.apply.thunk.switch`); the
+  ladder holds them to the greeting under `--apply`.
 - `assembly/` other assembly and multi-input fixtures.
   - early samples may produce raw binary text.
 - `executable/` end-to-end projects that generate runnable files.
