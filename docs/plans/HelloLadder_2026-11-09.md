@@ -429,6 +429,27 @@ named, and marked there when a rung is built.
      boundary cases, a law wanting `U32` lemmas over `Nat`
      (vendor/lawful-words); the rationals' arithmetic itself, the
      package's.
+     Threaded into the kernel's values (spike/val.bend, 2026-12-13):
+     `VRat`, a rational, beside `VNum`, now the small form,
+     two's-complement, an entry of a net's table as a list is; equal by
+     its numbers (`veq`); the number builtins ops 9 to 12, `+ - * /` over
+     any two numbers, division by zero an error, chained after the dicts'
+     and on the general path alone (bfits admits ops below 5, the `U32`
+     placeholders, to the native one); the kernel's 44 exhaustive matches
+     on values in its proofs given a rational's arm, and the laws
+     `builtin_last_agrees` and `apply_keeps_clean` each a step for the
+     new ops. The kernel itself unchanged: it holds a `VNum`'s bits as
+     before. The package's code made glam 13% dearer on calls
+     (`hello_church_calls.g`) though nothing ran it: an affine `Maybe`
+     of a pair, its division's answer, slows the whole program
+     (docs/BendIssues.md, "An affine Maybe of a pair slows the program";
+     store run 416, bisected to that type and none of the code). The
+     package vendored and patched so (vendor/bend-kit-bignum, its
+     division answering a record), glam within 0.4% of before. Not yet:
+     literals past 2^28 still a `VNum` (`.literals`); no syntax reaches
+     ops 9 to 12 (`.ops`); the places reading a number as a count
+     unchecked for a negative or a rational
+     (`numbers-small-tier-immediate`; `.ops`).
    - `ladder-numbers.literals` — planned — the literal forms
      (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
      separator between digits, `0x` and `0b`, a decimal point and an
