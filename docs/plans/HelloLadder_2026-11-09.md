@@ -382,7 +382,7 @@ named, and marked there when a rung is built.
    (`docs/DistilledDesign.md`; `docs/Syntax.md`, Numbers), so that the
    semantics are settled and the representation is the implementation's.
    Waypoints, in order:
-   - `ladder-numbers.repr` — planned — a number's representation: a
+   - `ladder-numbers.repr` — active — a number's representation: a
      natural below 2^32 stays `V.VNum`, the bytes' and every count's
      fast path; any other an exact rational as Bend data, a sign and a
      numerator and denominator as limbs of 16 bits (Bend has no 64-bit
@@ -393,7 +393,30 @@ named, and marked there when a rung is built.
      add, subtract, multiply, divide (an error value at zero), compare,
      floor, and the greatest common divisor that normalizing needs;
      laws for the normal form and for the operations' agreement with
-     `U32` arithmetic where both apply.
+     `U32` arithmetic where both apply. The module built
+     (spike/num.bend, 2026-12-13): the rationals the hub package
+     bend-kit-bignum's (0.1.0.1, imported by its hash, Apache-2.0:
+     signed integers of base-10^4 limbs, rationals always in lowest
+     terms with a positive denominator, division, gcd, Karatsuba
+     multiplication, its fuel sound by its own bounds), checking under
+     Bend 2.0.41 and costing a verdict some 0.2 s where reached, so that
+     it is imported, not written again (`vendored-sources`); a `Nr`,
+     `NSmall` a natural below 2^32 or `NBig` a rational, `of_rat` making
+     a rational small where it fits; add, subtract, multiply, divide
+     (none by zero), compare, floor, and literals' values (digits in a
+     base; a decimal with its point and exponent), each a `U32` fast path
+     guarded where it cannot wrap. Checked against Python's Fraction on
+     1,040 random cases, boundary values among them (results/numtest,
+     native builds, Bend's interpreter too slow for it), all alike. Laws
+     (spike/NUM_LAWS.bend, by computation, verdict in a second): a
+     rational made a number is normal; every operation's result normal;
+     each fast path the `U32` operation where its guard admits it; six
+     mutants caught (spike/NUM_MUTANTS.txt). Missing pieces: that each
+     fast path's guard admits only cases that do not wrap (`x + y >= x`
+     on `U32` meaning no carry), held today by the differential's
+     boundary cases, a law wanting `U32` lemmas over `Nat`
+     (vendor/lawful-words); the rationals' arithmetic itself, the
+     package's.
    - `ladder-numbers.literals` — planned — the literal forms
      (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
      separator between digits, `0x` and `0b`, a decimal point and an

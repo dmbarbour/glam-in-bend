@@ -1,0 +1,58 @@
+Mutations of glam's numbers (spike/num.bend), each naming the law of
+spike/NUM_LAWS.bend it should fail (docs/Proving.md; the gate runs
+scripts/one_law.py --mutants on this file). None has a witness: each law
+is proved by computation over its operands, so that each is caught by
+its proof alone.
+cap: 3000 300
+
+=== of_rat_arms of_rat_normal
+a rational that fits made a rational, one that does not made small
+--- num.bend
+    case True{}:
+      match r:
+        case Rat.Rational{n, d}:
+          NSmall{big.u32(n)}
+    case False{}:
+      NBig{r}
++++
+    case True{}:
+      NBig{r}
+    case False{}:
+      match r:
+        case Rat.Rational{n, d}:
+          NSmall{big.u32(n)}
+
+=== add_fast_off add_small
+addition's fast path one too many
+--- num.bend
+      NSmall{(x + y : U32)}
++++
+      NSmall{((x + y : U32) + 1 : U32)}
+
+=== add_slow_raw add_normal
+addition's slow path a rational unnormalized, small results left big
+--- num.bend
+      of_rat(Rat.Rational.add(rat(a), rat(b)))
++++
+      NBig{Rat.Rational.add(rat(a), rat(b))}
+
+=== sub_fast_swapped sub_small
+subtraction's fast path its operands swapped
+--- num.bend
+      NSmall{(x - y : U32)}
++++
+      NSmall{(y - x : U32)}
+
+=== mul_fast_add mul_small
+multiplication's fast path adding
+--- num.bend
+      NSmall{(x * y : U32)}
++++
+      NSmall{(x + y : U32)}
+
+=== div_fast_mod div_small
+division's fast path the remainder
+--- num.bend
+      Some{NSmall{(x / y : U32)}}
++++
+      Some{NSmall{(x % y : U32)}}
