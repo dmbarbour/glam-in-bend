@@ -366,6 +366,15 @@ named, and marked there when a rung is built.
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
    compiler's (`builtin-imports-compiler-local`).
+   - `ladder-imports.numbers` — planned — what `ladder-numbers` left to
+     `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
+     floor and mod as builtins over numbers (spike/num.bend's `floor`
+     is built and proved normal), `mod_by_zero.g` on the ladder (its
+     `.expect` put in the ladder's form); and the first readers of a
+     number as a count, `std.list.slice`'s and the like, each checking
+     the range and answering an error value outside it, never wrapping
+     a negative or a rational into a `U32` (`numbers-small-tier-immediate`;
+     none that source reaches reads one yet, `ladder-numbers.literals`).
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
@@ -532,7 +541,12 @@ named, and marked there when a rung is built.
      an operator (Bend evaluates every argument of `pick`), cost 2.8%.
      Not yet: a list's computed members (`.lists`); `++` met by a number
      says "a builtin met a number", the placeholder ops' message, which
-     three proof lemmas pin.
+     three proof lemmas pin (`ladder-numbers.nocase`).
+   - `ladder-numbers.nocase` — planned — a builtin's message for
+     arguments it has no case for names the builtin: `1 ++ [2]` says "a
+     builtin met a number it has no case for", the placeholder ops'
+     `num1.go` to `num3.go` not given the op; their proof lemmas
+     (spike/PROOF.bend's `num1_ok` to `num3_ok`) follow the signature.
    - `ladder-numbers.lists` — built 2026-12-14 — a list whose members are
      computed (`[1_00 + 1]`): a list constructor, lists of literals
      still one data node. Built: a builtin of as many arguments as the
@@ -552,9 +566,14 @@ named, and marked there when a rung is built.
      Samples: `hello_list_computed.g` (a name, an application, a sum, a
      lambda's result), alike in the five modes. Cost: 0.3% past the
      probe on `hello_list` over `.ops`, the literal check at each close.
-     Not built: a long computed list collects its members one append
-     each, quadratic in its length (`fun.go`'s `List.append`), to be
-     measured when a workload has one.
+     A computed member is strict, forced when the list is built, as a
+     dict member is until lazy data (`dict-members-lazy`). gen2 draws no
+     computed list; the samples and the size families stand for it.
+     Measured as families (store run 423): `[71 + 1, ...]` 17M and 121M
+     instructions at 256 and 1024 members, near linear; a sum chain as
+     a key linear; but one name used across a wide list, `[h, h, ...]`,
+     10.6M, 417M, 24.4G and 1.53T at 64, 256, 1024 and 4096 members (229
+     s), cubic, in lowering's trie of the name's uses (`ladder-measure.uses`).
    - `ladder-numbers.arith` — built 2026-12-14 — `hello_arith.g` on the ladder;
      `hello_floor.g` and `hello_mod.g` wait for `'std`
      (`ladder-imports`). Built: `hello_arith.g` on the ladder, alike in
@@ -577,6 +596,18 @@ named, and marked there when a rung is built.
     review after (`cost-as-low-as-feasible`); a movement past 10% looked
     at as it appears, smaller ones noted, not chased (the maintainer,
     2026-12-05, keeping the agent's working line of 2026-11-09).
+    - `ladder-measure.uses` — planned — one name used n times across a
+      wide application or list costs n^3 in lowering: each use enters
+      the trie of the name's uses (glam/lower.bend's `insert`,
+      `kids_put`) by its boxes, each box named by its position, a path
+      about n long down a left spine of n applications; each insertion
+      scans the root's n kids, and each comparison (`bytes_eq`) copies
+      and drops two such paths, Bend's freeing 97% of the run. Found
+      measuring `ladder-numbers.lists` as families (store run 423:
+      `[h, h, ...]` 24.4G instructions at 1024 members, 229 s at 4096);
+      older than lists, which made it easy to write. Levers: a box named
+      by a number, or its path kept innermost first so that siblings
+      differ at once; the kids keyed rather than scanned.
     - `ladder-measure.lowering` — built 2026-11-13 — lowering was quadratic in
       an expression's nesting. Found measuring `cells-freeze.rewalk`
       (2026-11-13): n strings concatenated right-nested,
