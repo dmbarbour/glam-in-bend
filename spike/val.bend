@@ -119,6 +119,8 @@ def bname(+op: U32) -> String:
       "a list's choice"
     case 21:
       "an annotation"
+    case 22:
+      "a path's read"
     case 8:
       "a call"
     case _:
@@ -895,19 +897,47 @@ def anno.k(+bin: Bool, +arr: Bool, +deq: Bool, x: Val) -> Val:
 def anno(+tag: Val, x: Val) -> Val:
   anno.k(veq(tag, atom([98, 105, 110, 97, 114, 121])), veq(tag, atom([97, 114, 114, 97, 121])), veq(tag, atom([100, 101, 113, 117, 101])), x)
 
-def std.two.k(+md: Bool, a: Val, c: Val) -> Val:
-  match md:
-    case True{}:
+# A path read, `e.(keys)` and `e.[k1, k2]` (docs/Syntax.md, Paths; op
+# 22, glam/parse.bend's): each key a field's read of what the last gave,
+# a fault kept as it came; no key, the value itself
+def path.step(k: Val, d: Val) -> Val:
+  match d:
+    case VDict{es}:
+      dfind(es, k)
+    case VErr{e}:
+      VErr{e}
+    case _:
+      err("a path's key read from what is no dict")
+
+def path.go(ks: List<&2, Val>, d: Val) -> Val:
+  match ks:
+    case Con{k, rest}:
+      path.go(rest, path.step(k, d))
+    case Nil{}:
+      member(d)
+
+def path.m(keys: Val, d: Val) -> Val:
+  match keys:
+    case VList{ks}:
+      path.go(ks, d)
+    case _:
+      err("a path's keys are a list")
+
+def std.two.k(+md: Bool, +an: Bool, a: Val, c: Val) -> Val:
+  match md an:
+    case True{} _:
       std.mod.m(nr(a), nr(c))
-    case False{}:
+    case False{} True{}:
       anno(a, c)
+    case False{} False{}:
+      path.m(a, c)
 
 def std.two(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
       match t:
         case Con{c, u}:
-          std.two.k(U32.is_eq(op, 15), a, c)
+          std.two.k(U32.is_eq(op, 15), U32.is_eq(op, 21), a, c)
         case Nil{}:
           nocase(op)
     case Nil{}:
@@ -945,7 +975,7 @@ def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(Bool.or(U32.is_eq(op, 15), U32.is_eq(op, 21)), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
+  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -962,7 +992,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 21))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 22))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

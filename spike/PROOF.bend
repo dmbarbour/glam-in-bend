@@ -1872,19 +1872,55 @@ def anno_k_ok(+b: Bool, +bin: Bool, +arr: Bool, +deq: Bool, +x: V.Val) -> {Bool.
             case False{}:
               member_ok(b, x)
 
-def std_two_k_ok(+b: Bool, +md: Bool, +a: V.Val, +c: V.Val) -> {Bool.or(b, V.clean(V.std.two.k(md, a, c))) == True{} : Bool}:
+# a path's read gives what the last key read gave, guarded as a member
+# read is, or an error
+def path_go_ok(+b: Bool, +ks: List<&2, V.Val>, +d: V.Val) -> {Bool.or(b, V.clean(V.path.go(ks, d))) == True{} : Bool}:
+  match ks:
+    case Con{+k, +rest}:
+      path_go_ok(b, rest, V.path.step(k, d))
+    case Nil{}:
+      member_ok(b, d)
+
+def path_m_ok(+b: Bool, +keys: V.Val, +d: V.Val) -> {Bool.or(b, V.clean(V.path.m(keys, d))) == True{} : Bool}:
+  match keys:
+    case V.VList{+ks}:
+      path_go_ok(b, ks, d)
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def std_two_k_ok(+b: Bool, +md: Bool, +an: Bool, +a: V.Val, +c: V.Val) -> {Bool.or(b, V.clean(V.std.two.k(md, an, a, c))) == True{} : Bool}:
   match md:
     case True{}:
       std_mod_ok(b, V.nr(a), V.nr(c))
     case False{}:
-      anno_k_ok(b, V.veq(a, V.atom([98, 105, 110, 97, 114, 121])), V.veq(a, V.atom([97, 114, 114, 97, 121])), V.veq(a, V.atom([100, 101, 113, 117, 101])), c)
+      match an:
+        case True{}:
+          anno_k_ok(b, V.veq(a, V.atom([98, 105, 110, 97, 114, 121])), V.veq(a, V.atom([97, 114, 114, 97, 121])), V.veq(a, V.atom([100, 101, 113, 117, 101])), c)
+        case False{}:
+          path_m_ok(b, a, c)
 
 def std_two_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.two(op, args))) == True{} : Bool}:
   match args:
     case Con{+a, +t}:
       match t:
         case Con{+c, +u}:
-          std_two_k_ok(b, U32.is_eq(op, 15), a, c)
+          std_two_k_ok(b, U32.is_eq(op, 15), U32.is_eq(op, 21), a, c)
         case Nil{}:
           or_true(b)
     case Nil{}:
@@ -1926,7 +1962,7 @@ def std_bk_ok(+b: Bool, +md: Bool, +sl: Bool, +op: U32, +args: List<&2, V.Val>) 
 def std_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.std.lk(t, op, args, x))) == True{} : Bool}:
   match t:
     case True{}:
-      std_bk_ok(b, Bool.or(U32.is_eq(op, 15), U32.is_eq(op, 21)), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, List.append(&2, V.Val, args, [x]))
+      std_bk_ok(b, Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, List.append(&2, V.Val, args, [x]))
     case False{}:
       or_true(b)
 

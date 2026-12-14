@@ -449,6 +449,9 @@ type Fr is Data:
   FTagS{+line: U32, key: Expr}
   # an index, `e.[k]`: the bracket after the dot is its key
   FIdx{+line: U32, e: Expr}
+  # a path's read, `e.(keys)`: the parenthesis after the dot its list of
+  # keys (docs/Syntax.md, Paths)
+  FPath{+line: U32, e: Expr}
   # an escape awaiting its operand, `^name` or `^(e)`, done as a joint tag
   # is
   FEsc{+line: U32}
@@ -562,18 +565,22 @@ def list.one.f(f: Expr, k: Expr) -> Maybe<&2, Expr>:
     case _:
       None{}
 
-# an index's bracket of a constructor: its one member, or the refusal a
-# bracket of more members than one gets (glam/desugar.bend refuses a
-# list there)
-def index.app(+line: U32, x: Expr, m: Maybe<&2, Expr>) -> Expr:
+# a path's read of x, its keys ks a list (spike/val.bend's op 22)
+def path.read(+line: U32, x: Expr, ks: Expr) -> Expr:
+  EApp{line, EApp{line, EBuiltin{22, 2}, ks}, x}
+
+# an index's bracket of a constructor: its one member, or a path of its
+# members
+def index.app(+line: U32, x: Expr, m: Maybe<&2, Expr>, chain: Expr) -> Expr:
   match m:
     case Some{k}:
       EIndex{line, x, k}
     case None{}:
-      EIndex{line, x, EList{Nil{}}}
+      path.read(line, x, chain)
 
-# an index's bracket: one key, or the bracket itself, which desugaring
-# refuses
+# an index's bracket: one key, or a path of as many as it holds,
+# `x.[k1, k2]` the read of k1 then k2, `x.[]` x itself (docs/Syntax.md,
+# Paths)
 def index(+line: U32, x: Expr, e: Expr) -> Expr:
   match e:
     case EList{xs}:
@@ -583,11 +590,11 @@ def index(+line: U32, x: Expr, e: Expr) -> Expr:
             case Nil{}:
               EIndex{line, x, k}
             case _:
-              EIndex{line, x, EList{Con{k, rest}}}
+              path.read(line, x, EList{Con{k, rest}})
         case Nil{}:
-          EIndex{line, x, EList{Nil{}}}
-    case EApp{+l, f, k}:
-      index.app(line, x, list.one.f(f, k))
+          path.read(line, x, EList{Nil{}})
+    case EApp{+l, +f, +k}:
+      index.app(line, x, list.one.f(f, k), EApp{l, f, k})
     case _:
       EIndex{line, x, e}
 
@@ -876,6 +883,8 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, ETag{line, k, e})
         case FIdx{+line, x}:
           reduce(rest, index(line, x, e))
+        case FPath{+line, x}:
+          reduce(rest, path.read(line, x, e))
         case FEsc{+line}:
           reduce(rest, EEsc{e})
         case _:
@@ -1351,6 +1360,8 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.tag.if(u => have(rest, ETag{l, k, e}, t), postfix(t), l, k, rest, e, t)
         case FIdx{+l, x}:
           have(rest, index(l, x, e), t)
+        case FPath{+l, x}:
+          have(rest, path.read(l, x, e), t)
         case FEsc{+l}:
           have.esc.if(u => have(rest, EEsc{e}, t), postfix(t), l, rest, e, t)
         case _:
@@ -1371,22 +1382,24 @@ def dot.word(+ok: Bool, st: List<&2, Fr>, +line: U32, e: Expr, s: List<&2, U32>)
     case False{}:
       fail(line, "a field's name begins with a letter: " ++ str(s))
 
-def dot.pun(+open: Bool, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
-  match open:
-    case True{}:
+def dot.pun(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
+  match b:
+    case 91:
       want.pun(Con{FIdx{line, e}, st}, line, 91)
-    case False{}:
-      fail(line, "expected a field's name or `[` after `.`")
+    case 40:
+      want.pun(Con{FPath{line, e}, st}, line, 40)
+    case _:
+      fail(line, "expected a field's name, `[` or `(` after `.`")
 
-# after `.`: a field's name, or `[` an index's key
+# after `.`: a field's name, `[` an index's key, or `(` a path's keys
 def dot(st: List<&2, Fr>, +line: U32, e: Expr, t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
       dot.word(name_ok(s), st, line, e, s)
     case L.TPun{+l, +c, +b}:
-      dot.pun(U32.is_eq(b, 91), st, line, e)
+      dot.pun(b, st, line, e)
     case _:
-      fail(line, "expected a field's name or `[` after `.`")
+      fail(line, "expected a field's name, `[` or `(` after `.`")
 
 # the group's frame given its open: braces, or a virtual open at its
 # anchor's column
@@ -1697,6 +1710,8 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a tag requires a payload; its constructor is the section `(path:)`"}}
     case FIdx{+l, x}:
       XErr{Diag{l, "an index's key is missing: `e.[k]`"}}
+    case FPath{+l, x}:
+      XErr{Diag{l, "a path's keys are missing: `e.(keys)`"}}
     case FEsc{+l}:
       XErr{Diag{l, "an escape requires an operand: `^name` or `^(e)`"}}
 

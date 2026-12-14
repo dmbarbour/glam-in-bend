@@ -647,8 +647,9 @@ named, and marked there when a rung is built.
      list of members, walks the applications. A bracket read as one key
      sees through the constructor of one member as through a list of
      one: an index's (`d.[1 + 2]`) and a tag's (`{ [q]: v }`); an
-     index's bracket of more computed keys than one keeps its refusal
-     (`index_computed_keys.g`). The laws `builtin_last_agrees` and
+     index's bracket of more computed keys than one kept its refusal
+     (`index_computed_keys.g`), which the paths' syntax makes a path
+     since (`ladder-syntax.paths`, the sample retired). The laws `builtin_last_agrees` and
      `apply_keeps_clean` each one step more, by computation (a list is
      clean, `clean` reading a function's collected arguments alone).
      Samples: `hello_list_computed.g` (a name, an application, a sum, a
@@ -693,6 +694,18 @@ named, and marked there when a rung is built.
       unclosed `)` diagnostics (glam/parse.bend's `FTup`). On the ladder:
       `hello_tuple.g` (`std.list.head message.tuple`), by default and
       refrozen, and `tuple_forms.g`.
+    - `ladder-syntax.paths` — built 2026-12-14 — paths of keys
+      (docs/Syntax.md, Paths): `e.(keys)`, its keys a list computed, and
+      `e.[k1, k2]`, the literal list's form, `e.[]` e itself, each key a
+      field's read of what the last gave (spike/val.bend's op 22, `path.m`,
+      a fault kept as it came, no key the value guarded as a member read
+      is); one key in brackets an index as before. Until now a bracket of
+      more keys than one was refused, its sample (`index_computed_keys.g`)
+      pinning what the syntax does not say, retired. A step more in each
+      of `builtin_last_agrees` and `apply_keeps_clean`, `path_go_ok` by
+      induction on the keys. On the ladder: `hello_path_expr.g`,
+      `hello_path_keys.g`, alike in four modes; `path_not_dict.g`,
+      `path_keys_not_list.g`.
 13. `ladder-executable` — `samples/executable/hello_x86_64_linux/hello.g`
     (45 lines): direct-style assembly as effects to an ELF. The capstone,
     and the first assembly workload.
