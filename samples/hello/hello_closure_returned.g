@@ -1,11 +1,11 @@
 language g0
 
-# Closures functions return behind a binding, each holding a call and
-# used twice (the Cells plan's
-# cells-freeze.templates.apply.thunk.switch.closures.calls; the forms
-# hello_source_call.g and hello_held_in_source.g had before it): each
-# lambda is lifted to a function value of its captures, the call it
-# holds a lazy value made once for both uses.
+# Closures functions return behind a binding, each holding a call (the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.closures.calls;
+# the forms hello_source_call.g and hello_held_in_source.g had before
+# it): each lambda is lifted to a function value of its captures, the
+# call it holds a lazy value (closure_held_call.g, under glam/sharing.txt,
+# shows such a call made once for many uses).
 h s = s ++ "o"
 k x y = x
 g v = let w = v in \t -> k w t

@@ -54,6 +54,20 @@ type Ent is Data:
 # that builtin_last computes what builtin does (law builtin_last_agrees).
 
 # a Bend string's characters as a glam text's values
+# a text's bytes as values, a list's members (glam/lower.bend's texts)
+def codes(bs: List<&2, U32>) -> List<&2, Val>:
+  match bs:
+    case Con{+b, rest}:
+      Con{VNum{b}, codes(rest)}
+    case Nil{}:
+      Nil{}
+
+# a name as a dict key: its atom, `'name`, the dict of the text "name"
+# to unit (Syntax.md, Atoms); the one owner of the form, so that every
+# key a name makes (a field's read, a built-in module's member) is alike
+def atom(name: List<&2, U32>) -> Val:
+  VDict{[Ent{VList{codes(name)}, VUnit{}}]}
+
 def text(s: String) -> List<&2, Val>:
   match s:
     case SNil{}:
@@ -719,15 +733,17 @@ def std.slice.go(+lo: Bool, +hi: Bool, +i: U32, +j: U32, ys: List<&2, Val>) -> V
     case True{} False{}:
       err("slice builtin end is out of bounds")
 
+# an index no count: negative, a rational, no number at all, or past
+# the small range, which no list's length reaches
 def std.slice.no() -> Val:
-  err("slice builtin requires two natural numbers and a list or binary")
+  err("slice builtin requires non-negative integer indices")
 
 def std.slice.l(+i: U32, +j: U32, xs: Val) -> Val:
   match xs:
     case VList{+ys}:
       std.slice.go(U32.is_le(i, j), Nat.is_le(U32.to_nat(j), List.length(&2, Val, ys)), i, j, ys)
     case _:
-      std.slice.no()
+      err("slice builtin requires a list or binary value")
 
 def std.slice.m(mi: Maybe<&2, U32>, mj: Maybe<&2, U32>, xs: Val) -> Val:
   match mi:
@@ -745,7 +761,7 @@ def std.len(xs: Val) -> Val:
     case VList{+ys}:
       num(N.of_count(List.length(&2, Val, ys)))
     case _:
-      err("list len builtin requires a list or binary")
+      err("list len builtin requires a list or binary value")
 
 # a list's first member, handed out as a dict member read is (member)
 def std.head(xs: Val) -> Val:
@@ -757,7 +773,7 @@ def std.head(xs: Val) -> Val:
         case Nil{}:
           err("list head builtin requires a non-empty list or binary")
     case _:
-      err("list head builtin requires a list or binary")
+      err("list head builtin requires a list or binary value")
 
 def std.one.k(+fl: Bool, +ln: Bool, a: Val) -> Val:
   match fl ln:

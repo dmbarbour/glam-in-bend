@@ -15,19 +15,8 @@ import ../spike/val.bend as V
 type Mem is Data:
   Mem{name: List<&2, U32>, v: V.Val}
 
-def codes(bs: List<&2, U32>) -> List<&2, V.Val>:
-  match bs:
-    case Con{+b, rest}:
-      Con{V.VNum{b}, codes(rest)}
-    case Nil{}:
-      Nil{}
-
-# a name as a key, as glam/lower.bend's atom makes one
-def atom(name: List<&2, U32>) -> V.Val:
-  V.VDict{[V.Ent{V.VList{codes(name)}, V.VUnit{}}]}
-
 def ent(name: List<&2, U32>, v: V.Val) -> V.Ent:
-  V.Ent{atom(name), v}
+  V.Ent{V.atom(name), v}
 
 # a module's members as its dict
 def dict.go(ms: List<&2, Mem>) -> List<&2, V.Ent>:

@@ -378,27 +378,42 @@ named, and marked there when a rung is built.
      Built: `import 'm as name` and `import 'm` for the built-in modules
      `'std`, `'math` and `'list` (glam/std.bend, the bootstrap's layout):
      with an alias, the name defined as the module's dict; with none, each
-     member's name its value (`DMany`, one definition a member); an import
-     of a file, an unknown module, an import inside an object each a
-     diagnostic. Five builtins in the bootstrap's semantics and messages
+     member's name its value (`DMany`, one definition a member), so that a
+     user's definition or a local of a member's name is refused as a name
+     defined twice or a shadow (`import_collision.g`); an import of a
+     file or an unknown module a diagnostic, one inside an object the
+     member parser's ("expected = after the name"). Five builtins in the
+     bootstrap's semantics and messages, its index and subject messages
+     too (its value.rs, list_observation_machine.rs)
      (spike/val.bend, ops 14 to 18 after the list's): `math.floor`;
      `math.mod`, a - b·floor(a/b), the divisor's sign, zero an error
      (spike/num.bend's `mod`, law `mod_normal`); `list.slice start end
-     list`, its indices counts, a negative or a rational refused (the
-     first count reader, `count`), start ≤ end ≤ the length; `list.len`;
+     list`, its indices counts, a negative, a rational or a number past
+     the small range refused (the first count reader, `count`; the
+     bootstrap takes a large integer and finds it out of bounds, no list
+     being so long), start ≤ end ≤ the length; `list.len`;
      `list.head`, its member handed out as a dict member read is
      (`member`). `builtin_last_agrees` and `apply_keeps_clean` each a step
      more, their last argument appended so that they agree by
      computation; two mutants caught. On the ladder: `hello_floor.g`,
      `hello_mod.g`, `hello_slice.g`, `hello_list_len.g`,
-     `hello_mod_signs.g` (moduli of negatives and rationals checked
-     against Fraction), alike in four modes; the bootstrap's
-     `mod_by_zero.g`, its `.expect` in the ladder's form; `slice_out_of_bounds.g`,
+     `hello_mod_signs.g`, alike in four modes; `mod` against Fraction on
+     the 625 edge pairs and 200 random (results/numtest/gen.py), a mutant
+     of `mod_normal` caught; the bootstrap's
+     `mod_by_zero.g`, its `.expect` in the ladder's form; `import_collision.g`, `slice_out_of_bounds.g`,
      `slice_index_negative.g`, `slice_index_rational.g`, `import_forms.g`.
-     Not yet: `list.map` (`hello_map.g`, `hello_std.g`), which applies a
-     function to each member, no builtin able to (the Cells plan's
-     `.closures.flow` asks how a function value is applied from the
-     kernel); `std.anno`, tuples, `object_from_dict`, imports of files.
+     Not yet: `list.map` (`ladder-imports.map`); `std.anno`, tuples,
+     `object_from_dict`, imports of files.
+   - `ladder-imports.map` — planned — `std.list.map f list`
+     (`hello_map.g`, `hello_std.g`): a function applied to each member.
+     No builtin can: a builtin is a function of values (spike/val.bend),
+     and applying a function value is the net's work, `V.apply_fn`
+     answering a call to be run (op 8), not its result; a builtin calling
+     it would be mutual recursion, which Bend refuses (found by a spike,
+     2026-12-14). Either the kernel expands `map` into one `Apply` a
+     member, a builtin whose answer is a net, or `'std`'s `map` is glam
+     source over `head`, `tail` and `len` once pattern matching exists
+     (`ladder-syntax`). Design first, the maintainer's to choose.
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect

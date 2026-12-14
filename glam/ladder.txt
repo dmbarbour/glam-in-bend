@@ -92,3 +92,4 @@ ladder-imports.numbers samples/invalid/eval/slice_out_of_bounds.g
 ladder-imports.numbers samples/invalid/eval/slice_index_negative.g
 ladder-imports.numbers samples/invalid/eval/slice_index_rational.g
 ladder-imports.numbers samples/invalid/syntax/import_forms.g
+ladder-imports.numbers samples/invalid/syntax/import_collision.g
