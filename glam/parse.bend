@@ -422,6 +422,10 @@ type Fr is Data:
   # comma
   FList{+line: U32, xs: List<&2, Expr>, +sep: U32}
   FParen{+line: U32}
+  # an open `(` holding a tuple (docs/Syntax.md, Tuples): its line, its
+  # members so far reversed, and how it stands, as a list's `[` does: 1
+  # after a leading comma, 2 after a member's
+  FTup{+line: U32, xs: List<&2, Expr>, +sep: U32}
   FOp{+line: U32, op: List<&2, U32>, a: Expr}
   # a binding group: 1 `let`'s or 2 `where`'s, its keyword's line, its
   # anchor's column, whether braces delimit it, the bindings so far
@@ -694,6 +698,15 @@ def want.close.list(+sq: Bool, +sep: U32, xs: List<&2, Expr>, rest: List<&2, Fr>
     case True{} _:
       MHave{rest, list.close(line, List.reverse(&2, Expr, xs))}
 
+# `)` closing a tuple, its members reversed: `tuple:[...]`, the tag of
+# the list of them (docs/Syntax.md, Tuples)
+def want.close.tup(+round: Bool, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match round:
+    case True{}:
+      MHave{rest, ETag{line, EAtom{[116, 117, 112, 108, 101]}, list.close(line, List.reverse(&2, Expr, xs))}}
+    case False{}:
+      mismatch(line, ")", b)
+
 def want.close.paren(+round: Bool, +line: U32, +b: U32) -> Pm:
   match round:
     case True{}:
@@ -724,6 +737,8 @@ def want.close(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
           want.close.dict(U32.is_eq(b, 125), sep, ms, rest, line, l, b)
         case FParen{+l}:
           want.close.paren(U32.is_eq(b, 41), line, b)
+        case FTup{+l, xs, +sep}:
+          want.close.tup(U32.is_eq(b, 41), xs, rest, line, b)
         case FOp{+l, op, a}:
           no_right(l)
         case _:
@@ -754,7 +769,9 @@ def want.comma(st: List<&2, Fr>, +line: U32) -> Pm:
         case FDict{+l, ms, +sep}:
           want.comma.d(sep, l, ms, rest, line)
         case FParen{+l}:
-          fail(line, "tuples are not supported yet")
+          MWant{Con{FTup{l, Nil{}, 1}, rest}}
+        case FTup{+l, xs, +sep}:
+          fail(line, "a tuple holds an empty member between separators")
         case FOp{+l, op, a}:
           no_right(l)
         case _:
@@ -983,6 +1000,8 @@ def unclosed.pm(f: Fr) -> Pm:
       fail(l, "unclosed delimiter: expected `]`")
     case FParen{+l}:
       fail(l, "unclosed delimiter: expected `)`")
+    case FTup{+l, xs, +sep}:
+      fail(l, "unclosed delimiter: expected `)`")
     case _:
       fail(0, "an expression ended where its frame does not")
 
@@ -997,7 +1016,9 @@ def have.comma(r: Rd, +line: U32) -> Pm:
             case FList{+l, xs, +sep}:
               MWant{Con{FList{l, Con{e, xs}, 2}, rest}}
             case FParen{+l}:
-              fail(line, "tuples are not supported yet")
+              MWant{Con{FTup{l, [e], 2}, rest}}
+            case FTup{+l, xs, +sep}:
+              MWant{Con{FTup{l, Con{e, xs}, 2}, rest}}
             case FDict{+l, ms, +sep}:
               MWant{Con{FDict{l, Con{e, ms}, 2}, rest}}
             case _:
@@ -1029,6 +1050,8 @@ def have.close(r: Rd, +line: U32, +b: U32) -> Pm:
               have.close.list(U32.is_eq(b, 93), xs, e, rest, line, b)
             case FParen{+l}:
               have.close.paren(U32.is_eq(b, 41), e, rest, line, b)
+            case FTup{+l, xs, +sep}:
+              want.close.tup(U32.is_eq(b, 41), Con{e, xs}, rest, line, b)
             case FDict{+l, ms, +sep}:
               mismatch(line, "}", b)
             case _:
@@ -1102,6 +1125,8 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
             case FList{+l, xs, +sep}:
               fail(l, "unclosed delimiter: expected `]`")
             case FParen{+l}:
+              fail(l, "unclosed delimiter: expected `)`")
+            case FTup{+l, xs, +sep}:
               fail(l, "unclosed delimiter: expected `)`")
             case _:
               fail(line, "a separator outside a binding group")
@@ -1649,6 +1674,8 @@ def unclosed(f: Fr) -> Ex:
     case FList{+l, xs, +sep}:
       XErr{Diag{l, "unclosed delimiter: expected `]`"}}
     case FParen{+l}:
+      XErr{Diag{l, "unclosed delimiter: expected `)`"}}
+    case FTup{+l, xs, +sep}:
       XErr{Diag{l, "unclosed delimiter: expected `)`"}}
     case FOp{+l, op, a}:
       XErr{Diag{l, "an infix operator requires a right operand"}}

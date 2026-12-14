@@ -685,6 +685,14 @@ named, and marked there when a rung is built.
       group the declaration and member parsers report). On the ladder:
       `hello_indexed.g`, alike in four modes, and
       `dedented_closer_suffix.g`.
+    - `ladder-syntax.tuples` — built 2026-12-14 — tuples (docs/Syntax.md,
+      Tuples): a comma in an open `(` makes it a tuple, `(,)`, `(a,)`,
+      `(,a,b,)`, read as `tuple:[...]`, the tag of the list of its
+      members, built as any list is (a constructor where a member is
+      computed); an empty member between commas, a mismatched or an
+      unclosed `)` diagnostics (glam/parse.bend's `FTup`). On the ladder:
+      `hello_tuple.g` (`std.list.head message.tuple`), by default and
+      refrozen, and `tuple_forms.g`.
 13. `ladder-executable` — `samples/executable/hello_x86_64_linux/hello.g`
     (45 lines): direct-style assembly as effects to an ELF. The capstone,
     and the first assembly workload.
