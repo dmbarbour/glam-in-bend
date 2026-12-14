@@ -175,11 +175,13 @@ def class.p(+k: U32, +pun: Bool, +sym: Bool) -> U32:
     case _ _ _:
       k
 
-# the byte's class: 0 blank, 1 newline, 2 comment, 3 a word's start, 4 a
-# quote, 5 a dot, 6 (unused: `=` is an operator symbol), 7 anything else,
-# 8 a bracket, a comma or a semicolon, 9 an operator symbol
+# the byte's class: 0 blank, 1 newline, 2 comment, 3 a word's start (an
+# atom's `'` too, which begins a word and continues none: `'name` one
+# word, docs/Syntax.md, Atoms), 4 a quote, 5 a dot, 6 (unused: `=` is an
+# operator symbol), 7 anything else, 8 a bracket, a comma or a
+# semicolon, 9 an operator symbol
 def class(+b: U32) -> U32:
-  class.p(class.k(U32.is_eq(b, 32) || U32.is_eq(b, 13), U32.is_eq(b, 10), U32.is_eq(b, 35), is_letter(b) || is_digit(b) || U32.is_eq(b, 95), U32.is_eq(b, 34), U32.is_eq(b, 46), False{}), is_pun(b), is_sym(b))
+  class.p(class.k(U32.is_eq(b, 32) || U32.is_eq(b, 13), U32.is_eq(b, 10), U32.is_eq(b, 35), is_letter(b) || is_digit(b) || U32.is_eq(b, 95) || U32.is_eq(b, 39), U32.is_eq(b, 34), U32.is_eq(b, 46), False{}), is_pun(b), is_sym(b))
 
 # an operator's mode from whether a blank came before it
 def op_mode(+gap: Bool) -> U32:

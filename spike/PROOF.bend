@@ -1802,12 +1802,89 @@ def std_one_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clea
     case Nil{}:
       or_true(b)
 
-def std_two_ok(+b: Bool, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.two(args))) == True{} : Bool}:
+# an annotation gives its target as it is, a list, an error, or the
+# target handed out as a dict member read is
+def anno_binr_ok(+b: Bool, +m: Maybe<&2, String>, +ys: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.anno.bin.r(m, ys))) == True{} : Bool}:
+  match m:
+    case Some{+msg}:
+      or_true(b)
+    case None{}:
+      or_true(b)
+
+def anno_binary_ok(+b: Bool, +x: V.Val) -> {Bool.or(b, V.clean(V.anno.binary(x))) == True{} : Bool}:
+  match x:
+    case V.VList{+ys}:
+      anno_binr_ok(b, V.anno.bin(ys), ys)
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def anno_list_ok(+b: Bool, +name: String, +x: V.Val) -> {Bool.or(b, V.clean(V.anno.list(name, x))) == True{} : Bool}:
+  match x:
+    case V.VList{+ys}:
+      or_true(b)
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def anno_k_ok(+b: Bool, +bin: Bool, +arr: Bool, +deq: Bool, +x: V.Val) -> {Bool.or(b, V.clean(V.anno.k(bin, arr, deq, x))) == True{} : Bool}:
+  match bin:
+    case True{}:
+      anno_binary_ok(b, x)
+    case False{}:
+      match arr:
+        case True{}:
+          anno_list_ok(b, "array", x)
+        case False{}:
+          match deq:
+            case True{}:
+              anno_list_ok(b, "deque", x)
+            case False{}:
+              member_ok(b, x)
+
+def std_two_k_ok(+b: Bool, +md: Bool, +a: V.Val, +c: V.Val) -> {Bool.or(b, V.clean(V.std.two.k(md, a, c))) == True{} : Bool}:
+  match md:
+    case True{}:
+      std_mod_ok(b, V.nr(a), V.nr(c))
+    case False{}:
+      anno_k_ok(b, V.veq(a, V.atom([98, 105, 110, 97, 114, 121])), V.veq(a, V.atom([97, 114, 114, 97, 121])), V.veq(a, V.atom([100, 101, 113, 117, 101])), c)
+
+def std_two_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.two(op, args))) == True{} : Bool}:
   match args:
     case Con{+a, +t}:
       match t:
         case Con{+c, +u}:
-          std_mod_ok(b, V.nr(a), V.nr(c))
+          std_two_k_ok(b, U32.is_eq(op, 15), a, c)
         case Nil{}:
           or_true(b)
     case Nil{}:
@@ -1838,7 +1915,7 @@ def std_three_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.cl
 def std_bk_ok(+b: Bool, +md: Bool, +sl: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.b.k(md, sl, op, args))) == True{} : Bool}:
   match md:
     case True{}:
-      std_two_ok(b, args)
+      std_two_ok(b, op, args)
     case False{}:
       match sl:
         case True{}:
@@ -1849,7 +1926,7 @@ def std_bk_ok(+b: Bool, +md: Bool, +sl: Bool, +op: U32, +args: List<&2, V.Val>) 
 def std_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.std.lk(t, op, args, x))) == True{} : Bool}:
   match t:
     case True{}:
-      std_bk_ok(b, U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, List.append(&2, V.Val, args, [x]))
+      std_bk_ok(b, Bool.or(U32.is_eq(op, 15), U32.is_eq(op, 21)), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, List.append(&2, V.Val, args, [x]))
     case False{}:
       or_true(b)
 

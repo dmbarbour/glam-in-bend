@@ -187,11 +187,29 @@ def tok_show(t: L.Tok) -> String:
 #
 # Tokens grouped into declarations: a token at column 0 begins one, and
 # the tokens after it, indented, continue it. A first token indented is
-# an error (parse.first).
+# an error (parse.first). A closing delimiter at column 0 continues the
+# declaration too, a terminal line of closers aligned with its boundary
+# (docs/Syntax.md, Toplevel Structure); any token but a closer after it,
+# on its line or a later indented one, makes the declaration an error,
+# the expression continuing after a boundary-aligned closer, which the
+# group reports as one marker token at the closer's line (`cont_mark`).
 
-# the current declaration reversed, and the declarations before it
+# the current declaration reversed, the declarations before it, and the
+# line of a boundary-aligned closer in it (0 none) and whether a token
+# but a closer followed one
 type Ga is Data:
-  Ga{cur: List<&2, L.Tok>, gs: List<&2, List<&2, L.Tok>>}
+  Ga{cur: List<&2, L.Tok>, gs: List<&2, List<&2, L.Tok>>, +tc: U32, +bad: Bool}
+
+# the byte a marker token holds: no byte the lexer reads
+def cont_mark() -> U32:
+  4294967295
+
+def is_cont_mark(t: L.Tok) -> Bool:
+  match t:
+    case L.TOther{+l, +c, +b}:
+      U32.is_eq(b, cont_mark())
+    case _:
+      False{}
 
 def groups.put(cur: List<&2, L.Tok>, gs: List<&2, List<&2, L.Tok>>) -> List<&2, List<&2, L.Tok>>:
   match cur:
@@ -200,27 +218,62 @@ def groups.put(cur: List<&2, L.Tok>, gs: List<&2, List<&2, L.Tok>>) -> List<&2, 
     case Con{t, rest}:
       Con{List.reverse(&2, L.Tok, Con{t, rest}), gs}
 
-def groups.step(+starts: Bool, t: L.Tok, a: Ga) -> Ga:
-  match starts a:
-    case True{} Ga{cur, gs}:
-      Ga{[t], groups.put(cur, gs)}
-    case False{} Ga{cur, gs}:
-      Ga{Con{t, cur}, gs}
+# a declaration ended: as read, or the marker where it continued after a
+# boundary-aligned closer
+def groups.fin(+bad: Bool, +tc: U32, cur: List<&2, L.Tok>, gs: List<&2, List<&2, L.Tok>>) -> List<&2, List<&2, L.Tok>>:
+  match bad:
+    case True{}:
+      Con{[L.TOther{tc, 0, cont_mark()}], gs}
+    case False{}:
+      groups.put(cur, gs)
+
+def is_closer(t: L.Tok) -> Bool:
+  match t:
+    case L.TPun{+l, +c, +b}:
+      Bool.or(U32.is_eq(b, 41), Bool.or(U32.is_eq(b, 93), U32.is_eq(b, 125)))
+    case _:
+      False{}
+
+# a token's step: 0 it begins a declaration, 1 a closer at column 0, 2 it
+# continues one
+def groups.step(+k: U32, +t: L.Tok, a: Ga) -> Ga:
+  match k:
+    case 0:
+      match a:
+        case Ga{cur, gs, +tc, +bad}:
+          Ga{[t], groups.fin(bad, tc, cur, gs), 0, False{}}
+    case 1:
+      match a:
+        case Ga{cur, gs, +tc, +bad}:
+          Ga{Con{t, cur}, gs, L.tok_line(t), bad}
+    case _:
+      match a:
+        case Ga{cur, gs, +tc, +bad}:
+          Ga{Con{t, cur}, gs, tc, Bool.or(bad, Bool.and(U32.is_ne(tc, 0), Bool.not(is_closer(t))))}
+
+def groups.kind(+col0: Bool, +closer: Bool) -> U32:
+  match col0 closer:
+    case True{} True{}:
+      1
+    case True{} False{}:
+      0
+    case False{} _:
+      2
 
 def groups.end(a: Ga) -> List<&2, List<&2, L.Tok>>:
   match a:
-    case Ga{cur, gs}:
-      List.reverse(&2, List<&2, L.Tok>, groups.put(cur, gs))
+    case Ga{cur, gs, +tc, +bad}:
+      List.reverse(&2, List<&2, L.Tok>, groups.fin(bad, tc, cur, gs))
 
 def groups.go(ts: List<&2, L.Tok>, a: Ga) -> List<&2, List<&2, L.Tok>>:
   match ts:
     case Con{+t, rest}:
-      groups.go(rest, groups.step(U32.is_eq(L.tok_col(t), 0), t, a))
+      groups.go(rest, groups.step(groups.kind(U32.is_eq(L.tok_col(t), 0), is_closer(t)), t, a))
     case Nil{}:
       groups.end(a)
 
 def groups(ts: List<&2, L.Tok>) -> List<&2, List<&2, L.Tok>>:
-  groups.go(ts, Ga{Nil{}, Nil{}})
+  groups.go(ts, Ga{Nil{}, Nil{}, 0, False{}})
 
 # The header
 # ==========
@@ -559,21 +612,24 @@ def num.lit(l: N.Lit, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
 def number(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   num.lit(N.read(s), st, line, s)
 
-def word_kind.k(+digit: Bool, +letter: Bool) -> U32:
-  match digit letter:
-    case True{} _:
+def word_kind.k(+digit: Bool, +letter: Bool, +quote: Bool) -> U32:
+  match digit letter quote:
+    case True{} _ _:
       1
-    case False{} True{}:
+    case False{} True{} _:
       2
-    case False{} False{}:
+    case False{} False{} True{}:
+      3
+    case False{} False{} False{}:
       0
 
 # a word's first byte: 1 a digit, or `_` before one (a negative
-# number), 2 a letter or `_`, a prior's mark (`_name`), 0 anything else
+# number), 2 a letter or `_`, a prior's mark (`_name`), 3 `'`, an atom
+# (`'name`), 0 anything else
 def word_kind(s: List<&2, U32>) -> U32:
   match s:
     case Con{+b, rest}:
-      word_kind.k(Bool.or(L.is_digit(b), Bool.and(U32.is_eq(b, 95), L.digit_led(rest))), L.is_letter(b) || U32.is_eq(b, 95))
+      word_kind.k(Bool.or(L.is_digit(b), Bool.and(U32.is_eq(b, 95), L.digit_led(rest))), L.is_letter(b) || U32.is_eq(b, 95), U32.is_eq(b, 39))
     case Nil{}:
       0
 
@@ -590,12 +646,31 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
     case _:
       MHave{st, EName{line, [s]}}
 
+# an atom, `'name` (docs/Syntax.md, Atoms): the dict of the text "name"
+# to unit, glam/lower.bend's atom; `'` before no name, a quoted path
+# (`'.foo`), waits
+def atom.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>, n: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MHave{st, EAtom{n}}
+    case False{}:
+      fail(line, "an atom is `'` before a name, `'name`; a quoted path is not supported yet: " ++ str(s))
+
+def atom.w(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match s:
+    case Con{+q, +n}:
+      atom.k(name_ok(n), st, line, s, n)
+    case Nil{}:
+      fail(line, "an atom is `'` before a name")
+
 def word.k(+kind: U32, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match kind:
     case 1:
       number(st, line, s)
     case 2:
       name.k(Y.word_part(s), st, line, s)
+    case 3:
+      atom.w(st, line, s)
     case _:
       fail(line, "this form is not supported yet: " ++ str(s))
 
@@ -1832,7 +1907,7 @@ def split_with(ts: List<&2, L.Tok>, +acc: List<&2, L.Tok>) -> Sw:
 def members.go(ts: List<&2, L.Tok>, +col: U32, a: Ga) -> List<&2, List<&2, L.Tok>>:
   match ts:
     case Con{+t, rest}:
-      members.go(rest, col, groups.step(U32.is_eq(L.tok_col(t), col), t, a))
+      members.go(rest, col, groups.step(groups.kind(U32.is_eq(L.tok_col(t), col), is_closer(t)), t, a))
     case Nil{}:
       groups.end(a)
 
@@ -1876,12 +1951,19 @@ def member.k(+al: Bool, +t: L.Tok, rest: List<&2, L.Tok>) -> Mb:
     case False{}:
       member.def(path.go(Y.layout(Con{t, rest}), PNext{Nil{}, True{}}, L.tok_line(t)))
 
+def member.m(+mark: Bool, +t: L.Tok, rest: List<&2, L.Tok>) -> Mb:
+  match mark:
+    case True{}:
+      MbErr{Diag{L.tok_line(t), "expression continues after a boundary-aligned closing delimiter"}}
+    case False{}:
+      member.k(is_word(t, [97, 108, 105, 97, 115]), t, rest)
+
 def member(g: List<&2, L.Tok>) -> Mb:
   match g:
     case Nil{}:
       MbErr{Diag{0, "an empty member"}}
     case Con{+t, rest}:
-      member.k(is_word(t, [97, 108, 105, 97, 115]), t, rest)
+      member.m(is_cont_mark(t), t, rest)
 
 # the alias, and the definitions reversed, or the first trouble
 type Ms is Data:
@@ -1925,7 +2007,7 @@ def obj.body(ts: List<&2, L.Tok>, +line: U32, name: List<&2, U32>, parents: List
     case Nil{}:
       DErr{Diag{line, "a layout with needs at least one definition"}}
     case Con{+t, rest}:
-      obj.ms(omems(members.go(Con{t, rest}, L.tok_col(t), Ga{Nil{}, Nil{}}), True{}, MsOk{Nil{}, Nil{}}), line, name, parents)
+      obj.ms(omems(members.go(Con{t, rest}, L.tok_col(t), Ga{Nil{}, Nil{}, 0, False{}}), True{}, MsOk{Nil{}, Nil{}}), line, name, parents)
 
 # the parents' tokens split at commas, each reversed, the current first
 type Cs is Data:
@@ -2199,19 +2281,27 @@ def imp.tail(+line: U32, +name: List<&2, U32>, rest: List<&2, L.Tok>) -> Dc:
     case Nil{}:
       imp.inline(S.module(name), line, name)
 
-def imp.quote(+q: Bool, +line: U32, r: List<&2, L.Tok>) -> Dc:
-  match q r:
-    case True{} Con{+t, r2}:
-      imp.tail(line, tok_word(t), r2)
-    case _ _:
+def imp.quote(+q: Bool, +line: U32, n: List<&2, U32>, r: List<&2, L.Tok>) -> Dc:
+  match q:
+    case True{}:
+      imp.tail(line, n, r)
+    case False{}:
       DErr{Diag{line, "only built-in imports are supported yet, `import 'std as std`"}}
+
+# `'name`, one word since atoms lex so
+def imp.word(s: List<&2, U32>, +line: U32, r: List<&2, L.Tok>) -> Dc:
+  match s:
+    case Con{+b, +n}:
+      imp.quote(U32.is_eq(b, 39), line, n, r)
+    case Nil{}:
+      DErr{Diag{line, "expected what to import after import"}}
 
 def imp.decl(rest: List<&2, L.Tok>, +line: U32) -> Dc:
   match rest:
     case Con{t, r}:
       match t:
-        case L.TOther{+l, +c, +b}:
-          imp.quote(U32.is_eq(b, 39), line, r)
+        case L.TWord{+l, +c, s}:
+          imp.word(s, line, r)
         case _:
           DErr{Diag{line, "only built-in imports are supported yet, `import 'std as std`"}}
     case Nil{}:
@@ -2224,12 +2314,19 @@ def decl.i(+imp: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
     case False{}:
       decl.k(is_word(t, [111, 98, 106, 101, 99, 116]), is_objexpr(rest), t, rest)
 
+def decl.m(+mark: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
+  match mark:
+    case True{}:
+      DErr{Diag{L.tok_line(t), "expression continues after a boundary-aligned closing delimiter"}}
+    case False{}:
+      decl.i(is_word(t, [105, 109, 112, 111, 114, 116]), t, rest)
+
 def decl(g: List<&2, L.Tok>) -> Dc:
   match g:
     case Nil{}:
       DErr{Diag{0, "an empty declaration"}}
     case Con{+t, +rest}:
-      decl.i(is_word(t, [105, 109, 112, 111, 114, 116]), t, rest)
+      decl.m(is_cont_mark(t), t, rest)
 
 # the definitions, the objects, the extends and the diagnostics so far,
 # each reversed

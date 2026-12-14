@@ -435,13 +435,34 @@ named, and marked there when a rung is built.
      passes' copies, the rest the front end's passes over a definition:
      no one place (store run 428). Recorded, the repair planned
      (`ladder-imports.cost`).
+   - `ladder-imports.anno` — built 2026-12-14 — atoms and `std.anno`
+     (`hello_list_annotations.g`). An atom, `'name` (docs/Syntax.md,
+     Atoms), is one word: `'` begins a word and continues none
+     (glam/lex.bend's class), read as the dict of the text "name" to unit
+     (glam/parse.bend's `atom.w`; `'` before no name, a quoted path, a
+     diagnostic until quoted paths come); an import's `'std` is read from
+     the same word. `std.anno tag x` (spike/val.bend, op 21; the
+     bootstrap's annotation machine): `'array` and `'deque` ask a list,
+     `'binary` a list of byte integers, each answered as it is, glam's
+     representation its own for now; any other tag answers x, as an
+     unknown annotation does; its messages the bootstrap's. A step more
+     in each of `builtin_last_agrees` and `apply_keeps_clean`; a mutant
+     of the unknown tag's guard caught. On the ladder:
+     `hello_list_annotations.g` and the bootstrap's
+     `anno_binary_non_byte.g`, its `.expect` in the ladder's form. Cost
+     past the probe, with `.closers`: `hello_floor.g` 3.7% (one member
+     more in `'std`, its import's dict longer), `hello_list.g` 1.6% (the
+     grouping's closer check at every token), under 1% elsewhere. Not
+     yet: quoted paths (`'.foo`) and `.(list)` paths (`hello_path_expr.g`).
    - `ladder-imports.cost` — planned — a built-in module's definitions
      cost every program that imports it, used or not: about 0.93M
      instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
      Levers: drop the definitions nothing reaches from `asm.result` (or an
      object) before lowering, which every program's unused definitions
      would gain from too; or make the built-in modules' constant
-     definitions once, their templates kept.
+     definitions once, their templates kept. The maintainer
+     (2026-12-14): "We can decide later whether to cache built-in
+     imports."
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
@@ -653,6 +674,17 @@ named, and marked there when a rung is built.
 12. `ladder-syntax` — `samples/syntax/`: the forms the hello samples do
     not reach (patterns, `match`, conditionals, layouts, recursive `do`),
     parsed, and lowered where a hello sample needs none.
+    - `ladder-syntax.closers` — built 2026-12-14 — the terminal-closer
+      rule (docs/Syntax.md, Toplevel Structure): a line of closing
+      delimiters at a declaration's boundary column continues the
+      declaration (`hello_indexed.g`, its dict's `}` at column 0); any
+      token but a closer after it, on its line or a later indented one,
+      an error at the closer's line, "expression continues after a
+      boundary-aligned closing delimiter", in an object's body relative
+      to its members' column (glam/parse.bend's `groups.step`, a marker
+      group the declaration and member parsers report). On the ladder:
+      `hello_indexed.g`, alike in four modes, and
+      `dedented_closer_suffix.g`.
 13. `ladder-executable` — `samples/executable/hello_x86_64_linux/hello.g`
     (45 lines): direct-style assembly as effects to an ELF. The capstone,
     and the first assembly workload.

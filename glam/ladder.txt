@@ -96,3 +96,7 @@ ladder-imports.numbers samples/invalid/syntax/import_collision.g
 ladder-imports.map samples/hello/hello_map.g
 ladder-imports.map samples/hello/hello_std.g
 ladder-imports.map samples/hello/hello_map_closure.g
+ladder-imports.anno samples/hello/hello_list_annotations.g
+ladder-imports.anno samples/invalid/eval/anno_binary_non_byte.g
+ladder-syntax.closers samples/hello/hello_indexed.g
+ladder-syntax.closers samples/invalid/syntax/dedented_closer_suffix.g
