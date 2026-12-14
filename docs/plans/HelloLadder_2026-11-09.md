@@ -404,16 +404,44 @@ named, and marked there when a rung is built.
      `slice_index_negative.g`, `slice_index_rational.g`, `import_forms.g`.
      Not yet: `list.map` (`ladder-imports.map`); `std.anno`, tuples,
      `object_from_dict`, imports of files.
-   - `ladder-imports.map` — planned — `std.list.map f list`
+   - `ladder-imports.map` — built 2026-12-14 — `std.list.map f list`
      (`hello_map.g`, `hello_std.g`): a function applied to each member.
      No builtin can: a builtin is a function of values (spike/val.bend),
      and applying a function value is the net's work, `V.apply_fn`
      answering a call to be run (op 8), not its result; a builtin calling
-     it would be mutual recursion, which Bend refuses (found by a spike,
-     2026-12-14). Either the kernel expands `map` into one `Apply` a
-     member, a builtin whose answer is a net, or `'std`'s `map` is glam
-     source over `head`, `tail` and `len` once pattern matching exists
-     (`ladder-syntax`). Design first, the maintainer's to choose.
+     it would be mutual recursion, which Bend refuses (found by a spike).
+     The maintainer's ruling, `std-from-primitives`: a function built from
+     simpler primitives, internal ones allowed, unless a strong
+     performance argument asks for a primitive (finger-tree ropes will).
+     Built: `map` as glam code, its syntax tree built by the import
+     (glam/parse.bend's `imp.map`), `ifnil xs (\u -> []) (\u -> [f
+     (head xs)] ++ map f (tail xs)) 0`, over `list.head`, `list.tail` (op
+     19, a member of `'list` as in the bootstrap) and an internal choice
+     by emptiness, `ifnil` (op 20), the chosen function applied to a
+     dummy so that only it runs. An import now makes definitions: the
+     module's functions built from primitives and its modules within,
+     each under a hidden name (`$std$list$map`, `$` in no name a source
+     can write), and the alias as their dict. `builtin_last_agrees` and
+     `apply_keeps_clean` a step more for each new op. Samples:
+     `hello_map.g`, `hello_std.g`, `hello_map_closure.g` (a closure over
+     a parameter partly applied, over numbers, over the empty list), by
+     default and refrozen; the references refuse every sample importing a
+     built-in module now (`map` recursive and held in a dict), which the
+     ladder exempts as it does `NO_APPLY_STICKS` (scripts/ladder.py's
+     `imports_builtin`). Cost: an import of `'std` makes `map` and the
+     module's dicts, about 0.93M instructions though nothing uses them
+     (`import 'std as std` alone 0.60M before, 1.53M after; `hello_floor.g`
+     0.91M to 2.22M), over half Bend's freeing and counting of the
+     passes' copies, the rest the front end's passes over a definition:
+     no one place (store run 428). Recorded, the repair planned
+     (`ladder-imports.cost`).
+   - `ladder-imports.cost` — planned — a built-in module's definitions
+     cost every program that imports it, used or not: about 0.93M
+     instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
+     Levers: drop the definitions nothing reaches from `asm.result` (or an
+     object) before lowering, which every program's unused definitions
+     would gain from too; or make the built-in modules' constant
+     definitions once, their templates kept.
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect

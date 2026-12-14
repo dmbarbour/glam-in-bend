@@ -2090,26 +2090,90 @@ def decl.k(+obj: Bool, +oe: Bool, +t: L.Tok, rest: List<&2, L.Tok>) -> Dc:
 def imp.unknown(+line: U32, name: List<&2, U32>) -> Dc:
   DErr{Diag{line, "unknown built-in module '" ++ str(name)}}
 
-def imp.as(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, alias: List<&2, U32>, name: List<&2, U32>) -> Dc:
-  match m:
-    case Some{ms}:
-      DOk{Def{line, [alias], EConst{S.dict(ms)}}}
-    case None{}:
-      imp.unknown(line, name)
+# A module imported becomes definitions: its functions built from
+# primitives and its modules within, each under a hidden name (`$`, in no
+# name the lexer reads, then the import's alias or the module's name,
+# then the member's path, `$std$list$map`), and the alias, or each
+# member's name, as their dict or their value.
 
-def imp.defs(ms: List<&2, S.Mem>, +line: U32) -> List<&2, Def>:
+# a member's hidden name, under its module's
+def imp.dn(+base: List<&2, U32>, +n: List<&2, U32>) -> List<&2, U32>:
+  List.append(&2, U32, base, Con{36, n})
+
+def imp.v(+m: S.Mem, +line: U32, +base: List<&2, U32>) -> Expr:
+  match m:
+    case S.MVal{n, v}:
+      EConst{v}
+    case S.MDef{+n}:
+      EName{line, [imp.dn(base, n)]}
+    case S.MMod{+n, ms}:
+      EName{line, [imp.dn(base, n)]}
+
+def imp.mname(+m: S.Mem) -> List<&2, U32>:
+  match m:
+    case S.MVal{+n, v}:
+      n
+    case S.MDef{+n}:
+      n
+    case S.MMod{+n, ms}:
+      n
+
+# a module's dict: each member's atom to its value or its hidden name
+def imp.mems(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> Expr:
+  match ms:
+    case Con{+m, rest}:
+      EMem{ETag{line, EAtom{imp.mname(m)}, imp.v(m, line, base)}, imp.mems(rest, line, base)}
+    case Nil{}:
+      EMemEnd{}
+
+# `map f xs`, built from primitives (std-from-primitives): `ifnil xs
+# (\u -> []) (\u -> [f (head xs)] ++ map f (tail xs)) 0`, the list's
+# choice (spike/val.bend's op 20) taking two functions, the chosen one
+# applied to a dummy, so that only it runs; its names hidden, `$f`, `$xs`,
+# `$u`, so that they shadow no user's
+def imp.map(+self: List<&2, U32>, +line: U32) -> Expr:
+  ELam{line, [36, 102], ELam{line, [36, 120, 115],
+    EApp{line, EApp{line, EApp{line, EApp{line, EBuiltin{20, 3}, EName{line, [[36, 120, 115]]}},
+      ELam{line, [36, 117], EList{Nil{}}}},
+      ELam{line, [36, 117], EOp2{line, [43, 43],
+        EApp{line, EBuiltin{13, 1}, EApp{line, EName{line, [[36, 102]]}, EApp{line, EBuiltin{18, 1}, EName{line, [[36, 120, 115]]}}}},
+        EApp{line, EApp{line, EName{line, [self]}, EName{line, [[36, 102]]}}, EApp{line, EBuiltin{19, 1}, EName{line, [[36, 120, 115]]}}}}}},
+      ENum{N.NSmall{0}}}}}
+
+# the hidden definitions a module's members need, its modules' too
+def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, Def>:
   match ms:
     case Con{m, rest}:
       match m:
-        case S.Mem{n, v}:
-          Con{Def{line, [n], EConst{v}}, imp.defs(rest, line)}
+        case S.MVal{n, v}:
+          imp.defs(rest, line, base)
+        case S.MDef{+n}:
+          Con{Def{line, [imp.dn(base, n)], imp.map(imp.dn(base, n), line)}, imp.defs(rest, line, base)}
+        case S.MMod{+n, +ms2}:
+          Con{Def{line, [imp.dn(base, n)], EDict{line, imp.mems(ms2, line, imp.dn(base, n))}},
+            List.append(&2, Def, imp.defs(ms2, line, imp.dn(base, n)), imp.defs(rest, line, base))}
     case Nil{}:
       Nil{}
 
-def imp.inline(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, name: List<&2, U32>) -> Dc:
+def imp.as(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, +alias: List<&2, U32>, name: List<&2, U32>) -> Dc:
   match m:
-    case Some{ms}:
-      DMany{imp.defs(ms, line)}
+    case Some{+ms}:
+      DMany{Con{Def{line, [alias], EDict{line, imp.mems(ms, line, Con{36, alias})}}, imp.defs(ms, line, Con{36, alias})}}
+    case None{}:
+      imp.unknown(line, name)
+
+# an import with no alias: each member's name defined as its value
+def imp.names(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, Def>:
+  match ms:
+    case Con{+m, rest}:
+      Con{Def{line, [imp.mname(m)], imp.v(m, line, base)}, imp.names(rest, line, base)}
+    case Nil{}:
+      Nil{}
+
+def imp.inline(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, +name: List<&2, U32>) -> Dc:
+  match m:
+    case Some{+ms}:
+      DMany{List.append(&2, Def, imp.names(ms, line, Con{36, name}), imp.defs(ms, line, Con{36, name}))}
     case None{}:
       imp.unknown(line, name)
 

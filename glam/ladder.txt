@@ -93,3 +93,6 @@ ladder-imports.numbers samples/invalid/eval/slice_index_negative.g
 ladder-imports.numbers samples/invalid/eval/slice_index_rational.g
 ladder-imports.numbers samples/invalid/syntax/import_forms.g
 ladder-imports.numbers samples/invalid/syntax/import_collision.g
+ladder-imports.map samples/hello/hello_map.g
+ladder-imports.map samples/hello/hello_std.g
+ladder-imports.map samples/hello/hello_map_closure.g

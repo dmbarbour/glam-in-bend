@@ -113,6 +113,10 @@ def bname(+op: U32) -> String:
       "list len"
     case 18:
       "list head"
+    case 19:
+      "list tail"
+    case 20:
+      "a list's choice"
     case 8:
       "a call"
     case _:
@@ -684,7 +688,8 @@ def nums.l(+op: U32, args: List<&2, Val>, x: Val) -> Val:
 # member is computed, a list of literals being one data node. The last
 # member stored as it arrives, as a tag stores its value.
 # 'std's builtins (glam/std.bend; the Rust bootstrap's semantics and
-# messages): 14 floor, 15 mod, 16 slice, 17 len, 18 head, each on all its
+# messages): 14 floor, 15 mod, 16 slice, 17 len, 18 head, 19 tail, and
+# 20 a list's choice, map's (glam/parse.bend; std-from-primitives), each on all its
 # arguments, the last appended where it arrives alone, so that
 # builtin_last agrees by computation
 def std.floor(m: Maybe<&2, N.Nr>) -> Val:
@@ -775,19 +780,48 @@ def std.head(xs: Val) -> Val:
     case _:
       err("list head builtin requires a list or binary value")
 
-def std.one.k(+fl: Bool, +ln: Bool, a: Val) -> Val:
-  match fl ln:
-    case True{} _:
+def std.tail(xs: Val) -> Val:
+  match xs:
+    case VList{ys}:
+      match ys:
+        case Con{+y, rest}:
+          VList{rest}
+        case Nil{}:
+          err("list tail builtin requires a non-empty list or binary")
+    case _:
+      err("list tail builtin requires a list or binary value")
+
+# a choice by a list's emptiness, internal to map: `ifnil xs a b` is a
+# where xs is empty, b where not, handed out as a dict member read is
+def std.ifnil.l(ys: List<&2, Val>, +a: Val, +b: Val) -> Val:
+  match ys:
+    case Con{+y, rest}:
+      member(b)
+    case Nil{}:
+      member(a)
+
+def std.ifnil(xs: Val, +a: Val, +b: Val) -> Val:
+  match xs:
+    case VList{ys}:
+      std.ifnil.l(ys, a, b)
+    case _:
+      err("a list's choice requires a list or binary value")
+
+def std.one.k(+fl: Bool, +ln: Bool, +tl: Bool, a: Val) -> Val:
+  match fl ln tl:
+    case True{} _ _:
       std.floor(nr(a))
-    case False{} True{}:
+    case False{} True{} _:
       std.len(a)
-    case False{} False{}:
+    case False{} False{} True{}:
+      std.tail(a)
+    case False{} False{} False{}:
       std.head(a)
 
 def std.one(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
-      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), a)
+      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
     case Nil{}:
       nocase(op)
 
@@ -802,32 +836,39 @@ def std.two(args: List<&2, Val>) -> Val:
     case Nil{}:
       nocase(15)
 
-def std.three(args: List<&2, Val>) -> Val:
+def std.three.k(+sl: Bool, a: Val, c: Val, d: Val) -> Val:
+  match sl:
+    case True{}:
+      std.slice.m(count(a), count(c), d)
+    case False{}:
+      std.ifnil(a, c, d)
+
+def std.three(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
       match t:
         case Con{c, u}:
           match u:
             case Con{d, w}:
-              std.slice.m(count(a), count(c), d)
+              std.three.k(U32.is_eq(op, 16), a, c, d)
             case Nil{}:
-              nocase(16)
+              nocase(op)
         case Nil{}:
-          nocase(16)
+          nocase(op)
     case Nil{}:
-      nocase(16)
+      nocase(op)
 
-def std.b.k(+md: Bool, +sl: Bool, +op: U32, args: List<&2, Val>) -> Val:
-  match md sl:
+def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
+  match md three:
     case True{} _:
       std.two(args)
     case False{} True{}:
-      std.three(args)
+      std.three(op, args)
     case False{} False{}:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(U32.is_eq(op, 15), U32.is_eq(op, 16), op, args)
+  std.b.k(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -844,7 +885,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 18))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 20))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

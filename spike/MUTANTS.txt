@@ -434,6 +434,18 @@ a list's head handed out without the member read's guard
 f = V.VFun{18, 1, []}
 x = V.VList{[V.VFun{9, 2, [V.VFree{0}]}]}
 
+=== std_ifnil_unguarded apply_keeps_clean
+a list's choice handing out its branch without the member read's guard
+--- val.bend
+    case Con{+y, rest}:
+      member(b)
++++
+    case Con{+y, rest}:
+      b
+>>> witness apply_keeps_clean
+f = V.VFun{20, 1, [V.VList{[V.VNum{1}]}, V.VUnit{}]}
+x = V.VFun{9, 2, [V.VFree{0}]}
+
 === norm_nests_flat norm_keeps_clean
 normalizing a flat form into a builtin that collects a flat form
 --- val.bend

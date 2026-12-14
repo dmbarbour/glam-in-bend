@@ -19,7 +19,10 @@ statically as before templates. Each reference must write the same bytes
 (a differential run), but for its known gaps, compared with nothing:
 the linker's on recursion, where it refuses or sticks, and the earlier
 lowering's on a function held in data, the samples NO_APPLY_STICKS
-names. An invalid sample must fail alike with `--no-apply`.
+names and every sample importing a built-in module, whose functions are
+held in a dict and `list.map` recursive (std-from-primitives). An
+invalid sample must fail alike with `--no-apply`, but for one importing
+a built-in module.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -218,11 +221,18 @@ NO_APPLY_STICKS = {
 }
 
 
+def imports_builtin(path):
+    """whether a sample imports a built-in module (`import 'name`)"""
+    with open(os.path.join(ROOT, path)) as f:
+        return any(line.startswith("import '") for line in f)
+
+
 def reference_differs(path, stdout):
     """what the --no-apply run wrote and its status, where it differs:
-    for a sample of NO_APPLY_STICKS only where it succeeds"""
+    for a sample of NO_APPLY_STICKS, or one importing a built-in module,
+    only where it succeeds"""
     r = reference(path)
-    if path in NO_APPLY_STICKS and r.returncode != 0:
+    if (path in NO_APPLY_STICKS or imports_builtin(path)) and r.returncode != 0:
         return None
     if r.returncode != 0 or r.stdout != stdout:
         return (r.returncode, r.stdout)
@@ -258,6 +268,8 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
+    if imports_builtin(path):
+        return invalid_fails(rung, path, r, "")
     return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, reference(path), " with --no-apply")
 
 
