@@ -596,6 +596,26 @@ named, and marked there when a rung is built.
     review after (`cost-as-low-as-feasible`); a movement past 10% looked
     at as it appears, smaller ones noted, not chased (the maintainer,
     2026-12-05, keeping the agent's working line of 2026-11-09).
+    - `ladder-measure.literals` — planned — a number literal's cost,
+      about 800 instructions each past the probe (`hello_list.g`, 14
+      literals; store run 419), half the lexer's join pass copying each
+      token and each word's bytes to test them (glam/lex.bend's `push`;
+      a linear form peeking at the bytes cost more, 7.0% against 6.3%),
+      half the reader (spike/num.bend's `read`, its fast path a fold, a
+      `Lit` and an `Nr` built). With `.ops`'s and `.lists`'s small rises,
+      `hello_list.g` and `hello_mixed.g` stand about 7% over
+      `glam/creep.txt` (2026-12-14). Levers: the join marked by the lexer
+      as a word ends without a call there (one split the byte loop's
+      segment, `ladder-numbers.literals`), so that the pass runs only on
+      files that need it; the reader's small result built once.
+    - `ladder-measure.collect` — planned — a builtin collecting many
+      arguments appends each to its list's end (spike/val.bend's
+      `fun.go`, `List.append`), quadratic in the count: a computed list
+      of n members (`ladder-numbers.lists`, op 13) collects n. Not seen
+      yet behind lowering's n^3 for a shared name (`.uses`) and near
+      linear to 1024 members without one (store run 423); measured
+      apart at 4096 and past when a workload holds such a list. Lever:
+      the arguments gathered reversed, turned once at the last.
     - `ladder-measure.uses` — planned — one name used n times across a
       wide application or list costs n^3 in lowering: each use enters
       the trie of the name's uses (glam/lower.bend's `insert`,
