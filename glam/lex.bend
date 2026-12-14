@@ -13,7 +13,9 @@ import Base
 # text or a comment, and the line of the first one is reported beside
 # the tokens, so that the parser, knowing whether `with utf8` was
 # declared, can refuse it (Character Set): the lexer does not know the
-# header. Lines are counted at LF; CR before it is blank.
+# header. Lines are counted at LF; CR before it is blank. A word joint
+# to a `.` joint to a number's word is one word with it, the decimal
+# point within (`1.08e2`; `rjoin`, after the byte loop).
 #
 # One pass over the bytes, one byte a step, structural on the list so
 # that it terminates without fuel (Bend admits no other recursion here),

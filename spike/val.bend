@@ -590,7 +590,7 @@ def quot(m: Maybe<&2, N.Nr>) -> Val:
     case Some{n}:
       num(n)
     case None{}:
-      err("division by zero")
+      err("divide builtin cannot divide by zero")
 
 def nop.div(+t: Bool, +op: U32, a: N.Nr, b: N.Nr) -> Val:
   match t:

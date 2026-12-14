@@ -445,11 +445,13 @@ named, and marked there when a rung is built.
      (docs/BendIssues.md, "An affine Maybe of a pair slows the program";
      store run 416, bisected to that type and none of the code). The
      package vendored and patched so (vendor/bend-kit-bignum, its
-     division answering a record), glam within 0.4% of before. Not yet:
-     literals past 2^28 still a `VNum` (`.literals`); no syntax reaches
-     ops 9 to 12 (`.ops`); the places reading a number as a count
-     unchecked for a negative or a rational
-     (`numbers-small-tier-immediate`; `.ops`).
+     division answering a record), glam within 0.4% of before. Left
+     then: literals past 2^28 still a `VNum` (done in `.literals`); no
+     syntax reaching ops 9 to 12 (`.ops`); the places reading a number
+     as a count (`numbers-small-tier-immediate`), audited in `.literals`:
+     none that source reaches reads one yet, so that the obligation
+     passes to the step that brings the first, `std.list.slice`'s and
+     `std.math.floor`'s (`ladder-imports`, `hello_floor.g`).
    - `ladder-numbers.literals` — built 2026-12-13 — the literal forms
      (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
      separator between digits, `0x` and `0b`, a decimal point and an
@@ -473,7 +475,7 @@ named, and marked there when a rung is built.
      in normal form, by case splits, the fast paths' ranges checked;
      four mutants caught. The reader against a Python reference written
      from the bootstrap's rules on 2,400 random literals, valid and
-     malformed, none differing (store run 417); the lexer's join on 18
+     malformed, none differing (store run 417; rerun on the committed reader, 4,000 literals, run 420); the lexer's join on 18
      edge cases (results/numtest/lexj). The consumers of a number from
      source audited: the output's bytes refuse a negative and a
      rational already (samples byte_negative, byte_rational); a message
@@ -493,9 +495,43 @@ named, and marked there when a rung is built.
      the segment it compiles into, 100 instructions a byte; a loop in
      the byte loop's exit split it too; so the join runs once, after
      the loop.
-   - `ladder-numbers.ops` — planned — `+`, `-`, `*` and `/` as operators
+   - `ladder-numbers.ops` — built 2026-12-13 — `+`, `-`, `*` and `/` as operators
      with their precedence (the parser's operator frames), lowered to
-     builtins over numbers, errors for anything else.
+     builtins over numbers, errors for anything else. Built: the
+     relation the Rust bootstrap's infix.rs gives (docs/Syntax.md,
+     Operators): a chain of `+` or `*` (or `++`) groups, to the right as
+     `++`'s did, exact either way; `-` and `/` non-associative, `3/4/5`
+     an error (`ambiguous_slash.expect`); two distinct arithmetic
+     operators unrelated, an error asking for parentheses; else the
+     tighter first, `* /` over `+ -` over `++`, so that `a ++ b + c` is
+     `a ++ (b + c)`. glam/parse.bend's `have.op` meets the operator
+     waiting beneath (the tighter forms' frames are folded by then) and
+     folds those that bind tighter, one recursion down the frames;
+     glam/desugar.bend lowers each operator to its builtin, ops 9 to 12
+     beside `++`'s 4. Division by zero now says what the bootstrap's
+     `div_by_zero.expect` wants, "divide builtin cannot divide by
+     zero". Seen without `.lists` through computed keys:
+     `hello_arith_keys.g` (a sum, a quotient no integer, a negative
+     difference, a product past 2^32), the invalid `operator_mix.g`,
+     `ambiguous_slash.g`, `arith_div_zero.g`, `arith_not_number.g`; all
+     alike in the five modes. gen2 extended (from seed 10000): a number
+     type, literals in every form, the four operators, numbers through
+     lambdas, bindings, the library's functions and a dict member, made
+     text by a dict keyed by one number expression and indexed by an
+     equal one computed another way; 74 modules of 200 seeds, 73 writing
+     `Hello, World!` by default and with `--refreeze`, the references
+     failing as known (recursion refused, a function held in data
+     stuck), store run 421. The one left, seed 10110, is no number's: a
+     dict member holding a call that answers a function sticks in every
+     mode, the build before too (the Cells plan's
+     `cells-freeze.templates.apply.thunk.switch.closures.calls`).
+     Cost (store run 422): 0.6% past the probe on `hello_list`, its
+     three `++`, under 0.5% elsewhere, alike forced inline; a first form
+     reading each operator's code by five byte comparisons, three times
+     an operator (Bend evaluates every argument of `pick`), cost 2.8%.
+     Not yet: a list's computed members (`.lists`); `++` met by a number
+     says "a builtin met a number", the placeholder ops' message, which
+     three proof lemmas pin.
    - `ladder-numbers.lists` — planned — a list whose members are
      computed (`[1_00 + 1]`): a list constructor, lists of literals
      still one data node.

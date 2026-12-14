@@ -724,18 +724,20 @@ def bound(bs: List<&2, G.Bd>, +seen: List<&2, List<&2, U32>>, +scope: List<&2, L
         case G.Bd{+l, +n, v}:
           bound.if(u => bound(rest, Con{n, seen}, scope, globals), has(n, seen), has(n, scope), has(n, globals), n, l)
 
-# both halves desugared: an application, or `++`'s two
-def two.k(+app: Bool, +line: U32, x: G.Expr, y: G.Expr) -> Ds:
-  match app:
-    case True{}:
+# both halves desugared: an application (op 0), or an infix operator's
+# two, its builtin's op (glam/parse.bend's op_code: 4 `++`, 9 to 12 the
+# arithmetic)
+def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr) -> Ds:
+  match op:
+    case 0:
       DOk{G.EApp{line, x, y}}
-    case False{}:
-      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{4, 2}, x}, y}}
+    case _:
+      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}}
 
-def two(a: Ds, b: Ds, +line: U32, +app: Bool) -> Ds:
+def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:
     case DOk{x} DOk{y}:
-      two.k(app, line, x, y)
+      two.k(op, line, x, y)
     case DErr{d} _:
       DErr{d}
     case DOk{x} DErr{d}:
@@ -785,9 +787,9 @@ def esc_one(r: Ds) -> Ds:
 def expr(e: G.Expr, +scope: List<&2, List<&2, U32>>, +globals: List<&2, List<&2, U32>>) -> Ds:
   match e:
     case G.EOp2{+l, op, a, b}:
-      two(expr(a, scope, globals), expr(b, scope, globals), l, False{})
+      two(expr(a, scope, globals), expr(b, scope, globals), l, G.op_code(op))
     case G.EApp{+l, f, x}:
-      two(expr(f, scope, globals), expr(x, scope, globals), l, True{})
+      two(expr(f, scope, globals), expr(x, scope, globals), l, 0)
     case G.ELam{+l, +n, body}:
       checked(shadow.if(u => None{}, has(n, scope), has(n, globals), n, l), u =>
         lam_one(expr(body, Con{n, scope}, globals), l, n))

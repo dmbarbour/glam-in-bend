@@ -718,15 +718,118 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
         case _:
           Rd{Con{f, rest}, e}
 
-def have.op.k(+known: Bool, st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
-  match known:
+# Infix operators (docs/Syntax.md, Operators; the Rust bootstrap's
+# infix.rs the reference): precedence is partial. A chain of one of
+# `++`, `+`, `*` groups to the right (each associative, the numbers
+# exact); `-` and `/` are non-associative, a chain of either an error;
+# two distinct arithmetic operators have no precedence relationship, an
+# error; else the tighter binds first: `* /` over `+ -` over `++`.
+
+def pick(+hit: Bool, +a: U32, +b: U32) -> U32:
+  match hit:
     case True{}:
-      MWant{Con{FOp{line, op, e}, st}}
+      a
     case False{}:
+      b
+
+def op_code.one(+b: U32) -> U32:
+  pick(U32.is_eq(b, 43), 9, pick(U32.is_eq(b, 45), 10, pick(U32.is_eq(b, 42), 11, pick(U32.is_eq(b, 47), 12, 0))))
+
+def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
+  match r:
+    case Nil{}:
+      pick(Bool.and(U32.is_eq(b, 43), U32.is_eq(b2, 43)), 4, 0)
+    case _:
+      0
+
+def op_code.r(+b: U32, rest: List<&2, U32>) -> U32:
+  match rest:
+    case Nil{}:
+      op_code.one(b)
+    case Con{+b2, r}:
+      op_code.two(b, b2, r)
+
+# an operator's code, the builtin it lowers to (glam/desugar.bend): 4
+# `++`, 9 `+`, 10 `-`, 11 `*`, 12 `/`, 0 one not supported yet; read by
+# its bytes' shape, a few comparisons
+def op_code(op: List<&2, U32>) -> U32:
+  match op:
+    case Con{+b, rest}:
+      op_code.r(b, rest)
+    case Nil{}:
+      0
+
+def op_prec(+c: U32) -> U32:
+  pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8))
+
+def is_arith(+c: U32) -> Bool:
+  Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
+
+# how an operator meets the one before it, waiting: 0 it waits on it, 1
+# that one takes its right operand first, 2 a non-associative chain, 3
+# no precedence relationship
+def op_rel(+p: U32, +n: U32) -> U32:
+  pick(U32.is_eq(p, n), pick(Bool.or(U32.is_eq(n, 10), U32.is_eq(n, 12)), 2, 0),
+    pick(Bool.and(is_arith(p), is_arith(n)), 3,
+      pick(U32.is_gt(op_prec(p), op_prec(n)), 1,
+        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3))))
+
+def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
+  MWant{Con{FOp{line, op, e}, st}}
+
+# the operator waiting on top (l, op2, a) met, rel its relation, the
+# frames below it the rest: the new one waits on it, or that one takes
+# the operand in hand (and the next operator waiting is met in turn), or
+# an error
+def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  match rel:
+    case 0:
+      op.wait(Con{FOp{l, op2, a}, below}, e, line, op)
+    case 1:
+      op.wait(below, EOp2{l, op2, a, e}, line, op)
+    case 2:
+      fail(line, "operator `" ++ str(op) ++ "` is non-associative; parenthesize this chain")
+    case _:
+      fail(line, "operators `" ++ str(op2) ++ "` and `" ++ str(op) ++ "` have no precedence relationship; parenthesize to disambiguate")
+
+def op.meet(below: List<&2, Fr>, +rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, e: Expr, +line: U32, +op: List<&2, U32>, +c: U32) -> Pm:
+  match below:
+    case Con{f, more}:
+      match f:
+        case FOp{+l2, +op3, a2}:
+          match rel:
+            case 1:
+              op.meet(more, op_rel(op_code(op3), c), l2, op3, a2, EOp2{l, op2, a, e}, line, op, c)
+            case _:
+              op.end(rel, l, op2, a, Con{FOp{l2, op3, a2}, more}, e, line, op)
+        case _:
+          op.end(rel, l, op2, a, Con{f, more}, e, line, op)
+    case Nil{}:
+      op.end(rel, l, op2, a, Nil{}, e, line, op)
+
+# an operator after an operand, against the operator waiting before it,
+# if one does: past the frames of tighter forms, folded already (an
+# application, a joint tag, an index, an escape), the nearest frame
+def have.op.at(st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>, +c: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FOp{+l, +op2, a}:
+          op.meet(rest, op_rel(op_code(op2), c), l, op2, a, e, line, op, c)
+        case _:
+          op.wait(Con{f, rest}, e, line, op)
+    case Nil{}:
+      op.wait(Nil{}, e, line, op)
+
+def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  match c:
+    case 0:
       fail(line, "the operator " ++ str(op) ++ " is not supported yet")
+    case _:
+      have.op.at(st, e, line, op, c)
 
 def have.op(st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
-  have.op.k(bytes_eq(op, [43, 43]), st, e, line, op)
+  have.op.k(op_code(op), st, e, line, op)
 
 def unclosed.pm(f: Fr) -> Pm:
   match f:

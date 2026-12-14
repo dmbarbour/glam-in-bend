@@ -71,3 +71,8 @@ ladder-numbers.literals samples/invalid/syntax/number_literals.g
 ladder-numbers.literals samples/invalid/eval/byte_negative.g
 ladder-numbers.literals samples/invalid/eval/byte_rational.g
 ladder-numbers.literals samples/invalid/eval/dict_key_twice_number.g
+ladder-numbers.ops samples/hello/hello_arith_keys.g
+ladder-numbers.ops samples/invalid/syntax/ambiguous_slash.g
+ladder-numbers.ops samples/invalid/syntax/operator_mix.g
+ladder-numbers.ops samples/invalid/eval/arith_div_zero.g
+ladder-numbers.ops samples/invalid/eval/arith_not_number.g
