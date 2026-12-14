@@ -366,7 +366,7 @@ named, and marked there when a rung is built.
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
    compiler's (`builtin-imports-compiler-local`).
-   - `ladder-imports.numbers` — planned — what `ladder-numbers` left to
+   - `ladder-imports.numbers` — built 2026-12-14 — what `ladder-numbers` left to
      `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
      floor and mod as builtins over numbers (spike/num.bend's `floor`
      is built and proved normal), `mod_by_zero.g` on the ladder (its
@@ -375,6 +375,30 @@ named, and marked there when a rung is built.
      the range and answering an error value outside it, never wrapping
      a negative or a rational into a `U32` (`numbers-small-tier-immediate`;
      none that source reaches reads one yet, `ladder-numbers.literals`).
+     Built: `import 'm as name` and `import 'm` for the built-in modules
+     `'std`, `'math` and `'list` (glam/std.bend, the bootstrap's layout):
+     with an alias, the name defined as the module's dict; with none, each
+     member's name its value (`DMany`, one definition a member); an import
+     of a file, an unknown module, an import inside an object each a
+     diagnostic. Five builtins in the bootstrap's semantics and messages
+     (spike/val.bend, ops 14 to 18 after the list's): `math.floor`;
+     `math.mod`, a - b·floor(a/b), the divisor's sign, zero an error
+     (spike/num.bend's `mod`, law `mod_normal`); `list.slice start end
+     list`, its indices counts, a negative or a rational refused (the
+     first count reader, `count`), start ≤ end ≤ the length; `list.len`;
+     `list.head`, its member handed out as a dict member read is
+     (`member`). `builtin_last_agrees` and `apply_keeps_clean` each a step
+     more, their last argument appended so that they agree by
+     computation; two mutants caught. On the ladder: `hello_floor.g`,
+     `hello_mod.g`, `hello_slice.g`, `hello_list_len.g`,
+     `hello_mod_signs.g` (moduli of negatives and rationals checked
+     against Fraction), alike in four modes; the bootstrap's
+     `mod_by_zero.g`, its `.expect` in the ladder's form; `slice_out_of_bounds.g`,
+     `slice_index_negative.g`, `slice_index_rational.g`, `import_forms.g`.
+     Not yet: `list.map` (`hello_map.g`, `hello_std.g`), which applies a
+     function to each member, no builtin able to (the Cells plan's
+     `.closures.flow` asks how a function value is applied from the
+     kernel); `std.anno`, tuples, `object_from_dict`, imports of files.
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect

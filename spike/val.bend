@@ -89,6 +89,16 @@ def bname(+op: U32) -> String:
       "/"
     case 13:
       "a list's construction"
+    case 14:
+      "floor"
+    case 15:
+      "mod"
+    case 16:
+      "slice"
+    case 17:
+      "list len"
+    case 18:
+      "list head"
     case 8:
       "a call"
     case _:
@@ -659,19 +669,180 @@ def nums.l(+op: U32, args: List<&2, Val>, x: Val) -> Val:
 # as the list has members that glam/parse.bend applies to them where a
 # member is computed, a list of literals being one data node. The last
 # member stored as it arrives, as a tag stores its value.
+# 'std's builtins (glam/std.bend; the Rust bootstrap's semantics and
+# messages): 14 floor, 15 mod, 16 slice, 17 len, 18 head, each on all its
+# arguments, the last appended where it arrives alone, so that
+# builtin_last agrees by computation
+def std.floor(m: Maybe<&2, N.Nr>) -> Val:
+  match m:
+    case Some{n}:
+      num(N.floor(n))
+    case None{}:
+      nocase(14)
+
+def std.mod.r(m: Maybe<&2, N.Nr>) -> Val:
+  match m:
+    case Some{n}:
+      num(n)
+    case None{}:
+      err("mod builtin cannot divide by zero")
+
+def std.mod.m(ma: Maybe<&2, N.Nr>, mb: Maybe<&2, N.Nr>) -> Val:
+  match ma mb:
+    case Some{+a} Some{+b}:
+      std.mod.r(N.mod(a, b))
+    case _ _:
+      nocase(15)
+
+def count.k(+neg: Bool, +x: U32) -> Maybe<&2, U32>:
+  match neg:
+    case True{}:
+      None{}
+    case False{}:
+      Some{x}
+
+# a count where one is read (an index): a small number, not negative; a
+# rational or a negative none (numbers-small-tier-immediate)
+def count(v: Val) -> Maybe<&2, U32>:
+  match v:
+    case VNum{+x}:
+      count.k(N.is_neg(x), x)
+    case _:
+      None{}
+
+def std.slice.go(+lo: Bool, +hi: Bool, +i: U32, +j: U32, ys: List<&2, Val>) -> Val:
+  match lo hi:
+    case True{} True{}:
+      VList{List.take(&2, Val, List.drop(&2, Val, ys, U32.to_nat(i)), U32.to_nat((j - i : U32)))}
+    case False{} _:
+      err("slice builtin requires start to be less than or equal to end")
+    case True{} False{}:
+      err("slice builtin end is out of bounds")
+
+def std.slice.no() -> Val:
+  err("slice builtin requires two natural numbers and a list or binary")
+
+def std.slice.l(+i: U32, +j: U32, xs: Val) -> Val:
+  match xs:
+    case VList{+ys}:
+      std.slice.go(U32.is_le(i, j), Nat.is_le(U32.to_nat(j), List.length(&2, Val, ys)), i, j, ys)
+    case _:
+      std.slice.no()
+
+def std.slice.m(mi: Maybe<&2, U32>, mj: Maybe<&2, U32>, xs: Val) -> Val:
+  match mi:
+    case Some{+i}:
+      match mj:
+        case Some{+j}:
+          std.slice.l(i, j, xs)
+        case None{}:
+          std.slice.no()
+    case None{}:
+      std.slice.no()
+
+def std.len(xs: Val) -> Val:
+  match xs:
+    case VList{+ys}:
+      num(N.of_count(List.length(&2, Val, ys)))
+    case _:
+      err("list len builtin requires a list or binary")
+
+# a list's first member, handed out as a dict member read is (member)
+def std.head(xs: Val) -> Val:
+  match xs:
+    case VList{ys}:
+      match ys:
+        case Con{+y, rest}:
+          member(y)
+        case Nil{}:
+          err("list head builtin requires a non-empty list or binary")
+    case _:
+      err("list head builtin requires a list or binary")
+
+def std.one.k(+fl: Bool, +ln: Bool, a: Val) -> Val:
+  match fl ln:
+    case True{} _:
+      std.floor(nr(a))
+    case False{} True{}:
+      std.len(a)
+    case False{} False{}:
+      std.head(a)
+
+def std.one(+op: U32, args: List<&2, Val>) -> Val:
+  match args:
+    case Con{a, t}:
+      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), a)
+    case Nil{}:
+      nocase(op)
+
+def std.two(args: List<&2, Val>) -> Val:
+  match args:
+    case Con{a, t}:
+      match t:
+        case Con{c, u}:
+          std.mod.m(nr(a), nr(c))
+        case Nil{}:
+          nocase(15)
+    case Nil{}:
+      nocase(15)
+
+def std.three(args: List<&2, Val>) -> Val:
+  match args:
+    case Con{a, t}:
+      match t:
+        case Con{c, u}:
+          match u:
+            case Con{d, w}:
+              std.slice.m(count(a), count(c), d)
+            case Nil{}:
+              nocase(16)
+        case Nil{}:
+          nocase(16)
+    case Nil{}:
+      nocase(16)
+
+def std.b.k(+md: Bool, +sl: Bool, +op: U32, args: List<&2, Val>) -> Val:
+  match md sl:
+    case True{} _:
+      std.two(args)
+    case False{} True{}:
+      std.three(args)
+    case False{} False{}:
+      std.one(op, args)
+
+def std.b(+op: U32, args: List<&2, Val>) -> Val:
+  std.b.k(U32.is_eq(op, 15), U32.is_eq(op, 16), op, args)
+
+def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
+  match t:
+    case True{}:
+      std.b(op, args)
+    case False{}:
+      nocase(op)
+
+def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match t:
+    case True{}:
+      std.b(op, List.append(&2, Val, args, [x]))
+    case False{}:
+      nocase(op)
+
+def is_stdop(+op: U32) -> Bool:
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 18))
+
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
     case True{}:
       VList{args}
     case False{}:
-      nocase(op)
+      std.bk(is_stdop(op), op, args)
 
 def lst.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
   match t:
     case True{}:
       VList{List.append(&2, Val, args, [x])}
     case False{}:
-      nocase(op)
+      std.lk(is_stdop(op), op, args, x)
 
 def nums.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

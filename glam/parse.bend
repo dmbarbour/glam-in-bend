@@ -3,6 +3,7 @@ import ./lex.bend as L
 import ./layout.bend as Y
 import ../spike/val.bend as V
 import ../spike/num.bend as N
+import ./std.bend as S
 
 # The ".g" parser, as far as the hello ladder has climbed (HelloLadder,
 # ladder-text): the language declaration first (docs/Syntax.md, Language
@@ -333,6 +334,8 @@ type Dc is Data:
   DErr{d: Diag}
   DObj{o: Obj}
   DExt{o: Obj}
+  # an import's definitions, one a member
+  DMany{ds: List<&2, Def>}
 
 # a name begins with a letter
 def name_ok(s: List<&2, U32>) -> Bool:
@@ -1848,6 +1851,8 @@ def member.def(r: Dc) -> Mb:
       MbErr{Diag{0, "an object declared inside an object is not supported yet"}}
     case DExt{o}:
       MbErr{Diag{0, "an extend inside an object is not supported yet"}}
+    case DMany{ds}:
+      MbErr{Diag{0, "an import inside an object is not supported yet"}}
 
 def member.alias(rest: List<&2, L.Tok>, +line: U32) -> Mb:
   match rest:
@@ -2078,12 +2083,89 @@ def decl.k(+obj: Bool, +oe: Bool, +t: L.Tok, rest: List<&2, L.Tok>) -> Dc:
     case False{} False{}:
       ext.decl.k(is_word(t, [101, 120, 116, 101, 110, 100]), t, rest)
 
+# Imports (docs/Syntax.md, Imports): `import 'name as alias`, a built-in
+# module (builtin-imports-compiler-local), the alias defined as its
+# value (glam/std.bend), or with no alias each member's name its value;
+# an import of a file waits (HelloLadder's ladder-imports).
+def imp.unknown(+line: U32, name: List<&2, U32>) -> Dc:
+  DErr{Diag{line, "unknown built-in module '" ++ str(name)}}
+
+def imp.as(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, alias: List<&2, U32>, name: List<&2, U32>) -> Dc:
+  match m:
+    case Some{ms}:
+      DOk{Def{line, [alias], EConst{S.dict(ms)}}}
+    case None{}:
+      imp.unknown(line, name)
+
+def imp.defs(ms: List<&2, S.Mem>, +line: U32) -> List<&2, Def>:
+  match ms:
+    case Con{m, rest}:
+      match m:
+        case S.Mem{n, v}:
+          Con{Def{line, [n], EConst{v}}, imp.defs(rest, line)}
+    case Nil{}:
+      Nil{}
+
+def imp.inline(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, name: List<&2, U32>) -> Dc:
+  match m:
+    case Some{ms}:
+      DMany{imp.defs(ms, line)}
+    case None{}:
+      imp.unknown(line, name)
+
+def imp.alias(+ok: Bool, +line: U32, +t2: L.Tok, +name: List<&2, U32>) -> Dc:
+  match ok:
+    case True{}:
+      imp.as(S.module(name), line, tok_word(t2), name)
+    case False{}:
+      DErr{Diag{line, "expected `as` and a name after the import, `import '" ++ str(name) ++ " as name`"}}
+
+def imp.tail(+line: U32, +name: List<&2, U32>, rest: List<&2, L.Tok>) -> Dc:
+  match rest:
+    case Con{+t1, r1}:
+      match r1:
+        case Con{+t2, r2}:
+          match r2:
+            case Nil{}:
+              imp.alias(Bool.and(is_word(t1, [97, 115]), name_ok(tok_word(t2))), line, t2, name)
+            case _:
+              DErr{Diag{line, "expected the end of the import after its name"}}
+        case Nil{}:
+          DErr{Diag{line, "expected a name after `as`"}}
+    case Nil{}:
+      imp.inline(S.module(name), line, name)
+
+def imp.quote(+q: Bool, +line: U32, r: List<&2, L.Tok>) -> Dc:
+  match q r:
+    case True{} Con{+t, r2}:
+      imp.tail(line, tok_word(t), r2)
+    case _ _:
+      DErr{Diag{line, "only built-in imports are supported yet, `import 'std as std`"}}
+
+def imp.decl(rest: List<&2, L.Tok>, +line: U32) -> Dc:
+  match rest:
+    case Con{t, r}:
+      match t:
+        case L.TOther{+l, +c, +b}:
+          imp.quote(U32.is_eq(b, 39), line, r)
+        case _:
+          DErr{Diag{line, "only built-in imports are supported yet, `import 'std as std`"}}
+    case Nil{}:
+      DErr{Diag{line, "expected what to import after import"}}
+
+def decl.i(+imp: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
+  match imp:
+    case True{}:
+      imp.decl(rest, L.tok_line(t))
+    case False{}:
+      decl.k(is_word(t, [111, 98, 106, 101, 99, 116]), is_objexpr(rest), t, rest)
+
 def decl(g: List<&2, L.Tok>) -> Dc:
   match g:
     case Nil{}:
       DErr{Diag{0, "an empty declaration"}}
     case Con{+t, +rest}:
-      decl.k(is_word(t, [111, 98, 106, 101, 99, 116]), is_objexpr(rest), t, rest)
+      decl.i(is_word(t, [105, 109, 112, 111, 114, 116]), t, rest)
 
 # the definitions, the objects, the extends and the diagnostics so far,
 # each reversed
@@ -2100,6 +2182,8 @@ def decls.put(r: Dc, a: Da) -> Da:
       Da{ds, Con{o, os}, xs, es}
     case DExt{o} Da{ds, os, xs, es}:
       Da{ds, os, Con{o, xs}, es}
+    case DMany{ns} Da{ds, os, xs, es}:
+      Da{List.append(&2, Def, List.reverse(&2, Def, ns), ds), os, xs, es}
 
 # every declaration after the header read
 def decls(gs: List<&2, List<&2, L.Tok>>, a: Da) -> Da:

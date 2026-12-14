@@ -968,12 +968,19 @@ def nums_ag(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.l(op, args, 
         case Con{+c, +r}:
           {==}
 
-def lst_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.lst.lk(t, op, args, x) == V.lst.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
+def std_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.std.lk(t, op, args, x) == V.std.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
     case True{}:
       {==}
     case False{}:
       {==}
+
+def lst_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.lst.lk(t, op, args, x) == V.lst.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
+  match t:
+    case True{}:
+      {==}
+    case False{}:
+      std_ag(V.is_stdop(op), op, args, x)
 
 def nums_k_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.lk(t, op, args, x) == V.nums.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
@@ -1594,12 +1601,196 @@ def nums_l_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
         case Con{+c, +r}:
           nop_ok(b, op, a, c)
 
+# 'std's builtins give data, an error, or a list's member handed out as
+# a dict member read is (V.member): clean
+def std_floor_ok(+b: Bool, +m: Maybe<&2, NR.Nr>) -> {Bool.or(b, V.clean(V.std.floor(m))) == True{} : Bool}:
+  match m:
+    case Some{+n}:
+      num_ok(b, NR.floor(n))
+    case None{}:
+      or_true(b)
+
+def std_modr_ok(+b: Bool, +m: Maybe<&2, NR.Nr>) -> {Bool.or(b, V.clean(V.std.mod.r(m))) == True{} : Bool}:
+  match m:
+    case Some{+n}:
+      num_ok(b, n)
+    case None{}:
+      or_true(b)
+
+def std_mod_ok(+b: Bool, +ma: Maybe<&2, NR.Nr>, +mb: Maybe<&2, NR.Nr>) -> {Bool.or(b, V.clean(V.std.mod.m(ma, mb))) == True{} : Bool}:
+  match ma:
+    case Some{+a}:
+      match mb:
+        case Some{+c}:
+          std_modr_ok(b, NR.mod(a, c))
+        case None{}:
+          or_true(b)
+    case None{}:
+      or_true(b)
+
+def std_slgo_ok(+b: Bool, +lo: Bool, +hi: Bool, +i: U32, +j: U32, +ys: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.slice.go(lo, hi, i, j, ys))) == True{} : Bool}:
+  match lo:
+    case True{}:
+      match hi:
+        case True{}:
+          or_true(b)
+        case False{}:
+          or_true(b)
+    case False{}:
+      or_true(b)
+
+def std_sll_ok(+b: Bool, +i: U32, +j: U32, +xs: V.Val) -> {Bool.or(b, V.clean(V.std.slice.l(i, j, xs))) == True{} : Bool}:
+  match xs:
+    case V.VList{+ys}:
+      std_slgo_ok(b, U32.is_le(i, j), Nat.is_le(U32.to_nat(j), List.length(&2, V.Val, ys)), i, j, ys)
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def std_slice_ok(+b: Bool, +mi: Maybe<&2, U32>, +mj: Maybe<&2, U32>, +xs: V.Val) -> {Bool.or(b, V.clean(V.std.slice.m(mi, mj, xs))) == True{} : Bool}:
+  match mi:
+    case Some{+i}:
+      match mj:
+        case Some{+j}:
+          std_sll_ok(b, i, j, xs)
+        case None{}:
+          or_true(b)
+    case None{}:
+      or_true(b)
+
+def std_len_ok(+b: Bool, +xs: V.Val) -> {Bool.or(b, V.clean(V.std.len(xs))) == True{} : Bool}:
+  match xs:
+    case V.VList{+ys}:
+      num_ok(b, NR.of_count(List.length(&2, V.Val, ys)))
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def std_head_ok(+b: Bool, +xs: V.Val) -> {Bool.or(b, V.clean(V.std.head(xs))) == True{} : Bool}:
+  match xs:
+    case V.VList{+ys}:
+      match ys:
+        case Con{+y, +rest}:
+          member_ok(b, y)
+        case Nil{}:
+          or_true(b)
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{+rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFun{o, n, fa}:
+      or_true(b)
+    case V.VFree{f}:
+      or_true(b)
+    case V.VP2{o, nd, c, dd}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def std_one_k_ok(+b: Bool, +fl: Bool, +ln: Bool, +a: V.Val) -> {Bool.or(b, V.clean(V.std.one.k(fl, ln, a))) == True{} : Bool}:
+  match fl:
+    case True{}:
+      std_floor_ok(b, V.nr(a))
+    case False{}:
+      match ln:
+        case True{}:
+          std_len_ok(b, a)
+        case False{}:
+          std_head_ok(b, a)
+
+def std_one_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.one(op, args))) == True{} : Bool}:
+  match args:
+    case Con{+a, +t}:
+      std_one_k_ok(b, U32.is_eq(op, 14), U32.is_eq(op, 17), a)
+    case Nil{}:
+      or_true(b)
+
+def std_two_ok(+b: Bool, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.two(args))) == True{} : Bool}:
+  match args:
+    case Con{+a, +t}:
+      match t:
+        case Con{+c, +u}:
+          std_mod_ok(b, V.nr(a), V.nr(c))
+        case Nil{}:
+          or_true(b)
+    case Nil{}:
+      or_true(b)
+
+def std_three_ok(+b: Bool, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.three(args))) == True{} : Bool}:
+  match args:
+    case Con{+a, +t}:
+      match t:
+        case Con{+c, +u}:
+          match u:
+            case Con{+d, +w}:
+              std_slice_ok(b, V.count(a), V.count(c), d)
+            case Nil{}:
+              or_true(b)
+        case Nil{}:
+          or_true(b)
+    case Nil{}:
+      or_true(b)
+
+def std_bk_ok(+b: Bool, +md: Bool, +sl: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.b.k(md, sl, op, args))) == True{} : Bool}:
+  match md:
+    case True{}:
+      std_two_ok(b, args)
+    case False{}:
+      match sl:
+        case True{}:
+          std_three_ok(b, args)
+        case False{}:
+          std_one_ok(b, op, args)
+
+def std_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.std.lk(t, op, args, x))) == True{} : Bool}:
+  match t:
+    case True{}:
+      std_bk_ok(b, U32.is_eq(op, 15), U32.is_eq(op, 16), op, List.append(&2, V.Val, args, [x]))
+    case False{}:
+      or_true(b)
+
 def lst_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.lst.lk(t, op, args, x))) == True{} : Bool}:
   match t:
     case True{}:
       or_true(b)
     case False{}:
-      or_true(b)
+      std_lk_ok(b, V.is_stdop(op), op, args, x)
 
 def nums_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.nums.lk(t, op, args, x))) == True{} : Bool}:
   match t:
