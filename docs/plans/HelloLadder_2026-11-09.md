@@ -603,8 +603,11 @@ named, and marked there when a rung is built.
       a linear form peeking at the bytes cost more, 7.0% against 6.3%),
       half the reader (spike/num.bend's `read`, its fast path a fold, a
       `Lit` and an `Nr` built). With `.ops`'s and `.lists`'s small rises,
-      `hello_list.g` and `hello_mixed.g` stand about 7% over
-      `glam/creep.txt` (2026-12-14). Levers: the join marked by the lexer
+      `hello_list.g` and `hello_mixed.g` stood about 7% over
+      `glam/creep.txt` (2026-12-14), which the baseline then absorbed
+      (2f3d096, after the Cells plan's `.closures.calls`): operations past
+      the probe 184,052 to 197,510 and 90,406 to 96,768, the targets this
+      step keeps. Levers: the join marked by the lexer
       as a word ends without a call there (one split the byte loop's
       segment, `ladder-numbers.literals`), so that the pass runs only on
       files that need it; the reader's small result built once.

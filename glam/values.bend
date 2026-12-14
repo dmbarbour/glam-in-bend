@@ -218,21 +218,14 @@ def is_lam(+e: G.Expr) -> Bool:
     case _:
       False{}
 
-# whether a binding group's argument must be a value: its name escapes,
-# or the lambda the group returns is lifted (m, the arguments its
-# application is given, none; .closures.calls) and captures it; any
-# other application's argument must
-def bound.lift(+lift: Bool, +y: List<&2, U32>, +body: G.Expr) -> Bool:
-  match lift:
-    case True{}:
-      es.free(uses(y, body))
-    case False{}:
-      False{}
-
-def bound_escapes(+f: G.Expr, +m: U32) -> Bool:
+# whether a binding group's argument must be a value: its name escapes;
+# any other application's argument must. Asked of the head as
+# transformed, so that a lambda lifted inside it, a call of its captures,
+# counts each capture an escape (.closures.calls)
+def bound_escapes(+f: G.Expr) -> Bool:
   match f:
     case G.ELam{+l, +y, +body}:
-      Bool.or(es.esc(uses(y, body)), bound.lift(Bool.and(U32.is_eq(m, 0), is_lam(body)), y, body))
+      es.esc(uses(y, body))
     case _:
       True{}
 
@@ -295,7 +288,7 @@ def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +loca
     case True{}:
       is_lam(x)
     case False{}:
-      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f, m), bound.stored(is_lam(x), f, m))
+      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.stored(is_lam(x), f, m))
 
 # a builtin's argument lifted only where it is a lambda, which no builtin
 # takes as data
@@ -399,6 +392,11 @@ def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: 
 # lambdas bind within the definition (within a lifted argument, its
 # captures and the names bound inside: a name free in a part of it is
 # free in it, so that the enclosing locals give the same captures)
+# an application's argument, lifted or put back: asked of the head as
+# transformed (bound_escapes)
+def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
+  app.k(lifts(f2, x, fns, locals, m), l, f2, x, x2, locals, base, a)
+
 # A lambda that a binding group returns, the result of a full
 # application (functions-applied-by-operator: a call returns a value,
 # often a function value; the Cells plan's
@@ -439,7 +437,7 @@ def vf(+e: G.Expr, +m: U32, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.
     case G.EApp{+l, +f, +x}:
       vr.then(vf(f, (m + 1 : U32), locals, fns, base, a), f2 => a1 =>
         vr.then(vf(x, 0, locals, fns, base, a1), x2 => a2 =>
-          app.k(lifts(f, x, fns, locals, m), l, f2, x, x2, locals, base, a2)))
+          app.lift(l, f2, x, x2, fns, locals, m, base, a2)))
     case G.ELam{+l, +x, +body}:
       vr.then(vf(body, vf.dec(m), Con{x, locals}, fns, base, a), b2 => a1 =>
         lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, Con{x, locals}, base, a1))
