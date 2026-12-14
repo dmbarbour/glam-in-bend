@@ -366,16 +366,219 @@ named, and marked there when a rung is built.
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
    compiler's (`builtin-imports-compiler-local`).
+   - `ladder-imports.numbers` — planned — what `ladder-numbers` left to
+     `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
+     floor and mod as builtins over numbers (spike/num.bend's `floor`
+     is built and proved normal), `mod_by_zero.g` on the ladder (its
+     `.expect` put in the ladder's form); and the first readers of a
+     number as a count, `std.list.slice`'s and the like, each checking
+     the range and answering an error value outside it, never wrapping
+     a negative or a rational into a `U32` (`numbers-small-tier-immediate`;
+     none that source reaches reads one yet, `ladder-numbers.literals`).
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
    steps measured, against the Rust bootstrap's "376 K instructions a
    `.r ()` step".
-10. `ladder-numbers` — `hello_arith.g`, `hello_floor.g`: `0x48`, `1_00`,
+10. `ladder-numbers` — built 2026-12-14 for `hello_arith.g`, `hello_floor.g`
+   passing to `ladder-imports` with `'std` — `hello_arith.g`, `hello_floor.g`: `0x48`, `1_00`,
    `1.08e2`, `216 / 2`, `_0b1`, `std.math.floor 13.9`. Exact rationals
    enter here (`netdata-numbers`), last, since every earlier rung stands
    on `U32`; and lists whose members are computed (`[1_00 + 1]`), which
-   want a list constructor (`ladder-lists`).
+   want a list constructor (`ladder-lists`). Begun 2026-12-13, after the
+   switch to calls applied by operator and its performance cycle (the
+   maintainer's order of 2026-12-13: numbers, then imports and `'std`,
+   then syntax). Numbers are unbounded exact rationals
+   (`docs/DistilledDesign.md`; `docs/Syntax.md`, Numbers), so that the
+   semantics are settled and the representation is the implementation's.
+   Waypoints, in order:
+   - `ladder-numbers.repr` — built 2026-12-13 — a number's representation: an
+     integer in the small range NetData's integer immediates will hold,
+     signed, 29 bits (`numbers-small-tier-immediate`), small, held
+     two's-complement in a `U32` where `V.VNum` is today until the
+     reference word packs it; any other an exact rational as Bend data,
+     normalized, never an integer in the small range, so that equal
+     numbers are equal values. First planned as a natural below 2^32
+     kept as `V.VNum`, the kernel's placeholder; the maintainer
+     (2026-12-13), on a tier between that NetData would retire: "I'm
+     mostly concerned about the inevitable disruption if we develop
+     around the assumption of an intermediate representation". Reworked
+     so the same day: small numbers signed, the range one constant
+     (`small_bits`) and one offset comparison (`in_range`), each small
+     path checking its result's range (a product only of operands in
+     [-2^14, 2^14), a quotient signed and exact, never -2^28 / -1);
+     1,200 random cases and every pair of 25 boundary values (0, ±1,
+     ±2^14 and its neighbours, ±2^28 and its, ±2^31, ±2^32) alike
+     against Fraction; the laws restated, a small number normal where in
+     range, seven mutants caught. Its arithmetic as Bend functions:
+     add, subtract, multiply, divide (an error value at zero), compare,
+     floor, and the greatest common divisor that normalizing needs;
+     laws for the normal form and for the operations' agreement with
+     `U32` arithmetic where both apply. The module built
+     (spike/num.bend, 2026-12-13): the rationals the hub package
+     bend-kit-bignum's (0.1.0.1, imported by its hash, Apache-2.0:
+     signed integers of base-10^4 limbs, rationals always in lowest
+     terms with a positive denominator, division, gcd, Karatsuba
+     multiplication, its fuel sound by its own bounds), checking under
+     Bend 2.0.41 and costing a verdict some 0.2 s where reached, so that
+     it is imported, not written again (`vendored-sources`); a `Nr`,
+     `NSmall` a natural below 2^32 or `NBig` a rational, `of_rat` making
+     a rational small where it fits; add, subtract, multiply, divide
+     (none by zero), compare, floor, and literals' values (digits in a
+     base; a decimal with its point and exponent), each a `U32` fast path
+     guarded where it cannot wrap (as first built, the small tier a
+     natural below 2^32). Checked against Python's Fraction on
+     1,040 random cases, boundary values among them (results/numtest,
+     native builds, Bend's interpreter too slow for it), all alike. Laws
+     (spike/NUM_LAWS.bend, by computation, verdict in a second): a
+     rational made a number is normal; every operation's result normal;
+     each fast path the `U32` operation where its guard admits it; six
+     mutants caught (spike/NUM_MUTANTS.txt). Missing pieces: that each
+     fast path's guard admits only cases that do not wrap (`x + y >= x`
+     on `U32` meaning no carry), held today by the differential's
+     boundary cases, a law wanting `U32` lemmas over `Nat`
+     (vendor/lawful-words); the rationals' arithmetic itself, the
+     package's.
+     Threaded into the kernel's values (spike/val.bend, 2026-12-13):
+     `VRat`, a rational, beside `VNum`, now the small form,
+     two's-complement, an entry of a net's table as a list is; equal by
+     its numbers (`veq`); the number builtins ops 9 to 12, `+ - * /` over
+     any two numbers, division by zero an error, chained after the dicts'
+     and on the general path alone (bfits admits ops below 5, the `U32`
+     placeholders, to the native one); the kernel's 44 exhaustive matches
+     on values in its proofs given a rational's arm, and the laws
+     `builtin_last_agrees` and `apply_keeps_clean` each a step for the
+     new ops. The kernel itself unchanged: it holds a `VNum`'s bits as
+     before. The package's code made glam 13% dearer on calls
+     (`hello_church_calls.g`) though nothing ran it: an affine `Maybe`
+     of a pair, its division's answer, slows the whole program
+     (docs/BendIssues.md, "An affine Maybe of a pair slows the program";
+     store run 416, bisected to that type and none of the code). The
+     package vendored and patched so (vendor/bend-kit-bignum, its
+     division answering a record), glam within 0.4% of before. Left
+     then: literals past 2^28 still a `VNum` (done in `.literals`); no
+     syntax reaching ops 9 to 12 (`.ops`); the places reading a number
+     as a count (`numbers-small-tier-immediate`), audited in `.literals`:
+     none that source reaches reads one yet, so that the obligation
+     passes to the step that brings the first, `std.list.slice`'s and
+     `std.math.floor`'s (`ladder-imports`, `hello_floor.g`).
+   - `ladder-numbers.literals` — built 2026-12-13 — the literal forms
+     (`docs/Syntax.md`): `_` a negative sign as part of the literal and a
+     separator between digits, `0x` and `0b`, a decimal point and an
+     exponent (`1.08e2`, `1.23e_7`), each an exact rational; a literal
+     unbounded, never a `Nat` past 2^48. Built: spike/num.bend's `read`,
+     one pass over a literal's bytes, the Rust bootstrap's number.rs the
+     reference: `_` a sign before the first digit, a separator between
+     two digits and nowhere else; `0x`, `0b`; a decimal's point and
+     exponent, the exponent's own sign `_`; either case for the prefix,
+     the exponent's `e` and hex digits, as the bootstrap reads them
+     (docs/Syntax.md shows lowercase); an exponent's magnitude at most
+     100000, the bootstrap's bound (10^112500 built and shown in 0.3 s).
+     A plain decimal of at most 8 digits is read by one fold, any other
+     literal by the state machine and the rationals. The lexer joins a
+     decimal point: a word joint to a `.` joint to a number's word joins
+     it (glam/lex.bend), so that `1.e5`, `1._5` and `1.2.3` are refused
+     whole as literals, no field read lost, a number having none. The
+     parser's `ENum` carries a number in normal form, lowered by
+     `V.num`; `_` before a digit begins a number, never a prior's mark.
+     The law `read_normal` (spike/NUM_LAWS.bend): every literal read is
+     in normal form, by case splits, the fast paths' ranges checked;
+     four mutants caught. The reader against a Python reference written
+     from the bootstrap's rules on 2,400 random literals, valid and
+     malformed, none differing (store run 417; rerun on the committed reader, 4,000 literals, run 420); the lexer's join on 18
+     edge cases (results/numtest/lexj). The consumers of a number from
+     source audited: the output's bytes refuse a negative and a
+     rational already (samples byte_negative, byte_rational); a message
+     shows a non-byte as `?`; a dict's key may be a rational
+     (`comparable`), shown as written, `[3/2]`; ops 1 to 3 are the test
+     nets' `U32` placeholders, which no source reaches. Samples:
+     hello_number_forms, hello_number_keys, the invalid number_literals,
+     byte_negative, byte_rational, dict_key_twice_number. Cost (store
+     run 419): the operations past the start-up probe of a hello
+     sample with many literals rise 6.3 to 6.6% (`hello_list`, 14
+     literals, about 800 instructions each, half the join pass's copies
+     of each token, half the reader), 0.5% on text, 0.6 to 1.7%
+     elsewhere; the same with every function forced inline; a join
+     peeking at a word's first bytes rather than copying them cost more
+     (7.0%). Noted, not chased. On the
+     way: a join as each word ended split the lexer's byte loop out of
+     the segment it compiles into, 100 instructions a byte; a loop in
+     the byte loop's exit split it too; so the join runs once, after
+     the loop.
+   - `ladder-numbers.ops` — built 2026-12-13 — `+`, `-`, `*` and `/` as operators
+     with their precedence (the parser's operator frames), lowered to
+     builtins over numbers, errors for anything else. Built: the
+     relation the Rust bootstrap's infix.rs gives (docs/Syntax.md,
+     Operators): a chain of `+` or `*` (or `++`) groups, to the right as
+     `++`'s did, exact either way; `-` and `/` non-associative, `3/4/5`
+     an error (`ambiguous_slash.expect`); two distinct arithmetic
+     operators unrelated, an error asking for parentheses; else the
+     tighter first, `* /` over `+ -` over `++`, so that `a ++ b + c` is
+     `a ++ (b + c)`. glam/parse.bend's `have.op` meets the operator
+     waiting beneath (the tighter forms' frames are folded by then) and
+     folds those that bind tighter, one recursion down the frames;
+     glam/desugar.bend lowers each operator to its builtin, ops 9 to 12
+     beside `++`'s 4. Division by zero now says what the bootstrap's
+     `div_by_zero.expect` wants, "divide builtin cannot divide by
+     zero". Seen without `.lists` through computed keys:
+     `hello_arith_keys.g` (a sum, a quotient no integer, a negative
+     difference, a product past 2^32), the invalid `operator_mix.g`,
+     `ambiguous_slash.g`, `arith_div_zero.g`, `arith_not_number.g`; all
+     alike in the five modes. gen2 extended (from seed 10000): a number
+     type, literals in every form, the four operators, numbers through
+     lambdas, bindings, the library's functions and a dict member, made
+     text by a dict keyed by one number expression and indexed by an
+     equal one computed another way; 74 modules of 200 seeds, 73 writing
+     `Hello, World!` by default and with `--refreeze`, the references
+     failing as known (recursion refused, a function held in data
+     stuck), store run 421. The one left, seed 10110, is no number's: a
+     dict member holding a call that answers a function sticks in every
+     mode, the build before too (the Cells plan's
+     `cells-freeze.templates.apply.thunk.switch.closures.calls`).
+     Cost (store run 422): 0.6% past the probe on `hello_list`, its
+     three `++`, under 0.5% elsewhere, alike forced inline; a first form
+     reading each operator's code by five byte comparisons, three times
+     an operator (Bend evaluates every argument of `pick`), cost 2.8%.
+     Not yet: a list's computed members (`.lists`); `++` met by a number
+     says "a builtin met a number", the placeholder ops' message, which
+     three proof lemmas pin (`ladder-numbers.nocase`).
+   - `ladder-numbers.nocase` — planned — a builtin's message for
+     arguments it has no case for names the builtin: `1 ++ [2]` says "a
+     builtin met a number it has no case for", the placeholder ops'
+     `num1.go` to `num3.go` not given the op; their proof lemmas
+     (spike/PROOF.bend's `num1_ok` to `num3_ok`) follow the signature.
+   - `ladder-numbers.lists` — built 2026-12-14 — a list whose members are
+     computed (`[1_00 + 1]`): a list constructor, lists of literals
+     still one data node. Built: a builtin of as many arguments as the
+     list has members, op 13, answering the list of them
+     (spike/val.bend's `lst.bk`, `lst.lk`, after the numbers' ops in the
+     dispatch; the last member stored as it arrives, as a tag stores its
+     value); glam/parse.bend applies it to the members where a list
+     closes with one computed, a list of literals alone staying
+     `EList`, so that desugaring, whose one recursion cannot walk a
+     list of members, walks the applications. A bracket read as one key
+     sees through the constructor of one member as through a list of
+     one: an index's (`d.[1 + 2]`) and a tag's (`{ [q]: v }`); an
+     index's bracket of more computed keys than one keeps its refusal
+     (`index_computed_keys.g`). The laws `builtin_last_agrees` and
+     `apply_keeps_clean` each one step more, by computation (a list is
+     clean, `clean` reading a function's collected arguments alone).
+     Samples: `hello_list_computed.g` (a name, an application, a sum, a
+     lambda's result), alike in the five modes. Cost: 0.3% past the
+     probe on `hello_list` over `.ops`, the literal check at each close.
+     A computed member is strict, forced when the list is built, as a
+     dict member is until lazy data (`dict-members-lazy`). gen2 draws no
+     computed list; the samples and the size families stand for it.
+     Measured as families (store run 423): `[71 + 1, ...]` 17M and 121M
+     instructions at 256 and 1024 members, near linear; a sum chain as
+     a key linear; but one name used across a wide list, `[h, h, ...]`,
+     10.6M, 417M, 24.4G and 1.53T at 64, 256, 1024 and 4096 members (229
+     s), cubic, in lowering's trie of the name's uses (`ladder-measure.uses`).
+   - `ladder-numbers.arith` — built 2026-12-14 — `hello_arith.g` on the ladder;
+     `hello_floor.g` and `hello_mod.g` wait for `'std`
+     (`ladder-imports`). Built: `hello_arith.g` on the ladder, alike in
+     the five modes; with it `div_by_zero.g`, its `.expect` in the
+     ladder's form, the bootstrap's wording kept (`.ops`).
 11. `ladder-invalid` — `samples/invalid/` with their `.expect` lines:
     diagnostics by severity, line and substrings, from the parser first.
     Not a rung of its own in time: each rung above takes the invalid
@@ -393,6 +596,38 @@ named, and marked there when a rung is built.
     review after (`cost-as-low-as-feasible`); a movement past 10% looked
     at as it appears, smaller ones noted, not chased (the maintainer,
     2026-12-05, keeping the agent's working line of 2026-11-09).
+    - `ladder-measure.literals` — planned — a number literal's cost,
+      about 800 instructions each past the probe (`hello_list.g`, 14
+      literals; store run 419), half the lexer's join pass copying each
+      token and each word's bytes to test them (glam/lex.bend's `push`;
+      a linear form peeking at the bytes cost more, 7.0% against 6.3%),
+      half the reader (spike/num.bend's `read`, its fast path a fold, a
+      `Lit` and an `Nr` built). With `.ops`'s and `.lists`'s small rises,
+      `hello_list.g` and `hello_mixed.g` stand about 7% over
+      `glam/creep.txt` (2026-12-14). Levers: the join marked by the lexer
+      as a word ends without a call there (one split the byte loop's
+      segment, `ladder-numbers.literals`), so that the pass runs only on
+      files that need it; the reader's small result built once.
+    - `ladder-measure.collect` — planned — a builtin collecting many
+      arguments appends each to its list's end (spike/val.bend's
+      `fun.go`, `List.append`), quadratic in the count: a computed list
+      of n members (`ladder-numbers.lists`, op 13) collects n. Not seen
+      yet behind lowering's n^3 for a shared name (`.uses`) and near
+      linear to 1024 members without one (store run 423); measured
+      apart at 4096 and past when a workload holds such a list. Lever:
+      the arguments gathered reversed, turned once at the last.
+    - `ladder-measure.uses` — planned — one name used n times across a
+      wide application or list costs n^3 in lowering: each use enters
+      the trie of the name's uses (glam/lower.bend's `insert`,
+      `kids_put`) by its boxes, each box named by its position, a path
+      about n long down a left spine of n applications; each insertion
+      scans the root's n kids, and each comparison (`bytes_eq`) copies
+      and drops two such paths, Bend's freeing 97% of the run. Found
+      measuring `ladder-numbers.lists` as families (store run 423:
+      `[h, h, ...]` 24.4G instructions at 1024 members, 229 s at 4096);
+      older than lists, which made it easy to write. Levers: a box named
+      by a number, or its path kept innermost first so that siblings
+      differ at once; the kids keyed rather than scanned.
     - `ladder-measure.lowering` — built 2026-11-13 — lowering was quadratic in
       an expression's nesting. Found measuring `cells-freeze.rewalk`
       (2026-11-13): n strings concatenated right-nested,

@@ -1,0 +1,89 @@
+Mutations of glam's numbers (spike/num.bend), each naming the law of
+spike/NUM_LAWS.bend it should fail (docs/Proving.md; the gate runs
+scripts/one_law.py --mutants on this file). None has a witness: each law
+is proved by computation over its operands, so that each is caught by
+its proof alone.
+cap: 3000 300
+
+=== of_rat_arms of_rat_normal
+a rational that fits made a rational, one that does not made small
+--- num.bend
+    case True{}:
+      NSmall{small.of(r)}
+    case False{}:
+      NBig{r}
++++
+    case True{}:
+      NBig{r}
+    case False{}:
+      NSmall{small.of(r)}
+
+=== small_unchecked of_rat_normal
+a rational made small on fitting alone, its small form's range unchecked
+--- num.bend
+  Bool.and(in_range(small.of(r)), fits(r))
++++
+  fits(r)
+
+=== add_fast_off add_small
+addition's fast path one too many
+--- num.bend
+      NSmall{(x + y : U32)}
++++
+      NSmall{((x + y : U32) + 1 : U32)}
+
+=== add_slow_raw add_normal
+addition's slow path a rational unnormalized, small results left big
+--- num.bend
+      of_rat(Rat.Rational.add(rat(a), rat(b)))
++++
+      NBig{Rat.Rational.add(rat(a), rat(b))}
+
+=== sub_fast_swapped sub_small
+subtraction's fast path its operands swapped
+--- num.bend
+      NSmall{(x - y : U32)}
++++
+      NSmall{(y - x : U32)}
+
+=== mul_fast_add mul_small
+multiplication's fast path adding
+--- num.bend
+      NSmall{(x * y : U32)}
++++
+      NSmall{(x + y : U32)}
+
+=== div_fast_unsigned div_small
+division's fast path unsigned, the quotient of the magnitudes
+--- num.bend
+      Some{NSmall{div.q(x, y)}}
++++
+      Some{NSmall{(mag(x) / mag(y) : U32)}}
+
+=== lit_fast_unchecked read_normal
+a literal of few digits made small without its range checked
+--- num.bend
+      lit.small(in_range(pick(neg, negate(v), v)), pick(neg, negate(v), v), neg, ws, base)
++++
+      lit.small(True{}, pick(neg, negate(v), v), neg, ws, base)
+
+=== lit_decimal_raw read_normal
+a decimal literal's rational kept as it is, never made small
+--- num.bend
+  of_rat(neg.k(neg, scaled(eneg, e, digits(List.append(&2, U32, ws, fs), 10), pow10(List.length(&2, U32, fs)))))
++++
+  NBig{neg.k(neg, scaled(eneg, e, digits(List.append(&2, U32, ws, fs), 10), pow10(List.length(&2, U32, fs))))}
+
+=== lit_integer_raw read_normal
+an integer literal of many digits kept a rational, never made small
+--- num.bend
+  of_rat(neg.k(neg, Rat.Rational.from_bigint(digits(ds, base))))
++++
+  NBig{neg.k(neg, Rat.Rational.from_bigint(digits(ds, base)))}
+
+=== lit_plain_unchecked read_normal
+a plain decimal made small without its range checked
+--- num.bend
+  read.small(in_range(v), v, s)
++++
+  read.small(True{}, v, s)

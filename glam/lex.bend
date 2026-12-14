@@ -13,7 +13,9 @@ import Base
 # text or a comment, and the line of the first one is reported beside
 # the tokens, so that the parser, knowing whether `with utf8` was
 # declared, can refuse it (Character Set): the lexer does not know the
-# header. Lines are counted at LF; CR before it is blank.
+# header. Lines are counted at LF; CR before it is blank. A word joint
+# to a `.` joint to a number's word is one word with it, the decimal
+# point within (`1.08e2`; `rjoin`, after the byte loop).
 #
 # One pass over the bytes, one byte a step, structural on the list so
 # that it terminates without fuel (Bend admits no other recursion here),
@@ -212,6 +214,29 @@ def plain.k(+k: U32, +gap: Bool, +b: U32, +line: U32, +col: U32, toks: List<&2, 
 def plain(+gap: Bool, +b: U32, +line: U32, +col: U32, toks: List<&2, Tok>, +na: U32) -> St:
   plain.k(class(b), gap, b, line, col, toks, na)
 
+# a number's word: its first byte a digit, or `_` before a digit (a
+# negative literal; `_name` is a prior's mark)
+def numeric.u(+u: Bool, s: List<&2, U32>) -> Bool:
+  match u s:
+    case True{} Con{+b, rest}:
+      is_digit(b)
+    case _ _:
+      False{}
+
+def numeric(s: List<&2, U32>) -> Bool:
+  match s:
+    case Con{+b, rest}:
+      Bool.or(is_digit(b), numeric.u(U32.is_eq(b, 95), rest))
+    case Nil{}:
+      False{}
+
+def digit_led(s: List<&2, U32>) -> Bool:
+  match s:
+    case Con{+b, rest}:
+      is_digit(b)
+    case Nil{}:
+      False{}
+
 # a byte in a word: more of it, or the word ends and b is read plain
 def in_word(+more: Bool, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
   match more:
@@ -282,21 +307,76 @@ def byte(st: St, +b: U32) -> St:
         case _:
           in_op(is_sym(b), False{}, b, line, col, at, acc, toks, na)
 
-# the end of the bytes: a word or a text begun is ended
+# The decimal point (docs/Syntax.md, Numbers): a word joint to a `.`
+# joint to a number's word before it joins them, the point within,
+# `1.08e2` one word (glam/parse.bend reads it, spike/num.bend's read). A
+# number has no fields, so that no path is lost, and a malformed literal
+# is refused whole (`1.e5`, `1._5`, `1.2.3`). Joined as the tokens,
+# gathered last first, are reversed at the end, once a file, not as each
+# word ends: a call there split the byte loop out of the segment it is
+# compiled into, a hundred instructions a byte (HelloLadder's
+# ladder-numbers.literals). Pushed last first, a word that joined joins
+# again with a number before it (`1.2.3`, whole).
+# A token pushed before the tokens after it, in order: a number's word
+# before a joint `.` before a joint word joins them.
+def push.j(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, +l2: U32, +c2: U32, s2: List<&2, U32>, more: List<&2, Tok>) -> List<&2, Tok>:
+  match ok:
+    case True{}:
+      Con{TWord{l, c, List.append(&2, U32, s, Con{46, s2})}, more}
+    case False{}:
+      Con{TWord{l, c, s}, Con{TDot{dl, dc}, Con{TWord{l2, c2, s2}, more}}}
+
+def push.d(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, rest: List<&2, Tok>) -> List<&2, Tok>:
+  match ok rest:
+    case True{} Con{TWord{+l2, +c2, s2}, more}:
+      push.j(Bool.and(U32.is_eq(l2, dl), U32.is_eq(c2, (dc + 1 : U32))), l, c, s, dl, dc, l2, c2, s2, more)
+    case _ _:
+      Con{TWord{l, c, s}, Con{TDot{dl, dc}, rest}}
+
+def push.w(+num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) -> List<&2, Tok>:
+  match num acc:
+    case True{} Con{TDot{+dl, +dc}, rest}:
+      push.d(Bool.and(U32.is_eq(l, dl), U32.is_eq((c + U32.from_nat(List.length(&2, U32, s)) : U32), dc)), l, c, s, dl, dc, rest)
+    case _ _:
+      Con{TWord{l, c, s}, acc}
+
+def push(+t: Tok, acc: List<&2, Tok>) -> List<&2, Tok>:
+  match t:
+    case TWord{+l, +c, +s}:
+      push.w(numeric(s), l, c, s, acc)
+    case _:
+      Con{t, acc}
+
+def rj(xs: List<&2, Tok>, acc: List<&2, Tok>) -> List<&2, Tok>:
+  match xs:
+    case Con{t, rest}:
+      rj(rest, push(t, acc))
+    case Nil{}:
+      acc
+
+# the tokens gathered, last first: in order, the decimal points joined
+def rjoin(xs: List<&2, Tok>) -> List<&2, Tok>:
+  rj(xs, Nil{})
+
+# the tokens gathered when the bytes end, a word or a text begun ended
+def fin.toks(+mode: U32, +line: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>) -> List<&2, Tok>:
+  match mode:
+    case 1:
+      Con{TWord{line, at, List.reverse(&2, U32, acc)}, toks}
+    case 2:
+      Con{TOpen{line, at}, toks}
+    case 4:
+      Con{op_tok(line, at, List.reverse(&2, U32, acc), True{}), toks}
+    case 5:
+      Con{op_tok(line, at, List.reverse(&2, U32, acc), False{}), toks}
+    case _:
+      toks
+
+# the end of the bytes: the tokens, still last first
 def finish(st: St) -> Lx:
   match st:
     case St{+line, +col, +mode, +at, acc, toks, +na}:
-      match mode:
-        case 1:
-          Lx{List.reverse(&2, Tok, Con{TWord{line, at, List.reverse(&2, U32, acc)}, toks}), na}
-        case 2:
-          Lx{List.reverse(&2, Tok, Con{TOpen{line, at}, toks}), na}
-        case 4:
-          Lx{List.reverse(&2, Tok, Con{op_tok(line, at, List.reverse(&2, U32, acc), True{}), toks}), na}
-        case 5:
-          Lx{List.reverse(&2, Tok, Con{op_tok(line, at, List.reverse(&2, U32, acc), False{}), toks}), na}
-        case _:
-          Lx{List.reverse(&2, Tok, toks), na}
+      Lx{fin.toks(mode, line, at, acc, toks), na}
 
 def scan(bs: List<&2, U32>, st: St) -> Lx:
   match bs:
@@ -305,6 +385,13 @@ def scan(bs: List<&2, U32>, st: St) -> Lx:
     case Nil{}:
       finish(st)
 
+# the tokens in order, joined after the byte loop rather than at its
+# end, so that the loop compiles alone (another loop in its exit split it)
+def lex.k(lx: Lx) -> Lx:
+  match lx:
+    case Lx{toks, +na}:
+      Lx{rjoin(toks), na}
+
 # a file's bytes to its tokens, lines from 1 and columns from 0
 def lex(bs: List<&2, U32>) -> Lx:
-  scan(bs, St{1, 0, 0, 0, Nil{}, Nil{}, 0})
+  lex.k(scan(bs, St{1, 0, 0, 0, Nil{}, Nil{}, 0}))

@@ -1,6 +1,6 @@
 # Cost is kept as low as feasible: no targets, trimmed in cycles, regressions resisted
 
-`cost-as-low-as-feasible` · maintainer · rev f5b5927
+`cost-as-low-as-feasible` · maintainer · rev aab20c4
 
 **Context.** A review of cost (`ladder-measure.roi`) found the cursor
 workload at about 7,600 instructions an interaction against the kernel's
@@ -26,14 +26,27 @@ be better if we aren't nickled and dimed by a series of 9.9% increases.
 Perhaps we need some tests for performance regressions that would force
 a review."
 
+On what a slip asks for (2026-12-14): "Don't be overly concerned about
+performance reviews; it isn't always necessary to fix performance
+immediately, just to recognize and record when and where and why things
+are slipping, decide if they are justified or perhaps add some plan
+steps to repair later before adjusting the baseline. Low-hanging fruit
+is one thing, but I fear you might be compromising design decisions to
+squeeze in under 10% on immediate metrics."
+
 **Consequences.**
-- A rise past 10% in the spot check is looked into before its commit;
-  a smaller one is noted in the plan, not chased, so that intermediate
-  code is not tuned. A measured regression is a finding, not a budget
-  spent.
-- Small rises must not add up unseen: tests against a baseline kept
-  from the last performance review force a review when they do
-  (`ladder-measure.creep`).
+- A threshold never bends a design decision: a design is not
+  compromised to stay under 10% on the metrics of the day. Cheap wins
+  are taken where they cost the design nothing.
+- A rise past 10% in the spot check is looked into before its commit:
+  where, when and why it slips; a smaller one is noted in the plan, not
+  chased, so that intermediate code is not tuned. A measured regression
+  is a finding, not a budget spent.
+- Small rises must not add up unseen: tests against a baseline force
+  the record when they do (`ladder-measure.creep`). A slip past the
+  baseline is recognized and recorded (where, when, why), judged
+  justified or given plan steps to repair it later, and only then the
+  baseline moved; fixing it at once is not required.
 - Gate checks that catch growth (the ladder's growth families,
   `cells-freeze.sharing.cursors.growth.gate`) serve the second half of
   the rule.

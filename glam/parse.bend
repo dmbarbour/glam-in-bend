@@ -2,6 +2,7 @@ import Base
 import ./lex.bend as L
 import ./layout.bend as Y
 import ../spike/val.bend as V
+import ../spike/num.bend as N
 
 # The ".g" parser, as far as the hello ladder has climbed (HelloLadder,
 # ladder-text): the language declaration first (docs/Syntax.md, Language
@@ -23,7 +24,8 @@ import ../spike/val.bend as V
 
 type Expr is Data:
   EText{s: List<&2, U32>}
-  ENum{+n: U32}
+  # a number literal, read (spike/num.bend), in normal form
+  ENum{n: N.Nr}
   EList{xs: List<&2, Expr>}
   # a name, or a dotted path of names
   EName{+line: U32, path: List<&2, List<&2, U32>>}
@@ -444,6 +446,72 @@ def mems(ms: List<&2, Expr>, acc: Expr) -> Expr:
     case Con{m, rest}:
       mems(rest, EMem{m, acc})
 
+# A list closed (docs/Syntax.md, Lists): of literals alone, a list
+# literal, one data node; else the list builtin (op 13, of as many
+# arguments as members) applied to its members in order, which
+# desugaring walks as applications. A bracket read as one key (an
+# index's, a tag's) sees through either form of one member.
+
+# literals alone, as glam/desugar.bend's lits decides
+def lits.p(xs: List<&2, Expr>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{e, rest}:
+      match e:
+        case EText{s}:
+          lits.p(rest)
+        case ENum{n}:
+          lits.p(rest)
+        case EAtom{n}:
+          lits.p(rest)
+        case EList{ys}:
+          Bool.and(lits.p(ys), lits.p(rest))
+        case _:
+          False{}
+
+def list.app(xs: List<&2, Expr>, f: Expr, +line: U32) -> Expr:
+  match xs:
+    case Nil{}:
+      f
+    case Con{x, rest}:
+      list.app(rest, EApp{line, f, x}, line)
+
+def list.mk(+lit: Bool, +ys: List<&2, Expr>, +line: U32) -> Expr:
+  match lit:
+    case True{}:
+      EList{ys}
+    case False{}:
+      list.app(ys, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ys))}, line)
+
+def list.close(+line: U32, +ys: List<&2, Expr>) -> Expr:
+  list.mk(lits.p(ys), ys, line)
+
+def list.one.k(+one: Bool, k: Expr) -> Maybe<&2, Expr>:
+  match one:
+    case True{}:
+      Some{k}
+    case False{}:
+      None{}
+
+# a one-member list's constructor: its member; else none
+def list.one.f(f: Expr, k: Expr) -> Maybe<&2, Expr>:
+  match f:
+    case EBuiltin{+op, +need}:
+      list.one.k(Bool.and(U32.is_eq(op, 13), U32.is_eq(need, 1)), k)
+    case _:
+      None{}
+
+# an index's bracket of a constructor: its one member, or the refusal a
+# bracket of more members than one gets (glam/desugar.bend refuses a
+# list there)
+def index.app(+line: U32, x: Expr, m: Maybe<&2, Expr>) -> Expr:
+  match m:
+    case Some{k}:
+      EIndex{line, x, k}
+    case None{}:
+      EIndex{line, x, EList{Nil{}}}
+
 # an index's bracket: one key, or the bracket itself, which desugaring
 # refuses
 def index(+line: U32, x: Expr, e: Expr) -> Expr:
@@ -458,6 +526,8 @@ def index(+line: U32, x: Expr, e: Expr) -> Expr:
               EIndex{line, x, EList{Con{k, rest}}}
         case Nil{}:
           EIndex{line, x, EList{Nil{}}}
+    case EApp{+l, f, k}:
+      index.app(line, x, list.one.f(f, k))
     case _:
       EIndex{line, x, e}
 
@@ -469,41 +539,22 @@ def lams(ps: List<&2, List<&2, U32>>, +line: U32, body: Expr) -> Expr:
     case Con{p, rest}:
       ELam{line, p, lams(rest, line, body)}
 
-# Numbers: decimal digits, at most ten and below 2^32 for now, exact
-# rationals coming with ladder-numbers; past that a diagnostic, never a
-# Nat past 2^48, which would stop the program (AGENTS.md: a crash on user
-# input is a bug).
+# Numbers: a literal's bytes, its decimal point joined by the lexer,
+# read by spike/num.bend's `read` (docs/Syntax.md, Numbers): an exact
+# rational, unbounded, in normal form, an integer in the small range
+# small (numbers-small-tier-immediate); a malformed literal a
+# diagnostic, never a fail-stop (AGENTS.md: a crash on user input is a
+# bug).
 
-def all_digits(s: List<&2, U32>) -> Bool:
-  match s:
-    case Nil{}:
-      True{}
-    case Con{+b, rest}:
-      L.is_digit(b) && all_digits(rest)
-
-def nat_of(s: List<&2, U32>, acc: Nat) -> Nat:
-  match s:
-    case Nil{}:
-      acc
-    case Con{+b, rest}:
-      nat_of(rest, Nat.add(Nat.mul(acc, 10n), U32.to_nat((b - 48 : U32))))
-
-def num.v(+small: Bool, st: List<&2, Fr>, +line: U32, +v: Nat) -> Pm:
-  match small:
-    case True{}:
-      MHave{st, ENum{U32.from_nat(v)}}
-    case False{}:
-      fail(line, "a number past 2^32 - 1 is not supported yet")
-
-def num.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
-  match ok:
-    case True{}:
-      num.v(Nat.is_le(nat_of(s, 0n), 4294967295n), st, line, nat_of(s, 0n))
-    case False{}:
-      fail(line, "this number form is not supported yet: " ++ str(s))
+def num.lit(l: N.Lit, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
+  match l:
+    case N.LOk{n}:
+      MHave{st, ENum{n}}
+    case N.LBad{+w}:
+      fail(line, "invalid number literal " ++ str(s) ++ ": " ++ N.why(w))
 
 def number(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
-  num.k(all_digits(s) && Nat.is_le(List.length(&2, U32, s), 10n), st, line, s)
+  num.lit(N.read(s), st, line, s)
 
 def word_kind.k(+digit: Bool, +letter: Bool) -> U32:
   match digit letter:
@@ -514,12 +565,12 @@ def word_kind.k(+digit: Bool, +letter: Bool) -> U32:
     case False{} False{}:
       0
 
-# a word's first byte: 1 a digit, 2 a letter or `_`, a prior's mark
-# (`_name`), 0 anything else
+# a word's first byte: 1 a digit, or `_` before one (a negative
+# number), 2 a letter or `_`, a prior's mark (`_name`), 0 anything else
 def word_kind(s: List<&2, U32>) -> U32:
   match s:
     case Con{+b, rest}:
-      word_kind.k(L.is_digit(b), L.is_letter(b) || U32.is_eq(b, 95))
+      word_kind.k(Bool.or(L.is_digit(b), Bool.and(U32.is_eq(b, 95), L.digit_led(rest))), L.is_letter(b) || U32.is_eq(b, 95))
     case Nil{}:
       0
 
@@ -528,7 +579,7 @@ def word_kind(s: List<&2, U32>) -> U32:
 def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
   match kw:
     case 2:
-      MGroup{Con{FGroup{1, line, 0, False{}, Nil{}, ENum{0}}, st}}
+      MGroup{Con{FGroup{1, line, 0, False{}, Nil{}, ENum{N.NSmall{0}}}, st}}
     case 1:
       fail(line, "expected an expression, found in")
     case 3:
@@ -563,7 +614,7 @@ def want.close.list(+sq: Bool, +sep: U32, xs: List<&2, Expr>, rest: List<&2, Fr>
     case True{} 1:
       fail(line, "a list holds an empty member between separators")
     case True{} _:
-      MHave{rest, EList{List.reverse(&2, Expr, xs)}}
+      MHave{rest, list.close(line, List.reverse(&2, Expr, xs))}
 
 def want.close.paren(+round: Bool, +line: U32, +b: U32) -> Pm:
   match round:
@@ -735,15 +786,118 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
         case _:
           Rd{Con{f, rest}, e}
 
-def have.op.k(+known: Bool, st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
-  match known:
+# Infix operators (docs/Syntax.md, Operators; the Rust bootstrap's
+# infix.rs the reference): precedence is partial. A chain of one of
+# `++`, `+`, `*` groups to the right (each associative, the numbers
+# exact); `-` and `/` are non-associative, a chain of either an error;
+# two distinct arithmetic operators have no precedence relationship, an
+# error; else the tighter binds first: `* /` over `+ -` over `++`.
+
+def pick(+hit: Bool, +a: U32, +b: U32) -> U32:
+  match hit:
     case True{}:
-      MWant{Con{FOp{line, op, e}, st}}
+      a
     case False{}:
+      b
+
+def op_code.one(+b: U32) -> U32:
+  pick(U32.is_eq(b, 43), 9, pick(U32.is_eq(b, 45), 10, pick(U32.is_eq(b, 42), 11, pick(U32.is_eq(b, 47), 12, 0))))
+
+def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
+  match r:
+    case Nil{}:
+      pick(Bool.and(U32.is_eq(b, 43), U32.is_eq(b2, 43)), 4, 0)
+    case _:
+      0
+
+def op_code.r(+b: U32, rest: List<&2, U32>) -> U32:
+  match rest:
+    case Nil{}:
+      op_code.one(b)
+    case Con{+b2, r}:
+      op_code.two(b, b2, r)
+
+# an operator's code, the builtin it lowers to (glam/desugar.bend): 4
+# `++`, 9 `+`, 10 `-`, 11 `*`, 12 `/`, 0 one not supported yet; read by
+# its bytes' shape, a few comparisons
+def op_code(op: List<&2, U32>) -> U32:
+  match op:
+    case Con{+b, rest}:
+      op_code.r(b, rest)
+    case Nil{}:
+      0
+
+def op_prec(+c: U32) -> U32:
+  pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8))
+
+def is_arith(+c: U32) -> Bool:
+  Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
+
+# how an operator meets the one before it, waiting: 0 it waits on it, 1
+# that one takes its right operand first, 2 a non-associative chain, 3
+# no precedence relationship
+def op_rel(+p: U32, +n: U32) -> U32:
+  pick(U32.is_eq(p, n), pick(Bool.or(U32.is_eq(n, 10), U32.is_eq(n, 12)), 2, 0),
+    pick(Bool.and(is_arith(p), is_arith(n)), 3,
+      pick(U32.is_gt(op_prec(p), op_prec(n)), 1,
+        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3))))
+
+def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
+  MWant{Con{FOp{line, op, e}, st}}
+
+# the operator waiting on top (l, op2, a) met, rel its relation, the
+# frames below it the rest: the new one waits on it, or that one takes
+# the operand in hand (and the next operator waiting is met in turn), or
+# an error
+def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  match rel:
+    case 0:
+      op.wait(Con{FOp{l, op2, a}, below}, e, line, op)
+    case 1:
+      op.wait(below, EOp2{l, op2, a, e}, line, op)
+    case 2:
+      fail(line, "operator `" ++ str(op) ++ "` is non-associative; parenthesize this chain")
+    case _:
+      fail(line, "operators `" ++ str(op2) ++ "` and `" ++ str(op) ++ "` have no precedence relationship; parenthesize to disambiguate")
+
+def op.meet(below: List<&2, Fr>, +rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, e: Expr, +line: U32, +op: List<&2, U32>, +c: U32) -> Pm:
+  match below:
+    case Con{f, more}:
+      match f:
+        case FOp{+l2, +op3, a2}:
+          match rel:
+            case 1:
+              op.meet(more, op_rel(op_code(op3), c), l2, op3, a2, EOp2{l, op2, a, e}, line, op, c)
+            case _:
+              op.end(rel, l, op2, a, Con{FOp{l2, op3, a2}, more}, e, line, op)
+        case _:
+          op.end(rel, l, op2, a, Con{f, more}, e, line, op)
+    case Nil{}:
+      op.end(rel, l, op2, a, Nil{}, e, line, op)
+
+# an operator after an operand, against the operator waiting before it,
+# if one does: past the frames of tighter forms, folded already (an
+# application, a joint tag, an index, an escape), the nearest frame
+def have.op.at(st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>, +c: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FOp{+l, +op2, a}:
+          op.meet(rest, op_rel(op_code(op2), c), l, op2, a, e, line, op, c)
+        case _:
+          op.wait(Con{f, rest}, e, line, op)
+    case Nil{}:
+      op.wait(Nil{}, e, line, op)
+
+def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  match c:
+    case 0:
       fail(line, "the operator " ++ str(op) ++ " is not supported yet")
+    case _:
+      have.op.at(st, e, line, op, c)
 
 def have.op(st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
-  have.op.k(bytes_eq(op, [43, 43]), st, e, line, op)
+  have.op.k(op_code(op), st, e, line, op)
 
 def unclosed.pm(f: Fr) -> Pm:
   match f:
@@ -774,7 +928,7 @@ def have.comma(r: Rd, +line: U32) -> Pm:
 def have.close.list(+sq: Bool, xs: List<&2, Expr>, e: Expr, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match sq:
     case True{}:
-      MHave{rest, EList{List.reverse(&2, Expr, Con{e, xs})}}
+      MHave{rest, list.close(line, List.reverse(&2, Expr, Con{e, xs}))}
     case False{}:
       mismatch(line, "]", b)
 
@@ -992,6 +1146,8 @@ def key_of(e: Expr) -> Maybe<&2, Expr>:
               None{}
         case Nil{}:
           None{}
+    case EApp{+l, f, k}:
+      list.one.f(f, k)
     case _:
       None{}
 

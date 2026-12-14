@@ -1,5 +1,6 @@
 import Base
 import ./parse.bend as G
+import ../spike/num.bend as N
 import ./desugar.bend as D
 import ./lift.bend as LF
 
@@ -281,7 +282,7 @@ def call.go(xs: List<&2, List<&2, U32>>, f: G.Expr, +line: U32) -> G.Expr:
 def call(f: G.Expr, +cs: List<&2, List<&2, U32>>, +line: U32) -> G.Expr:
   match cs:
     case Nil{}:
-      G.EApp{line, f, G.ENum{0}}
+      G.EApp{line, f, G.ENum{N.NSmall{0}}}
     case Con{c, rest}:
       call.go(Con{c, rest}, f, line)
 
@@ -469,7 +470,7 @@ def root.k(+hit: Bool, e: G.Expr, more: Unit -> G.Expr) -> G.Expr:
 def root(ds: List<&2, G.Def>) -> G.Expr:
   match ds:
     case Nil{}:
-      G.ENum{0}
+      G.ENum{N.NSmall{0}}
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, e}:

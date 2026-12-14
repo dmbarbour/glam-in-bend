@@ -428,8 +428,8 @@ def consts(es: List<&2, G.Expr>) -> Maybe<&2, List<&2, V.Val>>:
       match e:
         case G.EText{s}:
           cons_v(V.VList{codes(s)}, consts(rest))
-        case G.ENum{+n}:
-          cons_v(V.VNum{n}, consts(rest))
+        case G.ENum{n}:
+          cons_v(V.num(n), consts(rest))
         case G.EAtom{n}:
           cons_v(atom(n), consts(rest))
         case G.EList{xs}:
@@ -483,7 +483,15 @@ def cval(r: Maybe<&2, List<&2, V.Val>>) -> V.Val:
     case None{}:
       V.VUnit{}
 
-# a text's values as bytes, for a message
+def byte_or.k(+ok: Bool, +n: U32) -> U32:
+  match ok:
+    case True{}:
+      n
+    case False{}:
+      63
+
+# a text's values as bytes, for a message, `?` for any not a byte (a
+# negative number, past 255)
 def bytes_of(xs: List<&2, V.Val>) -> List<&2, U32>:
   match xs:
     case Nil{}:
@@ -491,7 +499,7 @@ def bytes_of(xs: List<&2, V.Val>) -> List<&2, U32>:
     case Con{x, rest}:
       match x:
         case V.VNum{+n}:
-          Con{n, bytes_of(rest)}
+          Con{byte_or.k(U32.is_lt(n, 256), n), bytes_of(rest)}
         case _:
           Con{63, bytes_of(rest)}
 
@@ -548,8 +556,8 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +pos: List<&2, U32>, +boxes: List<&
   match e:
     case G.EText{s}:
       data(V.VList{codes(s)}, b)
-    case G.ENum{+n}:
-      data(V.VNum{n}, b)
+    case G.ENum{n}:
+      data(V.num(n), b)
     case G.EList{xs}:
       list(consts(xs), line, b)
     case G.EBuiltin{+op, +need}:

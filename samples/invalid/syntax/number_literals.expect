@@ -1,0 +1,9 @@
+error|3|invalid number literal 1__0|between two digits
+error|4|invalid number literal 1_|between two digits
+error|5|invalid number literal 1_e3|between two digits
+error|6|invalid number literal 1._5|between two digits
+error|7|invalid number literal 0x|digits missing
+error|8|invalid number literal 0b102|no digit of the number's base
+error|9|invalid number literal 1.2.3|out of place
+error|10|invalid number literal 1.e5|out of place
+error|11|invalid number literal 0e100001|at most 100000
