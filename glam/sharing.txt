@@ -26,3 +26,4 @@ cells-freeze.templates.families samples/sharing/closed_one_arg.g shares f
 cells-freeze.templates.apply.samples samples/sharing/closed_box_arg.g shares g
 cells-freeze.templates.apply.sharing samples/sharing/closed_in_lambda.g shares use
 cells-freeze.templates.apply.float.param samples/sharing/partial_param_work.g shares p
+cells-freeze.templates.apply.thunk.switch.closures.calls samples/sharing/closure_held_call.g shares use

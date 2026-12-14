@@ -68,6 +68,12 @@ law div_normal:
   {normal_m(N.div(a, b)) == True{} : Bool}
 
 # Record: numbers-small-tier-immediate
+law mod_normal:
+  for +a: N.Nr
+  for +b: N.Nr
+  {normal_m(N.mod(a, b)) == True{} : Bool}
+
+# Record: numbers-small-tier-immediate
 law floor_normal:
   for +a: N.Nr
   for +h: {normal(a) == True{} : Bool}

@@ -5,10 +5,11 @@ language g0
 # travels unforced into `g` and rests in the lambda `f` returns, a live
 # source served to both uses. It runs once: where the source is filed,
 # the call it holds is made a cell, so that each serve copies the cell's
-# handle, not the call (44 interactions under --apply, as when every
-# collected call was a cell; 49, its work run once a use, without it).
+# handle, not the call. The lambda reaches `g`'s result through an
+# argument applied, since a lambda a binding group returns is lifted to
+# a function value (.closures.calls; 51 interactions, 3 serves).
 h s = s ++ "o"
 k x y = x
-g v = let w = v in \t -> k w t
+g v = (\r -> r v) (\w t -> k w t)
 f = g (h "")
 asm.result = "Hell" ++ (f 0 ++ (", W" ++ (f 1 ++ "rld!")))

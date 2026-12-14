@@ -1,0 +1,2 @@
+error|3|unknown built-in module 'nope
+error|4|only built-in imports are supported yet

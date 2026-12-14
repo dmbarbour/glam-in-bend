@@ -411,6 +411,41 @@ a flat form collecting an argument without normalizing it
 f = V.VP2{3, 2, 1, 2}
 x = V.VP2{2, 1, 5, 3}
 
+=== std_last_dropped builtin_last_agrees
+'std's builtins given their last argument by builtin_last leaving it out
+--- val.bend
+      std.b(op, List.append(&2, Val, args, [x]))
++++
+      std.b(op, args)
+>>> witness builtin_last_agrees
+op = 17
+args = []
+x = V.VList{[V.VNum{1}]}
+
+=== std_head_unguarded apply_keeps_clean
+a list's head handed out without the member read's guard
+--- val.bend
+        case Con{+y, rest}:
+          member(y)
++++
+        case Con{+y, rest}:
+          y
+>>> witness apply_keeps_clean
+f = V.VFun{18, 1, []}
+x = V.VList{[V.VFun{9, 2, [V.VFree{0}]}]}
+
+=== std_ifnil_unguarded apply_keeps_clean
+a list's choice handing out its branch without the member read's guard
+--- val.bend
+    case Con{+y, rest}:
+      member(b)
++++
+    case Con{+y, rest}:
+      b
+>>> witness apply_keeps_clean
+f = V.VFun{20, 1, [V.VList{[V.VNum{1}]}, V.VUnit{}]}
+x = V.VFun{9, 2, [V.VFree{0}]}
+
 === norm_nests_flat norm_keeps_clean
 normalizing a flat form into a builtin that collects a flat form
 --- val.bend

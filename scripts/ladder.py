@@ -19,7 +19,10 @@ statically as before templates. Each reference must write the same bytes
 (a differential run), but for its known gaps, compared with nothing:
 the linker's on recursion, where it refuses or sticks, and the earlier
 lowering's on a function held in data, the samples NO_APPLY_STICKS
-names. An invalid sample must fail alike with `--no-apply`.
+names and every sample importing a built-in module, whose functions are
+held in a dict and `list.map` recursive (std-from-primitives). An
+invalid sample must fail alike with `--no-apply`, but for one importing
+a built-in module.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -70,8 +73,10 @@ the start-up; a sample's operations (also past SLACK_INS, a small
 sample's operations a few thousand instructions); a sample's
 interactions (also past SLACK_ITRS, a small sample's count being a
 handful); so that rises too small to chase one at a time cannot add up
-unseen: a performance review looks, and moves the baseline with
-`--rebaseline`, in a commit of its own. A sample with no baseline is
+unseen: the slip is recorded in the plan, where, when and why, judged
+justified or given steps to repair it later, and the baseline moved with
+`--rebaseline`, in a commit of its own (cost-as-low-as-feasible: a fix
+at once is not required, nor a design bent to stay under the bar). A sample with no baseline is
 named, not failed; a baseline without the probe compares whole counts.
 
 The build is kept while its inputs are unchanged, keyed as scripts/kept.py
@@ -212,14 +217,22 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_dict_function.g",
     "samples/hello/hello_dict_closure.g",
     "samples/hello/hello_dict_nested_closure.g",
+    "samples/hello/hello_closure_stored.g",
 }
+
+
+def imports_builtin(path):
+    """whether a sample imports a built-in module (`import 'name`)"""
+    with open(os.path.join(ROOT, path)) as f:
+        return any(line.startswith("import '") for line in f)
 
 
 def reference_differs(path, stdout):
     """what the --no-apply run wrote and its status, where it differs:
-    for a sample of NO_APPLY_STICKS only where it succeeds"""
+    for a sample of NO_APPLY_STICKS, or one importing a built-in module,
+    only where it succeeds"""
     r = reference(path)
-    if path in NO_APPLY_STICKS and r.returncode != 0:
+    if (path in NO_APPLY_STICKS or imports_builtin(path)) and r.returncode != 0:
         return None
     if r.returncode != 0 or r.stdout != stdout:
         return (r.returncode, r.stdout)
@@ -255,6 +268,8 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
+    if imports_builtin(path):
+        return invalid_fails(rung, path, r, "")
     return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, reference(path), " with --no-apply")
 
 
@@ -553,8 +568,9 @@ def creep(ss, rebase):
         with open(CREEP, "w") as f:
             f.write("# The creep check's baseline (scripts/ladder.py, ladder-measure.creep): the\n"
                     "# start-up probe's and each hello sample's interactions and instructions\n"
-                    "# at the last performance review, written by `scripts/ladder.py\n"
-                    "# --rebaseline`, moved by a review alone (cost-as-low-as-feasible).\n"
+                    "# when last moved, written by `scripts/ladder.py --rebaseline`, moved\n"
+                    "# once a slip past it is recorded in the plan, judged or given\n"
+                    "# repair steps (cost-as-low-as-feasible).\n"
                     "# path interactions instructions\n")
             for path in [START] + hello:
                 if got[path]:
@@ -576,8 +592,9 @@ def creep(ss, rebase):
         if rise > CREEP_LIMIT:
             bad += 1
             lines.append(f"FAIL creep start-up ({START}): {now0} instructions against the baseline's {was0}, "
-                         f"+{(rise - 1) * 100:.1f}%: a performance review looks (Bend's runtime and loader, or "
-                         f"the front end's least), and moves the baseline (scripts/ladder.py --rebaseline)")
+                         f"+{(rise - 1) * 100:.1f}%: record where, when and why in the plan (Bend's runtime and "
+                         f"loader, or the front end's least), judge it or plan its repair, then move the "
+                         f"baseline (scripts/ladder.py --rebaseline; cost-as-low-as-feasible)")
         lines.append(f"creep: start-up {now0} instructions against {was0}, {(rise - 1) * 100:+.2f}%")
     for path in hello:
         if got[path] is None:
@@ -597,8 +614,9 @@ def creep(ss, rebase):
             if rise > CREEP_LIMIT and now - was > slack:
                 bad += 1
                 lines.append(f"FAIL creep {path}: {what} {now} against the baseline's {was}, "
-                             f"+{(rise - 1) * 100:.1f}%: a performance review looks, and moves the baseline "
-                             f"(scripts/ladder.py --rebaseline; cost-as-low-as-feasible)")
+                             f"+{(rise - 1) * 100:.1f}%: record where, when and why in the plan, judge it or "
+                             f"plan its repair, then move the baseline (scripts/ladder.py --rebaseline; "
+                             f"cost-as-low-as-feasible)")
     lines.append(f"creep: {len(hello)} samples against glam/creep.txt, {bad} past 10%; "
                  f"the largest rise {(worst[0] - 1) * 100:+.2f}% ({worst[1] or 'none'})")
     return lines, bad

@@ -235,3 +235,13 @@ def rk_n(+p: Bool, +s: List<&2, U32>) -> {Laws.lit_normal(N.read.k(p, s)) == Tru
 
 def Laws.read_normal(s):
   rk_n(U32.is_lt((N.plain(s, 0) - 1 : U32), 8), s)
+
+def modq(+a: N.Nr, +b: N.Nr, +m: Maybe<&2, N.Nr>) -> {Laws.normal_m(N.mod.q(a, b, m)) == True{} : Bool}:
+  match m:
+    case Some{+q}:
+      Laws.sub_normal(a, N.mul(b, N.floor(q)))
+    case None{}:
+      {==}
+
+def Laws.mod_normal(a, b):
+  modq(a, b, N.div(a, b))

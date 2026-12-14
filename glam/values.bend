@@ -156,6 +156,11 @@ def builtin_head(+e: G.Expr) -> Bool:
 type Es is Data:
   Es{+free: Bool, +esc: Bool}
 
+def es.free(r: Es) -> Bool:
+  match r:
+    case Es{+free, +esc}:
+      free
+
 def es.esc(r: Es) -> Bool:
   match r:
     case Es{+free, +esc}:
@@ -205,8 +210,18 @@ def uses(+x: List<&2, U32>, +e: G.Expr) -> Es:
     case _:
       Es{False{}, False{}}
 
+# a lambda, which no builtin takes as data
+def is_lam(+e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      True{}
+    case _:
+      False{}
+
 # whether a binding group's argument must be a value: its name escapes;
-# any other application's argument must
+# any other application's argument must. Asked of the head as
+# transformed, so that a lambda lifted inside it, a call of its captures,
+# counts each capture an escape (.closures.calls)
 def bound_escapes(+f: G.Expr) -> Bool:
   match f:
     case G.ELam{+l, +y, +body}:
@@ -216,25 +231,69 @@ def bound_escapes(+f: G.Expr) -> Bool:
 
 # whether f's argument x is lifted: x no value, f no builtin's spine, and
 # for a binding group, its name escaping
-# a lambda, which no builtin takes as data
-def is_lam(+e: G.Expr) -> Bool:
+def is_name(+x: List<&2, U32>, +e: G.Expr) -> Bool:
   match e:
-    case G.ELam{+l, x, b}:
-      True{}
+    case G.EName{+l, +path}:
+      es.free(es.name(x, path))
     case _:
       False{}
 
-def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+# whether x stands as data: a dict member's value or a builtin's
+# argument, the name itself, unshadowed (.closures.calls)
+def stored(+x: List<&2, U32>, +e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, +f, +a}:
+      Bool.or(Bool.and(builtin_head(f), is_name(x, a)), Bool.or(stored(x, f), stored(x, a)))
+    case G.ELam{+l, +y, +body}:
+      Bool.and(Bool.not(G.bytes_eq(x, y)), stored(x, body))
+    case G.ETag{+l, +k, +v}:
+      Bool.or(is_name(x, v), Bool.or(stored(x, k), stored(x, v)))
+    case G.EIndex{+l, +a, +k}:
+      Bool.or(stored(x, a), stored(x, k))
+    case G.EDict{+l, +ms}:
+      stored(x, ms)
+    case G.EMem{+mm, +rest}:
+      Bool.or(stored(x, mm), stored(x, rest))
+    case _:
+      False{}
+
+# whether x is what e returns, itself: e the name, or a binding group
+# returning it, unshadowed
+def returns(+x: List<&2, U32>, +e: G.Expr) -> Bool:
+  match e:
+    case G.EName{+l, +path}:
+      is_name(x, e)
+    case G.EApp{+l, +f, +a}:
+      match f:
+        case G.ELam{+l2, +z, +b2}:
+          Bool.and(Bool.not(G.bytes_eq(x, z)), returns(x, b2))
+        case _:
+          False{}
+    case _:
+      False{}
+
+# a binding group whose argument is a lambda stored as data by its name,
+# or returned by it where the group's value is a value (m none): the
+# lambda made a function value, as one written in place is, where left
+# in the net the dict or list storing it sticks
+def bound.stored(+lam: Bool, +f: G.Expr, +m: U32) -> Bool:
+  match lam f:
+    case True{} G.ELam{+l, +y, +body}:
+      Bool.or(stored(y, body), Bool.and(U32.is_eq(m, 0), returns(y, body)))
+    case _ _:
+      False{}
+
+def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
   match builtin:
     case True{}:
       is_lam(x)
     case False{}:
-      Bool.not(is_value(x, fns, locals)) && bound_escapes(f)
+      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.stored(is_lam(x), f, m))
 
 # a builtin's argument lifted only where it is a lambda, which no builtin
 # takes as data
-def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
-  lifts.k(builtin_head(f), f, x, fns, locals)
+def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
+  lifts.k(builtin_head(f), f, x, fns, locals, m)
 
 def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match take:
@@ -333,25 +392,66 @@ def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: 
 # lambdas bind within the definition (within a lifted argument, its
 # captures and the names bound inside: a name free in a part of it is
 # free in it, so that the enclosing locals give the same captures)
-def vf(+e: G.Expr, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +base: List<&2, U32>, a: Vf) -> Vr:
+# an application's argument, lifted or put back: asked of the head as
+# transformed (bound_escapes)
+def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
+  app.k(lifts(f2, x, fns, locals, m), l, f2, x, x2, locals, base, a)
+
+# A lambda that a binding group returns, the result of a full
+# application (functions-applied-by-operator: a call returns a value,
+# often a function value; the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.closures.calls): lifted as a
+# builtin's lambda argument is, a module function partly applied to its
+# captures, the group's names among them, so that the group's value is
+# a function value and no lambda left in the net, which sticks whatever
+# stores or forces it (a dict member, a list, a cell). `(\a b -> b) "?"`
+# and `let y = v in \x -> y` so; a lambda the spine applies further,
+# `(\a b -> b) x y`, still reduces in the net, and a definition's own
+# leading lambdas stay.
+def lam.t(+l: U32, +x: List<&2, U32>, b2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match a:
+    case Vf{+n, ds}:
+      Vr{G.ELam{l, x, call(G.EName{l, [vname(base, n)]}, cs, l)},
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}}}
+
+def lam.k(+lift: Bool, +l: U32, +x: List<&2, U32>, +b2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+  match lift:
+    case True{}:
+      lam.t(l, x, b2, caps(D.fv(b2), locals), base, a)
+    case False{}:
+      Vr{G.ELam{l, x, b2}, a}
+
+def vf.dec(+m: U32) -> U32:
+  match m:
+    case 0:
+      0
+    case _:
+      (m - 1 : U32)
+
+# e transformed, m the arguments the spine around it applies to its
+# value: a head's one more than its application's, an argument's, a
+# member's, a body's at the top none; a lambda given one passes its
+# body one fewer, and given exactly one, returns its body as a value
+def vf(+e: G.Expr, +m: U32, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +base: List<&2, U32>, a: Vf) -> Vr:
   match e:
     case G.EApp{+l, +f, +x}:
-      vr.then(vf(f, locals, fns, base, a), f2 => a1 =>
-        vr.then(vf(x, locals, fns, base, a1), x2 => a2 =>
-          app.k(lifts(f, x, fns, locals), l, f2, x, x2, locals, base, a2)))
+      vr.then(vf(f, (m + 1 : U32), locals, fns, base, a), f2 => a1 =>
+        vr.then(vf(x, 0, locals, fns, base, a1), x2 => a2 =>
+          app.lift(l, f2, x, x2, fns, locals, m, base, a2)))
     case G.ELam{+l, +x, +body}:
-      vr.then(vf(body, Con{x, locals}, fns, base, a), b2 => a1 => Vr{G.ELam{l, x, b2}, a1})
+      vr.then(vf(body, vf.dec(m), Con{x, locals}, fns, base, a), b2 => a1 =>
+        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, Con{x, locals}, base, a1))
     case G.ETag{+l, +k, +v}:
-      vr.then(vf(k, locals, fns, base, a), k2 => a1 =>
-        vr.then(vf(v, locals, fns, base, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
+      vr.then(vf(k, 0, locals, fns, base, a), k2 => a1 =>
+        vr.then(vf(v, 0, locals, fns, base, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
     case G.EIndex{+l, +x, +k}:
-      vr.then(vf(x, locals, fns, base, a), x2 => a1 =>
-        vr.then(vf(k, locals, fns, base, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
+      vr.then(vf(x, 0, locals, fns, base, a), x2 => a1 =>
+        vr.then(vf(k, 0, locals, fns, base, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
     case G.EDict{+l, +ms}:
-      vr.then(vf(ms, locals, fns, base, a), m2 => a1 => Vr{G.EDict{l, m2}, a1})
-    case G.EMem{+m, +rest}:
-      vr.then(vf(m, locals, fns, base, a), m2 => a1 =>
-        vr.then(vf(rest, locals, fns, base, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
+      vr.then(vf(ms, 0, locals, fns, base, a), m2 => a1 => Vr{G.EDict{l, m2}, a1})
+    case G.EMem{+mm, +rest}:
+      vr.then(vf(mm, 0, locals, fns, base, a), m2 => a1 =>
+        vr.then(vf(rest, 0, locals, fns, base, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
     case _:
       Vr{e, a}
 
@@ -438,7 +538,7 @@ def lifted(+may: Bool, +path: List<&2, List<&2, U32>>, +live: List<&2, List<&2, 
       False{}
 
 def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>) -> Vr:
-  bound.k(lifted(may_bind(path, e, fns), path, live), line, path, LF.base.of(path), vf(e, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
+  bound.k(lifted(may_bind(path, e, fns), path, live), line, path, LF.base.of(path), vf(e, 0, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
 
 # the module's values of one name as the chain the core binds them in
 # around asm.result's body (glam/core.bend's link), so that desugar.bend's

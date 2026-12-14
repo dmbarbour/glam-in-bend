@@ -406,8 +406,11 @@ it alone taught. Add to this file what a new proof teaches.
 - **A proof's match reduces the code's only at a constructor.** A
   `case _` in a proof refines its scrutinee to "not the others" (the
   checker shows `List - Nil{}`), which reduces none of the code's own
-  matches; name each constructor the code's `_` covers, nine for a
-  `V.Val` (`put_k`, `put2_k`).
+  matches; name each constructor the code's `_` covers, ten for a
+  `V.Val` since `VRat` (`put_k`, `put2_k`, `std_len_ok`). A code match
+  on several scrutinees at once whose `_ _ _` arm a proof meets is no
+  better: write the code one scrutinee a match (spike/val.bend's
+  `std.slice.m`, `std.slice.l`).
 - **32-bit addition associates, proved over the modulus.** A word
   computed as `(base + port) + 1` is the node's word `base + (port + 1)`
   only by associativity, which the hub lacks: `u32_assoc` in

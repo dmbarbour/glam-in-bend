@@ -282,6 +282,30 @@ def floor(a: Nr) -> Nr:
     case NBig{r}:
       floor.r(r)
 
+# Modulus, the Rust bootstrap's checked_mod: a - b * floor(a / b), the
+# sign of b's; none where b is zero
+def mod.q(+a: Nr, +b: Nr, m: Maybe<&2, Nr>) -> Maybe<&2, Nr>:
+  match m:
+    case Some{q}:
+      Some{sub(a, mul(b, floor(q)))}
+    case None{}:
+      None{}
+
+def mod(+a: Nr, +b: Nr) -> Maybe<&2, Nr>:
+  mod.q(a, b, div(a, b))
+
+def of_count.k(+small: Bool, +n: Nat) -> Nr:
+  match small:
+    case True{}:
+      NSmall{U32.from_nat(n)}
+    case False{}:
+      of_u32(U32.from_nat(n))
+
+# a count (a list's length) as a number: small below 2^28, which every
+# list in memory is
+def of_count(+n: Nat) -> Nr:
+  of_count.k(Nat.is_lt(n, 268435456n), n)
+
 # Literals: digits in a base, the most significant first, as an integer
 def digits.go(ds: List<&2, U32>, +base: U32, +acc: Big.BigInt) -> Big.BigInt:
   match ds:

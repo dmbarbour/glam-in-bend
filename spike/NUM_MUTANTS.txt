@@ -87,3 +87,10 @@ a plain decimal made small without its range checked
   read.small(in_range(v), v, s)
 +++
   read.small(True{}, v, s)
+
+=== mod_raw mod_normal
+a modulus kept a rational as computed, never made small
+--- num.bend
+      Some{sub(a, mul(b, floor(q)))}
++++
+      Some{NBig{rat(sub(a, mul(b, floor(q))))}}

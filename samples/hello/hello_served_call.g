@@ -7,7 +7,11 @@ language g0
 # call's marker is the lambda body's value, which a serve would copy into
 # each use, each running `g` (about 60 interactions a use); the serve
 # instead hands the marker to the core, which makes it a cell in the
-# source, and every use shares the cell.
+# source, and every use shares the cell. Since .closures.calls the
+# lambda is lifted to a function value instead, `g w` floated out of it
+# (glam/float.bend) into a binding its capture shares: still run once
+# for both uses (93 interactions), no serve; no sample reaches the serve
+# of a call's marker now (the Cells plan's .serve.reach).
 g x = x ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "" ++ "o"
 m v = let w = v in \t -> g w
 f = m ""

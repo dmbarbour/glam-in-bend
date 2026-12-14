@@ -366,7 +366,7 @@ named, and marked there when a rung is built.
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
    compiler's (`builtin-imports-compiler-local`).
-   - `ladder-imports.numbers` — planned — what `ladder-numbers` left to
+   - `ladder-imports.numbers` — built 2026-12-14 — what `ladder-numbers` left to
      `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
      floor and mod as builtins over numbers (spike/num.bend's `floor`
      is built and proved normal), `mod_by_zero.g` on the ladder (its
@@ -375,6 +375,73 @@ named, and marked there when a rung is built.
      the range and answering an error value outside it, never wrapping
      a negative or a rational into a `U32` (`numbers-small-tier-immediate`;
      none that source reaches reads one yet, `ladder-numbers.literals`).
+     Built: `import 'm as name` and `import 'm` for the built-in modules
+     `'std`, `'math` and `'list` (glam/std.bend, the bootstrap's layout):
+     with an alias, the name defined as the module's dict; with none, each
+     member's name its value (`DMany`, one definition a member), so that a
+     user's definition or a local of a member's name is refused as a name
+     defined twice or a shadow (`import_collision.g`); an import of a
+     file or an unknown module a diagnostic, one inside an object the
+     member parser's ("expected = after the name"). Five builtins in the
+     bootstrap's semantics and messages, its index and subject messages
+     too (its value.rs, list_observation_machine.rs)
+     (spike/val.bend, ops 14 to 18 after the list's): `math.floor`;
+     `math.mod`, a - b·floor(a/b), the divisor's sign, zero an error
+     (spike/num.bend's `mod`, law `mod_normal`); `list.slice start end
+     list`, its indices counts, a negative, a rational or a number past
+     the small range refused (the first count reader, `count`; the
+     bootstrap takes a large integer and finds it out of bounds, no list
+     being so long), start ≤ end ≤ the length; `list.len`;
+     `list.head`, its member handed out as a dict member read is
+     (`member`). `builtin_last_agrees` and `apply_keeps_clean` each a step
+     more, their last argument appended so that they agree by
+     computation; two mutants caught. On the ladder: `hello_floor.g`,
+     `hello_mod.g`, `hello_slice.g`, `hello_list_len.g`,
+     `hello_mod_signs.g`, alike in four modes; `mod` against Fraction on
+     the 625 edge pairs and 200 random (results/numtest/gen.py), a mutant
+     of `mod_normal` caught; the bootstrap's
+     `mod_by_zero.g`, its `.expect` in the ladder's form; `import_collision.g`, `slice_out_of_bounds.g`,
+     `slice_index_negative.g`, `slice_index_rational.g`, `import_forms.g`.
+     Not yet: `list.map` (`ladder-imports.map`); `std.anno`, tuples,
+     `object_from_dict`, imports of files.
+   - `ladder-imports.map` — built 2026-12-14 — `std.list.map f list`
+     (`hello_map.g`, `hello_std.g`): a function applied to each member.
+     No builtin can: a builtin is a function of values (spike/val.bend),
+     and applying a function value is the net's work, `V.apply_fn`
+     answering a call to be run (op 8), not its result; a builtin calling
+     it would be mutual recursion, which Bend refuses (found by a spike).
+     The maintainer's ruling, `std-from-primitives`: a function built from
+     simpler primitives, internal ones allowed, unless a strong
+     performance argument asks for a primitive (finger-tree ropes will).
+     Built: `map` as glam code, its syntax tree built by the import
+     (glam/parse.bend's `imp.map`), `ifnil xs (\u -> []) (\u -> [f
+     (head xs)] ++ map f (tail xs)) 0`, over `list.head`, `list.tail` (op
+     19, a member of `'list` as in the bootstrap) and an internal choice
+     by emptiness, `ifnil` (op 20), the chosen function applied to a
+     dummy so that only it runs. An import now makes definitions: the
+     module's functions built from primitives and its modules within,
+     each under a hidden name (`$std$list$map`, `$` in no name a source
+     can write), and the alias as their dict. `builtin_last_agrees` and
+     `apply_keeps_clean` a step more for each new op. Samples:
+     `hello_map.g`, `hello_std.g`, `hello_map_closure.g` (a closure over
+     a parameter partly applied, over numbers, over the empty list), by
+     default and refrozen; the references refuse every sample importing a
+     built-in module now (`map` recursive and held in a dict), which the
+     ladder exempts as it does `NO_APPLY_STICKS` (scripts/ladder.py's
+     `imports_builtin`). Cost: an import of `'std` makes `map` and the
+     module's dicts, about 0.93M instructions though nothing uses them
+     (`import 'std as std` alone 0.60M before, 1.53M after; `hello_floor.g`
+     0.91M to 2.22M), over half Bend's freeing and counting of the
+     passes' copies, the rest the front end's passes over a definition:
+     no one place (store run 428). Recorded, the repair planned
+     (`ladder-imports.cost`).
+   - `ladder-imports.cost` — planned — a built-in module's definitions
+     cost every program that imports it, used or not: about 0.93M
+     instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
+     Levers: drop the definitions nothing reaches from `asm.result` (or an
+     object) before lowering, which every program's unused definitions
+     would gain from too; or make the built-in modules' constant
+     definitions once, their templates kept.
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
@@ -603,8 +670,11 @@ named, and marked there when a rung is built.
       a linear form peeking at the bytes cost more, 7.0% against 6.3%),
       half the reader (spike/num.bend's `read`, its fast path a fold, a
       `Lit` and an `Nr` built). With `.ops`'s and `.lists`'s small rises,
-      `hello_list.g` and `hello_mixed.g` stand about 7% over
-      `glam/creep.txt` (2026-12-14). Levers: the join marked by the lexer
+      `hello_list.g` and `hello_mixed.g` stood about 7% over
+      `glam/creep.txt` (2026-12-14), which the baseline then absorbed
+      (2f3d096, after the Cells plan's `.closures.calls`): operations past
+      the probe 184,052 to 197,510 and 90,406 to 96,768, the targets this
+      step keeps. Levers: the join marked by the lexer
       as a word ends without a call there (one split the byte loop's
       segment, `ladder-numbers.literals`), so that the pass runs only on
       files that need it; the reader's small result built once.
@@ -771,6 +841,12 @@ named, and marked there when a rung is built.
       hand failed it at +35.7%, as meant. Left for a later slice: the
       sharing and growth families' and the cursor workloads' counts,
       which the ladder makes at sizes of its own.
+      Since 2026-12-14 (`cost-as-low-as-feasible`): a slip past the
+      baseline is recorded in the plan, where, when and why, judged
+      justified or given steps to repair it later, and the baseline then
+      moved in a commit of its own, a review not required. First so: the
+      Cells plan's `.thunk.switch.closures.calls`, `ladder-numbers`'
+      samples given their first baselines with it.
 
 ## Acceptance
 

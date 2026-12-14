@@ -75,16 +75,12 @@ def onto.u(xs: List<&2, Use>, acc: List<&2, Use>) -> List<&2, Use>:
       onto.u(rest, Con{x, acc})
 
 def codes(bs: List<&2, U32>) -> List<&2, V.Val>:
-  match bs:
-    case Con{+b, rest}:
-      Con{V.VNum{b}, codes(rest)}
-    case Nil{}:
-      Nil{}
+  V.codes(bs)
 
 # a name as a dict key: its atom, `'name`, the dict of the text "name"
 # to unit (Syntax.md, Atoms)
 def atom(name: List<&2, U32>) -> V.Val:
-  V.VDict{[V.Ent{V.VList{codes(name)}, V.VUnit{}}]}
+  V.atom(name)
 
 # one data node holding v
 def data(v: V.Val, b: B) -> Lw:
