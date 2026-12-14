@@ -87,6 +87,8 @@ def bname(+op: U32) -> String:
       "*"
     case 12:
       "/"
+    case 13:
+      "a list's construction"
     case 8:
       "a call"
     case _:
@@ -653,19 +655,37 @@ def nums.l(+op: U32, args: List<&2, Val>, x: Val) -> Val:
         case Con{b, u}:
           nop(op, a, b)
 
+# A list built of its members, op 13: the builtin of as many arguments
+# as the list has members that glam/parse.bend applies to them where a
+# member is computed, a list of literals being one data node. The last
+# member stored as it arrives, as a tag stores its value.
+def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
+  match t:
+    case True{}:
+      VList{args}
+    case False{}:
+      nocase(op)
+
+def lst.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
+  match t:
+    case True{}:
+      VList{List.append(&2, Val, args, [x])}
+    case False{}:
+      nocase(op)
+
 def nums.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
     case True{}:
       nums.b(op, args)
     case False{}:
-      nocase(op)
+      lst.bk(U32.is_eq(op, 13), op, args)
 
 def nums.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
   match t:
     case True{}:
       nums.l(op, args, x)
     case False{}:
-      nocase(op)
+      lst.lk(U32.is_eq(op, 13), op, args, x)
 
 # whether op is one of the numbers' builtins
 def is_numop(+op: U32) -> Bool:

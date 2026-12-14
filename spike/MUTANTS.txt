@@ -359,6 +359,20 @@ op = 2
 args = [V.VNum{5}]
 x = V.VNum{3}
 
+=== list_last_dropped builtin_last_agrees
+a list's construction given its last member by builtin_last leaving it
+out
+--- val.bend
+    case True{}:
+      VList{List.append(&2, Val, args, [x])}
++++
+    case True{}:
+      VList{args}
+>>> witness builtin_last_agrees
+op = 13
+args = [V.VNum{5}]
+x = V.VNum{3}
+
 === flat_first_twice flat_two_applies_as_fun
 a flat form given its last argument using its first number twice
 --- val.bend

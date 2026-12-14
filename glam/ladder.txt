@@ -76,3 +76,7 @@ ladder-numbers.ops samples/invalid/syntax/ambiguous_slash.g
 ladder-numbers.ops samples/invalid/syntax/operator_mix.g
 ladder-numbers.ops samples/invalid/eval/arith_div_zero.g
 ladder-numbers.ops samples/invalid/eval/arith_not_number.g
+ladder-numbers.lists samples/hello/hello_list_computed.g
+ladder-numbers.lists samples/invalid/syntax/index_computed_keys.g
+ladder-numbers.arith samples/hello/hello_arith.g
+ladder-numbers.arith samples/invalid/eval/div_by_zero.g

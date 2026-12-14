@@ -968,12 +968,19 @@ def nums_ag(+op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.l(op, args, 
         case Con{+c, +r}:
           {==}
 
+def lst_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.lst.lk(t, op, args, x) == V.lst.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
+  match t:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
 def nums_k_ag(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.nums.lk(t, op, args, x) == V.nums.bk(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
     case True{}:
       nums_ag(op, args, x)
     case False{}:
-      {==}
+      lst_ag(U32.is_eq(op, 13), op, args, x)
 
 def ag7(+t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {V.dict.l7(t, op, args, x) == V.dict.b7(t, op, List.append(&2, V.Val, args, [x])) : V.Val}:
   match t:
@@ -1587,12 +1594,19 @@ def nums_l_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or
         case Con{+c, +r}:
           nop_ok(b, op, a, c)
 
+def lst_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.lst.lk(t, op, args, x))) == True{} : Bool}:
+  match t:
+    case True{}:
+      or_true(b)
+    case False{}:
+      or_true(b)
+
 def nums_lk_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.nums.lk(t, op, args, x))) == True{} : Bool}:
   match t:
     case True{}:
       nums_l_ok(b, op, args, x)
     case False{}:
-      or_true(b)
+      lst_lk_ok(b, U32.is_eq(op, 13), op, args, x)
 
 def dl7_ok(+b: Bool, +t: Bool, +op: U32, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.dict.l7(t, op, args, x))) == True{} : Bool}:
   match t:

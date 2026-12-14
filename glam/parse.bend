@@ -446,6 +446,72 @@ def mems(ms: List<&2, Expr>, acc: Expr) -> Expr:
     case Con{m, rest}:
       mems(rest, EMem{m, acc})
 
+# A list closed (docs/Syntax.md, Lists): of literals alone, a list
+# literal, one data node; else the list builtin (op 13, of as many
+# arguments as members) applied to its members in order, which
+# desugaring walks as applications. A bracket read as one key (an
+# index's, a tag's) sees through either form of one member.
+
+# literals alone, as glam/desugar.bend's lits decides
+def lits.p(xs: List<&2, Expr>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{e, rest}:
+      match e:
+        case EText{s}:
+          lits.p(rest)
+        case ENum{n}:
+          lits.p(rest)
+        case EAtom{n}:
+          lits.p(rest)
+        case EList{ys}:
+          Bool.and(lits.p(ys), lits.p(rest))
+        case _:
+          False{}
+
+def list.app(xs: List<&2, Expr>, f: Expr, +line: U32) -> Expr:
+  match xs:
+    case Nil{}:
+      f
+    case Con{x, rest}:
+      list.app(rest, EApp{line, f, x}, line)
+
+def list.mk(+lit: Bool, +ys: List<&2, Expr>, +line: U32) -> Expr:
+  match lit:
+    case True{}:
+      EList{ys}
+    case False{}:
+      list.app(ys, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ys))}, line)
+
+def list.close(+line: U32, +ys: List<&2, Expr>) -> Expr:
+  list.mk(lits.p(ys), ys, line)
+
+def list.one.k(+one: Bool, k: Expr) -> Maybe<&2, Expr>:
+  match one:
+    case True{}:
+      Some{k}
+    case False{}:
+      None{}
+
+# a one-member list's constructor: its member; else none
+def list.one.f(f: Expr, k: Expr) -> Maybe<&2, Expr>:
+  match f:
+    case EBuiltin{+op, +need}:
+      list.one.k(Bool.and(U32.is_eq(op, 13), U32.is_eq(need, 1)), k)
+    case _:
+      None{}
+
+# an index's bracket of a constructor: its one member, or the refusal a
+# bracket of more members than one gets (glam/desugar.bend refuses a
+# list there)
+def index.app(+line: U32, x: Expr, m: Maybe<&2, Expr>) -> Expr:
+  match m:
+    case Some{k}:
+      EIndex{line, x, k}
+    case None{}:
+      EIndex{line, x, EList{Nil{}}}
+
 # an index's bracket: one key, or the bracket itself, which desugaring
 # refuses
 def index(+line: U32, x: Expr, e: Expr) -> Expr:
@@ -460,6 +526,8 @@ def index(+line: U32, x: Expr, e: Expr) -> Expr:
               EIndex{line, x, EList{Con{k, rest}}}
         case Nil{}:
           EIndex{line, x, EList{Nil{}}}
+    case EApp{+l, f, k}:
+      index.app(line, x, list.one.f(f, k))
     case _:
       EIndex{line, x, e}
 
@@ -546,7 +614,7 @@ def want.close.list(+sq: Bool, +sep: U32, xs: List<&2, Expr>, rest: List<&2, Fr>
     case True{} 1:
       fail(line, "a list holds an empty member between separators")
     case True{} _:
-      MHave{rest, EList{List.reverse(&2, Expr, xs)}}
+      MHave{rest, list.close(line, List.reverse(&2, Expr, xs))}
 
 def want.close.paren(+round: Bool, +line: U32, +b: U32) -> Pm:
   match round:
@@ -860,7 +928,7 @@ def have.comma(r: Rd, +line: U32) -> Pm:
 def have.close.list(+sq: Bool, xs: List<&2, Expr>, e: Expr, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match sq:
     case True{}:
-      MHave{rest, EList{List.reverse(&2, Expr, Con{e, xs})}}
+      MHave{rest, list.close(line, List.reverse(&2, Expr, Con{e, xs}))}
     case False{}:
       mismatch(line, "]", b)
 
@@ -1078,6 +1146,8 @@ def key_of(e: Expr) -> Maybe<&2, Expr>:
               None{}
         case Nil{}:
           None{}
+    case EApp{+l, f, k}:
+      list.one.f(f, k)
     case _:
       None{}
 

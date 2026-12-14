@@ -371,7 +371,8 @@ named, and marked there when a rung is built.
    lowered, `list.head` and `list.pure` as builtins. The first effect
    steps measured, against the Rust bootstrap's "376 K instructions a
    `.r ()` step".
-10. `ladder-numbers` — `hello_arith.g`, `hello_floor.g`: `0x48`, `1_00`,
+10. `ladder-numbers` — built 2026-12-14 for `hello_arith.g`, `hello_floor.g`
+   passing to `ladder-imports` with `'std` — `hello_arith.g`, `hello_floor.g`: `0x48`, `1_00`,
    `1.08e2`, `216 / 2`, `_0b1`, `std.math.floor 13.9`. Exact rationals
    enter here (`netdata-numbers`), last, since every earlier rung stands
    on `U32`; and lists whose members are computed (`[1_00 + 1]`), which
@@ -532,12 +533,33 @@ named, and marked there when a rung is built.
      Not yet: a list's computed members (`.lists`); `++` met by a number
      says "a builtin met a number", the placeholder ops' message, which
      three proof lemmas pin.
-   - `ladder-numbers.lists` — planned — a list whose members are
+   - `ladder-numbers.lists` — built 2026-12-14 — a list whose members are
      computed (`[1_00 + 1]`): a list constructor, lists of literals
-     still one data node.
-   - `ladder-numbers.arith` — planned — `hello_arith.g` on the ladder;
+     still one data node. Built: a builtin of as many arguments as the
+     list has members, op 13, answering the list of them
+     (spike/val.bend's `lst.bk`, `lst.lk`, after the numbers' ops in the
+     dispatch; the last member stored as it arrives, as a tag stores its
+     value); glam/parse.bend applies it to the members where a list
+     closes with one computed, a list of literals alone staying
+     `EList`, so that desugaring, whose one recursion cannot walk a
+     list of members, walks the applications. A bracket read as one key
+     sees through the constructor of one member as through a list of
+     one: an index's (`d.[1 + 2]`) and a tag's (`{ [q]: v }`); an
+     index's bracket of more computed keys than one keeps its refusal
+     (`index_computed_keys.g`). The laws `builtin_last_agrees` and
+     `apply_keeps_clean` each one step more, by computation (a list is
+     clean, `clean` reading a function's collected arguments alone).
+     Samples: `hello_list_computed.g` (a name, an application, a sum, a
+     lambda's result), alike in the five modes. Cost: 0.3% past the
+     probe on `hello_list` over `.ops`, the literal check at each close.
+     Not built: a long computed list collects its members one append
+     each, quadratic in its length (`fun.go`'s `List.append`), to be
+     measured when a workload has one.
+   - `ladder-numbers.arith` — built 2026-12-14 — `hello_arith.g` on the ladder;
      `hello_floor.g` and `hello_mod.g` wait for `'std`
-     (`ladder-imports`).
+     (`ladder-imports`). Built: `hello_arith.g` on the ladder, alike in
+     the five modes; with it `div_by_zero.g`, its `.expect` in the
+     ladder's form, the bootstrap's wording kept (`.ops`).
 11. `ladder-invalid` — `samples/invalid/` with their `.expect` lines:
     diagnostics by severity, line and substrings, from the parser first.
     Not a rung of its own in time: each rung above takes the invalid

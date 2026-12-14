@@ -1,2 +1,2 @@
 # Required stderr substrings for runtime evaluation failure.
-error: divide builtin cannot divide by zero
+error|0|divide builtin cannot divide by zero
