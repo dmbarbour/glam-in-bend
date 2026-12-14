@@ -105,3 +105,5 @@ ladder-syntax.paths samples/hello/hello_path_expr.g
 ladder-syntax.paths samples/hello/hello_path_keys.g
 ladder-syntax.paths samples/invalid/eval/path_not_dict.g
 ladder-syntax.paths samples/invalid/eval/path_keys_not_list.g
+ladder-syntax.texts samples/hello/hello_multiline_text.g
+ladder-syntax.texts samples/invalid/syntax/multiline_text.g

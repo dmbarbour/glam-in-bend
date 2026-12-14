@@ -706,6 +706,22 @@ named, and marked there when a rung is built.
       induction on the keys. On the ladder: `hello_path_expr.g`,
       `hello_path_keys.g`, alike in four modes; `path_not_dict.g`,
       `path_keys_not_list.g`.
+    - `ladder-syntax.texts` — built 2026-12-14 — multi-line texts
+      (docs/Syntax.md, Embedded Texts): `"""` and a line's end open one;
+      each line `"` and a line's end, an empty content line, or `"`, one
+      space and its content, raw; blank and `#` lines erased; `"""`
+      closes it; lines joined with LF, none at the end, CR dropped
+      (glam/lex.bend's block modes, 7 to 15, reached only inside one, the
+      opener known at the newline that leaves `"""`'s third quote open,
+      off the common path). A content line's `"` with no space, or a line
+      neither content, comment nor close, a marker token the parser names
+      ("multiline text content requires one separator space after `"`").
+      On the ladder: `hello_multiline_text.g`, alike in four modes, and
+      `multiline_text.g`; CRLF, `#` within content and empty content
+      lines tried by hand. Cost: `hello_text.g` 9.1% past the probe in
+      the default build but 0.4% less with every function forced inline,
+      the lexer's segments unmoved (`sharing.py compare`): clang inlining
+      the byte loop otherwise, no work added; noted, not chased.
 13. `ladder-executable` — `samples/executable/hello_x86_64_linux/hello.g`
     (45 lines): direct-style assembly as effects to an ELF. The capstone,
     and the first assembly workload.

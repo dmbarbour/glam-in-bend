@@ -832,6 +832,17 @@ def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, s: List<&2, U32
     case _:
       fail(line, "expected an expression before " ++ str(s))
 
+# a byte no token reads, named; a multi-line text's fault, where the
+# lexer marked one (glam/lex.bend's text_mark)
+def other.msg(+b: U32) -> String:
+  match b:
+    case 4294967294:
+      "multiline text content requires one separator space after `\"`"
+    case 4294967293:
+      "a multiline text's line is `\"` and its content, a `#` comment, or the closing `\"\"\"`"
+    case _:
+      "unexpected character " ++ str([b])
+
 # an operand wanted
 def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
   match t:
@@ -850,7 +861,7 @@ def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
     case L.TDot{+l, +c}:
       fail(l, "expected an expression, found .")
     case L.TOther{+l, +c, +b}:
-      fail(l, "unexpected character " ++ str([b]))
+      fail(l, other.msg(b))
     case L.TLay{+l, +c, +k}:
       fail(l, "expected an expression")
 
@@ -1303,7 +1314,7 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
     case L.TEq{+l, +c}:
       have.eq(st, l)
     case L.TOther{+l, +c, +b}:
-      fail(l, "unexpected character " ++ str([b]))
+      fail(l, other.msg(b))
     case L.TLay{+l, +c, +k}:
       bind_end(reduce(st, e), k, l)
 

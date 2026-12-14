@@ -7,7 +7,7 @@ import Base
 # continuation lines are indented, docs/Syntax.md, Toplevel Structure).
 # Comments, `#` to the end of the line, and blanks are dropped. Texts are
 # raw: the bytes between two quotes, no escapes (Embedded Texts); a `"""`
-# block is not lexed yet. A run of operator symbols is one operator, `++`,
+# block, multi-line, is lexed as one text (Multi-line texts, below). A run of operator symbols is one operator, `++`,
 # `:=`, `|>`, a lone `=` being the definition's sign; brackets, commas and
 # semicolons are tokens of one byte. A byte past ASCII is kept where it stands, in a
 # text or a comment, and the line of the first one is reported beside
@@ -272,13 +272,142 @@ def in_op(+more: Bool, +jl: Bool, +b: U32, +line: U32, +col: U32, +at: U32, acc:
     case False{}:
       plain(False{}, b, line, col, Con{op_tok(line, at, List.reverse(&2, U32, acc), jl), toks}, na)
 
+# Multi-line texts (docs/Syntax.md, Embedded Texts): `"""` and a line's
+# end open one, lexed first as an empty text and a text the line's end
+# leaves open, which is where the opener is known; each line after it is
+# indentation, then `"` and a line's end (an empty content line) or one
+# space and the content, raw; blank and `#` lines erased; `"""` closes
+# it. Content lines joined with LF, none added at the end, CR dropped.
+# Its modes, reached only within one: 7 and 8 a line's start (8 once a
+# content line is read), 9 and 10 just past a line's `"` (10 likewise),
+# 11 in content, 12 and 13 in a comment line, 14 and 15 past `""` at a
+# line's start. A malformed line a marker token (text_mark) for the
+# parser to report, the rest of its line a comment and the text left.
+
+# the bytes marker tokens hold, no byte the lexer reads: a content line's
+# `"` with no space after it; a line neither content, comment nor close
+def text_mark.sep() -> U32:
+  4294967294
+
+def text_mark.line() -> U32:
+  4294967293
+
+def text.bad(+mark: U32, +line: U32, +col: U32, toks: List<&2, Tok>, +na: U32) -> St:
+  St{line, (col + 1 : U32), 3, 0, Nil{}, Con{TOther{line, col, mark}, toks}, na}
+
+# a content line begun: LF before it where one was read before
+def text.lf(+more: Bool, acc: List<&2, U32>) -> List<&2, U32>:
+  match more:
+    case True{}:
+      Con{10, acc}
+    case False{}:
+      acc
+
+# a line's start: blank, its `"`, a comment's `#`, or a fault
+def block.start(+m: U32, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match b:
+    case 10:
+      St{(line + 1 : U32), 0, m, at, acc, toks, na}
+    case 32:
+      St{line, (col + 1 : U32), m, at, acc, toks, na}
+    case 13:
+      St{line, (col + 1 : U32), m, at, acc, toks, na}
+    case 34:
+      St{line, (col + 1 : U32), (m + 2 : U32), at, acc, toks, na}
+    case 35:
+      St{line, (col + 1 : U32), (m + 5 : U32), at, acc, toks, na}
+    case _:
+      text.bad(text_mark.line(), line, col, toks, na)
+
+# past a line's `"`: one space, content; a line's end, an empty content
+# line; `"`, perhaps the close
+def block.prefix(+m: U32, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match b:
+    case 32:
+      St{line, (col + 1 : U32), 11, at, text.lf(U32.is_eq(m, 10), acc), toks, na}
+    case 10:
+      St{(line + 1 : U32), 0, 8, at, text.lf(U32.is_eq(m, 10), acc), toks, na}
+    case 34:
+      St{line, (col + 1 : U32), (m + 5 : U32), at, acc, toks, na}
+    case _:
+      text.bad(text_mark.sep(), line, col, toks, na)
+
+def block.content(+b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match b:
+    case 10:
+      St{(line + 1 : U32), 0, 8, at, acc, toks, na}
+    case 13:
+      St{line, (col + 1 : U32), 11, at, acc, toks, na}
+    case _:
+      St{line, (col + 1 : U32), 11, at, Con{b, acc}, toks, na_first(na, b, line)}
+
+def block.comment(+m: U32, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match b:
+    case 10:
+      St{(line + 1 : U32), 0, (m - 5 : U32), at, acc, toks, na}
+    case _:
+      St{line, (col + 1 : U32), m, at, acc, toks, na_first(na, b, line)}
+
+def block.close(+b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match b:
+    case 34:
+      St{line, (col + 1 : U32), 6, 0, Nil{}, Con{TText{line, at, List.reverse(&2, U32, acc)}, toks}, na}
+    case _:
+      text.bad(text_mark.line(), line, col, toks, na)
+
+def in_block(+m: U32, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
+  match m:
+    case 7:
+      block.start(m, b, line, col, at, acc, toks, na)
+    case 8:
+      block.start(m, b, line, col, at, acc, toks, na)
+    case 9:
+      block.prefix(m, b, line, col, at, acc, toks, na)
+    case 10:
+      block.prefix(m, b, line, col, at, acc, toks, na)
+    case 11:
+      block.content(b, line, col, at, acc, toks, na)
+    case 12:
+      block.comment(m, b, line, col, at, acc, toks, na)
+    case 13:
+      block.comment(m, b, line, col, at, acc, toks, na)
+    case _:
+      block.close(b, line, col, at, acc, toks, na)
+
+def text.open3(+ok: Bool, +b: U32, +line: U32, +col: U32, +at: U32, rest: List<&2, Tok>, toks: List<&2, Tok>, +na: U32) -> St:
+  match ok:
+    case True{}:
+      St{(line + 1 : U32), 0, 7, (at - 2 : U32), Nil{}, rest, na}
+    case False{}:
+      plain(False{}, b, line, col, Con{TOpen{line, at}, toks}, na)
+
+# a line's end in a text: `"""` before it, an empty text joint to this
+# one, opens a multi-line text; else the text is left open
+def text.nl.k(+blank: Bool, +b: U32, +line: U32, +col: U32, +at: U32, toks: List<&2, Tok>, +na: U32) -> St:
+  match blank toks:
+    case True{} Con{TText{+l, +c, +s}, +rest}:
+      text.open3(Bool.and(List.is_empty(&2, U32, s), Bool.and(U32.is_eq(l, line), U32.is_eq((c + 2 : U32), at))), b, line, col, at, rest, Con{TText{l, c, s}, rest}, na)
+    case _ _:
+      plain(False{}, b, line, col, Con{TOpen{line, at}, toks}, na)
+
+# nothing in the text, or a CR alone (a line ended CRLF)
+def text.blank(acc: List<&2, U32>) -> Bool:
+  match acc:
+    case Nil{}:
+      True{}
+    case Con{+c, rest}:
+      Bool.and(U32.is_eq(c, 13), List.is_empty(&2, U32, rest))
+
+def text.nl(acc: List<&2, U32>, +b: U32, +line: U32, +col: U32, +at: U32, toks: List<&2, Tok>, +na: U32) -> St:
+  text.nl.k(text.blank(acc), b, line, col, at, toks, na)
+
 # a byte in a text: its close, a line's end leaving it open, or more of it
 def in_text(+close: Bool, +nl: Bool, +b: U32, +line: U32, +col: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>, +na: U32) -> St:
   match close nl:
     case True{} _:
       St{line, (col + 1 : U32), 6, 0, Nil{}, Con{TText{line, at, List.reverse(&2, U32, acc)}, toks}, na}
     case False{} True{}:
-      plain(False{}, b, line, col, Con{TOpen{line, at}, toks}, na)
+      text.nl(acc, b, line, col, at, toks, na)
     case False{} False{}:
       St{line, (col + 1 : U32), 2, at, Con{b, acc}, toks, na_first(na, b, line)}
 
@@ -306,8 +435,10 @@ def byte(st: St, +b: U32) -> St:
           in_comment(U32.is_eq(b, 10), b, line, col, toks, na)
         case 4:
           in_op(is_sym(b), True{}, b, line, col, at, acc, toks, na)
-        case _:
+        case 5:
           in_op(is_sym(b), False{}, b, line, col, at, acc, toks, na)
+        case _:
+          in_block(mode, b, line, col, at, acc, toks, na)
 
 # The decimal point (docs/Syntax.md, Numbers): a word joint to a `.`
 # joint to a number's word before it joins them, the point within,
@@ -371,8 +502,14 @@ def fin.toks(+mode: U32, +line: U32, +at: U32, acc: List<&2, U32>, toks: List<&2
       Con{op_tok(line, at, List.reverse(&2, U32, acc), True{}), toks}
     case 5:
       Con{op_tok(line, at, List.reverse(&2, U32, acc), False{}), toks}
-    case _:
+    case 0:
       toks
+    case 3:
+      toks
+    case 6:
+      toks
+    case _:
+      Con{TOpen{line, at}, toks}
 
 # the end of the bytes: the tokens, still last first
 def finish(st: St) -> Lx:
