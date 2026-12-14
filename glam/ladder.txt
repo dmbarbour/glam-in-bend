@@ -80,3 +80,4 @@ ladder-numbers.lists samples/hello/hello_list_computed.g
 ladder-numbers.lists samples/invalid/syntax/index_computed_keys.g
 ladder-numbers.arith samples/hello/hello_arith.g
 ladder-numbers.arith samples/invalid/eval/div_by_zero.g
+cells-freeze.templates.apply.thunk.switch.closures.calls samples/hello/hello_closure_stored.g

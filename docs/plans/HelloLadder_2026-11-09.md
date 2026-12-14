@@ -771,6 +771,12 @@ named, and marked there when a rung is built.
       hand failed it at +35.7%, as meant. Left for a later slice: the
       sharing and growth families' and the cursor workloads' counts,
       which the ladder makes at sizes of its own.
+      Since 2026-12-14 (`cost-as-low-as-feasible`): a slip past the
+      baseline is recorded in the plan, where, when and why, judged
+      justified or given steps to repair it later, and the baseline then
+      moved in a commit of its own, a review not required. First so: the
+      Cells plan's `.thunk.switch.closures.calls`, `ladder-numbers`'
+      samples given their first baselines with it.
 
 ## Acceptance
 

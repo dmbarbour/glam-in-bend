@@ -7,7 +7,8 @@ language g0
 # takes its arguments as values; a lambda left in the net met the call's
 # operator and stuck, where the default runs, so such a value is lifted
 # as a binding group's argument is, a call and so a lazy value
-# (glam/values.bend's `bound`). `h` reduces to a lambda by no form of its
+# (glam/values.bend's `bound`); `g`'s lambda, which its binding group
+# returns, is lifted to a function value first (.closures.calls). `h` reduces to a lambda by no form of its
 # own, a lambda argument applied in a binding group's body, so that every
 # module value neither a value nor data by its form is lifted. In `greet`
 # the lambda's closed work, `(\a -> \b -> b) "?"`, reduces to a lambda
