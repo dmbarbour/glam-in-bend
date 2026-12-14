@@ -446,6 +446,31 @@ a list's choice handing out its branch without the member read's guard
 f = V.VFun{20, 1, [V.VList{[V.VNum{1}]}, V.VUnit{}]}
 x = V.VFun{9, 2, [V.VFree{0}]}
 
+=== anno_unknown_unguarded apply_keeps_clean
+an unknown annotation answering its target without the member read's
+guard
+--- val.bend
+    case False{} False{} False{}:
+      member(x)
++++
+    case False{} False{} False{}:
+      x
+>>> witness apply_keeps_clean
+f = V.VFun{21, 1, [V.VDict{[V.Ent{V.VList{[V.VNum{102}]}, V.VUnit{}}]}]}
+x = V.VFun{9, 2, [V.VFree{0}]}
+
+=== path_empty_unguarded apply_keeps_clean
+an empty path answering its value without the member read's guard
+--- val.bend
+    case Nil{}:
+      member(d)
++++
+    case Nil{}:
+      d
+>>> witness apply_keeps_clean
+f = V.VFun{22, 1, [V.VList{[]}]}
+x = V.VFun{9, 2, [V.VFree{0}]}
+
 === norm_nests_flat norm_keeps_clean
 normalizing a flat form into a builtin that collects a flat form
 --- val.bend

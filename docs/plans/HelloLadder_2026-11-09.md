@@ -435,13 +435,34 @@ named, and marked there when a rung is built.
      passes' copies, the rest the front end's passes over a definition:
      no one place (store run 428). Recorded, the repair planned
      (`ladder-imports.cost`).
+   - `ladder-imports.anno` — built 2026-12-14 — atoms and `std.anno`
+     (`hello_list_annotations.g`). An atom, `'name` (docs/Syntax.md,
+     Atoms), is one word: `'` begins a word and continues none
+     (glam/lex.bend's class), read as the dict of the text "name" to unit
+     (glam/parse.bend's `atom.w`; `'` before no name, a quoted path, a
+     diagnostic until quoted paths come); an import's `'std` is read from
+     the same word. `std.anno tag x` (spike/val.bend, op 21; the
+     bootstrap's annotation machine): `'array` and `'deque` ask a list,
+     `'binary` a list of byte integers, each answered as it is, glam's
+     representation its own for now; any other tag answers x, as an
+     unknown annotation does; its messages the bootstrap's. A step more
+     in each of `builtin_last_agrees` and `apply_keeps_clean`; a mutant
+     of the unknown tag's guard caught. On the ladder:
+     `hello_list_annotations.g` and the bootstrap's
+     `anno_binary_non_byte.g`, its `.expect` in the ladder's form. Cost
+     past the probe, with `.closers`: `hello_floor.g` 3.7% (one member
+     more in `'std`, its import's dict longer), `hello_list.g` 1.6% (the
+     grouping's closer check at every token), under 1% elsewhere. Not
+     yet: quoted paths (`'.foo`) and `.(list)` paths (`hello_path_expr.g`).
    - `ladder-imports.cost` — planned — a built-in module's definitions
      cost every program that imports it, used or not: about 0.93M
      instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
      Levers: drop the definitions nothing reaches from `asm.result` (or an
      object) before lowering, which every program's unused definitions
      would gain from too; or make the built-in modules' constant
-     definitions once, their templates kept.
+     definitions once, their templates kept. The maintainer
+     (2026-12-14): "We can decide later whether to cache built-in
+     imports."
 9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
@@ -626,8 +647,9 @@ named, and marked there when a rung is built.
      list of members, walks the applications. A bracket read as one key
      sees through the constructor of one member as through a list of
      one: an index's (`d.[1 + 2]`) and a tag's (`{ [q]: v }`); an
-     index's bracket of more computed keys than one keeps its refusal
-     (`index_computed_keys.g`). The laws `builtin_last_agrees` and
+     index's bracket of more computed keys than one kept its refusal
+     (`index_computed_keys.g`), which the paths' syntax makes a path
+     since (`ladder-syntax.paths`, the sample retired). The laws `builtin_last_agrees` and
      `apply_keeps_clean` each one step more, by computation (a list is
      clean, `clean` reading a function's collected arguments alone).
      Samples: `hello_list_computed.g` (a name, an application, a sum, a
@@ -653,6 +675,53 @@ named, and marked there when a rung is built.
 12. `ladder-syntax` — `samples/syntax/`: the forms the hello samples do
     not reach (patterns, `match`, conditionals, layouts, recursive `do`),
     parsed, and lowered where a hello sample needs none.
+    - `ladder-syntax.closers` — built 2026-12-14 — the terminal-closer
+      rule (docs/Syntax.md, Toplevel Structure): a line of closing
+      delimiters at a declaration's boundary column continues the
+      declaration (`hello_indexed.g`, its dict's `}` at column 0); any
+      token but a closer after it, on its line or a later indented one,
+      an error at the closer's line, "expression continues after a
+      boundary-aligned closing delimiter", in an object's body relative
+      to its members' column (glam/parse.bend's `groups.step`, a marker
+      group the declaration and member parsers report). On the ladder:
+      `hello_indexed.g`, alike in four modes, and
+      `dedented_closer_suffix.g`.
+    - `ladder-syntax.tuples` — built 2026-12-14 — tuples (docs/Syntax.md,
+      Tuples): a comma in an open `(` makes it a tuple, `(,)`, `(a,)`,
+      `(,a,b,)`, read as `tuple:[...]`, the tag of the list of its
+      members, built as any list is (a constructor where a member is
+      computed); an empty member between commas, a mismatched or an
+      unclosed `)` diagnostics (glam/parse.bend's `FTup`). On the ladder:
+      `hello_tuple.g` (`std.list.head message.tuple`), by default and
+      refrozen, and `tuple_forms.g`.
+    - `ladder-syntax.paths` — built 2026-12-14 — paths of keys
+      (docs/Syntax.md, Paths): `e.(keys)`, its keys a list computed, and
+      `e.[k1, k2]`, the literal list's form, `e.[]` e itself, each key a
+      field's read of what the last gave (spike/val.bend's op 22, `path.m`,
+      a fault kept as it came, no key the value guarded as a member read
+      is); one key in brackets an index as before. Until now a bracket of
+      more keys than one was refused, its sample (`index_computed_keys.g`)
+      pinning what the syntax does not say, retired. A step more in each
+      of `builtin_last_agrees` and `apply_keeps_clean`, `path_go_ok` by
+      induction on the keys. On the ladder: `hello_path_expr.g`,
+      `hello_path_keys.g`, alike in four modes; `path_not_dict.g`,
+      `path_keys_not_list.g`.
+    - `ladder-syntax.texts` — built 2026-12-14 — multi-line texts
+      (docs/Syntax.md, Embedded Texts): `"""` and a line's end open one;
+      each line `"` and a line's end, an empty content line, or `"`, one
+      space and its content, raw; blank and `#` lines erased; `"""`
+      closes it; lines joined with LF, none at the end, CR dropped
+      (glam/lex.bend's block modes, 7 to 15, reached only inside one, the
+      opener known at the newline that leaves `"""`'s third quote open,
+      off the common path). A content line's `"` with no space, or a line
+      neither content, comment nor close, a marker token the parser names
+      ("multiline text content requires one separator space after `"`").
+      On the ladder: `hello_multiline_text.g`, alike in four modes, and
+      `multiline_text.g`; CRLF, `#` within content and empty content
+      lines tried by hand. Cost: `hello_text.g` 9.1% past the probe in
+      the default build but 0.4% less with every function forced inline,
+      the lexer's segments unmoved (`sharing.py compare`): clang inlining
+      the byte loop otherwise, no work added; noted, not chased.
 13. `ladder-executable` — `samples/executable/hello_x86_64_linux/hello.g`
     (45 lines): direct-style assembly as effects to an ELF. The capstone,
     and the first assembly workload.

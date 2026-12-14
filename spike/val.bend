@@ -117,6 +117,10 @@ def bname(+op: U32) -> String:
       "list tail"
     case 20:
       "a list's choice"
+    case 21:
+      "an annotation"
+    case 22:
+      "a path's read"
     case 8:
       "a call"
     case _:
@@ -689,7 +693,8 @@ def nums.l(+op: U32, args: List<&2, Val>, x: Val) -> Val:
 # member stored as it arrives, as a tag stores its value.
 # 'std's builtins (glam/std.bend; the Rust bootstrap's semantics and
 # messages): 14 floor, 15 mod, 16 slice, 17 len, 18 head, 19 tail, and
-# 20 a list's choice, map's (glam/parse.bend; std-from-primitives), each on all its
+# 20 a list's choice, map's (glam/parse.bend; std-from-primitives), 21
+# an annotation, `std.anno`, each on all its
 # arguments, the last appended where it arrives alone, so that
 # builtin_last agrees by computation
 def std.floor(m: Maybe<&2, N.Nr>) -> Val:
@@ -825,16 +830,118 @@ def std.one(+op: U32, args: List<&2, Val>) -> Val:
     case Nil{}:
       nocase(op)
 
-def std.two(args: List<&2, Val>) -> Val:
+# An annotation, `std.anno tag x` (the bootstrap's annotation machine):
+# `'array` and `'deque` ask a list, `'binary` a list of byte integers,
+# each answered as it is (a representation's hint, the representation
+# glam's own for now); any other tag x itself, as an unknown annotation is
+def anno.byte(+ok: Bool, +x: U32) -> Maybe<&2, String>:
+  match ok:
+    case True{}:
+      None{}
+    case False{}:
+      Some{"`binary` annotation cannot encode number `" ++ N.gshow(N.NSmall{x}) ++ "` as a byte"}
+
+def anno.or(a: Maybe<&2, String>, b: Maybe<&2, String>) -> Maybe<&2, String>:
+  match a:
+    case Some{m}:
+      Some{m}
+    case None{}:
+      b
+
+# a binary's first fault, a member no byte; none
+def anno.bin(ys: List<&2, Val>) -> Maybe<&2, String>:
+  match ys:
+    case Con{y, rest}:
+      match y:
+        case VNum{+x}:
+          anno.or(anno.byte(U32.is_lt(x, 256), x), anno.bin(rest))
+        case VRat{r}:
+          Some{"`binary` annotation cannot encode number `" ++ N.gshow(N.NBig{r}) ++ "` as a byte"}
+        case _:
+          Some{"`binary` annotation requires list items to be byte integers"}
+    case Nil{}:
+      None{}
+
+def anno.bin.r(m: Maybe<&2, String>, ys: List<&2, Val>) -> Val:
+  match m:
+    case Some{msg}:
+      err(msg)
+    case None{}:
+      VList{ys}
+
+def anno.binary(x: Val) -> Val:
+  match x:
+    case VList{+ys}:
+      anno.bin.r(anno.bin(ys), ys)
+    case _:
+      err("`binary` annotation requires a list or binary target")
+
+def anno.list(name: String, x: Val) -> Val:
+  match x:
+    case VList{ys}:
+      VList{ys}
+    case _:
+      err("`" ++ name ++ "` annotation requires a list or binary target")
+
+def anno.k(+bin: Bool, +arr: Bool, +deq: Bool, x: Val) -> Val:
+  match bin arr deq:
+    case True{} _ _:
+      anno.binary(x)
+    case False{} True{} _:
+      anno.list("array", x)
+    case False{} False{} True{}:
+      anno.list("deque", x)
+    case False{} False{} False{}:
+      member(x)
+
+def anno(+tag: Val, x: Val) -> Val:
+  anno.k(veq(tag, atom([98, 105, 110, 97, 114, 121])), veq(tag, atom([97, 114, 114, 97, 121])), veq(tag, atom([100, 101, 113, 117, 101])), x)
+
+# A path read, `e.(keys)` and `e.[k1, k2]` (docs/Syntax.md, Paths; op
+# 22, glam/parse.bend's): each key a field's read of what the last gave,
+# a fault kept as it came; no key, the value itself
+def path.step(k: Val, d: Val) -> Val:
+  match d:
+    case VDict{es}:
+      dfind(es, k)
+    case VErr{e}:
+      VErr{e}
+    case _:
+      err("a path's key read from what is no dict")
+
+def path.go(ks: List<&2, Val>, d: Val) -> Val:
+  match ks:
+    case Con{k, rest}:
+      path.go(rest, path.step(k, d))
+    case Nil{}:
+      member(d)
+
+def path.m(keys: Val, d: Val) -> Val:
+  match keys:
+    case VList{ks}:
+      path.go(ks, d)
+    case _:
+      err("a path's keys are a list")
+
+def std.two.k(+md: Bool, +an: Bool, a: Val, c: Val) -> Val:
+  match md an:
+    case True{} _:
+      std.mod.m(nr(a), nr(c))
+    case False{} True{}:
+      anno(a, c)
+    case False{} False{}:
+      path.m(a, c)
+
+def std.two(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
       match t:
         case Con{c, u}:
-          std.mod.m(nr(a), nr(c))
+          std.two.k(U32.is_eq(op, 15), U32.is_eq(op, 21), a, c)
         case Nil{}:
-          nocase(15)
+          nocase(op)
     case Nil{}:
-      nocase(15)
+      nocase(op)
 
 def std.three.k(+sl: Bool, a: Val, c: Val, d: Val) -> Val:
   match sl:
@@ -861,14 +968,14 @@ def std.three(+op: U32, args: List<&2, Val>) -> Val:
 def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match md three:
     case True{} _:
-      std.two(args)
+      std.two(op, args)
     case False{} True{}:
       std.three(op, args)
     case False{} False{}:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
+  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -885,7 +992,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 20))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 22))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

@@ -1,2 +1,2 @@
 # Required stderr substrings for runtime evaluation failure.
-error: `binary` annotation cannot encode number `300` as a byte
+error|0|`binary` annotation cannot encode number `300` as a byte

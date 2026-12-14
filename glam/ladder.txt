@@ -77,7 +77,6 @@ ladder-numbers.ops samples/invalid/syntax/operator_mix.g
 ladder-numbers.ops samples/invalid/eval/arith_div_zero.g
 ladder-numbers.ops samples/invalid/eval/arith_not_number.g
 ladder-numbers.lists samples/hello/hello_list_computed.g
-ladder-numbers.lists samples/invalid/syntax/index_computed_keys.g
 ladder-numbers.arith samples/hello/hello_arith.g
 ladder-numbers.arith samples/invalid/eval/div_by_zero.g
 cells-freeze.templates.apply.thunk.switch.closures.calls samples/hello/hello_closure_stored.g
@@ -96,3 +95,15 @@ ladder-imports.numbers samples/invalid/syntax/import_collision.g
 ladder-imports.map samples/hello/hello_map.g
 ladder-imports.map samples/hello/hello_std.g
 ladder-imports.map samples/hello/hello_map_closure.g
+ladder-imports.anno samples/hello/hello_list_annotations.g
+ladder-imports.anno samples/invalid/eval/anno_binary_non_byte.g
+ladder-syntax.closers samples/hello/hello_indexed.g
+ladder-syntax.closers samples/invalid/syntax/dedented_closer_suffix.g
+ladder-syntax.tuples samples/hello/hello_tuple.g
+ladder-syntax.tuples samples/invalid/syntax/tuple_forms.g
+ladder-syntax.paths samples/hello/hello_path_expr.g
+ladder-syntax.paths samples/hello/hello_path_keys.g
+ladder-syntax.paths samples/invalid/eval/path_not_dict.g
+ladder-syntax.paths samples/invalid/eval/path_keys_not_list.g
+ladder-syntax.texts samples/hello/hello_multiline_text.g
+ladder-syntax.texts samples/invalid/syntax/multiline_text.g
