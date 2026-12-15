@@ -974,6 +974,10 @@ def apply_fld() -> U32:
 # operator stopping at a call's marker for the core to make the call a
 # cell; only the operator taking a function value's last value, of field
 # 9, collects a call's marker unforced, the call it completes holding it.
+# The tag taking its payload, the value a dict's member holds, has the
+# field too (the Cells plan's cells-lazy-data.payload; dict-members-lazy):
+# it collects a handle unforced and stops at a call for the core to make
+# it a cell, so that a member is forced only where it is read.
 # So no value holds a call but a call's own marker, and no operator's
 # payload holds one: values that held calls were copied by every rule and
 # serve that copies a payload, each taught to stop after the fact (the
@@ -995,15 +999,24 @@ def entry_fld.a(+ap: Bool, +last: Bool) -> U32:
     case False{} _:
       0
 
+# the tag taking its payload a more entry, else as entry_fld.a decides
+def entry_fld.t(+tag: Bool, +op: U32, +need: U32) -> U32:
+  match tag:
+    case True{}:
+      more_fld()
+    case False{}:
+      entry_fld.a(U32.is_eq(op, 8), U32.is_eq(need, 1))
+
 def entry_fld.k(+mk: Bool, +op: U32, +need: U32) -> U32:
   match mk:
     case True{}:
       marker_fld()
     case False{}:
-      entry_fld.a(U32.is_eq(op, 8), U32.is_eq(need, 1))
+      entry_fld.t(U32.is_eq(op, 7) && U32.is_eq(need, 1), op, need)
 
 # the field of a builtin held as an entry: 0, but a call's marker's, a
-# function value's taking its last value, and one's short of more
+# function value's taking its last value, one's short of more, and the
+# tag's taking its payload (more's)
 def entry_fld(+op: U32, +need: U32) -> U32:
   entry_fld.k(is_marker(op, need), op, need)
 

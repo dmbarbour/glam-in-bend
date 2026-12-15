@@ -21,6 +21,7 @@
 import Base
 import ./CALL_LAWS.bend as Laws
 import ./kprim.bend as P
+import ../vendor/bend-mathlib-full/bool.bend as MB
 
 def Laws.call_args_unforced(ha, hb, hk, hf):
   %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == False{} : Bool}
@@ -33,6 +34,20 @@ def Laws.more_stops_at_calls(ha, hb, hk, hf, hr, hm, hc):
   %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && U32.is_eq(P.fld(hb), P.marker_fld())) == True{} : Bool}
   %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && U32.is_eq(P.fld(hb), P.marker_fld())) == True{} : Bool}
   %Equal.sym(U32, P.fld(hb), P.marker_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && U32.is_eq(_, P.marker_fld())) == True{} : Bool}
+  {==}
+
+def Laws.more_takes_values_unforced(ha, hb, hk, hf, hc):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == False{} : Bool}
+  %Equal.sym(U32, P.fld(ha), P.more_fld(), hf) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && U32.is_eq(_, P.apply_fld()), U32.is_eq(9, 9) && U32.is_eq(_, P.more_fld()), U32.is_eq(9, 10), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.fld(hb), P.marker_fld()), False{}, hc) : {(P.table_data(hb) && _) == False{} : Bool}
+  MB.and_false(P.table_data(hb))
+
+def Laws.tag_payload_entry(need, hn):
+  %Equal.sym(U32, need, 1, hn) : {P.entry_fld(7, _) == P.more_fld() : U32}
+  {==}
+
+def Laws.tag_key_strict(need, h1):
+  %Equal.sym(Bool, U32.is_eq(need, 1), False{}, h1) : {P.entry_fld.t(U32.is_eq(7, 7) && _, 7, need) == 0 : U32}
   {==}
 
 def Laws.apply_entry(need, hn):

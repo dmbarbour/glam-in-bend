@@ -108,3 +108,5 @@ ladder-syntax.paths samples/invalid/eval/path_keys_not_list.g
 ladder-syntax.texts samples/hello/hello_multiline_text.g
 ladder-syntax.texts samples/invalid/syntax/multiline_text.g
 cells-freeze.templates.apply.thunk.switch.closures.flow samples/hello/hello_closure_flow.g
+cells-lazy-data.payload samples/hello/hello_lazy_member.g
+cells-lazy-data.payload samples/hello/hello_dict_knot.g

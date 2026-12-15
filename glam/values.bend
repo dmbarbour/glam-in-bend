@@ -191,10 +191,23 @@ def es.name(+x: List<&2, U32>, +path: List<&2, List<&2, U32>>) -> Es:
     case Nil{}:
       Es{False{}, False{}}
 
+# the tag applied to its key, its payload next: a dict's member, which
+# the tag collects lazily (cells-lazy-data.payload)
+def tag_head(+f: G.Expr) -> Bool:
+  match f:
+    case G.EApp{+l, +g, +k}:
+      match g:
+        case G.EBuiltin{+op, +need}:
+          U32.is_eq(op, 7)
+        case _:
+          False{}
+    case _:
+      False{}
+
 def uses(+x: List<&2, U32>, +e: G.Expr) -> Es:
   match e:
     case G.EApp{+l, +f, +a}:
-      es.app(Bool.not(builtin_head(f)), uses(x, f), uses(x, a))
+      es.app(Bool.not(builtin_head(f)) || tag_head(f), uses(x, f), uses(x, a))
     case G.EName{+l, +path}:
       es.name(x, path)
     case G.ELam{+l, +y, +body}:
@@ -285,15 +298,41 @@ def bound.short(+lam: Bool, +f: G.Expr, +n: U32) -> Bool:
     case _ _:
       False{}
 
+# A dict made by its literal, a union's or a tag's spine: as a member it is
+# built with its dict, its own members lazy in turn, so that a builtin
+# walking nested data (the path read) meets dicts, not handles, until
+# such a builtin can stop at a handle for the core to force
+# (cells-lazy-data.walkers); a stopgap
+def dict_head(+e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      dict_head(f)
+    case G.EBuiltin{+op, +need}:
+      U32.is_eq(op, 6) || U32.is_eq(op, 7)
+    case _:
+      False{}
+
+def dict_form(+e: G.Expr) -> Bool:
+  match e:
+    case G.EDict{+l, ms}:
+      True{}
+    case G.ETag{+l, k, v}:
+      True{}
+    case _:
+      dict_head(e)
+
+# a builtin's argument lifted where it is a lambda, which no builtin takes
+# as data, or where it is a dict's member and no value
+# (cells-lazy-data.payload: the tag collects it lazily, a call made a
+# cell, so that the member is a lazy value; dict-members-lazy), but a
+# dict made by its literal
 def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
   match builtin:
     case True{}:
-      is_lam(x)
+      is_lam(x) || (tag_head(f) && Bool.not(is_value(x, fns, locals)) && Bool.not(dict_form(x)))
     case False{}:
       Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.short(is_lam(x), f, lam_arity(x)))
 
-# a builtin's argument lifted only where it is a lambda, which no builtin
-# takes as data
 def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
   lifts.k(builtin_head(f), f, x, fns, locals, m)
 
