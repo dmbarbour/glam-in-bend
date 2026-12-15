@@ -1,0 +1,1 @@
+error|10|`b` needs itself|recursive module values are not supported yet

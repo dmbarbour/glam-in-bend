@@ -809,13 +809,31 @@ def comp.k(+keep: Bool, +m: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> Lis
     case False{}:
       rest
 
-# n's component among us: n, and the names n reaches (rn) that reach n
-def comp.of(us: List<&2, List<&2, U32>>, +n: List<&2, U32>, +rn: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
-  match us:
+# the others of a cyclic name's component: those of rn, the names n
+# reaches, that reach n; looked for only within rn, a name outside every
+# cycle never asked (cells-lazy-data.premerge: a reach for every pair cost
+# a cyclic group of n bindings n^3)
+def comp.of(rn: List<&2, List<&2, U32>>, +n: List<&2, U32>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
+  match rn:
     case Nil{}:
       Nil{}
     case Con{+m, rest}:
-      comp.k(G.bytes_eq(m, n) || (has(m, rn) && has(n, reach.n(m, k, nd))), m, comp.of(rest, n, rn, k, nd))
+      comp.k(Bool.not(G.bytes_eq(m, n)) && has(n, reach.n(m, k, nd)), m, comp.of(rest, n, k, nd))
+
+# n's component: n alone where n reaches not itself, else n and the
+# names it reaches that reach it
+def comp.c(+cyc: Bool, +n: List<&2, U32>, rn: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> Cm:
+  match cyc:
+    case True{}:
+      Cm{Con{n, comp.of(rn, n, k, nd)}, True{}}
+    case False{}:
+      Cm{[n], False{}}
+
+# rn holds a name as often as a need names it (fv), so it is taken once
+# each, or a component would hold a member twice (seed 12295 of the
+# lazy corpus, its knot's dict a key twice)
+def comp.n(+n: List<&2, U32>, +rn: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> Cm:
+  comp.c(has(n, rn), n, knot.uniq(rn, k, NsLeaf{}), k, nd)
 
 def comps.if(skip: Unit -> List<&2, Cm>, take: Unit -> List<&2, Cm>, +done: Bool) -> List<&2, Cm>:
   match done:
@@ -824,15 +842,23 @@ def comps.if(skip: Unit -> List<&2, Cm>, take: Unit -> List<&2, Cm>, +done: Bool
     case False{}:
       take(Unit{})
 
-# the components of us (all the live names), in the order of their first
-# members, todo the names not yet looked at
-def comps(+us: List<&2, List<&2, U32>>, todo: List<&2, List<&2, U32>>, +done: Ns, +k: Nat, +nd: Nm) -> List<&2, Cm>:
+def cm.ns(+c: Cm) -> List<&2, List<&2, U32>>:
+  match c:
+    case Cm{+ns, +cyc}:
+      ns
+
+def comps.cons(+c: Cm, next: Cm -> List<&2, Cm>) -> List<&2, Cm>:
+  Con{c, next(c)}
+
+# the components of the names todo, in the order of their first members,
+# done the names already in one
+def comps(todo: List<&2, List<&2, U32>>, +done: Ns, +k: Nat, +nd: Nm) -> List<&2, Cm>:
   match todo:
     case Nil{}:
       Nil{}
     case Con{+n, +rest}:
-      comps.if(u => comps(us, rest, done, k, nd),
-        u => Con{Cm{comp.of(us, n, reach.n(n, k, nd), k, nd), has(n, reach.n(n, k, nd))}, comps(us, rest, set_of(comp.of(us, n, reach.n(n, k, nd), k, nd), k, done), k, nd)},
+      comps.if(u => comps(rest, done, k, nd),
+        u => comps.cons(comp.n(n, reach.n(n, k, nd), k, nd), c => comps(rest, set_of(cm.ns(c), k, done), k, nd)),
         in_set(k, n, done))
 
 # every name ns needs among those placed or the component's own (cset)
@@ -914,10 +940,31 @@ def cnest(rev: List<&2, Cm>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, acc: G.Expr)
         case Cm{+ns, +cyc}:
           cnest(rest, k, nd, bs, cbind(cyc, ns, k, nd, bs, acc))
 
-def knot.scc(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
-  cnest(corder(U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, us)) + 1 : U32)), comps(us, us, NsLeaf{}, k, nd), NsLeaf{}, k, nd, Nil{}), k, nd, bs, body)
+# the names the placed components hold
+def cms.count(cs: List<&2, Cm>) -> U32:
+  match cs:
+    case Nil{}:
+      0
+    case Con{c, rest}:
+      match c:
+        case Cm{+ns, +cyc}:
+          (U32.from_nat(List.length(&2, List<&2, U32>, ns)) + cms.count(rest) : U32)
 
-def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
+# every name placed, or a fault reported: components form no cycle among
+# themselves, so one is always ready, and a name left over would be a
+# binding dropped unseen
+def knot.placed(+all: Bool, +line: U32, +placed: List<&2, Cm>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> Ds:
+  match all:
+    case True{}:
+      DOk{cnest(placed, k, nd, bs, body)}
+    case False{}:
+      DErr{G.Diag{line, "a group's components could not be ordered: a fault of the knot (glam/desugar.bend)"}}
+
+def knot.scc(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> Ds:
+  +placed = corder(U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, us)) + 1 : U32)), comps(us, NsLeaf{}, k, nd), NsLeaf{}, k, nd, Nil{})
+  knot.placed(U32.is_eq(cms.count(placed), U32.from_nat(List.length(&2, List<&2, U32>, us))), line_of(knot.first(us), bs), placed, k, nd, bs, body)
+
+def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> Ds:
   knot.scc(knot.uniq(live, k, NsLeaf{}), k, nd, bs, body)
 
 # the group's bindings the body needs at once, through each other at
@@ -936,7 +983,7 @@ def group.knot(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>
     case True{}:
       +nds = nds.s(bs, gs, k, NmLeaf{})
       checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>
-        DOk{knot(live, k, nd, bs, body)})
+        knot(live, k, nd, bs, body))
     case False{}:
       +nds = nds.s(bs, gs, k, NmLeaf{})
       checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>

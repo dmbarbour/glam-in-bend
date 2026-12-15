@@ -121,3 +121,6 @@ cells-lazy-data.premerge.pins samples/hello/hello_module_unread_cycle.g
 cells-lazy-data.premerge.pins samples/invalid/eval/module_cycle.g
 cells-lazy-data.premerge.scc samples/hello/hello_let_components.g
 cells-lazy-data.walkers.path samples/hello/hello_path_member_call.g
+cells-lazy-data.modcycles samples/invalid/eval/module_knot.g
+cells-lazy-data.walkers.path samples/invalid/eval/lazy_path.g
+cells-lazy-data.premerge.scc samples/hello/hello_let_named_twice.g

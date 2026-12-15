@@ -53,6 +53,12 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Active Plans
 
+- [`IterationSpeed_2026-12-15.md`](IterationSpeed_2026-12-15.md):
+  `iter-speed` steps cutting a change's turnaround where the cut costs no
+  check: the loop measured, the corpus tools run side by side, the count
+  builds and the mutants examined. On the docket again at the
+  maintainer's request, 2026-12-15.
+
 - [`Cells_2026-11-09.md`](Cells_2026-11-09.md): `cells-` steps for the
   assembler's definitions as cells: shared evaluation, function values
   frozen and spliced at their application's level, recursion, objects,

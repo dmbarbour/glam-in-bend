@@ -17,6 +17,12 @@
 #   (cells-freeze.templates.apply.linear, 2026-12-09).
 # - A premise rewritten where its form stands twice (nk reads fld(ha) in
 #   two tests) takes a hole at each place in one motive.
+# - A conjunction whose last operand a premise makes False, its first
+#   unknown (`table_data(hb) && False`), reduces by no rewrite: `&&`
+#   reduces on its first operand. bend-mathlib's `and_false` closes it,
+#   `MB.and_false(x) : {Bool.and(x, False{}) == False{}}`, where reordering
+#   the code's operands would have moved every other law's motive
+#   (more_takes_values_unforced, cells-lazy-data.payload).
 
 import Base
 import ./CALL_LAWS.bend as Laws
