@@ -80,9 +80,8 @@ law tag_payload_entry:
 # LAW: the tag taking its key is a plain entry (cells-lazy-data.payload):
 # the tag needing any other number of values, its key next, is held as
 # an entry of field 0, its operator a strict one, so that a dict's keys
-# are forced as it is made (the agent's reading, keys strict and
-# payloads lazy, the maintainer's to rule: the Cells plan's
-# cells-lazy-data).
+# are forced as it is made (dict-members-lazy: keys strict, members lazy;
+# the maintainer, 2026-12-15: "Strict keys is acceptable for now").
 # Record: dict-members-lazy
 law tag_key_strict:
   for +need: U32
