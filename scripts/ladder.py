@@ -240,6 +240,7 @@ NO_APPLY_STRICT = {
     "samples/invalid/eval/lazy_key.g",
     "samples/hello/hello_let_unread_cycle.g",
     "samples/hello/hello_module_unread_cycle.g",
+    "samples/hello/hello_let_components.g",
 }
 
 

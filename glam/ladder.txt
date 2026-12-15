@@ -119,3 +119,5 @@ cells-lazy-data.premerge.pins samples/hello/hello_modval_arg.g
 cells-lazy-data.premerge.pins samples/hello/hello_let_unread_cycle.g
 cells-lazy-data.premerge.pins samples/hello/hello_module_unread_cycle.g
 cells-lazy-data.premerge.pins samples/invalid/eval/module_cycle.g
+cells-lazy-data.premerge.scc samples/hello/hello_let_components.g
+cells-lazy-data.walkers.path samples/hello/hello_path_member_call.g

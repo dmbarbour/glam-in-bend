@@ -565,9 +565,33 @@ def list.one.f(f: Expr, k: Expr) -> Maybe<&2, Expr>:
     case _:
       None{}
 
-# a path's read of x, its keys ks a list (spike/val.bend's op 22)
+# a path's keys written out, read one at a time, each a path's read of
+# one key whose dict is the last read's value (the Cells plan's
+# cells-lazy-data.walkers.path): each read strict in its dict, so that a
+# member read on the way is forced as the read takes it, where a path read
+# whole walks the dicts inside Bend and meets a lazy member as a handle
+def path.unroll(ks: List<&2, Expr>, +line: U32, acc: Expr) -> Expr:
+  match ks:
+    case Nil{}:
+      acc
+    case Con{k, rest}:
+      path.unroll(rest, line, EApp{line, EApp{line, EBuiltin{22, 2}, EList{[k]}}, acc})
+
+def path.list(+line: U32, x: Expr, xs: List<&2, Expr>) -> Expr:
+  match xs:
+    case Nil{}:
+      EApp{line, EApp{line, EBuiltin{22, 2}, EList{Nil{}}}, x}
+    case Con{k, rest}:
+      path.unroll(Con{k, rest}, line, x)
+
+# a path's read of x, its keys ks a list (spike/val.bend's op 22); keys
+# written out read one at a time
 def path.read(+line: U32, x: Expr, ks: Expr) -> Expr:
-  EApp{line, EApp{line, EBuiltin{22, 2}, ks}, x}
+  match ks:
+    case EList{xs}:
+      path.list(line, x, xs)
+    case _:
+      EApp{line, EApp{line, EBuiltin{22, 2}, ks}, x}
 
 # an index's bracket of a constructor: its one member, or a path of its
 # members

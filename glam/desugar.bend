@@ -784,11 +784,141 @@ def knot.uniq(live: List<&2, List<&2, U32>>, +k: Nat, +seen: Ns) -> List<&2, Lis
     case Con{+n, +rest}:
       knot.uniq.if(u => knot.uniq(rest, k, seen), u => Con{n, knot.uniq(rest, k, to_set(k, n, seen))}, in_set(k, n, seen))
 
-def knot.u(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
-  knot.k(us, knot.name(us), line_of(knot.first(us), bs), knot.mems(us, k, nd), body)
+# Knots per strongly connected component (the Cells plan's
+# cells-lazy-data.premerge.scc), as the bootstrap's lowering ties them
+# (its src/g_syntax/resolve/expression.rs at 21912fc): the group's live
+# bindings split into components, each the names a binding reaches that
+# reach it back, placed in the order of their needs; an acyclic one bound
+# as any binding is, a cyclic one a knot over its own members alone, so
+# that a binding outside every cycle costs no cell. Reckoned only where
+# the group has a cycle.
+type Cm is Data:
+  Cm{ns: List<&2, List<&2, U32>>, +cyc: Bool}
+
+type Pk is Data:
+  Pk{m: Maybe<&2, Cm>, rest: List<&2, Cm>}
+
+# the names n reaches through the group's needs
+def reach.n(+n: List<&2, U32>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
+  grow(k, needs_of(n, k, nd), set_of(needs_of(n, k, nd), k, NsLeaf{}), needs_of(n, k, nd), k, nd)
+
+def comp.k(+keep: Bool, +m: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match keep:
+    case True{}:
+      Con{m, rest}
+    case False{}:
+      rest
+
+# n's component among us: n, and the names n reaches (rn) that reach n
+def comp.of(us: List<&2, List<&2, U32>>, +n: List<&2, U32>, +rn: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> List<&2, List<&2, U32>>:
+  match us:
+    case Nil{}:
+      Nil{}
+    case Con{+m, rest}:
+      comp.k(G.bytes_eq(m, n) || (has(m, rn) && has(n, reach.n(m, k, nd))), m, comp.of(rest, n, rn, k, nd))
+
+def comps.if(skip: Unit -> List<&2, Cm>, take: Unit -> List<&2, Cm>, +done: Bool) -> List<&2, Cm>:
+  match done:
+    case True{}:
+      skip(Unit{})
+    case False{}:
+      take(Unit{})
+
+# the components of us (all the live names), in the order of their first
+# members, todo the names not yet looked at
+def comps(+us: List<&2, List<&2, U32>>, todo: List<&2, List<&2, U32>>, +done: Ns, +k: Nat, +nd: Nm) -> List<&2, Cm>:
+  match todo:
+    case Nil{}:
+      Nil{}
+    case Con{+n, +rest}:
+      comps.if(u => comps(us, rest, done, k, nd),
+        u => Con{Cm{comp.of(us, n, reach.n(n, k, nd), k, nd), has(n, reach.n(n, k, nd))}, comps(us, rest, set_of(comp.of(us, n, reach.n(n, k, nd), k, nd), k, done), k, nd)},
+        in_set(k, n, done))
+
+# every name ns needs among those placed or the component's own (cset)
+def ext_ok(ns: List<&2, List<&2, U32>>, +k: Nat, +placed: Ns, +cset: Ns) -> Bool:
+  match ns:
+    case Nil{}:
+      True{}
+    case Con{+n, rest}:
+      (in_set(k, n, placed) || in_set(k, n, cset)) && ext_ok(rest, k, placed, cset)
+
+def comp.ready(ms: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +placed: Ns, +cset: Ns) -> Bool:
+  match ms:
+    case Nil{}:
+      True{}
+    case Con{+m, rest}:
+      ext_ok(needs_of(m, k, nd), k, placed, cset) && comp.ready(rest, k, nd, placed, cset)
+
+def pk.cons(c: Cm, r: Pk) -> Pk:
+  match r:
+    case Pk{m, rest}:
+      Pk{m, Con{c, rest}}
+
+def pick.k(+ready: Bool, c: Cm, +more: List<&2, Cm>, other: Unit -> Pk) -> Pk:
+  match ready:
+    case True{}:
+      Pk{Some{c}, more}
+    case False{}:
+      pk.cons(c, other(Unit{}))
+
+# the first component of cs whose needs outside it are all placed, and cs
+# without it
+def pick(cs: List<&2, Cm>, +k: Nat, +nd: Nm, +placed: Ns) -> Pk:
+  match cs:
+    case Nil{}:
+      Pk{None{}, Nil{}}
+    case Con{c, +more}:
+      match c:
+        case Cm{+ns, +cyc}:
+          pick.k(comp.ready(ns, k, nd, placed, set_of(ns, k, NsLeaf{})), Cm{ns, cyc}, more, u => pick(more, k, nd, placed))
+
+def corder.k(r: Pk, acc: List<&2, Cm>, next: List<&2, Cm> -> List<&2, List<&2, U32>> -> List<&2, Cm> -> List<&2, Cm>) -> List<&2, Cm>:
+  match r:
+    case Pk{m, rest}:
+      match m:
+        case Some{c}:
+          match c:
+            case Cm{+ns, +cyc}:
+              next(rest, ns, Con{Cm{ns, cyc}, acc})
+        case None{}:
+          acc
+
+# the components placed in the order of their needs, newest first
+def corder(f: Nat, cs: List<&2, Cm>, +placed: Ns, +k: Nat, +nd: Nm, acc: List<&2, Cm>) -> List<&2, Cm>:
+  match f:
+    case 0n:
+      acc
+    case 1n+ +p:
+      match cs:
+        case Nil{}:
+          acc
+        case Con{c, more}:
+          corder.k(pick(Con{c, more}, k, nd, placed), acc, rs => ns => ac => corder(p, rs, set_of(ns, k, placed), k, nd, ac))
+
+def cbind(+cyc: Bool, +ns: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, acc: G.Expr) -> G.Expr:
+  match cyc:
+    case True{}:
+      knot.k(ns, knot.name(ns), line_of(knot.first(ns), bs), knot.mems(ns, k, nd), acc)
+    case False{}:
+      nest.one(bind_of.m(nm.get(k, True{}, nhash(knot.first(ns)), knot.first(ns), nd)), acc)
+
+# the body inside the components' bindings, rev newest first, the last
+# placed innermost
+def cnest(rev: List<&2, Cm>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, acc: G.Expr) -> G.Expr:
+  match rev:
+    case Nil{}:
+      acc
+    case Con{c, rest}:
+      match c:
+        case Cm{+ns, +cyc}:
+          cnest(rest, k, nd, bs, cbind(cyc, ns, k, nd, bs, acc))
+
+def knot.scc(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
+  cnest(corder(U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, us)) + 1 : U32)), comps(us, us, NsLeaf{}, k, nd), NsLeaf{}, k, nd, Nil{}), k, nd, bs, body)
 
 def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
-  knot.u(knot.uniq(live, k, NsLeaf{}), k, nd, bs, body)
+  knot.scc(knot.uniq(live, k, NsLeaf{}), k, nd, bs, body)
 
 # the group's bindings the body needs at once, through each other at
 # once (sfv), nds the needs at once
