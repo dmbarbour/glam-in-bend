@@ -569,12 +569,13 @@ def first(path: List<&2, List<&2, U32>>) -> List<&2, U32>:
     case Nil{}:
       Nil{}
 
-# Data that cannot fail nor diverge as it is made (the Cells plan's
-# cells-lazy-data.selectors): a dict or a tag of literal keys whose
-# payloads are values, or a union of such, so that suspending it buys
-# nothing and a cell would cost tens of thousands of instructions; its
-# members, values, stay lazy as they are (a built-in module's dict of
-# functions, a tuple of names)
+# Data that cannot diverge as it is made, and fails only where its keys
+# clash, which a dict's strict keys report as it is made anyway
+# (dict-members-lazy; the Cells plan's cells-lazy-data.selectors): a dict
+# or a tag of literal keys whose payloads are values, or a union of such,
+# so that suspending it buys nothing and a cell would cost tens of
+# thousands of instructions; its members, values, stay lazy as they are
+# (a built-in module's dict of functions, a tuple of names)
 def total_data(+e: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
   match e:
     case G.EDict{+l, ms}:

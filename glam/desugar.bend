@@ -483,16 +483,17 @@ def line_of(+n: List<&2, U32>, bs: List<&2, G.Bd>) -> U32:
         case G.Bd{+l, m, v}:
           line_of.if(u => line_of(n, rest), G.bytes_eq(n, m), l)
 
-# a cycle's diagnostic: in a `let` group, where knots tie the rest, one
-# needed at once (cells-lazy-data.knot); among the module's values, which
-# the core binds around asm.result after the values pass, where no knot
-# is tied yet (cells-lazy-data.modvals), any
+# a cycle's diagnostic: one needed at once, in a `let` group where knots
+# tie the rest (cells-lazy-data.knot) or among the module's values; or,
+# among the module's values, which the core binds around asm.result after
+# the values pass, where no knot is tied, one through lazy positions
+# (cells-lazy-data.modcycles)
 def cycle.msg(+knots: Bool, +n: List<&2, U32>) -> String:
   match knots:
     case True{}:
       "`" ++ G.str(n) ++ "` needs its own value through its group: a cycle"
     case False{}:
-      "`" ++ G.str(n) ++ "` needs itself through its group: recursive definitions are not supported yet"
+      "`" ++ G.str(n) ++ "` needs itself through the module's values: recursive module values are not supported yet"
 
 def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +knots: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
   match hit:
@@ -807,8 +808,10 @@ def group.knot(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>
       checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>
         DOk{knot(live, k, nd, bs, body)})
     case False{}:
-      checked(cycles(live, k, nd, bs, False{}), u =>
-        DOk{body})
+      +nds = nds.s(bs, gs, k, NmLeaf{})
+      checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>
+        checked(cycles(live, k, nd, bs, False{}), u2 =>
+          DOk{body}))
 
 def group.c(+placed_all: Bool, +knots: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, +body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
   match placed_all:
