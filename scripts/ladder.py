@@ -23,7 +23,7 @@ names, and on a member it forces where the default leaves it lazy,
 NO_APPLY_STRICT's, and every sample importing a built-in module, whose functions are
 held in a dict and `list.map` recursive (std-from-primitives). An
 invalid sample must fail alike with `--no-apply`, but for one importing
-a built-in module.
+a built-in module or one of NO_APPLY_STRICT.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -228,10 +228,15 @@ NO_APPLY_STICKS = {
 # cells-lazy-data.payload: the values pass lifts a member, the earlier
 # lowering has none): their --no-apply run is compared only where it
 # succeeds, as NO_APPLY_STICKS's is. Their members fail rather than run
-# away, the reference having no cap.
+# away, the reference having no cap. An invalid sample among them, a
+# knot's cycle, the earlier lowering cannot tie at all: its --no-apply
+# run is not compared.
 NO_APPLY_STRICT = {
     "samples/hello/hello_lazy_member.g",
     "samples/hello/hello_dict_knot.g",
+    "samples/hello/hello_let_knot.g",
+    "samples/hello/hello_let_mutual.g",
+    "samples/invalid/eval/knot_cycle.g",
 }
 
 
@@ -282,7 +287,7 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
-    if imports_builtin(path):
+    if imports_builtin(path) or path in NO_APPLY_STRICT:
         return invalid_fails(rung, path, r, "")
     return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, reference(path), " with --no-apply")
 

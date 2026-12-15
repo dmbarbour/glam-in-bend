@@ -138,6 +138,62 @@ def fv(e: G.Expr) -> List<&2, List<&2, U32>>:
     case _:
       Nil{}
 
+# The names an expression needs at once (the Cells plan's
+# cells-lazy-data.knot): fv's, but none under a lambda, in a call's
+# argument, or in a dict member's payload, each a lazy position, so that a
+# binding needing itself only through one is a knot (knot below), not a
+# cycle. A binding group applied in place is looked into, its body run at
+# once and its argument lazy, as a call's is. On desugared expressions:
+# a builtin's arguments are needed at once, but the tag's payload.
+def bhead(+e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      bhead(f)
+    case G.EBuiltin{+op, +need}:
+      True{}
+    case G.EField{+l, key}:
+      True{}
+    case _:
+      False{}
+
+# the tag applied to its key, its next argument a member's payload
+def tag_at(+f: G.Expr) -> Bool:
+  match f:
+    case G.EApp{+l, g, k}:
+      match g:
+        case G.EBuiltin{+op, +need}:
+          U32.is_eq(op, 7)
+        case _:
+          False{}
+    case _:
+      False{}
+
+def sfv.keep(+keep: Bool, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match keep:
+    case True{}:
+      ns
+    case False{}:
+      Nil{}
+
+def sfv(e: G.Expr) -> List<&2, List<&2, U32>>:
+  match e:
+    case G.EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          [n]
+        case Nil{}:
+          Nil{}
+    case G.EApp{+l, +f, +x}:
+      match f:
+        case G.ELam{+l2, +y, body}:
+          without(sfv(body), y)
+        case _:
+          List.append(&2, List<&2, U32>, sfv(f), sfv.keep(bhead(f) && Bool.not(tag_at(f)), sfv(x)))
+    case G.EIndex{+l, x, k}:
+      List.append(&2, List<&2, U32>, sfv(x), sfv(k))
+    case _:
+      Nil{}
+
 # A group's names by hash (cells-freeze.defs): a binding's needs and
 # itself found by its name, the names grown and placed held as sets, so
 # that a group of n bindings each needing the next costs n log n where
@@ -323,6 +379,16 @@ def nds(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
         case G.Bd{+l, +n, +v}:
           nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, only.s(fv(v), k, gs), G.Bd{l, n, v}}, t))
 
+# the group's needs at once (sfv), for the cycles a knot cannot tie
+def nds.s(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
+  match bs:
+    case Nil{}:
+      t
+    case Con{b, rest}:
+      match b:
+        case G.Bd{+l, +n, +v}:
+          nds.s(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, only.s(sfv(v), k, gs), G.Bd{l, n, v}}, t))
+
 def nd.needs(m: Maybe<&2, Nd>) -> List<&2, List<&2, U32>>:
   match m:
     case Some{e}:
@@ -417,7 +483,7 @@ def line_of(+n: List<&2, U32>, bs: List<&2, G.Bd>) -> U32:
 def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
   match hit:
     case True{}:
-      Some{G.Diag{l, "`" ++ G.str(n) ++ "` needs itself through its group: recursive definitions are not supported yet"}}
+      Some{G.Diag{l, "`" ++ G.str(n) ++ "` needs its own value through its group: a cycle"}}
     case False{}:
       more(Unit{})
 
@@ -544,29 +610,6 @@ def checked(d: Maybe<&2, G.Diag>, more: Unit -> Ds) -> Ds:
     case None{}:
       more(Unit{})
 
-def group.o(p: Pl, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +k: Nat) -> Ds:
-  match p:
-    case Pl{+ps, +s}:
-      checked(cycles.if(all_in(live, k, s), live, k, nd, bs), u =>
-        DOk{nest(ps, k, nd, body)})
-
-def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +k: Nat) -> Ds:
-  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), live, bs, body, nd, k)
-
-# a desugared chain to the lambdas and applications it stands for
-def group.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
-  +gs = set_of(group, k, NsLeaf{})
-  +nd = nds(bs, gs, k, NmLeaf{})
-  +ns0 = only.s(fv(body), k, gs)
-  group.l(grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, k)
-
-def group(r: Ds) -> Ds:
-  match r:
-    case DOk{+g}:
-      group.k(gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
-    case DErr{d}:
-      DErr{d}
-
 # the names of a chain the body needs, through each other, as group
 # reckons them before nesting the live ones (glam/values.bend's `bound`)
 def live.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> List<&2, List<&2, U32>>:
@@ -654,6 +697,124 @@ def dict_one(a: Ds, +line: U32) -> Ds:
   match a:
     case DOk{+ms}:
       DOk{dict.k(cmems(ms), line, ms)}
+    case DErr{d}:
+      DErr{d}
+
+# a name's path past its first name: each a field read of the last
+def fields(fs: List<&2, List<&2, U32>>, +line: U32, acc: G.Expr) -> G.Expr:
+  match fs:
+    case Nil{}:
+      acc
+    case Con{f, rest}:
+      fields(rest, line, G.EApp{line, G.EField{line, f}, acc})
+
+# A knot (the Cells plan's cells-lazy-data.knot; Syntax.md: a group is
+# mutually recursive within itself): a group whose live bindings need
+# each other through lazy positions made one cell given its own handle,
+# fix's (spike/val.bend's op 23), whose value is a dict of the bindings,
+# each name bound to a read of it,
+#     let a = ..b..; b = ..a.. in body
+#     (\$ka -> (\a -> (\b -> body) $ka.b) $ka.a)
+#       (fix (\$ka -> (\a -> (\b -> {a: ..b.., b: ..a..}) $ka.b) $ka.a))
+# so that each binding's text stands as written, the dict's members lazy
+# (cells-lazy-data.payload): building it forces none, and a binding read
+# at once through the knot meets the busy cell, a cycle reported. `$` is
+# in no name the lexer reads; the knot's name the group's first.
+def knot.name(live: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match live:
+    case Con{n, rest}:
+      List.append(&2, U32, [36, 107], n)
+    case Nil{}:
+      [36, 107]
+
+def knot.first(live: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match live:
+    case Con{n, rest}:
+      n
+    case Nil{}:
+      Nil{}
+
+def knot.mem(m: Maybe<&2, G.Bd>, rest: G.Expr) -> G.Expr:
+  match m:
+    case Some{b}:
+      match b:
+        case G.Bd{+l, n, v}:
+          G.EMem{tagx(l, G.EAtom{n}, v), rest}
+    case None{}:
+      rest
+
+# the dict's members: each live binding's value under its name
+def knot.mems(live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm) -> G.Expr:
+  match live:
+    case Nil{}:
+      G.EMemEnd{}
+    case Con{+n, rest}:
+      knot.mem(bind_of.m(nm.get(k, True{}, nhash(n), n, nd)), knot.mems(rest, k, nd))
+
+# each live name bound to its read of the knot around acc
+def knot.reads(live: List<&2, List<&2, U32>>, +kn: List<&2, U32>, +line: U32, acc: G.Expr) -> G.Expr:
+  match live:
+    case Nil{}:
+      acc
+    case Con{+n, rest}:
+      knot.reads(rest, kn, line, G.EApp{line, G.ELam{line, n, acc}, fields([n], line, G.EName{line, [kn]})})
+
+def knot.k(+live: List<&2, List<&2, U32>>, +kn: List<&2, U32>, +line: U32, +ms: G.Expr, body: G.Expr) -> G.Expr:
+  G.EApp{line, G.ELam{line, kn, knot.reads(live, kn, line, body)},
+    G.EApp{line, G.EBuiltin{23, 1}, G.ELam{line, kn, knot.reads(live, kn, line, dict.k(cmems(ms), line, ms))}}}
+
+# live's names each once, in order: live holds a name as often as it is
+# needed, which the ordering skips where met again
+def knot.uniq.if(skip: Unit -> List<&2, List<&2, U32>>, keep: Unit -> List<&2, List<&2, U32>>, +dup: Bool) -> List<&2, List<&2, U32>>:
+  match dup:
+    case True{}:
+      skip(Unit{})
+    case False{}:
+      keep(Unit{})
+
+def knot.uniq(live: List<&2, List<&2, U32>>, +k: Nat, +seen: Ns) -> List<&2, List<&2, U32>>:
+  match live:
+    case Nil{}:
+      Nil{}
+    case Con{+n, +rest}:
+      knot.uniq.if(u => knot.uniq(rest, k, seen), u => Con{n, knot.uniq(rest, k, to_set(k, n, seen))}, in_set(k, n, seen))
+
+def knot.u(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
+  knot.k(us, knot.name(us), line_of(knot.first(us), bs), knot.mems(us, k, nd), body)
+
+def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
+  knot.u(knot.uniq(live, k, NsLeaf{}), k, nd, bs, body)
+
+# A group whose live bindings need each other, placed all only where
+# none does: else a knot (the Cells plan's cells-lazy-data.knot), but
+# where one needs itself at once (sfv), a cycle no knot ties, reported
+def group.c(+placed_all: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  match placed_all:
+    case True{}:
+      DOk{nest(ps, k, nd, body)}
+    case False{}:
+      checked(cycles(live, k, nds.s(bs, gs, k, NmLeaf{}), bs), u =>
+        DOk{knot(live, k, nd, bs, body)})
+
+def group.o(p: Pl, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  match p:
+    case Pl{+ps, +s}:
+      group.c(all_in(live, k, s), ps, live, bs, body, nd, gs, k)
+
+def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), live, bs, body, nd, gs, k)
+
+# a desugared chain to the lambdas and applications it stands for
+def group.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
+  +gs = set_of(group, k, NsLeaf{})
+  +nd = nds(bs, gs, k, NmLeaf{})
+  +ns0 = only.s(fv(body), k, gs)
+  group.l(grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, gs, k)
+
+def group(r: Ds) -> Ds:
+  match r:
+    case DOk{+g}:
+      group.k(gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
     case DErr{d}:
       DErr{d}
 
@@ -758,14 +919,6 @@ def in_one(a: Ds) -> Ds:
       DOk{G.EIn{b}}
     case DErr{d}:
       DErr{d}
-
-# a name's path past its first name: each a field read of the last
-def fields(fs: List<&2, List<&2, U32>>, +line: U32, acc: G.Expr) -> G.Expr:
-  match fs:
-    case Nil{}:
-      acc
-    case Con{f, rest}:
-      fields(rest, line, G.EApp{line, G.EField{line, f}, acc})
 
 def lam_one(a: Ds, +line: U32, n: List<&2, U32>) -> Ds:
   match a:

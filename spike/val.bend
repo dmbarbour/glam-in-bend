@@ -823,10 +823,65 @@ def std.one.k(+fl: Bool, +ln: Bool, +tl: Bool, a: Val) -> Val:
     case False{} False{} False{}:
       std.head(a)
 
+# Op 23, fix (the Cells plan's cells-lazy-data.knot): `fix f`, f a
+# function value short of one argument, is f's call with a placeholder
+# last, a call's marker that the core makes a cell, wherever it would make
+# one or splice it, writing the cell's own handle where the placeholder
+# stands (glam/core.bend's call.ent): a cell given its handle before its
+# value, so that forcing it runs f on the handle of what f makes, a knot.
+# The front end's, for a binding group needing itself through lazy
+# positions (desugar.bend's knot); no glam name yet. The placeholder is an
+# error value no glam program makes, so that one leaked is reported,
+# never taken for data; the call handed out as a dict member read is
+# (member), keeping applying clean.
+def self_mark() -> Val:
+  VErr{VNum{4294967280}}
+
+def is_self(v: Val) -> Bool:
+  match v:
+    case VErr{e}:
+      match e:
+        case VNum{+n}:
+          U32.is_eq(n, 4294967280)
+        case _:
+          False{}
+    case _:
+      False{}
+
+def has_self(xs: List<&2, Val>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{x, rest}:
+      is_self(x) || has_self(rest)
+
+def std.fix.k(+one: Bool, args: List<&2, Val>) -> Val:
+  match one:
+    case True{}:
+      member(VFun{8, 0, List.append(&2, Val, args, [self_mark()])})
+    case False{}:
+      err("fix needs a function of one more argument")
+
+def std.fix(f: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      std.fix.k(U32.is_eq(op, 8) && U32.is_eq(need, 1), args)
+    case VP2{+op, +need, +a, +b}:
+      std.fix.k(U32.is_eq(op, 8) && U32.is_eq(need, 1), [VNum{a}, VNum{b}])
+    case _:
+      err("fix needs a function of one more argument")
+
+def std.one.f(+fx: Bool, +op: U32, a: Val) -> Val:
+  match fx:
+    case True{}:
+      std.fix(a)
+    case False{}:
+      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+
 def std.one(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
-      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+      std.one.f(U32.is_eq(op, 23), op, a)
     case Nil{}:
       nocase(op)
 
@@ -992,7 +1047,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 22))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 23))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

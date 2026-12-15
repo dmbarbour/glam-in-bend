@@ -1259,10 +1259,31 @@ def call.ent.a(args: List<&2, V.Val>) -> Maybe<&2, Ent>:
     case Con{f, +rest}:
       call.ent.k(List.is_empty(&2, V.Val, rest), f, rest)
 
-def call.ent(v: V.Val) -> Maybe<&2, Ent>:
+# a fix's placeholder given the handle its call's cell is made under, h,
+# the book's next (val.bend's op 23; the Cells plan's
+# cells-lazy-data.knot): the cell's own handle, so that its call runs on
+# what it makes, a knot; any other value as it is
+def self.one(+me: Bool, x: V.Val, +h: U32) -> V.Val:
+  match me:
+    case True{}:
+      V.VLazy{h}
+    case False{}:
+      x
+
+def self.sub(xs: List<&2, V.Val>, +h: U32) -> List<&2, V.Val>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, rest}:
+      Con{self.one(V.is_self(x), x, h), self.sub(rest, h)}
+
+# a call's entry, made under the handle h: every cell made of a call's
+# marker is made here (call.made, mk.cell), so that a fix's call holds
+# its own cell's handle wherever its cell is made
+def call.ent(v: V.Val, +h: U32) -> Maybe<&2, Ent>:
   match v:
     case V.VFun{+op, +need, args}:
-      call.ent.a(args)
+      call.ent.a(self.sub(args, h))
     case _:
       None{}
 
@@ -1309,7 +1330,7 @@ def call.cell(m: Maybe<&2, Ent>, d: KD.D, +b: Book) -> KD.D & Book:
 
 def call.made(r: KD.D & V.Val, +b: Book) -> KD.D & Book:
   (d, +v) = r
-  call.cell(call.ent(v), d, b)
+  call.cell(call.ent(v, book_n(b)), d, b)
 
 def needed.mk(r: KD.D & Book, +cell: U32, low: Lo, c: Cn, ss: Srcs) -> Run:
   (d, b) = r
@@ -1360,9 +1381,26 @@ def call.wv(v: V.Val, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -
     case _:
       err("a call made of no function")
 
+# a fix's call: its args holding the placeholder (cells-lazy-data.knot)
+def fix.call(v: V.Val) -> Bool:
+  match v:
+    case V.VFun{+op, +need, args}:
+      V.has_self(args)
+    case _:
+      False{}
+
+# a call taken at once spliced, but a fix's, which is made a cell
+# wherever it is met: spliced, its placeholder would have no cell to name
+def call.sp.k(+fx: Bool, d: KD.D, +v: V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match fx:
+    case True{}:
+      needed.mk(call.made((d, v), b), cell, low, c, ss)
+    case False{}:
+      call.wv(v, d, cell, low, b, c, ss)
+
 def call.sp(r: KD.D & V.Val, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
-  (d, v) = r
-  call.wv(v, d, cell, low, b, c, ss)
+  (d, +v) = r
+  call.sp.k(fix.call(v), d, v, cell, low, b, c, ss)
 
 def call.now(+now: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match now:
@@ -1447,7 +1485,7 @@ def mk.cell.t(m: Maybe<&2, Ent>, v: V.Val, +b: Book) -> Cv1:
 def mk.cell.k(+mk: Bool, +v: V.Val, +b: Book) -> Cv1:
   match mk:
     case True{}:
-      mk.cell.t(call.ent(v), v, b)
+      mk.cell.t(call.ent(v, book_n(b)), v, b)
     case False{}:
       Cv1{v, b}
 
