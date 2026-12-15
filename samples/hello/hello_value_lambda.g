@@ -13,7 +13,8 @@ language g0
 # module value neither a value nor data by its form is lifted. In `greet`
 # the lambda's closed work, `(\a -> \b -> b) "?"`, reduces to a lambda
 # too, and is floated out to a module value of its own (glam/float.bend),
-# which `k` drops.
+# which `k` drops. Since .closures.flow `h`'s lambda, applied short of
+# its parameters, is a function value too: no live source remains.
 k x y = x
 app1 f x = f x
 g = (\a -> \b -> b) "?"

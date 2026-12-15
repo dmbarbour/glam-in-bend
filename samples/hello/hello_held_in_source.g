@@ -7,10 +7,10 @@ language g0
 # an operator taking a function value's last value collects a call
 # unforced; `k`'s first is not its last, so the call becomes a cell there,
 # which both uses share (45 interactions under --apply then; 50 when the
-# operator held the call and each serve copied it). The lambda reaches
-# `g`'s result through an argument applied, a live source still, since
-# a lambda a binding group returns is lifted to a function value
-# (.closures.calls; 52 interactions, 3 serves).
+# operator held the call and each serve copied it). Since
+# .closures.flow no source makes a live source: the lambda is a
+# function value, the call a lazy value both uses share (no serve; the
+# Cells plan's .serve.reach).
 h s = s ++ "o"
 k x y = x
 g v = (\r -> r (h v)) (\w t -> k w t)

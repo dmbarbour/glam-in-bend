@@ -238,48 +238,50 @@ def is_name(+x: List<&2, U32>, +e: G.Expr) -> Bool:
     case _:
       False{}
 
-# whether x stands as data: a dict member's value or a builtin's
-# argument, the name itself, unshadowed (.closures.calls)
-def stored(+x: List<&2, U32>, +e: G.Expr) -> Bool:
+# a lambda's parameters, counted
+def lam_arity(+e: G.Expr) -> U32:
   match e:
-    case G.EApp{+l, +f, +a}:
-      Bool.or(Bool.and(builtin_head(f), is_name(x, a)), Bool.or(stored(x, f), stored(x, a)))
-    case G.ELam{+l, +y, +body}:
-      Bool.and(Bool.not(G.bytes_eq(x, y)), stored(x, body))
-    case G.ETag{+l, +k, +v}:
-      Bool.or(is_name(x, v), Bool.or(stored(x, k), stored(x, v)))
-    case G.EIndex{+l, +a, +k}:
-      Bool.or(stored(x, a), stored(x, k))
-    case G.EDict{+l, +ms}:
-      stored(x, ms)
-    case G.EMem{+mm, +rest}:
-      Bool.or(stored(x, mm), stored(x, rest))
+    case G.ELam{+l, x, b}:
+      (1 + lam_arity(b) : U32)
     case _:
-      False{}
+      0
 
-# whether x is what e returns, itself: e the name, or a binding group
-# returning it, unshadowed
-def returns(+x: List<&2, U32>, +e: G.Expr) -> Bool:
+# whether x is used short of n arguments anywhere in e, k the arguments
+# the spine around e applies to it: named as the head of a spine of fewer
+# than n, or anywhere else (an argument, data, a body's value), where a
+# lambda bound to it would be left partly applied in the net
+# (.closures.flow); unshadowed
+def short_use(+x: List<&2, U32>, +n: U32, +e: G.Expr, +k: U32) -> Bool:
   match e:
     case G.EName{+l, +path}:
-      is_name(x, e)
+      Bool.and(is_name(x, e), U32.is_lt(k, n))
     case G.EApp{+l, +f, +a}:
-      match f:
-        case G.ELam{+l2, +z, +b2}:
-          Bool.and(Bool.not(G.bytes_eq(x, z)), returns(x, b2))
-        case _:
-          False{}
+      Bool.or(short_use(x, n, f, (k + 1 : U32)), short_use(x, n, a, 0))
+    case G.ELam{+l, +y, +body}:
+      Bool.and(Bool.not(G.bytes_eq(x, y)), short_use(x, n, body, 0))
+    case G.ETag{+l, +kk, +v}:
+      Bool.or(short_use(x, n, kk, 0), short_use(x, n, v, 0))
+    case G.EIndex{+l, +a, +kk}:
+      Bool.or(short_use(x, n, a, 0), short_use(x, n, kk, 0))
+    case G.EDict{+l, +ms}:
+      short_use(x, n, ms, 0)
+    case G.EMem{+mm, +rest}:
+      Bool.or(short_use(x, n, mm, 0), short_use(x, n, rest, 0))
     case _:
       False{}
 
-# a binding group whose argument is a lambda stored as data by its name,
-# or returned by it where the group's value is a value (m none): the
-# lambda made a function value, as one written in place is, where left
-# in the net the dict or list storing it sticks
-def bound.stored(+lam: Bool, +f: G.Expr, +m: U32) -> Bool:
+# A binding group whose argument is a lambda that some use applies short
+# of its parameters (or stores, or returns, a use of none): the lambda
+# made a function value, as one passed to a call is, so that the partial
+# application is a function value, where left in the net whatever stored
+# or forced it stuck (.closures.flow; it subsumes .closures.calls' rules
+# for a lambda stored by its name and returned by it). A lambda every
+# use applies in full stays bound in the net, each application reduced
+# where it stands.
+def bound.short(+lam: Bool, +f: G.Expr, +n: U32) -> Bool:
   match lam f:
     case True{} G.ELam{+l, +y, +body}:
-      Bool.or(stored(y, body), Bool.and(U32.is_eq(m, 0), returns(y, body)))
+      short_use(y, n, body, 0)
     case _ _:
       False{}
 
@@ -288,7 +290,7 @@ def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +loca
     case True{}:
       is_lam(x)
     case False{}:
-      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.stored(is_lam(x), f, m))
+      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.short(is_lam(x), f, lam_arity(x)))
 
 # a builtin's argument lifted only where it is a lambda, which no builtin
 # takes as data

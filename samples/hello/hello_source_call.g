@@ -5,9 +5,10 @@ language g0
 # travels unforced into `g` and rests in the lambda `f` returns, a live
 # source served to both uses. It runs once: where the source is filed,
 # the call it holds is made a cell, so that each serve copies the cell's
-# handle, not the call. The lambda reaches `g`'s result through an
-# argument applied, since a lambda a binding group returns is lifted to
-# a function value (.closures.calls; 51 interactions, 3 serves).
+# handle, not the call. Since .closures.flow no source makes a live
+# source: the lambda passed in and applied short of its parameters is a
+# function value, its call a lazy value of its captures, still run once
+# for both uses (no serve; the Cells plan's .serve.reach).
 h s = s ++ "o"
 k x y = x
 g v = (\r -> r v) (\w t -> k w t)
