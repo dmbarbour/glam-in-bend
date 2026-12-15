@@ -17,7 +17,10 @@ import ./parse.bend as G
 #   lambda scoping the bindings after it and the body. A binding nothing
 #   needs is dropped: a subnet disconnected from the result is an obvious
 #   error (`net-obvious-errors`), and dead code is none. Live bindings
-#   that need each other in a cycle wait for fixpoints (`ladder-objects`).
+#   that need each other only through lazy positions (a lambda's body, a
+#   call's argument, a dict member's payload) are a knot, one cell given
+#   its own handle (`knot`, cells-lazy-data.knot); a cycle the body needs
+#   at once is refused where written.
 # - A name bound twice in one group, a local bound again inside its scope
 #   ("local `x` shadows existing local `x`"), and a local named as a
 #   top-level definition are errors (`shadowing-is-an-error`).
@@ -480,20 +483,31 @@ def line_of(+n: List<&2, U32>, bs: List<&2, G.Bd>) -> U32:
         case G.Bd{+l, m, v}:
           line_of.if(u => line_of(n, rest), G.bytes_eq(n, m), l)
 
-def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
+# a cycle's diagnostic: in a `let` group, where knots tie the rest, one
+# needed at once (cells-lazy-data.knot); among the module's values, which
+# the core binds around asm.result after the values pass, where no knot
+# is tied yet (cells-lazy-data.modvals), any
+def cycle.msg(+knots: Bool, +n: List<&2, U32>) -> String:
+  match knots:
+    case True{}:
+      "`" ++ G.str(n) ++ "` needs its own value through its group: a cycle"
+    case False{}:
+      "`" ++ G.str(n) ++ "` needs itself through its group: recursive definitions are not supported yet"
+
+def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +knots: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
   match hit:
     case True{}:
-      Some{G.Diag{l, "`" ++ G.str(n) ++ "` needs its own value through its group: a cycle"}}
+      Some{G.Diag{l, cycle.msg(knots, n)}}
     case False{}:
       more(Unit{})
 
 # the first live binding that needs itself, through the group
-def cycles(live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
+def cycles(live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, +knots: Bool) -> Maybe<&2, G.Diag>:
   match live:
     case Nil{}:
       None{}
     case Con{+n, rest}:
-      cycle.if(u => cycles(rest, k, nd, bs), has(n, grow(k, needs_of(n, k, nd), set_of(needs_of(n, k, nd), k, NsLeaf{}), needs_of(n, k, nd), k, nd)), n, line_of(n, bs))
+      cycle.if(u => cycles(rest, k, nd, bs, knots), has(n, grow(k, needs_of(n, k, nd), set_of(needs_of(n, k, nd), k, NsLeaf{}), needs_of(n, k, nd), k, nd)), knots, n, line_of(n, bs))
 
 def all_in(ns: List<&2, List<&2, U32>>, +k: Nat, +of: Ns) -> Bool:
   match ns:
@@ -501,16 +515,6 @@ def all_in(ns: List<&2, List<&2, U32>>, +k: Nat, +of: Ns) -> Bool:
       True{}
     case Con{+n, rest}:
       in_set(k, n, of) && all_in(rest, k, of)
-
-# no cycle where the ordering placed every live binding, one placed only
-# once all it needs is: the search for the first that needs itself run
-# only where some are left
-def cycles.if(+placed_all: Bool, +live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>) -> Maybe<&2, G.Diag>:
-  match placed_all:
-    case True{}:
-      None{}
-    case False{}:
-      cycles(live, k, nd, bs)
 
 def ready.if(more: Unit -> Maybe<&2, List<&2, U32>>, +ok: Bool, n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
   match ok:
@@ -785,38 +789,65 @@ def knot.u(+us: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, 
 def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> G.Expr:
   knot.u(knot.uniq(live, k, NsLeaf{}), k, nd, bs, body)
 
+# the group's bindings the body needs at once, through each other at
+# once (sfv), nds the needs at once
+def strict_live(+body: G.Expr, +gs: Ns, +k: Nat, +nds: Nm) -> List<&2, List<&2, U32>>:
+  +s0 = only.s(sfv(body), k, gs)
+  grow(k, s0, set_of(s0, k, NsLeaf{}), s0, k, nds)
+
 # A group whose live bindings need each other, placed all only where
 # none does: else a knot (the Cells plan's cells-lazy-data.knot), but
-# where one needs itself at once (sfv), a cycle no knot ties, reported
-def group.c(+placed_all: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+# where one the body needs at once needs itself at once (sfv), a cycle
+# no knot ties and the body certain to meet, reported where written; a
+# cycle the body needs only lazily is a knot, reported if it is read
+def group.knot(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, +body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  match knots:
+    case True{}:
+      +nds = nds.s(bs, gs, k, NmLeaf{})
+      checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>
+        DOk{knot(live, k, nd, bs, body)})
+    case False{}:
+      checked(cycles(live, k, nd, bs, False{}), u =>
+        DOk{body})
+
+def group.c(+placed_all: Bool, +knots: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, +body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
   match placed_all:
     case True{}:
       DOk{nest(ps, k, nd, body)}
     case False{}:
-      checked(cycles(live, k, nds.s(bs, gs, k, NmLeaf{}), bs), u =>
-        DOk{knot(live, k, nd, bs, body)})
+      group.knot(knots, live, bs, body, nd, gs, k)
 
-def group.o(p: Pl, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+def group.o(p: Pl, +knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
   match p:
     case Pl{+ps, +s}:
-      group.c(all_in(live, k, s), ps, live, bs, body, nd, gs, k)
+      group.c(all_in(live, k, s), knots, ps, live, bs, body, nd, gs, k)
 
-def group.l(+live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
-  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), live, bs, body, nd, gs, k)
+def group.l(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), knots, live, bs, body, nd, gs, k)
 
 # a desugared chain to the lambdas and applications it stands for
-def group.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
+def group.k(+knots: Bool, +bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
   +gs = set_of(group, k, NsLeaf{})
   +nd = nds(bs, gs, k, NmLeaf{})
   +ns0 = only.s(fv(body), k, gs)
-  group.l(grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, gs, k)
+  group.l(knots, grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, gs, k)
 
-def group(r: Ds) -> Ds:
+def group.n(+knots: Bool, r: Ds) -> Ds:
   match r:
     case DOk{+g}:
-      group.k(gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
+      group.k(knots, gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
     case DErr{d}:
       DErr{d}
+
+# a `let` or `where` group, knots tied
+def group(r: Ds) -> Ds:
+  group.n(True{}, r)
+
+# the module's values the core binds around asm.result, after the values
+# pass, where a knot's lambda would be no function value: a cycle refused
+# (cells-lazy-data.modvals)
+def group.mod(r: Ds) -> Ds:
+  group.n(False{}, r)
 
 def tag_two(a: Ds, b: Ds, +line: U32) -> Ds:
   match a b:

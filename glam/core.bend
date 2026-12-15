@@ -2400,7 +2400,7 @@ def link(m: Maybe<&2, G.Def>, +ds: List<&2, G.Def>, rs: List<&2, W.Ref>, b: Book
     case Some{d}:
       match d:
         case G.Def{+line, path, body}:
-          linked(D.group(D.DOk{binds(ds, body)}), line, rs, b)
+          linked(D.group.mod(D.DOk{binds(ds, body)}), line, rs, b)
     case None{}:
       RDone{OErrs{[G.Diag{0, "asm.result is not defined"}]}}
 

@@ -1251,6 +1251,17 @@ def dfind_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean
         case V.Ent{+k, +v}:
           dfind_k_ok(b, V.veq(k, key), v, V.dfind(rest, key), dfind_ok(b, rest, key))
 
+# a lookup by a key not settled answers an error (val.bend's dfind.s)
+def dfind_c_ok(+b: Bool, +t: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.c(t, es, key))) == True{} : Bool}:
+  match t:
+    case True{}:
+      dfind_ok(b, es, key)
+    case False{}:
+      or_true(b)
+
+def dfind_s_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.s(es, key))) == True{} : Bool}:
+  dfind_c_ok(b, V.settled(key), es, key)
+
 # a builtin on two lists yields a list or unit, no placeholder
 def lst2_ok(+b: Bool, +t: Bool, +xs: List<&2, V.Val>, +ys: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.lst2.go(t, xs, ys))) == True{} : Bool}:
   match t:
@@ -1388,7 +1399,7 @@ def tag_ok(+b: Bool, +t: Bool, +k: V.Val, +v: V.Val) -> {Bool.or(b, V.clean(V.ta
       or_true(b)
 
 def tagv_ok(+b: Bool, +k: V.Val, +v: V.Val) -> {Bool.or(b, V.clean(V.tagv(k, v))) == True{} : Bool}:
-  tag_ok(b, V.comparable(k), k, v)
+  tag_ok(b, V.comparable(k) && V.settled(k), k, v)
 
 def dunion_k_ok(+b: Bool, +t: Bool, +r: V.Val, ih: {Bool.or(b, V.clean(r)) == True{} : Bool}) -> {Bool.or(b, V.clean(V.dunion.k(t, r))) == True{} : Bool}:
   match t:
@@ -1425,7 +1436,7 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
             case V.VList{xs1}:
               or_true(b)
             case V.VDict{es1}:
-              dfind_ok(b, es1, k)
+              dfind_s_ok(b, es1, k)
             case V.VErr{e1}:
               or_true(b)
         case Con{+y, +r}:
@@ -1447,7 +1458,7 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
             case V.VList{xs1}:
               or_true(b)
             case V.VDict{es1}:
-              dfind_ok(b, es1, k)
+              dfind_s_ok(b, es1, k)
             case V.VErr{e1}:
               or_true(b)
 

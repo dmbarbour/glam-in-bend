@@ -237,6 +237,7 @@ NO_APPLY_STRICT = {
     "samples/hello/hello_let_knot.g",
     "samples/hello/hello_let_mutual.g",
     "samples/invalid/eval/knot_cycle.g",
+    "samples/invalid/eval/lazy_key.g",
 }
 
 

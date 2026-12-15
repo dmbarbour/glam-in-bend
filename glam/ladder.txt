@@ -114,3 +114,4 @@ cells-lazy-data.knot samples/hello/hello_let_knot.g
 cells-lazy-data.knot samples/hello/hello_let_mutual.g
 cells-lazy-data.knot samples/invalid/eval/knot_cycle.g
 cells-lazy-data.knot samples/invalid/eval/let_cycle.g
+cells-lazy-data.payload samples/invalid/eval/lazy_key.g
