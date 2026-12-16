@@ -181,9 +181,11 @@ Lessons carried over from the Rust bootstrap:
   before crediting or blaming a change, compare builds with every Bend
   function forced inline and profile-guided
   (`spike/tools/inline_build.sh`). For development, a spot check of the
-  default and forced-inline builds takes about a minute
-  (`spike/tools/spot.sh`); a merge takes the four builds
-  (`spike/tools/count_builds.sh`, under two minutes).
+  default and forced-inline builds (`spike/tools/spot.sh`); a merge takes
+  the four builds (`spike/tools/count_builds.sh`). Each takes about 18
+  min cold, the forced-inline build most of it, and is kept by its
+  inputs, so that a change leaving the kernel alone costs nothing there
+  (2026-12-16, Bend 2.0.41; `iter-speed.counts`).
 - Judge a change case by case over a broad sample, not by totals alone:
   how many cases it improves, worsens and leaves alike, and why each
   exception moved (`spike/tools/gcbench.py compare` does so for the
@@ -232,7 +234,10 @@ Bend file's typecheck, the library's whole run; `scripts/kept.py`,
 change; a commit to proofs 600 to 1,000 s under the full gate, the
 longest verdicts CARRY's 122 s and COPIED's 105 s, the mutants 823 s cold
 (2026-12-04: the verdicts alone, store run 361; the mutants, store run
-363, `cursor-laws.proofs.gate.trim`). Blend has its own gate,
+363, `cursor-laws.proofs.gate.trim`); a commit to the kernel's code
+(`spike/kprim.bend`, `spike/val.bend`) about 1,300 s under the
+submission gate, the mutants about 970 s of it, bound by the CPU, Bend's
+check using about 2.75 cores a run (2026-12-16, `iter-speed.measure`). Blend has its own gate,
 `blend/check.sh`, which this one runs as a section at the commit the
 submodule has checked out, its pass kept while that commit is clean and
 the tools unchanged; git leaves Blend's files out of the others.
