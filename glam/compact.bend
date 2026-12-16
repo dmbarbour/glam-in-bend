@@ -28,22 +28,29 @@ import ../spike/kdemand.bend as KD
 #   forwarded alike, so that resuming finds the same node and walks
 #   nothing again (cells-freeze.rewalk).
 # Nodes no live node reaches are kept: compaction renames, it frees
-# nothing a reduction has not.
+# nothing a reduction has not. A net holding a node of kind 18 is left as
+# it is: a copy's cursors, their situating node and the branches of its
+# index (glam/index.bend) hold references to the net's own nodes in
+# payload words (a cursor's home in word 3, the index's root, a branch's
+# children), which forwarding by the ports alone would leave pointing at
+# the old places; cursors arise only where sources do, never by default.
 
-# Scanning: the forwarding by old node index and the live count
+# Scanning: the forwarding by old node index, the live count, and whether
+# a node of kind 18 is among them
+
 type Sc is Type:
-  Sc{h: P.H, f: KM.M, +c: U32}
+  Sc{h: P.H, f: KM.M, +c: U32, +k18: Bool}
 
-def sc.k(+live: Bool, h: P.H, f: KM.M, +i: U32, +c: U32) -> Sc:
+def sc.k(+live: Bool, h: P.H, f: KM.M, +i: U32, +c: U32, +k18: Bool) -> Sc:
   match live:
     case True{}:
-      Sc{h, KM.m_set(f, i, (P.first() + c : U32)), (c + 1 : U32)}
+      Sc{h, KM.m_set(f, i, (P.first() + c : U32)), (c + 1 : U32), k18}
     case False{}:
-      Sc{h, f, c}
+      Sc{h, f, c, k18}
 
-def sc.at(r: P.H & U32, f: KM.M, +i: U32, +c: U32) -> Sc:
+def sc.at(r: P.H & U32, f: KM.M, +i: U32, +c: U32, +k18: Bool) -> Sc:
   (h, +hd) = r
-  sc.k(Bool.not(P.hd_free(hd)), h, f, i, c)
+  sc.k(Bool.not(P.hd_free(hd)), h, f, i, c, k18 || U32.is_eq(P.rk(hd), 18))
 
 def sc.go(k: Nat, s: Sc, +i: U32) -> Sc:
   match k:
@@ -51,8 +58,8 @@ def sc.go(k: Nat, s: Sc, +i: U32) -> Sc:
       s
     case 1n+p:
       match s:
-        case Sc{h, f, +c}:
-          sc.go(p, sc.at(P.rd(h, (i << 2n : U32)), f, i, c), (i + 1 : U32))
+        case Sc{h, f, +c, +k18}:
+          sc.go(p, sc.at(P.rd(h, (i << 2n : U32)), f, i, c, k18), (i + 1 : U32))
 
 # Copying: the old net, the forwarding, the new words
 type Cp is Type:
@@ -199,7 +206,7 @@ def mk(h: P.H, f: KM.M, +c: U32, +wcap: U32, +cap: U32) -> P.H & KM.M:
   mk.h(hc.go(28n, h, words((cap << 2n : U32)), 0), f, c, wcap, cap)
 
 # Parking: the demand with its net compacted, where it is 256 nodes or
-# more and its live nodes fit a quarter of it
+# more, its live nodes fit a quarter of it, and none is of kind 18
 def park.t(r: KM.M & U32, h: P.H, path: KM.M, +depth: U32, +n: U32, +st: U32) -> KD.D:
   (f, +j) = r
   KD.D{h, path, (j << 2n : U32), depth, n, st}
@@ -222,13 +229,13 @@ def park.c(+go: Bool, h: P.H, f: KM.M, +c: U32, +wcap: U32, path: KM.M, +top: U3
 
 def park.s(s: Sc, +wcap: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
   match s:
-    case Sc{h, f, +c}:
-      park.c(U32.is_le((cap.for(((P.first() + c : U32) << 1n : U32)) << 2n : U32), wcap), h, f, c, wcap, path, top, depth, n, st)
+    case Sc{h, f, +c, +k18}:
+      park.c(Bool.not(k18) && U32.is_le((cap.for(((P.first() + c : U32) << 1n : U32)) << 2n : U32), wcap), h, f, c, wcap, path, top, depth, n, st)
 
 def park.k(+big: Bool, h: P.H, +wcap: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
   match big:
     case True{}:
-      park.s(sc.go(U32.to_nat((wcap - P.first() : U32)), Sc{h, words(wcap), 0}, P.first()), wcap, path, top, depth, n, st)
+      park.s(sc.go(U32.to_nat((wcap - P.first() : U32)), Sc{h, words(wcap), 0, False{}}, P.first()), wcap, path, top, depth, n, st)
     case False{}:
       KD.D{h, path, top, depth, n, st}
 
@@ -240,3 +247,20 @@ def park(d: KD.D) -> KD.D:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       park.w(P.rd(h, P.at_wcap()), path, top, depth, n, st)
+
+# Compaction whatever the net's size and live share, for the tests
+# (glam/test_compact.bend), the kind-18 check aside: the caller's net
+# holds no cursor
+def force.s(s: Sc, +wcap: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
+  match s:
+    case Sc{h, f, +c, +k18}:
+      park.n(mk(h, f, c, wcap, cap.for(((P.first() + c : U32) << 1n : U32))), path, top, depth, n, st)
+
+def force.w(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
+  (h, +wcap) = r
+  force.s(sc.go(U32.to_nat((wcap - P.first() : U32)), Sc{h, words(wcap), 0, False{}}, P.first()), wcap, path, top, depth, n, st)
+
+def force(d: KD.D) -> KD.D:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      force.w(P.rd(h, P.at_wcap()), path, top, depth, n, st)
