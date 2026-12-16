@@ -7,7 +7,11 @@ import ../spike/kdemand.bend as KD
 
 # Compaction of a parked net (the Cells plan's
 # cells-lazy-data.cheap.pending.compact; net-nodes-double leaving
-# shrinking to the implementation). A net doubles when full and keeps its
+# shrinking to the implementation). Off the core's path: a big net mostly
+# live that parks often pays a scan of its capacity at every park, which
+# doubled a run of 8,192 reads (the plan's .compact), and a robust rule
+# wants a mark carried with the segment or compaction within a moving
+# collection; kept, with its test (glam/test_compact.bend), for that. A net doubles when full and keeps its
 # capacity once its work is freed: a level of a deep chain whose element
 # was spliced into it parks at 1,024 nodes holding about ten live ones.
 # Where a segment parks to force a cell, no frame holding a position in
