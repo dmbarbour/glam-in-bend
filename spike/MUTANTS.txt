@@ -456,7 +456,7 @@ guard
     case False{} False{} False{}:
       x
 >>> witness apply_keeps_clean
-f = V.VFun{21, 1, [V.VDict{[V.Ent{V.VList{[V.VNum{102}]}, V.VUnit{}}]}]}
+f = V.VFun{21, 1, [V.atom([102])]}
 x = V.VFun{9, 2, [V.VFree{0}]}
 
 === path_empty_unguarded apply_keeps_clean

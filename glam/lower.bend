@@ -530,7 +530,7 @@ def dents(ms: G.Expr, +seen: List<&2, V.Val>) -> Dc:
 def dict(r: Dc, b: B) -> Lw:
   match r:
     case DcOk{es}:
-      data(V.VDict{es}, b)
+      data(V.dict_of(es), b)
     case DcErr{d}:
       LErr{d}
 

@@ -6,6 +6,7 @@ import ./store.bend as S
 import ./rules.bend as R
 import ./net.bend as N
 import ./val.bend as V
+import ../vendor/bend-kit-collections/hmap.bend as HM
 import ./num.bend as NR
 import ./ctl.bend as CT
 import ./kprim.bend as P
@@ -1244,18 +1245,18 @@ def dfind_top_ok(+b: Bool, +m: Maybe<&2, V.Val>, +key: V.Val) -> {Bool.or(b, V.c
       or_true(b)
 
 # a dict's field read is clean, found or not
-def dfind_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind(es, key))) == True{} : Bool}:
+def dfind_ok(+b: Bool, +es: HM.HMap<V.Val, V.Val>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind(es, key))) == True{} : Bool}:
   dfind_top_ok(b, V.dfind.m(es, key), key)
 
 # a lookup by a key not settled answers an error (val.bend's dfind.s)
-def dfind_c_ok(+b: Bool, +t: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.c(t, es, key))) == True{} : Bool}:
+def dfind_c_ok(+b: Bool, +t: Bool, +es: HM.HMap<V.Val, V.Val>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.c(t, es, key))) == True{} : Bool}:
   match t:
     case True{}:
       dfind_ok(b, es, key)
     case False{}:
       or_true(b)
 
-def dfind_s_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.s(es, key))) == True{} : Bool}:
+def dfind_s_ok(+b: Bool, +es: HM.HMap<V.Val, V.Val>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.s(es, key))) == True{} : Bool}:
   dfind_c_ok(b, V.settled(key), es, key)
 
 # a builtin on two lists yields a list or unit, no placeholder
@@ -1404,8 +1405,8 @@ def dunion_k_ok(+b: Bool, +t: Bool, +r: V.Val, ih: {Bool.or(b, V.clean(r)) == Tr
     case False{}:
       ih
 
-def dunion_ok(+b: Bool, +bs: List<&2, V.Ent>, +acc: List<&2, V.Ent>) -> {Bool.or(b, V.clean(V.dunion(bs, acc))) == True{} : Bool}:
-  dunion_k_ok(b, V.dclash(bs, acc), V.VDict{List.append(&2, V.Ent, acc, bs)}, or_true(b))
+def dunion_ok(+b: Bool, +bs: HM.HMap<V.Val, V.Val>, +acc: HM.HMap<V.Val, V.Val>) -> {Bool.or(b, V.clean(V.dunion(bs, acc))) == True{} : Bool}:
+  dunion_k_ok(b, V.dclash(bs, acc), V.VDict{V.dunion.m(V.dsmall(acc), bs, acc)}, or_true(b))
 
 def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean(V.get.l(args, x))) == True{} : Bool}:
   match args:
