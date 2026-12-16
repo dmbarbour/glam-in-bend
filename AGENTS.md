@@ -212,7 +212,9 @@ full gate, every check below; on a side branch, the submission gate, the
 same but that a proof file whose own text and its laws file's are as at
 the merge base with main is checked by Bend (`--check-only`) rather than
 verdicted, a verdict's cost being mostly BendTT over its imports, Bend's
-own check 14 to 35% of it (docs/BendIssues.md, BendTT emission time).
+own check 14 to 35% of it (docs/BendIssues.md, BendTT emission time),
+and a mutants file whose own text and its proof and laws files' are as
+at the merge base is left to the full gate.
 The script picks by the branch; `--full` or `--submit` chooses. Side
 branches may carry more steps
 between merges where that speeds iteration on feature work (the

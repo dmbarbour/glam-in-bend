@@ -71,7 +71,7 @@ where the cut costs no check.
     clang on 4.3 MB of C with every function inlined) now side by side.
     Not cut: the forced-inline build itself, which measures what clang
     makes of the kernel inlined whole and is kept as it is.
-  - `iter-speed.mutants` — tentative — the mutants, three quarters of a
+  - `iter-speed.mutants` — built 2026-12-16 — the mutants, three quarters of a
     kernel-touching gate: which runs repeat work a kept pass could hold
     (each mutant's run kept while the files it checks are unchanged is
     so already), which share a copy, and whether a side branch's
@@ -87,6 +87,11 @@ where the cut costs no check.
     own text, laws or proofs differ from the merge base, the rest at the
     merge's full gate, as `gate-submission-full` splits the verdicts. That
     changes what the submission gate checks, the maintainer's to rule.
+    Ruled (2026-12-16: "I agree on the mutants change. Thought it was a
+    ruling already, we did discuss before"; `gate-submission-full` read
+    whole, its record revised): scripts/check.sh leaves a mutants file
+    whose own text and its proof and laws files' are the merge base's to
+    the full gate.
   - `iter-speed.watch` — planned — throughout: a step that slows the loop
     much is followed by one that speeds it (`cursor-laws.watch`'s rule),
     the gate's section times read at each merge.

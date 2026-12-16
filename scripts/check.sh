@@ -16,7 +16,9 @@
 # gate on a side branch, the same but that a proof file whose own text
 # and its laws file's are the merge base's, rechecked only because an
 # import changed, is checked by Bend (`--check-only`) rather than
-# verdicted. `--full` or `--submit` chooses the gate instead.
+# verdicted, and a mutants file whose own text and its proof and laws
+# files' are the merge base's is left to the full gate.
+# `--full` or `--submit` chooses the gate instead.
 #   scripts/check.sh [--full|--submit]
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -128,8 +130,18 @@ section mutants
 # its mutations tried against the laws they name, each expected to fail
 # them (scripts/one_law.py), a pass kept for inputs unchanged
 # (scripts/kept.py)
+# The submission gate tries a mutants file only where it, its proof file
+# or its laws file differs from the merge base with main (or is new): one
+# whose code alone changed is tried at the full gate, where work lands on
+# main (gate-submission-full; iter-speed.mutants: the mutants, bound by
+# the CPU, three quarters of a gate that touches the kernel).
 for m in $(git ls-files --cached --others --exclude-standard -- '*MUTANTS.txt' ':!bench/'); do
-  BEND=$BEND python3 -I scripts/kept.py mutants "$m" || status=1
+  p="$(dirname "$m")/$(basename "$m" | sed 's/MUTANTS\.txt$//')"
+  if [ "$gate" = full ] || own_changed "$m" "${p}PROOF.bend" "${p}LAWS.bend"; then
+    BEND=$BEND python3 -I scripts/kept.py mutants "$m" || status=1
+  else
+    echo "$m: left to the full gate (it, its proof and laws files as at the merge base with main)"
+  fi
 done
 
 section "generated code"
