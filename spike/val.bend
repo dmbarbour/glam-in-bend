@@ -1,6 +1,7 @@
 import Base
 import ../vendor/bend-kit-bignum/rational.bend as Rat
 import ./num.bend as N
+import ../vendor/bend-kit-collections/hmap.bend as HM
 
 # glam values, as far as the spike needs them: grown step by step.
 type Val is Data:
@@ -17,7 +18,7 @@ type Val is Data:
   # a glam dict, its first form: its entries, each a key, any comparable
   # value, and its value (HelloLadder's ladder-dicts; netdata-structures
   # decides the lasting one)
-  VDict{es: List<&2, Ent>}
+  VDict{es: HM.HMap<Val, Val>}
   # a glam error: a permanent failure as a value, its diagnostic itself a
   # glam value, a text for now (`net-error-values`). Applying one gives
   # it; a builtin given one gives it; a builtin given arguments it has no
@@ -62,11 +63,95 @@ def codes(bs: List<&2, U32>) -> List<&2, Val>:
     case Nil{}:
       Nil{}
 
+# Dicts (the Cells plan's cells-lazy-data.cheap.superlinear.dict): a
+# dict's entries in a hash trie (vendor/bend-kit-collections' HMap) by
+# their keys' hashes, a read comparing a hash at each level of the trie
+# and a key only where the hashes match; each leaf keeps its keys' hash,
+# so that a dict hashes from its leaves alone, an atom, a dict of one
+# entry, at once. A key's hash: a number's by its value, a list's over
+# its members in order, a dict's over its leaves without order (equal
+# dicts alike however their entries came), unit's and a rational's a
+# constant each (equal keys hash alike: a collision only costs a
+# comparison). A work list under fuel, Bend admitting no mutual recursion
+# between values and their lists.
+
+# murmur3's finalizer, the hash's bits mixed
+def kmix.s(+h: U32, +k: Nat) -> U32:
+  (h .^. (h >> k : U32) : U32)
+
+def kmix(+h: U32) -> U32:
+  kmix.s((kmix.s((kmix.s(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+def kstep(+acc: U32, +x: U32) -> U32:
+  kmix(((acc * 31 : U32) .^. x : U32))
+
+# a dict's leaves' hashes, each entry's, summed: no order
+def dleaves(m: HM.HMap<Val, Val>, +acc: U32) -> U32:
+  match m:
+    case HM.HNil{}:
+      acc
+    case HM.HLeaf{+h, es}:
+      (acc + (h * U32.from_nat(List.length(&2, HM.Entry<Val, Val>, es)) : U32) : U32)
+    case HM.HBranch{lo, hi}:
+      dleaves(hi, dleaves(lo, acc))
+
+def khash.go(f: Nat, todo: List<&2, Val>, +acc: U32) -> U32:
+  match f:
+    case 0n:
+      acc
+    case 1n+p:
+      match todo:
+        case Nil{}:
+          acc
+        case Con{v, rest}:
+          match v:
+            case VNum{+n}:
+              khash.go(p, rest, kstep(acc, n))
+            case VList{+xs}:
+              khash.go(p, List.append(&2, Val, xs, rest), kstep(acc, (1640531527 + U32.from_nat(List.length(&2, Val, xs)) : U32)))
+            case VDict{m}:
+              khash.go(p, rest, kstep(acc, (2654435761 + dleaves(m, 0) : U32)))
+            case VUnit{}:
+              khash.go(p, rest, kstep(acc, 97))
+            case _:
+              khash.go(p, rest, kstep(acc, 89))
+
+# a key's hash; and the forms the trie's templates take
+def khash(+v: Val) -> U32:
+  khash.go(1048576n, [v], 0)
+
+def khash.t(v: Val) -> U32:
+  khash(v)
+
+# a dict's entries as a list, in the trie's order (its hashes' bits, a
+# bucket's as kept), and an entry the trie's as glam's
+def dents.b(es: List<&2, HM.Entry<Val, Val>>, acc: List<&2, Ent>) -> List<&2, Ent>:
+  match es:
+    case Nil{}:
+      acc
+    case Con{e, rest}:
+      match e:
+        case HM.Entry{k, v}:
+          Con{Ent{k, v}, dents.b(rest, acc)}
+
+def dents(m: HM.HMap<Val, Val>, acc: List<&2, Ent>) -> List<&2, Ent>:
+  match m:
+    case HM.HNil{}:
+      acc
+    case HM.HLeaf{+h, es}:
+      dents.b(es, acc)
+    case HM.HBranch{lo, hi}:
+      dents(lo, dents(hi, acc))
+
+# the dict of one entry, v at key k: one leaf, its key's hash
+def done(+k: Val, v: Val) -> HM.HMap<Val, Val>:
+  HM.HLeaf{khash(k), [HM.Entry{k, v}]}
+
 # a name as a dict key: its atom, `'name`, the dict of the text "name"
 # to unit (Syntax.md, Atoms); the one owner of the form, so that every
 # key a name makes (a field's read, a built-in module's member) is alike
 def atom(name: List<&2, U32>) -> Val:
-  VDict{[Ent{VList{codes(name)}, VUnit{}}]}
+  VDict{done(VList{codes(name)}, VUnit{})}
 
 def text(s: String) -> List<&2, Val>:
   match s:
@@ -239,9 +324,9 @@ def member(+v: Val) -> Val:
 
 # Keys: any comparable value (only-comparables-compare), compared
 # structurally: numbers by value, lists and dicts entry by entry, unit
-# with unit; a dict entry by entry in its order for now, which an atom, a
-# singleton dict, meets exactly (a dict's canonical order waits for
-# netdata-structures). A work list of pairs under fuel, Bend admitting no
+# with unit; a dict entry by entry in its trie's order, its hashes' bits,
+# alike for equal dicts but where two keys of one dict share a hash, a
+# bucket's order as its entries came. A work list of pairs under fuel, Bend admitting no
 # mutual recursion between values and their lists; a key too large for
 # the fuel compares unequal.
 type Pq is Data:
@@ -282,7 +367,7 @@ def veq.step(q: Pq, rest: List<&2, Pq>) -> Maybe<&2, List<&2, Pq>>:
         case VList{xs} VList{ys}:
           zipv(xs, ys, rest)
         case VDict{xs} VDict{ys}:
-          zipe(xs, ys, rest)
+          zipe(dents(xs, Nil{}), dents(ys, Nil{}), rest)
         case VUnit{} VUnit{}:
           Some{rest}
         case VRat{x} VRat{y}:
@@ -331,24 +416,30 @@ def plain(v: Val) -> Bool:
       all_codes(xs)
     case VDict{es}:
       match es:
-        case Con{e, more}:
-          match e:
-            case Ent{k, x}:
-              match k:
-                case VList{t}:
-                  match x:
-                    case VUnit{}:
-                      match more:
-                        case Nil{}:
-                          all_codes(t)
+        case HM.HLeaf{+h, bs}:
+          match bs:
+            case Con{e, more}:
+              match e:
+                case HM.Entry{k, x}:
+                  match k:
+                    case VList{t}:
+                      match x:
+                        case VUnit{}:
+                          match more:
+                            case Nil{}:
+                              all_codes(t)
+                            case _:
+                              False{}
                         case _:
                           False{}
                     case _:
                       False{}
-                case _:
-                  False{}
-        case Nil{}:
+            case Nil{}:
+              False{}
+        case HM.HNil{}:
           True{}
+        case _:
+          False{}
     case _:
       False{}
 
@@ -377,18 +468,22 @@ def codes_eq(xs: List<&2, Val>, ys: List<&2, Val>) -> Bool:
           False{}
 
 # an atom's text, or none: a dict of one text key
-def atom_text(es: List<&2, Ent>) -> Maybe<&2, List<&2, Val>>:
+def atom_text(es: HM.HMap<Val, Val>) -> Maybe<&2, List<&2, Val>>:
   match es:
-    case Nil{}:
+    case HM.HLeaf{+h, bs}:
+      match bs:
+        case Con{e, er}:
+          match e:
+            case HM.Entry{k, v}:
+              match k:
+                case VList{t}:
+                  Some{t}
+                case _:
+                  None{}
+        case Nil{}:
+          None{}
+    case _:
       None{}
-    case Con{e, er}:
-      match e:
-        case Ent{k, v}:
-          match k:
-            case VList{t}:
-              Some{t}
-            case _:
-              None{}
 
 def atom_eq.m(ma: Maybe<&2, List<&2, Val>>, mb: Maybe<&2, List<&2, Val>>) -> Bool:
   match ma:
@@ -406,7 +501,7 @@ def atom_eq.m(ma: Maybe<&2, List<&2, Val>>, mb: Maybe<&2, List<&2, Val>>) -> Boo
           False{}
 
 # two plain dicts alike: empty, or atoms of one text key each
-def atom_eq(es: List<&2, Ent>, fs: List<&2, Ent>) -> Bool:
+def atom_eq(es: HM.HMap<Val, Val>, fs: HM.HMap<Val, Val>) -> Bool:
   atom_eq.m(atom_text(es), atom_text(fs))
 
 # two plain values alike (plain), compared at once, as veq's work list
@@ -458,21 +553,26 @@ def veq.k(+fast: Bool, a: Val, b: Val) -> Bool:
 def veq(+a: Val, +b: Val) -> Bool:
   veq.k(plain(a) && plain(b), a, b)
 
+# key equality as the trie's template takes it
+def keq.t(a: Val, b: Val) -> Bool:
+  veq(a, b)
+
+def key_show.a(m: Maybe<&2, List<&2, Val>>) -> List<&2, Val>:
+  match m:
+    case Some{t}:
+      t
+    case None{}:
+      text("a key")
+
 # a key as a diagnostic names it: an atom by its name, a text in brackets
 def key_show(k: Val) -> List<&2, Val>:
   match k:
     case VDict{es}:
       match es:
-        case Con{e, more}:
-          match e:
-            case Ent{kk, vv}:
-              match kk:
-                case VList{t}:
-                  t
-                case _:
-                  text("a key")
-        case Nil{}:
+        case HM.HNil{}:
           text("{}")
+        case _:
+          key_show.a(atom_text(es))
     case VList{t}:
       List.append(&2, Val, text("[\""), List.append(&2, Val, t, text("\"]")))
     case VNum{+n}:
@@ -491,14 +591,8 @@ def dfind.k(+hit: Bool, v: Val, r: Maybe<&2, Val>) -> Maybe<&2, Val>:
 
 # the value at a key, or none: the rest searched whatever the head (eager,
 # as Bend is), so that no lambda enters a proof
-def dfind.m(es: List<&2, Ent>, +key: Val) -> Maybe<&2, Val>:
-  match es:
-    case Nil{}:
-      None{}
-    case Con{e, rest}:
-      match e:
-        case Ent{k, v}:
-          dfind.k(veq(k, key), v, dfind.m(rest, key))
+def dfind.m(es: HM.HMap<Val, Val>, +key: Val) -> Maybe<&2, Val>:
+  HM.HMap.get(~Val, ~Val, ~khash.t, ~keq.t, es, key)
 
 def dfind.top(m: Maybe<&2, Val>, +key: Val) -> Val:
   match m:
@@ -511,7 +605,7 @@ def dfind.top(m: Maybe<&2, Val>, +key: Val) -> Val:
 # error's message made only where the lookup misses: made at the scan's
 # end, as it was, every lookup that found its key built it and freed it
 # (the Cells plan's cells-lazy-data.cheap.lookup)
-def dfind(es: List<&2, Ent>, +key: Val) -> Val:
+def dfind(es: HM.HMap<Val, Val>, +key: Val) -> Val:
   dfind.top(dfind.m(es, key), key)
 
 # A key holding no value still to be computed anywhere in it (the Cells
@@ -522,14 +616,17 @@ def dfind(es: List<&2, Ent>, +key: Val) -> Val:
 # made of it or read by it, so that no lookup misses and no clash passes
 # unseen. A work list under fuel, Bend admitting no mutual recursion
 # between values and their lists; a key too large for the fuel unsettled.
-def ents.vals(es: List<&2, Ent>, rest: List<&2, Val>) -> List<&2, Val>:
+def ents.vals.l(es: List<&2, Ent>, rest: List<&2, Val>) -> List<&2, Val>:
   match es:
     case Nil{}:
       rest
     case Con{e, more}:
       match e:
         case Ent{k, v}:
-          Con{k, Con{v, ents.vals(more, rest)}}
+          Con{k, Con{v, ents.vals.l(more, rest)}}
+
+def ents.vals(es: HM.HMap<Val, Val>, rest: List<&2, Val>) -> List<&2, Val>:
+  ents.vals.l(dents(es, Nil{}), rest)
 
 def settled.go(k: Nat, xs: List<&2, Val>) -> Bool:
   match k:
@@ -564,14 +661,14 @@ def unsettled() -> Val:
   err("a key holds a value not yet computed: a key is compared whole, and its lazy members are not forced yet")
 
 # the value at a key, the key settled first
-def dfind.c(+ok: Bool, es: List<&2, Ent>, +key: Val) -> Val:
+def dfind.c(+ok: Bool, es: HM.HMap<Val, Val>, +key: Val) -> Val:
   match ok:
     case True{}:
       dfind(es, key)
     case False{}:
       unsettled()
 
-def dfind.s(es: List<&2, Ent>, +key: Val) -> Val:
+def dfind.s(es: HM.HMap<Val, Val>, +key: Val) -> Val:
   dfind.c(settled(key), es, key)
 
 def dhas.k(+hit: Bool, rest: Bool) -> Bool:
@@ -581,14 +678,8 @@ def dhas.k(+hit: Bool, rest: Bool) -> Bool:
     case False{}:
       rest
 
-def dhas(es: List<&2, Ent>, +key: Val) -> Bool:
-  match es:
-    case Nil{}:
-      False{}
-    case Con{e, rest}:
-      match e:
-        case Ent{k, v}:
-          dhas.k(veq(k, key), dhas(rest, key))
+def dhas(es: HM.HMap<Val, Val>, +key: Val) -> Bool:
+  Maybe.is_some(&2, Val, dfind.m(es, key))
 
 def dunion.k(+dup: Bool, r: Val) -> Val:
   match dup:
@@ -598,25 +689,69 @@ def dunion.k(+dup: Bool, r: Val) -> Val:
       r
 
 # whether some key of b is one of a's
-def dclash(b: List<&2, Ent>, +a: List<&2, Ent>) -> Bool:
+def dclash.l(b: List<&2, Ent>, +a: HM.HMap<Val, Val>) -> Bool:
   match b:
     case Nil{}:
       False{}
     case Con{e, rest}:
       match e:
         case Ent{k, v}:
-          dhas.k(dhas(a, k), dclash(rest, a))
+          dhas.k(dhas(a, k), dclash.l(rest, a))
 
-# b's entries after acc's, each key new (dict-literals-introduce-in-order:
+# whether a trie is a leaf or empty: a tag's, an atom's, at most a
+# bucket's entries, put into the other side of a union at a read and a
+# put each, so that a literal's union, a member at a time, from either
+# end, costs log n a member
+def dsmall(+m: HM.HMap<Val, Val>) -> Bool:
+  match m:
+    case HM.HBranch{lo, hi}:
+      False{}
+    case _:
+      True{}
+
+def dclash.s(+acc_small: Bool, +b: HM.HMap<Val, Val>, +a: HM.HMap<Val, Val>) -> Bool:
+  match acc_small:
+    case True{}:
+      dclash.l(dents(a, Nil{}), b)
+    case False{}:
+      dclash.l(dents(b, Nil{}), a)
+
+def dclash(+b: HM.HMap<Val, Val>, +a: HM.HMap<Val, Val>) -> Bool:
+  dclash.s(dsmall(a), b, a)
+
+# b's entries put in acc
+def dmerge(b: List<&2, Ent>, acc: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match b:
+    case Nil{}:
+      acc
+    case Con{e, rest}:
+      match e:
+        case Ent{k, v}:
+          dmerge(rest, HM.HMap.put(~Val, ~Val, ~khash.t, ~keq.t, acc, k, v))
+
+# b's entries with acc's, each key new (dict-literals-introduce-in-order:
 # a union is shallow). Each operand's keys are distinct already, a dict
 # being made only so (a tag's one entry, a literal refused a key twice at
-# lowering, an object's members, a union), so b's keys are looked for
-# among acc's alone and b appended once: a union costs |acc|·|b| key
-# comparisons, where looking each of b's among all before it, appended
-# one at a time, cost |b|·(|acc| + |b|), and a literal of n members
-# joined from the right n³ (the Cells plan's cells-freeze.dicts)
-def dunion(+b: List<&2, Ent>, +acc: List<&2, Ent>) -> Val:
-  dunion.k(dclash(b, acc), VDict{List.append(&2, Ent, acc, b)})
+# lowering, an object's members, a union), so one side's keys are looked
+# for among the other's alone, then put in it, the side a leaf where one
+# is (dsmall): a union costs a read and a put of the other's trie a key
+# moved, each about log n (the Cells plan's
+# cells-lazy-data.cheap.superlinear.dict; a list's union cost |acc|·|b|)
+# a dict of entries whose keys are distinct (a literal's, checked at
+# lowering; a module's members; an object's)
+def dict_of(es: List<&2, Ent>) -> Val:
+  VDict{dmerge(es, HM.HNil{})}
+
+# the trie of a union: the smaller side's entries put in the other
+def dunion.m(+acc_small: Bool, +b: HM.HMap<Val, Val>, +acc: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match acc_small:
+    case True{}:
+      dmerge(dents(acc, Nil{}), b)
+    case False{}:
+      dmerge(dents(b, Nil{}), acc)
+
+def dunion(+b: HM.HMap<Val, Val>, +acc: HM.HMap<Val, Val>) -> Val:
+  dunion.k(dclash(b, acc), VDict{dunion.m(dsmall(acc), b, acc)})
 
 # a value that may key a dict: a number, a list, a dict, unit
 def comparable(v: Val) -> Bool:
@@ -634,10 +769,10 @@ def comparable(v: Val) -> Bool:
     case _:
       False{}
 
-def tag.go(+ok: Bool, k: Val, v: Val) -> Val:
+def tag.go(+ok: Bool, +k: Val, v: Val) -> Val:
   match ok:
     case True{}:
-      VDict{[Ent{k, v}]}
+      VDict{done(k, v)}
     case False{}:
       err("a key must be comparable, a number, a list, a dict or unit, holding no value not yet computed")
 
@@ -775,7 +910,7 @@ def union.b(args: List<&2, Val>) -> Val:
     case _:
       nocase(6)
 
-def union.x(a: List<&2, Ent>, x: Val) -> Val:
+def union.x(a: HM.HMap<Val, Val>, x: Val) -> Val:
   match x:
     case VDict{b}:
       dunion(b, a)

@@ -3486,7 +3486,7 @@ def wk.m(ms: List<&2, Om>, +tid: U32, +prior: V.Val, +pkeys: List<&2, Kc>, w: Wk
 def wk.body(ms: List<&2, Om>, +tid: U32, w: Wk) -> Wk:
   match w:
     case Wk{+cur, +next, cq, es}:
-      wk.m(ms, tid, V.VDict{kc.dict(cur)}, cur, Wk{cur, next, cq, es})
+      wk.m(ms, tid, V.dict_of(kc.dict(cur)), cur, Wk{cur, next, cq, es})
 
 # an object's bodies in order, each a mixin step of its own
 def wk.bodies(bs: List<&2, Bo>, +tid: U32, w: Wk) -> Wk:
@@ -3536,7 +3536,7 @@ def gl.k(+inst: V.Val, cq: List<&2, Cq>, +name: List<&2, U32>, +next: U32, defs:
 def gl.w(w: Wk, +name: List<&2, U32>, defs: List<&2, G.Def>, ivs: List<&2, V.Val>, es: List<&2, G.Diag>) -> Gl:
   match w:
     case Wk{cur, +next, cq, es2}:
-      gl.k(V.VDict{kc.dict(cur)}, cq, name, next, defs, ivs, List.append(&2, G.Diag, es2, es))
+      gl.k(V.dict_of(kc.dict(cur)), cq, name, next, defs, ivs, List.append(&2, G.Diag, es2, es))
 
 def gl.ob(order: Maybe<&2, List<&2, List<&2, U32>>>, +name: List<&2, U32>, +mos: List<&2, Mo>, +tbase: U32, g: Gl) -> Gl:
   match order:

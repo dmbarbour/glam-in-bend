@@ -17,6 +17,7 @@ A copy's laws are upstream's: outside glam's law history
 | [lawful-words](lawful-words/SOURCE.md) | lawful-words 0.1.0.1 (hub, by hash), patched to check under Bend 2.0.41 | MIT | glam's and the spike's proof files |
 | [bend-kit-bignum](bend-kit-bignum/SOURCE.md) | bend-kit-bignum 0.1.0.1's `bigint`, `decimal` and `rational` (hub, by hash), its division's affine pair made a record: the type slowed the whole program | Apache-2.0 | spike/num.bend, spike/val.bend |
 | [lawful-arrays](lawful-arrays/SOURCE.md) | lawful-arrays 0.1.0.1 (hub, by hash), its imports of lawful-words repointed at the copy above | MIT | glam's and the spike's models and proof files |
+| [bend-kit-collections](bend-kit-collections/SOURCE.md) | bend-kit-collections 0.3.0.0's `hmap.bend` (hub, by hash): the package's proofs import bend-mathlib 0.8.0.0, which fails under Bend 2.0.41 | Apache-2.0 | spike/val.bend |
 
 The last source, ajbarryiii/wilderness-labs-stt's `u32.bend` (MIT, laws
 relating `U32` division to `Nat`), went once bend-mathlib 0.8.1.0
