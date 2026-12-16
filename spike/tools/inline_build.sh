@@ -79,8 +79,15 @@ together() {
 }
 GEN=""
 [ $# -gt 0 ] && GEN="$OUT.c ${OUT}_gen -fprofile-instr-generate"
+# the forced-inline build, by far the longest (about 17 min at 2.0.41),
+# started first and left to run beside the rest, so that the training and
+# the profile-guided builds overlap it rather than wait for it
+# (iter-speed.counts)
 # shellcheck disable=SC2086
-together "$OUT.c $OUT" "${OUT}_ai.c ${OUT}_ai" ${GEN:+"$GEN"}
+$CC "${OUT}_ai.c" -o "${OUT}_ai" $POST 2>/dev/null &
+ai_pid=$!
+# shellcheck disable=SC2086
+together "$OUT.c $OUT" ${GEN:+"$GEN"}
 GCC=${GCC:-/opt/gcc-16.2.0/bin/gcc}
 if [ "${GCC_BUILDS:-0}" = 1 ] && [ ! -x "$GCC" ]; then
   echo "inline_build: GCC_BUILDS=1 but no $GCC: scripts/gcc-setup.sh builds it, or set GCC" >&2
@@ -92,11 +99,17 @@ if [ "${GCC_BUILDS:-0}" = 1 ] && [ -x "$GCC" ]; then
   g2=$!
   wait "$g1"; wait "$g2"
 fi
-[ $# -gt 0 ] || exit 0
+if [ $# -eq 0 ]; then
+  wait "$ai_pid"
+  exit $?
+fi
 V=$(clang --version | sed -n 's/.*clang version \([0-9]*\).*/\1/p' | head -n 1)
 for train in "$@"; do
   # shellcheck disable=SC2086
   LLVM_PROFILE_FILE="${OUT}_%p.profraw" "${OUT}_gen" $train >/dev/null
 done
 "llvm-profdata-$V" merge -o "$OUT.profdata" "${OUT}"_*.profraw
-together "$OUT.c ${OUT}_pgo -fprofile-instr-use=$OUT.profdata" "${OUT}_ai.c ${OUT}_ai_pgo -fprofile-instr-use=$OUT.profdata"
+pgo_ok=0
+together "$OUT.c ${OUT}_pgo -fprofile-instr-use=$OUT.profdata" "${OUT}_ai.c ${OUT}_ai_pgo -fprofile-instr-use=$OUT.profdata" || pgo_ok=1
+wait "$ai_pid" || pgo_ok=1
+exit $pgo_ok
