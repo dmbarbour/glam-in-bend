@@ -84,6 +84,7 @@ cells-freeze.templates.apply.thunk.switch.closures.calls samples/hello/hello_clo
 ladder-imports.numbers samples/hello/hello_floor.g
 ladder-imports.numbers samples/hello/hello_mod.g
 ladder-imports.numbers samples/hello/hello_slice.g
+cells-lazy-data.cheap.superlinear.list samples/hello/hello_long_list.g
 ladder-imports.numbers samples/hello/hello_list_len.g
 ladder-imports.numbers samples/hello/hello_mod_signs.g
 ladder-imports.numbers samples/invalid/eval/mod_by_zero.g
