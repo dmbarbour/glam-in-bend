@@ -28,9 +28,13 @@ where the cut costs no check.
 
 ## Steps
 
-- `iter-speed` — planned — the loop's turnaround cut where the cut costs
+- `iter-speed` — active — the loop's turnaround cut where the cut costs
   no check, after `lazy` merges (the maintainer's direction: cells
-  collected and made cheaper next), its steps taken as they pay:
+  collected and made cheaper next), its steps taken as they pay. The
+  first round run to its end (2026-12-16, the maintainer: "Proceed. You
+  can probably run this one to the end unless you need my ruling on
+  something"): the corpus and the count builds cut, the loop measured,
+  the mutants' last lever left for a ruling; `.watch` goes on:
   - `iter-speed.measure` — built 2026-12-16 — the loop's costs recorded per kind of
     change (docs, the front end, the core, the kernel, proofs), in the
     analysis store, so that each later step is judged by turnaround saved;
