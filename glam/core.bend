@@ -26,6 +26,7 @@ import ./ring.bend as R
 import ../spike/kmem_grow.bend as KM
 import ../spike/nets.bend as X
 import ../spike/rules.bend as RU
+import ./collect.bend as GC
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -234,11 +235,22 @@ def text.k(r: Bs) -> String:
     case BNo{}:
       "an error whose diagnostic is no text"
 
-# an error's diagnostic, a text for now (net-error-values)
+def diag.num(+freed: Bool) -> String:
+  match freed:
+    case True{}:
+      "a cell read after the collector freed it: a fault of the collector"
+    case False{}:
+      "an error whose diagnostic is no text"
+
+# an error's diagnostic, a text for now (net-error-values); the number a
+# freed cell's error holds (glam/collect.bend's freed) named, a root the
+# collector missed
 def diagnostic(e: V.Val) -> String:
   match e:
     case V.VList{xs}:
       text.k(bytes(xs))
+    case V.VNum{+n}:
+      diag.num(U32.is_eq(n, 4294967279))
     case _:
       "an error whose diagnostic is no text"
 
@@ -3754,3 +3766,487 @@ def refrozen(+on: Bool, r: Run) -> Run:
 # .thunk.switch.flip.default; not with --no-apply or --link)
 def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.p(G.parse(L.lex(bs)), lk, ap, cv)
+
+# Collection, its first slice (the Cells plan's
+# cells-freeze.templates.apply.collect; store-collection): at the safe
+# point between steps, the whole state in hand (glam/main.bend's slices),
+# the run's cells no root reaches have their contents freed, each entry
+# made a small error value (collect.bend's freed); a handle is never
+# given again, since the arena is indexed by handle and a run's handle is
+# its place in the book's list (results/lazy/mine/04_roots.md), so that a
+# root missed reads as a fault reported, never as another cell's value.
+# Roots: the running tasks' and frames' nets, their tables and their
+# situating nodes' raw handles (collect.bend), the bare cell, waits and a
+# frame's k, and the module's entries, handles below n0, never freed;
+# edges: each entry's values, call arguments and template constants, and
+# a source's entry ESrc{i} its net, source i, so that a source referring
+# into its own net does not keep its cell alive (the maintainer,
+# 2026-11-10: "A cell cannot keep itself alive"). The arena is a cache of
+# the book's templates by handle, a live handle's constants reached
+# through its entry, and is not walked. A
+# collection marks from the roots in one pass and sweeps only the cells
+# the last one left live and those made since, so that it costs the
+# roots, the live cells and the new ones, never the whole book; the
+# marks an array kept between collections, a cell marked where it holds
+# the collection's epoch, the array made anew, twice the book, only when
+# the book outgrows it.
+def gc.freed() -> Ent:
+  EValue{GC.freed()}
+
+# what carries over between collections: the marks and their capacity,
+# the epoch, the book's size at which the next is due, where the last
+# one's sweep stopped, and the run cells it left live; and for
+# --collect-stats, the collections run, the cells freed, the most work a
+# collection did (values visited), the most nodes the running tasks' and
+# frames' nets held at one, and at the last one the sources and their
+# nets' nodes
+type Gs is Type:
+  Gs{ms: Array<U32>, +cap: U32, +ep: U32, +next: U32, +from: U32, alive: List<&2, U32>, +st: GSt}
+
+type GSt is Data:
+  GSt{+runs: U32, +freed: U32, +work: U32, +stk: U32, +srcs: U32, +nw: U32}
+
+def gc.start() -> Gs:
+  Gs{Array.new(U32, 4n, 0), 16, 0, 0, 0, Nil{}, GSt{0, 0, 0, 0, 0, 0}}
+
+# what --collect-stats reports at the end
+def gc.stats.s(st: GSt, +live: U32) -> String:
+  match st:
+    case GSt{+runs, +freed, +work, +stk, +srcs, +nw}:
+      "glam: " ++ U32.show(runs) ++ " collections, " ++ U32.show(freed) ++ " cells freed, " ++ U32.show(live) ++ " left live, at most " ++ U32.show(work) ++ " values a collection visited and " ++ U32.show(stk) ++ " nodes in the running nets; at the last, " ++ U32.show(srcs) ++ " sources of " ++ U32.show(nw) ++ " nodes"
+
+def gc.stats(gs: Gs) -> String:
+  match gs:
+    case Gs{ms, +cap, +ep, +next, +from, alive, +st}:
+      gc.stats.s(st, U32.from_nat(List.length(&2, U32, alive)))
+
+# an entry's handles
+def gc.ent.hs(e: Ent, acc: GC.Acc) -> GC.Acc:
+  match e:
+    case ETpl{t, +made, name}:
+      GC.tpl.hs(t, acc)
+    case ERecipe{t, name}:
+      GC.tpl.hs(t, acc)
+    case EBusy{t, name}:
+      GC.tpl.hs(t, acc)
+    case ECall{f, rest}:
+      GC.vlist.hs(Con{f, rest}, acc)
+    case EBusyC{f, rest}:
+      GC.vlist.hs(Con{f, rest}, acc)
+    case EValue{v}:
+      GC.val.hs(v, acc)
+    case ESrc{+i, t, name, +whole}:
+      GC.tpl.hs(t, acc)
+
+def gc.ent.hs.m(m: Maybe<&2, Ent>, acc: GC.Acc) -> GC.Acc:
+  match m:
+    case Some{e}:
+      gc.ent.hs(e, acc)
+    case None{}:
+      acc
+
+# a walk's net
+def gc.d.fin(r: P.H & GC.Acc, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & GC.Acc:
+  (h, acc) = r
+  (KD.D{h, path, top, depth, n, st}, acc)
+
+def gc.d.hs(d: KD.D, acc: GC.Acc) -> KD.D & GC.Acc:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      gc.d.fin(GC.net.hs(h, acc), path, top, depth, n, st)
+
+# a lower segment's frames, each its source's handle
+def gc.fls.hs(fs: List<&2, Fl>, acc: GC.Acc) -> GC.Acc:
+  match fs:
+    case Nil{}:
+      acc
+    case Con{f, rest}:
+      match f:
+        case Fl{+k, +nc, +pos}:
+          gc.fls.hs(rest, GC.push(k, acc))
+
+# the lower segments
+def gc.lo.then(r: KD.D & GC.Acc, k: KD.D -> GC.Acc -> Lo & GC.Acc) -> Lo & GC.Acc:
+  (d, acc) = r
+  k(d, acc)
+
+def gc.lo.fin(d: KD.D, +cell: U32, +waits: U32, fs: List<&2, Fl>, r: Lo & GC.Acc) -> Lo & GC.Acc:
+  (low, acc) = r
+  (LoSeg{d, cell, waits, fs, low}, acc)
+
+def gc.lo.hs(l: Lo, acc: GC.Acc) -> Lo & GC.Acc:
+  match l:
+    case LoNil{}:
+      (LoNil{}, acc)
+    case LoSeg{d, +cell, +waits, +fs, rest}:
+      gc.lo.then(gc.d.hs(d, acc), d2 => a2 => gc.lo.fin(d2, cell, waits, fs, gc.lo.hs(rest, gc.fls.hs(fs, GC.push(cell, GC.push(waits, a2))))))
+
+# a frame, its source's handle and its walk's net
+def gc.fr.fin(r: KD.D & GC.Acc, +k: U32, +nc: U32, +pos: U32) -> Fr & GC.Acc:
+  (d, acc) = r
+  (FrD{k, nc, pos, d}, acc)
+
+def gc.fr.hs(f: Fr, acc: GC.Acc) -> Fr & GC.Acc:
+  match f:
+    case FrN{+k, +nc, +pos}:
+      (FrN{k, nc, pos}, GC.push(k, acc))
+    case FrD{+k, +nc, +pos, d}:
+      gc.fr.fin(gc.d.hs(d, GC.push(k, acc)), k, nc, pos)
+
+# a segment's frames below the running one
+def gc.fs.then(r: Fr & GC.Acc, k: Fr -> GC.Acc -> Fs & GC.Acc) -> Fs & GC.Acc:
+  (f, acc) = r
+  k(f, acc)
+
+def gc.fs.fin(f: Fr, r: Fs & GC.Acc) -> Fs & GC.Acc:
+  (rest, acc) = r
+  (FsCon{f, rest}, acc)
+
+def gc.fs.hs(s: Fs, acc: GC.Acc) -> Fs & GC.Acc:
+  match s:
+    case FsNil{}:
+      (FsNil{}, acc)
+    case FsCon{f, rest}:
+      gc.fs.then(gc.fr.hs(f, acc), f2 => a2 => gc.fs.fin(f2, gc.fs.hs(rest, a2)))
+
+# what lies below a running frame
+def gc.cx.c(r: Lo & GC.Acc, fs: Fs, d: KD.D, +cell: U32, +waits: U32) -> Cx & GC.Acc:
+  (low, acc) = r
+  (Cx{fs, d, cell, waits, low}, acc)
+
+def gc.cx.b(r: KD.D & GC.Acc, fs: Fs, +cell: U32, +waits: U32, low: Lo) -> Cx & GC.Acc:
+  (d, acc) = r
+  gc.cx.c(gc.lo.hs(low, acc), fs, d, cell, waits)
+
+def gc.cx.a(r: Fs & GC.Acc, d: KD.D, +cell: U32, +waits: U32, low: Lo) -> Cx & GC.Acc:
+  (fs, acc) = r
+  gc.cx.b(gc.d.hs(d, acc), fs, cell, waits, low)
+
+def gc.cx.hs(cx: Cx, acc: GC.Acc) -> Cx & GC.Acc:
+  match cx:
+    case Cx{fs, d, +cell, +waits, low}:
+      gc.cx.a(gc.fs.hs(fs, GC.push(cell, GC.push(waits, acc))), d, cell, waits, low)
+
+# The sources: each source's handles, in the sources' order (the arena
+# first, holding none), for marking to add where it reaches the source's
+# entry; a source taken out by a frame (SrcOut) is the frame's net, a
+# root
+type Shs is Data:
+  Shs{hs: GC.Acc, +nw: U32}
+
+# a source's handles and its net's nodes (for --collect-stats)
+def gc.src.w(r: P.H & U32, acc: GC.Acc) -> Src & Shs:
+  (h, +wcap) = r
+  (SrcIn{h}, Shs{acc, wcap})
+
+def gc.src.in(r: P.H & GC.Acc) -> Src & Shs:
+  (h, acc) = r
+  gc.src.w(P.rd(h, P.at_wcap()), acc)
+
+def gc.src.hs(x: Src) -> Src & Shs:
+  match x:
+    case SrcIn{h}:
+      gc.src.in(GC.net.hs(h, GC.none()))
+    case SrcOut{}:
+      (SrcOut{}, Shs{GC.none(), 0})
+    case SrcAr{a}:
+      (SrcAr{a}, Shs{GC.none(), 0})
+
+def gc.ss.then(r: Src & Shs, k: Src -> Shs -> Srcs & List<&2, Shs>) -> Srcs & List<&2, Shs>:
+  (x, l) = r
+  k(x, l)
+
+def gc.ss.fin(x: Src, l: Shs, r: Srcs & List<&2, Shs>) -> Srcs & List<&2, Shs>:
+  (rest, ls) = r
+  (SrsCon{x, rest}, Con{l, ls})
+
+def gc.ss.hs(s: Srcs) -> Srcs & List<&2, Shs>:
+  match s:
+    case SrsNil{}:
+      (SrsNil{}, Nil{})
+    case SrsCon{x, rest}:
+      gc.ss.then(gc.src.hs(x), x2 => l2 => gc.ss.fin(x2, l2, gc.ss.hs(rest)))
+
+# the sources' handles as an array by source index (place 0 the arena's,
+# so source i at i + 1)
+def gc.sa.fill(ls: List<&2, Shs>, a: Array<Shs>, +i: U32) -> Array<Shs>:
+  match ls:
+    case Nil{}:
+      a
+    case Con{l, rest}:
+      gc.sa.fill(rest, Array.set(Shs, a, i, l), (i + 1 : U32))
+
+def gc.sa(+ls: List<&2, Shs>) -> Array<Shs> & U32:
+  +n = U32.from_nat(List.length(&2, Shs, ls))
+  (gc.sa.fill(ls, Array.new(Shs, T.depth_for(31n, n, 0n), Shs{GC.none(), 0}), 0), n)
+
+# the sources' nodes, for --collect-stats
+def gc.ls.nw(ls: List<&2, Shs>, +t: U32) -> U32:
+  match ls:
+    case Nil{}:
+      t
+    case Con{l, rest}:
+      match l:
+        case Shs{hs, +nw}:
+          gc.ls.nw(rest, GC.sat.add(t, nw))
+
+# the module's handles, below n0, roots all
+def gc.mods(left: Nat, +i: U32, acc: GC.Acc) -> GC.Acc:
+  match left:
+    case 0n:
+      acc
+    case 1n+p:
+      gc.mods(p, (i + 1 : U32), GC.push(i, acc))
+
+def gc.book.n0(b: Book) -> U32:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      n0
+
+# Marking: each handle taken from the list, its entry's handles added
+# where it was not marked this epoch, a source's entry its net's too; one
+# outside the book skipped (no_cell, a marker's stand-in); the marks and
+# the sources' handles carried together
+type Mk is Type:
+  Mk{ms: Array<U32>, sa: Array<Shs>, +sn: U32, +w: U32}
+
+def gc.idx(+ok: Bool, +h: U32) -> U32:
+  match ok:
+    case True{}:
+      h
+    case False{}:
+      0
+
+def gc.vs.fin(r: Array<Shs> & Shs, ms: Array<U32>, +sn: U32, acc: GC.Acc) -> Mk & GC.Acc:
+  (sa, l) = r
+  match l:
+    case Shs{hs, +nw}:
+      (Mk{ms, sa, sn, 0}, GC.join(hs, acc))
+
+# an entry newly marked: its handles; a source's, its net's too (source
+# i at place i + 1)
+def gc.visit.e(e: Maybe<&2, Ent>, ms: Array<U32>, sa: Array<Shs>, +sn: U32, acc: GC.Acc) -> Mk & GC.Acc:
+  match e:
+    case Some{x}:
+      match x:
+        case ESrc{+i, t, name, +whole}:
+          gc.vs.fin(Array.get(Shs, sa, gc.idx(U32.is_lt((i + 1 : U32), sn), (i + 1 : U32))), ms, sn, GC.tpl.hs(t, acc))
+        case _:
+          (Mk{ms, sa, sn, 0}, gc.ent.hs(x, acc))
+    case None{}:
+      (Mk{ms, sa, sn, 0}, acc)
+
+def gc.visit.k(+go: Bool, ms: Array<U32>, sa: Array<Shs>, +sn: U32, +h: U32, +b: Book, +ep: U32, rest: GC.Acc) -> Mk & GC.Acc:
+  match go:
+    case True{}:
+      gc.visit.e(book_get(b, h), Array.set(U32, ms, h, ep), sa, sn, rest)
+    case False{}:
+      (Mk{ms, sa, sn, 0}, rest)
+
+def gc.visit.m(r: Array<U32> & U32, sa: Array<Shs>, +sn: U32, +h: U32, +b: Book, +n: U32, +ep: U32, rest: GC.Acc) -> Mk & GC.Acc:
+  (ms, +m) = r
+  gc.visit.k(U32.is_lt(h, n) && Bool.not(U32.is_eq(m, ep)), ms, sa, sn, h, b, ep, rest)
+
+def gc.visit(k: Mk, +h: U32, +b: Book, +n: U32, +ep: U32, rest: GC.Acc) -> Mk & GC.Acc:
+  match k:
+    case Mk{ms, sa, +sn, +w}:
+      gc.visit.m(Array.get(U32, ms, gc.idx(U32.is_lt(h, n), h)), sa, sn, h, b, n, ep, rest)
+
+def gc.mk.then(r: Mk & GC.Acc, k: Mk -> GC.Acc -> Mk) -> Mk:
+  (m, t) = r
+  k(m, t)
+
+# the marks, the work done recorded where the list runs out
+def gc.mk.done(k: Mk, +w: U32) -> Mk:
+  match k:
+    case Mk{ms, sa, +sn, +w0}:
+      Mk{ms, sa, sn, w}
+
+def gc.mark(f: Nat, todo: GC.Acc, k: Mk, +b: Book, +n: U32, +ep: U32) -> Mk:
+  match f:
+    case 0n:
+      k
+    case 1n+ +p:
+      match todo:
+        case GC.Acc{hs, +w, +nn}:
+          match hs:
+            case Nil{}:
+              gc.mk.done(k, w)
+            case Con{+h, rest}:
+              gc.mk.then(gc.visit(k, h, b, n, ep, GC.Acc{rest, GC.sat.add(w, 1), nn}), k2 => t2 => gc.mark(p, t2, k2, b, n, ep))
+
+# Sweeping: the marks, the book, the cells freed and left live, and the
+# live ones' handles
+type Sw is Type:
+  Sw{ms: Array<U32>, b: Book, +k: U32, +l: U32, keep: List<&2, U32>}
+
+def gc.sw.put(+live: Bool, a: Array<U32>, +h: U32, b: Book, +k: U32, +l: U32, keep: List<&2, U32>) -> Sw:
+  match live:
+    case True{}:
+      Sw{a, b, k, (l + 1 : U32), Con{h, keep}}
+    case False{}:
+      Sw{a, book_set(b, h, gc.freed()), (k + 1 : U32), l, keep}
+
+def gc.sw.one(r: Array<U32> & U32, +h: U32, b: Book, +k: U32, +l: U32, keep: List<&2, U32>, +ep: U32) -> Sw:
+  (a, +m) = r
+  gc.sw.put(U32.is_eq(m, ep), a, h, b, k, l, keep)
+
+def gc.sw.at(s: Sw, +h: U32, +ep: U32) -> Sw:
+  match s:
+    case Sw{a, b, +k, +l, keep}:
+      gc.sw.one(Array.get(U32, a, h), h, b, k, l, keep, ep)
+
+# the cells the last collection left live
+def gc.sw.list(xs: List<&2, U32>, s: Sw, +ep: U32) -> Sw:
+  match xs:
+    case Nil{}:
+      s
+    case Con{+h, rest}:
+      gc.sw.list(rest, gc.sw.at(s, h, ep), ep)
+
+# the cells made since, from h on
+def gc.sw.range(left: Nat, +h: U32, s: Sw, +ep: U32) -> Sw:
+  match left:
+    case 0n:
+      s
+    case 1n+p:
+      gc.sw.range(p, (h + 1 : U32), gc.sw.at(s, h, ep), ep)
+
+# the marks for this collection: the array kept, the epoch the next,
+# where it holds the book and the epoch has not run out; else made anew,
+# twice the book, epoch 1
+type Gm is Type:
+  Gm{ms: Array<U32>, +cap: U32, +ep: U32}
+
+def gc.ms.k(+keep: Bool, ms: Array<U32>, +cap: U32, +ep: U32, +n: U32) -> Gm:
+  match keep:
+    case True{}:
+      Gm{ms, cap, (ep + 1 : U32)}
+    case False{}:
+      Gm{Array.new(U32, T.depth_for(31n, (n << 1n : U32), 0n), 0), U32.from_nat(Nat.pow(2n, T.depth_for(31n, (n << 1n : U32), 0n))), 1}
+
+def gc.ms(ms: Array<U32>, +cap: U32, +ep: U32, +n: U32) -> Gm:
+  gc.ms.k(U32.is_lt(n, cap) && U32.is_lt(ep, 4294967294), ms, cap, ep, n)
+
+# the next collection is due once the book has grown by the cells left
+# live and the module's, at least 4,096: a collection's cost, its roots,
+# its live cells and the module's entries, spread over the cells made
+# before the next, and the garbage kept between two bounded by it
+# the figures after a collection
+def gc.st.add(st: GSt, +k: U32, +w: U32, +nn: U32, +srcs: U32, +nw: U32) -> GSt:
+  match st:
+    case GSt{+runs, +freed, +work, +stk, +s0, +nw0}:
+      GSt{(runs + 1 : U32), GC.sat.add(freed, k), U32.max(work, w), U32.max(stk, nn), srcs, nw}
+
+# The next collection is due once the book has grown by the most of: the
+# cells left live and the module's, the last collection's work in values
+# visited over 16, and 4,096; so that a collection's cost is spread over
+# the cells made before the next, whatever the values share, and the
+# garbage kept between two is bounded by it
+def gc.gap(+l: U32, +n0: U32, +w: U32) -> U32:
+  U32.max(4096, U32.max(GC.sat.add(l, n0), (w >> 4n : U32)))
+
+def gc.run.fin(s: Sw, +cap: U32, +ep: U32, +n: U32, +n0: U32, +w: U32, st: GSt, +nn: U32, +sn: U32, +nw: U32) -> Book & Gs:
+  match s:
+    case Sw{ms, b, +k, +l, keep}:
+      (b, Gs{ms, cap, ep, GC.sat.add(n, gc.gap(l, n0, w)), n, keep, gc.st.add(st, k, w, nn, sn, nw)})
+
+# marked, then swept: the cells the last collection left live, then those
+# made since
+def gc.run.s(k: Mk, +b: Book, +cap: U32, +ep: U32, +from: U32, alive: List<&2, U32>, st: GSt, +nn: U32, +nw: U32) -> Book & Gs:
+  match k:
+    case Mk{ms, sa, +sn, +w}:
+      +n = book_n(b)
+      +n0 = gc.book.n0(b)
+      gc.run.fin(gc.sw.range(U32.to_nat((n - U32.max(from, n0) : U32)), U32.max(from, n0), gc.sw.list(alive, Sw{ms, b, 0, 0, Nil{}}, ep), ep), cap, ep, n, n0, w, st, nn, sn, nw)
+
+def gc.run.m(r: Gm, +roots: GC.Acc, sr: Array<Shs> & U32, +b: Book, +from: U32, alive: List<&2, U32>, st: GSt, +nw: U32) -> Book & Gs:
+  match r:
+    case Gm{ms, +cap, +ep}:
+      (sa, +sn) = sr
+      gc.run.s(gc.mark(GC.big(), gc.mods(U32.to_nat(gc.book.n0(b)), 0, roots), Mk{ms, sa, sn, 0}, b, book_n(b), ep), b, cap, ep, from, alive, st, GC.nn(roots), nw)
+
+# a collection over the roots found and the sources' handles
+def gc.run(roots: GC.Acc, +ls: List<&2, Shs>, +b: Book, gs: Gs) -> Book & Gs:
+  match gs:
+    case Gs{ms, +cap, +ep, +next, +from, alive, st}:
+      gc.run.m(gc.ms(ms, cap, ep, book_n(b)), roots, gc.sa(ls), b, from, alive, st, gc.ls.nw(ls, 0))
+
+# the state with its book collected
+def gc.mc.d(r: Book & Gs, d: KD.D, +cell: U32, +waits: U32, low: Lo, c: Cn, ss: Srcs) -> Mv & Gs:
+  (b, gs) = r
+  (MCell{d, cell, waits, low, b, c, ss}, gs)
+
+def gc.mc.c(r: Srcs & List<&2, Shs>, roots: GC.Acc, d: KD.D, +cell: U32, +waits: U32, low: Lo, +b: Book, c: Cn, gs: Gs) -> Mv & Gs:
+  (ss, ls) = r
+  gc.mc.d(gc.run(roots, ls, b, gs), d, cell, waits, low, c, ss)
+
+def gc.mc.b(r: Lo & GC.Acc, d: KD.D, +cell: U32, +waits: U32, +b: Book, c: Cn, ss: Srcs, gs: Gs) -> Mv & Gs:
+  (low, acc) = r
+  gc.mc.c(gc.ss.hs(ss), acc, d, cell, waits, low, b, c, gs)
+
+def gc.mc.a(r: KD.D & GC.Acc, +cell: U32, +waits: U32, low: Lo, +b: Book, c: Cn, ss: Srcs, gs: Gs) -> Mv & Gs:
+  (d, acc) = r
+  gc.mc.b(gc.lo.hs(low, acc), d, cell, waits, b, c, ss, gs)
+
+def gc.mf.d(r: Book & Gs, f: Fr, cx: Cx, c: Cn, ss: Srcs) -> Mv & Gs:
+  (b, gs) = r
+  (MFr{f, cx, b, c, ss}, gs)
+
+def gc.mf.c(r: Srcs & List<&2, Shs>, roots: GC.Acc, f: Fr, cx: Cx, +b: Book, c: Cn, gs: Gs) -> Mv & Gs:
+  (ss, ls) = r
+  gc.mf.d(gc.run(roots, ls, b, gs), f, cx, c, ss)
+
+def gc.mf.b(r: Cx & GC.Acc, f: Fr, +b: Book, c: Cn, ss: Srcs, gs: Gs) -> Mv & Gs:
+  (cx, acc) = r
+  gc.mf.c(gc.ss.hs(ss), acc, f, cx, b, c, gs)
+
+def gc.mf.a(r: Fr & GC.Acc, cx: Cx, +b: Book, c: Cn, ss: Srcs, gs: Gs) -> Mv & Gs:
+  (f, acc) = r
+  gc.mf.b(gc.cx.hs(cx, acc), f, b, c, ss, gs)
+
+def collect(m: Mv, gs: Gs) -> Mv & Gs:
+  match m:
+    case MCell{d, +cell, +waits, low, +b, c, ss}:
+      gc.mc.a(gc.d.hs(d, GC.push(cell, GC.push(waits, GC.none()))), cell, waits, low, b, c, ss, gs)
+    case MFr{f, cx, +b, c, ss}:
+      gc.mf.a(gc.fr.hs(f, GC.none()), cx, b, c, ss, gs)
+
+# Pacing: mode 0 never collects, the default while collection frees
+# nothing a run needs (the Cells plan's
+# cells-freeze.templates.apply.collect.measure); 1 collects at
+# every safe point (glam's --collect-often, to try the roots hard); 2
+# when the book reaches the mark the last collection set (--collect), the
+# first mark set at the first step, 4,096 cells on; 4 added for
+# --collect-stats, read by glam/main.bend
+def gc.mv.n(m: Mv) -> Mv & U32:
+  match m:
+    case MCell{d, +cell, +waits, low, +b, c, ss}:
+      (MCell{d, cell, waits, low, b, c, ss}, book_n(b))
+    case MFr{f, cx, +b, c, ss}:
+      (MFr{f, cx, b, c, ss}, book_n(b))
+
+def gc.pace.k(+go: Bool, m: Mv, gs: Gs) -> Mv & Gs:
+  match go:
+    case True{}:
+      collect(m, gs)
+    case False{}:
+      (m, gs)
+
+# the first mark, where none is set yet: 4,096 cells past the first step
+def gc.first(+unset: Bool, +n: U32, +next: U32) -> U32:
+  match unset:
+    case True{}:
+      GC.sat.add(n, 4096)
+    case False{}:
+      next
+
+def gc.pace.n(r: Mv & U32, +mode: U32, gs: Gs) -> Mv & Gs:
+  (m, +n) = r
+  match gs:
+    case Gs{ms, +cap, +ep, +next, +from, alive, st}:
+      gc.pace.k(U32.is_eq((mode .&. 3 : U32), 1) || (U32.is_eq((mode .&. 3 : U32), 2) && U32.is_ge(n, gc.first(U32.is_eq(next, 0), n, next))), m, Gs{ms, cap, ep, gc.first(U32.is_eq(next, 0), n, next), from, alive, st})
+
+# the state before a step, collected where the pacing says
+def collect.pace(+mode: U32, m: Mv, gs: Gs) -> Mv & Gs:
+  gc.pace.n(gc.mv.n(m), mode, gs)

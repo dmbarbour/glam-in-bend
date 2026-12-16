@@ -30,7 +30,7 @@ import ./core.bend as C
 # output is checked (the ladder's runs; glam/values.bend's check).
 
 def usage() -> String:
-  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values]"
+  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values] [--collect] [--collect-often] [--collect-stats]"
 
 def diag_str.k(+no_line: Bool, +line: U32, msg: String) -> String:
   match no_line:
@@ -98,8 +98,25 @@ def finish(o: C.Out, +count: Bool) -> IO(Unit):
 def budget() -> Nat:
   Nat.mul(65536n, Nat.mul(65536n, 32768n))
 
-# the assembly stepped slice by slice until done
-def slices(left: Nat, r: C.Run, +count: Bool) -> IO(Unit):
+# the collection's figures written first where --collect-stats
+def stats.then(+say: Bool, gs: C.Gs, k: IO(Unit)) -> IO(Unit):
+  match say:
+    case True{}:
+      do IO<Unit>:
+        IO.print_err(C.gc.stats(gs))
+        k
+    case False{}:
+      k
+
+def gs.then(r: C.Mv & C.Gs, k: C.Mv -> C.Gs -> IO(Unit)) -> IO(Unit):
+  (m, gs) = r
+  k(m, gs)
+
+# the assembly stepped slice by slice until done, collected between steps
+# as the mode gm says (glam/core.bend's collect.pace: 0 never, 1 at every
+# step, 2 paced), where coll, so that a run never collecting pays nothing
+# a step for it
+def slices(left: Nat, r: C.Run, +count: Bool, +gm: U32, +coll: Bool, gs: C.Gs) -> IO(Unit):
   match left:
     case 0n:
       do IO<Unit>:
@@ -108,62 +125,67 @@ def slices(left: Nat, r: C.Run, +count: Bool) -> IO(Unit):
     case 1n+more:
       match r:
         case C.RDone{o}:
-          finish(o, count)
+          stats.then(U32.is_eq((gm .&. 4 : U32), 4), gs, finish(o, count))
         case C.RMore{m}:
-          slices(more, C.step(m), count)
+          match coll:
+            case True{}:
+              gs.then(C.collect.pace(gm, m, gs), m2 => g2 => slices(more, C.step(m2), count, gm, coll, g2))
+            case False{}:
+              slices(more, C.step(m), count, gm, coll, gs)
 
-def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
+def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   (f, r) = fr
   match r:
     case Done{bs}:
       do IO<Unit>:
         File.close(f)
-        slices(budget(), C.refrozen(rf, C.start(bs, lk, ap, cv)), count)
+        slices(budget(), C.refrozen(rf, C.start(bs, lk, ap, cv)), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start())
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
         IO.print_err("glam: cannot read the file")
         IO.exit(1)
 
-def sized(fs: File & Result<&1, &1, U32 & String, U32>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
+def sized(fs: File & Result<&1, &1, U32 & String, U32>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   (f, r) = fs
   match r:
     case Done{+n}:
       do IO<Unit>:
         fr : File & Result<&1, &1, U32 & String, List<&2, U32>> <- File.read_bytes(f, n)
-        read(fr, count, lk, rf, ap, cv)
+        read(fr, count, lk, rf, ap, cv, gm)
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
         IO.print_err("glam: cannot size the file")
         IO.exit(1)
 
-def opened(r: Result<&1, &1, U32 & String, File>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
+def opened(r: Result<&1, &1, U32 & String, File>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   match r:
     case Done{f}:
       do IO<Unit>:
         fs : File & Result<&1, &1, U32 & String, U32> <- File.size(f)
-        sized(fs, count, lk, rf, ap, cv)
+        sized(fs, count, lk, rf, ap, cv, gm)
     case Fail{e}:
       do IO<Unit>:
         IO.print_err("glam: cannot open the file")
         IO.exit(1)
 
-def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
+def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   match is_g:
     case True{}:
       do IO<Unit>:
         r : Result<&1, &1, U32 & String, File> <- File.open(path, "r")
-        opened(r, count, lk, rf, ap, cv)
+        opened(r, count, lk, rf, ap, cv, gm)
     case False{}:
       do IO<Unit>:
         IO.print_err("glam: the bootstrap compiles only .g files: " ++ path)
         IO.exit(1)
 
 # the arguments read: the path after `-f`, and whether `--count`,
-# `--link`, `--refreeze`, `--no-apply` and `--check-values` were given
+# `--link`, `--refreeze`, `--no-apply`, `--check-values`,
+# `--collect`, `--collect-often` and `--collect-stats` were given
 type Args is Type:
-  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool}
+  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool}
 
 def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
   match want:
@@ -174,21 +196,39 @@ def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
 
 # the arguments walked once (an affine list), with whether the last was
 # `-f` and what was found so far
-def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool) -> Args:
+def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool) -> Args:
   match xs:
     case Nil{}:
-      Args{found, count, lk, rf, na, cv}
+      Args{found, count, lk, rf, na, cv, co, cl, cs}
     case Con{+a, rest}:
       match found:
         case Some{p}:
-          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"))
+          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"))
         case None{}:
-          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"))
+          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"))
 
-def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool) -> IO(Unit):
+# the collection's mode (glam/core.bend's collect.pace): at every step
+# where --collect-often, else paced where --collect, else never
+def gc.mode(+co: Bool, +cl: Bool) -> U32:
+  match co cl:
+    case True{} _:
+      1
+    case False{} True{}:
+      2
+    case False{} False{}:
+      0
+
+def gc.stats(+cs: Bool) -> U32:
+  match cs:
+    case True{}:
+      4
+    case False{}:
+      0
+
+def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   match m:
     case Some{+path}:
-      source(String.ends_with(path, ".g"), path, count, lk, rf, ap, cv)
+      source(String.ends_with(path, ".g"), path, count, lk, rf, ap, cv, gm)
     case None{}:
       do IO<Unit>:
         IO.print_err(usage())
@@ -196,10 +236,10 @@ def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv
 
 def run.args(r: Args) -> IO(Unit):
   match r:
-    case Args{file, +count, +lk, +rf, +na, +cv}:
-      run(file, count, lk, rf, Bool.not(na || lk), cv)
+    case Args{file, +count, +lk, +rf, +na, +cv, +co, +cl, +cs}:
+      run(file, count, lk, rf, Bool.not(na || lk), cv, (gc.mode(co, cl) + gc.stats(cs) : U32))
 
 def main() -> IO(Unit):
   do IO<Unit>:
     xs : List<String> <- IO.args()
-    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}, False{}, False{}))
+    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}))

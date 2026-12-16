@@ -23,7 +23,11 @@ names, and on a member it forces where the default leaves it lazy,
 NO_APPLY_STRICT's, and every sample importing a built-in module, whose functions are
 held in a dict and `list.map` recursive (std-from-primitives). An
 invalid sample must fail alike with `--no-apply`, but for one importing
-a built-in module or one of NO_APPLY_STRICT.
+a built-in module or one of NO_APPLY_STRICT. Every sample runs once more
+with `--collect-often`, the run's cells collected at every step between
+them (the Cells plan's cells-freeze.templates.apply.collect), and must
+write the same bytes to stdout and stderr and exit alike: a root the
+collector misses reads a freed cell, a fault reported.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -277,9 +281,20 @@ def invalid_fails(rung, path, r, how):
     return None
 
 
+def collected_differs(path, r):
+    """the run collected at every step, where it differs from r"""
+    c = subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--check-values", "--collect-often"], capture_output=True)
+    if (c.returncode, c.stdout, c.stderr) != (r.returncode, r.stdout, r.stderr):
+        return (c.returncode, c.stdout + c.stderr)
+    return None
+
+
 def run_one(rung, path):
     r = subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--check-values"], capture_output=True)
     err = r.stderr.decode("utf-8", "replace")
+    gc = collected_differs(path, r)
+    if gc is not None:
+        return f"FAIL {rung} {path}: with --collect-often exit {gc[0]}, it writes {gc[1]!r}"
     if path.startswith("samples/hello/"):
         if r.returncode != 0 or r.stdout != HELLO:
             return f"FAIL {rung} {path}: exit {r.returncode}, stdout {r.stdout!r}\n{err}"

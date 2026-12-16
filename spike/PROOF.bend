@@ -1234,22 +1234,18 @@ def member_ok(+b: Bool, +v: V.Val) -> {Bool.or(b, V.clean(V.member(v))) == True{
     case V.VErr{er}:
       or_true(b)
 
-def dfind_k_ok(+b: Bool, +t: Bool, +v: V.Val, +r: V.Val, ih: {Bool.or(b, V.clean(r)) == True{} : Bool}) -> {Bool.or(b, V.clean(V.dfind.k(t, v, r))) == True{} : Bool}:
-  match t:
-    case True{}:
+# a lookup's result, what the scan found handed out as a member read is,
+# or the miss's error (val.bend's dfind.top; cells-lazy-data.cheap.lookup)
+def dfind_top_ok(+b: Bool, +m: Maybe<&2, V.Val>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.top(m, key))) == True{} : Bool}:
+  match m:
+    case Some{+v}:
       member_ok(b, v)
-    case False{}:
-      ih
+    case None{}:
+      or_true(b)
 
 # a dict's field read is clean, found or not
 def dfind_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind(es, key))) == True{} : Bool}:
-  match es:
-    case Nil{}:
-      or_true(b)
-    case Con{+e, +rest}:
-      match e:
-        case V.Ent{+k, +v}:
-          dfind_k_ok(b, V.veq(k, key), v, V.dfind(rest, key), dfind_ok(b, rest, key))
+  dfind_top_ok(b, V.dfind.m(es, key), key)
 
 # a lookup by a key not settled answers an error (val.bend's dfind.s)
 def dfind_c_ok(+b: Bool, +t: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.c(t, es, key))) == True{} : Bool}:

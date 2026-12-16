@@ -305,89 +305,6 @@ def veq.go(k: Nat, m: Maybe<&2, List<&2, Pq>>) -> Bool:
             case Con{q, rest}:
               veq.go(p, veq.step(q, rest))
 
-# two keys alike
-def veq(a: Val, b: Val) -> Bool:
-  veq.go(1048576n, Some{[Pq{a, b}]})
-
-# a key as a diagnostic names it: an atom by its name, a text in brackets
-def key_show(k: Val) -> List<&2, Val>:
-  match k:
-    case VDict{es}:
-      match es:
-        case Con{e, more}:
-          match e:
-            case Ent{kk, vv}:
-              match kk:
-                case VList{t}:
-                  t
-                case _:
-                  text("a key")
-        case Nil{}:
-          text("{}")
-    case VList{t}:
-      List.append(&2, Val, text("[\""), List.append(&2, Val, t, text("\"]")))
-    case VNum{+n}:
-      text("[" ++ N.gshow(N.NSmall{n}) ++ "]")
-    case VRat{r}:
-      text("[" ++ N.gshow(N.NBig{r}) ++ "]")
-    case _:
-      text("a key")
-
-def dfind.k(+hit: Bool, v: Val, r: Val) -> Val:
-  match hit:
-    case True{}:
-      member(v)
-    case False{}:
-      r
-
-# the value at a key, an error naming the key where there is none: the
-# rest searched whatever the head (eager, as Bend is), so that no lambda
-# enters a proof
-def dfind(es: List<&2, Ent>, +key: Val) -> Val:
-  match es:
-    case Nil{}:
-      VErr{VList{List.append(&2, Val, text("the dict has no field "), key_show(key))}}
-    case Con{e, rest}:
-      match e:
-        case Ent{k, v}:
-          dfind.k(veq(k, key), v, dfind(rest, key))
-
-# A key holding no value still to be computed anywhere in it (the Cells
-# plan's cells-lazy-data.payload): keys are compared whole (veq), and a
-# lazy member inside one, a handle, would compare by its number, two
-# equal keys unequal. Until a key can be forced whole
-# (cells-lazy-data.walkers), a key holding one is refused where a dict is
-# made of it or read by it, so that no lookup misses and no clash passes
-# unseen. A work list under fuel, Bend admitting no mutual recursion
-# between values and their lists; a key too large for the fuel unsettled.
-def ents.vals(es: List<&2, Ent>, rest: List<&2, Val>) -> List<&2, Val>:
-  match es:
-    case Nil{}:
-      rest
-    case Con{e, more}:
-      match e:
-        case Ent{k, v}:
-          Con{k, Con{v, ents.vals(more, rest)}}
-
-def settled.go(k: Nat, xs: List<&2, Val>) -> Bool:
-  match k:
-    case 0n:
-      False{}
-    case 1n+p:
-      match xs:
-        case Nil{}:
-          True{}
-        case Con{x, rest}:
-          match x:
-            case VLazy{+h}:
-              False{}
-            case VList{ys}:
-              settled.go(p, List.append(&2, Val, ys, rest))
-            case VDict{es}:
-              settled.go(p, ents.vals(es, rest))
-            case _:
-              settled.go(p, rest)
-
 # a text's codes, numbers alone
 def all_codes(xs: List<&2, Val>) -> Bool:
   match xs:
@@ -434,6 +351,204 @@ def plain(v: Val) -> Bool:
           True{}
     case _:
       False{}
+
+# two texts' codes alike, word by word, no work list made
+def codes_eq(xs: List<&2, Val>, ys: List<&2, Val>) -> Bool:
+  match xs:
+    case Nil{}:
+      match ys:
+        case Nil{}:
+          True{}
+        case _:
+          False{}
+    case Con{x, xr}:
+      match x:
+        case VNum{+a}:
+          match ys:
+            case Nil{}:
+              False{}
+            case Con{y, yr}:
+              match y:
+                case VNum{+b}:
+                  U32.is_eq(a, b) && codes_eq(xr, yr)
+                case _:
+                  False{}
+        case _:
+          False{}
+
+# an atom's text, or none: a dict of one text key
+def atom_text(es: List<&2, Ent>) -> Maybe<&2, List<&2, Val>>:
+  match es:
+    case Nil{}:
+      None{}
+    case Con{e, er}:
+      match e:
+        case Ent{k, v}:
+          match k:
+            case VList{t}:
+              Some{t}
+            case _:
+              None{}
+
+def atom_eq.m(ma: Maybe<&2, List<&2, Val>>, mb: Maybe<&2, List<&2, Val>>) -> Bool:
+  match ma:
+    case None{}:
+      match mb:
+        case None{}:
+          True{}
+        case _:
+          False{}
+    case Some{ta}:
+      match mb:
+        case Some{tb}:
+          codes_eq(ta, tb)
+        case None{}:
+          False{}
+
+# two plain dicts alike: empty, or atoms of one text key each
+def atom_eq(es: List<&2, Ent>, fs: List<&2, Ent>) -> Bool:
+  atom_eq.m(atom_text(es), atom_text(fs))
+
+# two plain values alike (plain), compared at once, as veq's work list
+# compares them (the Cells plan's cells-lazy-data.cheap.lookup: a key's
+# comparison, an atom's above all, made and freed a pair a word)
+def peq(a: Val, b: Val) -> Bool:
+  match a:
+    case VNum{+x}:
+      match b:
+        case VNum{+y}:
+          U32.is_eq(x, y)
+        case _:
+          False{}
+    case VUnit{}:
+      match b:
+        case VUnit{}:
+          True{}
+        case _:
+          False{}
+    case VRat{r}:
+      match b:
+        case VRat{q}:
+          N.eq(N.NBig{r}, N.NBig{q})
+        case _:
+          False{}
+    case VList{xs}:
+      match b:
+        case VList{ys}:
+          codes_eq(xs, ys)
+        case _:
+          False{}
+    case VDict{es}:
+      match b:
+        case VDict{fs}:
+          atom_eq(es, fs)
+        case _:
+          False{}
+    case _:
+      False{}
+
+def veq.k(+fast: Bool, a: Val, b: Val) -> Bool:
+  match fast:
+    case True{}:
+      peq(a, b)
+    case False{}:
+      veq.go(1048576n, Some{[Pq{a, b}]})
+
+# two keys alike: plain ones at once, any other by the work list
+def veq(+a: Val, +b: Val) -> Bool:
+  veq.k(plain(a) && plain(b), a, b)
+
+# a key as a diagnostic names it: an atom by its name, a text in brackets
+def key_show(k: Val) -> List<&2, Val>:
+  match k:
+    case VDict{es}:
+      match es:
+        case Con{e, more}:
+          match e:
+            case Ent{kk, vv}:
+              match kk:
+                case VList{t}:
+                  t
+                case _:
+                  text("a key")
+        case Nil{}:
+          text("{}")
+    case VList{t}:
+      List.append(&2, Val, text("[\""), List.append(&2, Val, t, text("\"]")))
+    case VNum{+n}:
+      text("[" ++ N.gshow(N.NSmall{n}) ++ "]")
+    case VRat{r}:
+      text("[" ++ N.gshow(N.NBig{r}) ++ "]")
+    case _:
+      text("a key")
+
+def dfind.k(+hit: Bool, v: Val, r: Maybe<&2, Val>) -> Maybe<&2, Val>:
+  match hit:
+    case True{}:
+      Some{v}
+    case False{}:
+      r
+
+# the value at a key, or none: the rest searched whatever the head (eager,
+# as Bend is), so that no lambda enters a proof
+def dfind.m(es: List<&2, Ent>, +key: Val) -> Maybe<&2, Val>:
+  match es:
+    case Nil{}:
+      None{}
+    case Con{e, rest}:
+      match e:
+        case Ent{k, v}:
+          dfind.k(veq(k, key), v, dfind.m(rest, key))
+
+def dfind.top(m: Maybe<&2, Val>, +key: Val) -> Val:
+  match m:
+    case Some{v}:
+      member(v)
+    case None{}:
+      VErr{VList{List.append(&2, Val, text("the dict has no field "), key_show(key))}}
+
+# the value at a key, an error naming the key where there is none, the
+# error's message made only where the lookup misses: made at the scan's
+# end, as it was, every lookup that found its key built it and freed it
+# (the Cells plan's cells-lazy-data.cheap.lookup)
+def dfind(es: List<&2, Ent>, +key: Val) -> Val:
+  dfind.top(dfind.m(es, key), key)
+
+# A key holding no value still to be computed anywhere in it (the Cells
+# plan's cells-lazy-data.payload): keys are compared whole (veq), and a
+# lazy member inside one, a handle, would compare by its number, two
+# equal keys unequal. Until a key can be forced whole
+# (cells-lazy-data.walkers), a key holding one is refused where a dict is
+# made of it or read by it, so that no lookup misses and no clash passes
+# unseen. A work list under fuel, Bend admitting no mutual recursion
+# between values and their lists; a key too large for the fuel unsettled.
+def ents.vals(es: List<&2, Ent>, rest: List<&2, Val>) -> List<&2, Val>:
+  match es:
+    case Nil{}:
+      rest
+    case Con{e, more}:
+      match e:
+        case Ent{k, v}:
+          Con{k, Con{v, ents.vals(more, rest)}}
+
+def settled.go(k: Nat, xs: List<&2, Val>) -> Bool:
+  match k:
+    case 0n:
+      False{}
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          True{}
+        case Con{x, rest}:
+          match x:
+            case VLazy{+h}:
+              False{}
+            case VList{ys}:
+              settled.go(p, List.append(&2, Val, ys, rest))
+            case VDict{es}:
+              settled.go(p, ents.vals(es, rest))
+            case _:
+              settled.go(p, rest)
 
 def settled.k(+fast: Bool, v: Val) -> Bool:
   match fast:
