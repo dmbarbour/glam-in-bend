@@ -235,11 +235,22 @@ def text.k(r: Bs) -> String:
     case BNo{}:
       "an error whose diagnostic is no text"
 
-# an error's diagnostic, a text for now (net-error-values)
+def diag.num(+freed: Bool) -> String:
+  match freed:
+    case True{}:
+      "a cell read after the collector freed it: a fault of the collector"
+    case False{}:
+      "an error whose diagnostic is no text"
+
+# an error's diagnostic, a text for now (net-error-values); the number a
+# freed cell's error holds (glam/collect.bend's freed) named, a root the
+# collector missed
 def diagnostic(e: V.Val) -> String:
   match e:
     case V.VList{xs}:
       text.k(bytes(xs))
+    case V.VNum{+n}:
+      diag.num(U32.is_eq(n, 4294967279))
     case _:
       "an error whose diagnostic is no text"
 
@@ -4202,7 +4213,8 @@ def collect(m: Mv, gs: Gs) -> Mv & Gs:
       gc.mf.a(gc.fr.hs(f, GC.none()), cx, b, c, ss, gs)
 
 # Pacing: mode 0 never collects, the default while collection frees
-# nothing a run needs (results/collect/05_first_slice.md); 1 collects at
+# nothing a run needs (the Cells plan's
+# cells-freeze.templates.apply.collect.measure); 1 collects at
 # every safe point (glam's --collect-often, to try the roots hard); 2
 # when the book reaches the mark the last collection set (--collect), the
 # first mark set at the first step, 4,096 cells on; 4 added for

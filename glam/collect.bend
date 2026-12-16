@@ -14,7 +14,8 @@ import ../spike/tpl.bend as T
 # what a freed cell's entry holds, an error value small enough that
 # freeing saves what it costs: a number past every handle and the
 # placeholder self_mark's (spike/val.bend), read only where a root was
-# missed, a fault of the collector
+# missed, a fault of the collector, which glam/core.bend's diagnostic
+# names
 def freed() -> V.Val:
   V.VErr{V.VNum{4294967279}}
 
