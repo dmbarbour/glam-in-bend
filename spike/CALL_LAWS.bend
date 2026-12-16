@@ -46,6 +46,48 @@ law more_stops_at_calls:
   for +hc: {P.fld(hb) == P.marker_fld() : U32}
   {P.need_at(ha, hb) == True{} : Bool}
 
+# LAW: an operator short of more takes a value unforced
+# (cells-freeze.templates.apply.linear.last; cells-lazy-data.payload): an
+# operator of field more_fld, a call's short of more than one value or the
+# tag taking its payload, meeting anything but a call's marker needs
+# nothing (kprim.bend's need_at): a handle it takes as the lazy value it
+# is, so that a dict's member is forced only where it is read
+# (dict-members-lazy) and a function value's argument only where its call
+# runs. A call's marker it stops at (more_stops_at_calls).
+# Record: dict-members-lazy
+# Record: functions-applied-by-operator
+# Record: early-evaluation-optimization
+law more_takes_values_unforced:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.more_fld() : U32}
+  for +hc: {U32.is_eq(P.fld(hb), P.marker_fld()) == False{} : Bool}
+  {P.need_at(ha, hb) == False{} : Bool}
+
+# LAW: the tag taking its payload is a more entry
+# (cells-lazy-data.payload): the tag builtin (op 7) needing one value more,
+# its payload, the value a dict's member holds, is held as an entry whose
+# field is more_fld, which an application meeting it makes the
+# operator's (more_takes_values_unforced's and more_stops_at_calls'
+# premise): a member collected lazily, a call in it made a cell.
+# Record: dict-members-lazy
+law tag_payload_entry:
+  for +need: U32
+  for +hn: {need == 1 : U32}
+  {P.entry_fld(7, need) == P.more_fld() : U32}
+
+# LAW: the tag taking its key is a plain entry (cells-lazy-data.payload):
+# the tag needing any other number of values, its key next, is held as
+# an entry of field 0, its operator a strict one, so that a dict's keys
+# are forced as it is made (dict-members-lazy: keys strict, members lazy;
+# the maintainer, 2026-12-15: "Strict keys is acceptable for now").
+# Record: dict-members-lazy
+law tag_key_strict:
+  for +need: U32
+  for +h1: {U32.is_eq(need, 1) == False{} : Bool}
+  {P.entry_fld(7, need) == 0 : U32}
+
 # LAW: a function value taking its last value is an apply entry
 # (cells-freeze.templates.apply.thunk.exempt): the apply builtin (op 8)
 # needing one value more is held as an entry whose field is apply_fld,

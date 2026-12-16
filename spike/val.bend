@@ -352,6 +352,113 @@ def dfind(es: List<&2, Ent>, +key: Val) -> Val:
         case Ent{k, v}:
           dfind.k(veq(k, key), v, dfind(rest, key))
 
+# A key holding no value still to be computed anywhere in it (the Cells
+# plan's cells-lazy-data.payload): keys are compared whole (veq), and a
+# lazy member inside one, a handle, would compare by its number, two
+# equal keys unequal. Until a key can be forced whole
+# (cells-lazy-data.walkers), a key holding one is refused where a dict is
+# made of it or read by it, so that no lookup misses and no clash passes
+# unseen. A work list under fuel, Bend admitting no mutual recursion
+# between values and their lists; a key too large for the fuel unsettled.
+def ents.vals(es: List<&2, Ent>, rest: List<&2, Val>) -> List<&2, Val>:
+  match es:
+    case Nil{}:
+      rest
+    case Con{e, more}:
+      match e:
+        case Ent{k, v}:
+          Con{k, Con{v, ents.vals(more, rest)}}
+
+def settled.go(k: Nat, xs: List<&2, Val>) -> Bool:
+  match k:
+    case 0n:
+      False{}
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          True{}
+        case Con{x, rest}:
+          match x:
+            case VLazy{+h}:
+              False{}
+            case VList{ys}:
+              settled.go(p, List.append(&2, Val, ys, rest))
+            case VDict{es}:
+              settled.go(p, ents.vals(es, rest))
+            case _:
+              settled.go(p, rest)
+
+# a text's codes, numbers alone
+def all_codes(xs: List<&2, Val>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{x, rest}:
+      match x:
+        case VNum{+n}:
+          all_codes(rest)
+        case _:
+          False{}
+
+# a key settled at sight, no work list made: a number, unit, a text, or an
+# atom (a dict of one text key and unit), nearly every key
+def plain(v: Val) -> Bool:
+  match v:
+    case VNum{+n}:
+      True{}
+    case VUnit{}:
+      True{}
+    case VRat{r}:
+      True{}
+    case VList{xs}:
+      all_codes(xs)
+    case VDict{es}:
+      match es:
+        case Con{e, more}:
+          match e:
+            case Ent{k, x}:
+              match k:
+                case VList{t}:
+                  match x:
+                    case VUnit{}:
+                      match more:
+                        case Nil{}:
+                          all_codes(t)
+                        case _:
+                          False{}
+                    case _:
+                      False{}
+                case _:
+                  False{}
+        case Nil{}:
+          True{}
+    case _:
+      False{}
+
+def settled.k(+fast: Bool, v: Val) -> Bool:
+  match fast:
+    case True{}:
+      True{}
+    case False{}:
+      settled.go(1048576n, [v])
+
+def settled(+v: Val) -> Bool:
+  settled.k(plain(v), v)
+
+def unsettled() -> Val:
+  err("a key holds a value not yet computed: a key is compared whole, and its lazy members are not forced yet")
+
+# the value at a key, the key settled first
+def dfind.c(+ok: Bool, es: List<&2, Ent>, +key: Val) -> Val:
+  match ok:
+    case True{}:
+      dfind(es, key)
+    case False{}:
+      unsettled()
+
+def dfind.s(es: List<&2, Ent>, +key: Val) -> Val:
+  dfind.c(settled(key), es, key)
+
 def dhas.k(+hit: Bool, rest: Bool) -> Bool:
   match hit:
     case True{}:
@@ -417,11 +524,11 @@ def tag.go(+ok: Bool, k: Val, v: Val) -> Val:
     case True{}:
       VDict{[Ent{k, v}]}
     case False{}:
-      err("a key must be comparable: a number, a list, a dict or unit")
+      err("a key must be comparable, a number, a list, a dict or unit, holding no value not yet computed")
 
 # the dict of one entry, v at key k: what `k:v` and `(k:)` build
 def tagv(+k: Val, v: Val) -> Val:
-  tag.go(comparable(k), k, v)
+  tag.go(comparable(k) && settled(k), k, v)
 
 # Builtins on numbers and lists, ops below 5, by the arguments' shapes
 def builtin.n(+op: U32, args: List<&2, Val>) -> Val:
@@ -516,7 +623,7 @@ def get.b(args: List<&2, Val>) -> Val:
     case Con{k, t}:
       match t:
         case Con{VDict{es}, u}:
-          dfind(es, k)
+          dfind.s(es, k)
         case _:
           nocase(5)
     case _:
@@ -525,7 +632,7 @@ def get.b(args: List<&2, Val>) -> Val:
 def get.x(k: Val, x: Val) -> Val:
   match x:
     case VDict{es}:
-      dfind(es, k)
+      dfind.s(es, k)
     case _:
       nocase(5)
 
@@ -538,7 +645,7 @@ def get.l(args: List<&2, Val>, x: Val) -> Val:
         case Nil{}:
           get.x(k, x)
         case Con{VDict{es}, u}:
-          dfind(es, k)
+          dfind.s(es, k)
         case _:
           nocase(5)
 
@@ -823,10 +930,65 @@ def std.one.k(+fl: Bool, +ln: Bool, +tl: Bool, a: Val) -> Val:
     case False{} False{} False{}:
       std.head(a)
 
+# Op 23, fix (the Cells plan's cells-lazy-data.knot): `fix f`, f a
+# function value short of one argument, is f's call with a placeholder
+# last, a call's marker that the core makes a cell, wherever it would make
+# one or splice it, writing the cell's own handle where the placeholder
+# stands (glam/core.bend's call.ent): a cell given its handle before its
+# value, so that forcing it runs f on the handle of what f makes, a knot.
+# The front end's, for a binding group needing itself through lazy
+# positions (desugar.bend's knot); no glam name yet. The placeholder is an
+# error value no glam program makes, so that one leaked is reported,
+# never taken for data; the call handed out as a dict member read is
+# (member), keeping applying clean.
+def self_mark() -> Val:
+  VErr{VNum{4294967280}}
+
+def is_self(v: Val) -> Bool:
+  match v:
+    case VErr{e}:
+      match e:
+        case VNum{+n}:
+          U32.is_eq(n, 4294967280)
+        case _:
+          False{}
+    case _:
+      False{}
+
+def has_self(xs: List<&2, Val>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{x, rest}:
+      is_self(x) || has_self(rest)
+
+def std.fix.k(+one: Bool, args: List<&2, Val>) -> Val:
+  match one:
+    case True{}:
+      member(VFun{8, 0, List.append(&2, Val, args, [self_mark()])})
+    case False{}:
+      err("fix needs a function of one more argument")
+
+def std.fix(f: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      std.fix.k(U32.is_eq(op, 8) && U32.is_eq(need, 1), args)
+    case VP2{+op, +need, +a, +b}:
+      std.fix.k(U32.is_eq(op, 8) && U32.is_eq(need, 1), [VNum{a}, VNum{b}])
+    case _:
+      err("fix needs a function of one more argument")
+
+def std.one.f(+fx: Bool, +op: U32, a: Val) -> Val:
+  match fx:
+    case True{}:
+      std.fix(a)
+    case False{}:
+      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+
 def std.one(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
-      std.one.k(U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+      std.one.f(U32.is_eq(op, 23), op, a)
     case Nil{}:
       nocase(op)
 
@@ -903,7 +1065,7 @@ def anno(+tag: Val, x: Val) -> Val:
 def path.step(k: Val, d: Val) -> Val:
   match d:
     case VDict{es}:
-      dfind(es, k)
+      dfind.s(es, k)
     case VErr{e}:
       VErr{e}
     case _:
@@ -992,7 +1154,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 22))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 23))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

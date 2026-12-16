@@ -1,0 +1,58 @@
+# Iteration speed
+
+The maintainer (2026-12-15), during `cells-lazy-data.premerge`: "Let's put
+iteration speed back on the docket (again). Constant fight against
+Parkinson's Law." The earlier rounds: `cursor-laws.watch` ("watch the
+growth and occasionally take action to improve iteration speed",
+2026-11-23) and `cursor-laws.proofs.gate` (the gate's verdicts trimmed
+and split, 2026-12-04). This plan takes the loop as it stands after
+`cells-lazy-data`, measures where a change's turnaround goes, and cuts it
+where the cut costs no check.
+
+## The loop as measured (2026-12-15, `lazy`, 8 cores, Bend 2.0.41)
+
+- glam's build (`bend glam/main.bend -o`): about 64 s.
+- The ladder: about 180 s with its build, 4 s kept.
+- The submission gate: 13 to 20 s where only docs change; about 1,300 s
+  where `spike/kprim.bend` or `spike/val.bend` changes, of which the
+  mutants 964 to 979 s, the proofs' checks 104 to 121 s, the Bend files'
+  checks 123 to 135 s, the library 88 s.
+- The kernel's count builds for a merge (`spike/tools/count_builds.sh`,
+  four builds at k 18): about 30 min a side, the forced-inline build alone
+  about 17 min, where AGENTS.md says under two minutes; main's and the
+  branch's, an hour.
+- The differential corpus: gen2 9000 to 9799 against main's build about
+  25 min, 3000 to 3399 about 10 min, the numbers range in five modes about
+  25 min, the lazy range in five modes about 25 min; every tool one module
+  at a time, seven of eight cores idle.
+
+## Steps
+
+- `iter-speed` — planned — the loop's turnaround cut where the cut costs
+  no check, after `lazy` merges (the maintainer's direction: cells
+  collected and made cheaper next), its steps taken as they pay:
+  - `iter-speed.measure` — planned — the loop's costs recorded per kind of
+    change (docs, the front end, the core, the kernel, proofs), in the
+    analysis store, so that each later step is judged by turnaround saved;
+    AGENTS.md's stale figures corrected from them.
+  - `iter-speed.corpus` — planned — the corpus tools (results/calls/
+    twobuild.py, results/numtest/gen2num.py) running modules side by side,
+    as memory holds them (`scripts/mem_avail.py`), each capped: an hour of
+    ranges to minutes, nothing checked less. A first taste (store run
+    440): the lazy range split in four chunks by hand, 255 s
+    where one run took about 25 min.
+  - `iter-speed.counts` — planned — why the forced-inline kernel build takes
+    17 min where AGENTS.md has all four builds under two minutes (its C,
+    4.3 MB, and clang's time on it, profiled); the count builds kept by their inputs as the gate keeps a
+    pass (`scripts/kept.py`), so that main's side is counted once, not at
+    every merge.
+  - `iter-speed.mutants` — tentative — the mutants, three quarters of a
+    kernel-touching gate: which runs repeat work a kept pass could hold
+    (each mutant's run kept while the files it checks are unchanged is
+    so already), which share a copy, and whether a side branch's
+    submission gate may run the mutants of the laws a change touches,
+    the full set at the merge, as the verdicts are split
+    (`gate-submission-full`).
+  - `iter-speed.watch` — planned — throughout: a step that slows the loop
+    much is followed by one that speeds it (`cursor-laws.watch`'s rule),
+    the gate's section times read at each merge.

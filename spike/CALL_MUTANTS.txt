@@ -118,3 +118,37 @@ runs the call
 >>> witness copies_stop_at_calls
 ha = 3
 hb = 2053
+
+=== payload_forced tag_payload_entry
+the tag taking its payload held as a plain entry, its operator strict,
+so that a dict's member is forced with its dict
+--- kprim.bend
+      entry_fld.t(U32.is_eq(op, 7) && U32.is_eq(need, 1), op, need)
++++
+      entry_fld.t(U32.is_eq(op, 77) && U32.is_eq(need, 1), op, need)
+>>> witness tag_payload_entry
+need = 1
+
+=== key_lazy tag_key_strict
+the tag taking its key held as one short of more, so that a dict's key
+is collected unforced, a handle where a key must be compared
+--- kprim.bend
+      entry_fld.t(U32.is_eq(op, 7) && U32.is_eq(need, 1), op, need)
++++
+      entry_fld.t(U32.is_eq(op, 7) && U32.is_le(need, 2), op, need)
+>>> witness tag_key_strict
+need = 2
+
+=== more_forces_handles more_takes_values_unforced
+an operator short of more forcing every entry it meets, so that a
+member's handle is forced as its dict is made, and a function value's
+argument as it is collected
+--- kprim.bend
+    case NkMore{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
++++
+    case NkMore{}:
+      table_data(hb)
+>>> witness more_takes_values_unforced
+ha = 2569
+hb = 5

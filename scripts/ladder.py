@@ -19,10 +19,11 @@ statically as before templates. Each reference must write the same bytes
 (a differential run), but for its known gaps, compared with nothing:
 the linker's on recursion, where it refuses or sticks, and the earlier
 lowering's on a function held in data, the samples NO_APPLY_STICKS
-names and every sample importing a built-in module, whose functions are
+names, and on a member it forces where the default leaves it lazy,
+NO_APPLY_STRICT's, and every sample importing a built-in module, whose functions are
 held in a dict and `list.map` recursive (std-from-primitives). An
 invalid sample must fail alike with `--no-apply`, but for one importing
-a built-in module.
+a built-in module or one of NO_APPLY_STRICT.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -222,6 +223,29 @@ NO_APPLY_STICKS = {
 }
 
 
+# the hello samples whose members the earlier lowering forces, which a
+# lazy member would fail or a knot through one refuse (the Cells plan's
+# cells-lazy-data.payload: the values pass lifts a member, the earlier
+# lowering has none): their --no-apply run is compared only where it
+# succeeds, as NO_APPLY_STICKS's is. Their members fail rather than run
+# away, the reference having no cap. An invalid sample among them, a
+# knot's cycle, the earlier lowering cannot tie at all: its --no-apply
+# run is not compared.
+NO_APPLY_STRICT = {
+    "samples/hello/hello_lazy_member.g",
+    "samples/hello/hello_dict_knot.g",
+    "samples/hello/hello_let_knot.g",
+    "samples/hello/hello_let_mutual.g",
+    "samples/invalid/eval/knot_cycle.g",
+    "samples/invalid/eval/lazy_key.g",
+    "samples/hello/hello_let_unread_cycle.g",
+    "samples/hello/hello_module_unread_cycle.g",
+    "samples/hello/hello_let_components.g",
+    "samples/invalid/eval/lazy_path.g",
+    "samples/hello/hello_let_named_twice.g",
+}
+
+
 def imports_builtin(path):
     """whether a sample imports a built-in module (`import 'name`)"""
     with open(os.path.join(ROOT, path)) as f:
@@ -230,10 +254,10 @@ def imports_builtin(path):
 
 def reference_differs(path, stdout):
     """what the --no-apply run wrote and its status, where it differs:
-    for a sample of NO_APPLY_STICKS, or one importing a built-in module,
-    only where it succeeds"""
+    for a sample of NO_APPLY_STICKS or NO_APPLY_STRICT, or one importing a
+    built-in module, only where it succeeds"""
     r = reference(path)
-    if (path in NO_APPLY_STICKS or imports_builtin(path)) and r.returncode != 0:
+    if (path in NO_APPLY_STICKS or path in NO_APPLY_STRICT or imports_builtin(path)) and r.returncode != 0:
         return None
     if r.returncode != 0 or r.stdout != stdout:
         return (r.returncode, r.stdout)
@@ -269,7 +293,7 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
-    if imports_builtin(path):
+    if imports_builtin(path) or path in NO_APPLY_STRICT:
         return invalid_fails(rung, path, r, "")
     return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, reference(path), " with --no-apply")
 

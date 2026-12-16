@@ -1251,6 +1251,17 @@ def dfind_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean
         case V.Ent{+k, +v}:
           dfind_k_ok(b, V.veq(k, key), v, V.dfind(rest, key), dfind_ok(b, rest, key))
 
+# a lookup by a key not settled answers an error (val.bend's dfind.s)
+def dfind_c_ok(+b: Bool, +t: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.c(t, es, key))) == True{} : Bool}:
+  match t:
+    case True{}:
+      dfind_ok(b, es, key)
+    case False{}:
+      or_true(b)
+
+def dfind_s_ok(+b: Bool, +es: List<&2, V.Ent>, +key: V.Val) -> {Bool.or(b, V.clean(V.dfind.s(es, key))) == True{} : Bool}:
+  dfind_c_ok(b, V.settled(key), es, key)
+
 # a builtin on two lists yields a list or unit, no placeholder
 def lst2_ok(+b: Bool, +t: Bool, +xs: List<&2, V.Val>, +ys: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.lst2.go(t, xs, ys))) == True{} : Bool}:
   match t:
@@ -1388,7 +1399,7 @@ def tag_ok(+b: Bool, +t: Bool, +k: V.Val, +v: V.Val) -> {Bool.or(b, V.clean(V.ta
       or_true(b)
 
 def tagv_ok(+b: Bool, +k: V.Val, +v: V.Val) -> {Bool.or(b, V.clean(V.tagv(k, v))) == True{} : Bool}:
-  tag_ok(b, V.comparable(k), k, v)
+  tag_ok(b, V.comparable(k) && V.settled(k), k, v)
 
 def dunion_k_ok(+b: Bool, +t: Bool, +r: V.Val, ih: {Bool.or(b, V.clean(r)) == True{} : Bool}) -> {Bool.or(b, V.clean(V.dunion.k(t, r))) == True{} : Bool}:
   match t:
@@ -1425,7 +1436,7 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
             case V.VList{xs1}:
               or_true(b)
             case V.VDict{es1}:
-              dfind_ok(b, es1, k)
+              dfind_s_ok(b, es1, k)
             case V.VErr{e1}:
               or_true(b)
         case Con{+y, +r}:
@@ -1447,7 +1458,7 @@ def get_l_ok(+b: Bool, +args: List<&2, V.Val>, +x: V.Val) -> {Bool.or(b, V.clean
             case V.VList{xs1}:
               or_true(b)
             case V.VDict{es1}:
-              dfind_ok(b, es1, k)
+              dfind_s_ok(b, es1, k)
             case V.VErr{e1}:
               or_true(b)
 
@@ -1795,10 +1806,48 @@ def std_one_k_ok(+b: Bool, +fl: Bool, +ln: Bool, +tl: Bool, +a: V.Val) -> {Bool.
             case False{}:
               std_head_ok(b, a)
 
+# fix's call handed out as a dict member read is (cells-lazy-data.knot)
+def std_fix_k_ok(+b: Bool, +one: Bool, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.fix.k(one, args))) == True{} : Bool}:
+  match one:
+    case True{}:
+      member_ok(b, V.VFun{8, 0, List.append(&2, V.Val, args, [V.self_mark()])})
+    case False{}:
+      or_true(b)
+
+def std_fix_ok(+b: Bool, +f: V.Val) -> {Bool.or(b, V.clean(V.std.fix(f))) == True{} : Bool}:
+  match f:
+    case V.VFun{+o, +n, +fa}:
+      std_fix_k_ok(b, U32.is_eq(o, 8) && U32.is_eq(n, 1), fa)
+    case V.VP2{+o, +nd, +c, +dd}:
+      std_fix_k_ok(b, U32.is_eq(o, 8) && U32.is_eq(nd, 1), [V.VNum{c}, V.VNum{dd}])
+    case V.VUnit{}:
+      or_true(b)
+    case V.VRat{rq}:
+      or_true(b)
+    case V.VNum{y}:
+      or_true(b)
+    case V.VLazy{k}:
+      or_true(b)
+    case V.VFree{fr}:
+      or_true(b)
+    case V.VList{ys}:
+      or_true(b)
+    case V.VDict{es}:
+      or_true(b)
+    case V.VErr{er}:
+      or_true(b)
+
+def std_one_f_ok(+b: Bool, +fx: Bool, +op: U32, +a: V.Val) -> {Bool.or(b, V.clean(V.std.one.f(fx, op, a))) == True{} : Bool}:
+  match fx:
+    case True{}:
+      std_fix_ok(b, a)
+    case False{}:
+      std_one_k_ok(b, U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+
 def std_one_ok(+b: Bool, +op: U32, +args: List<&2, V.Val>) -> {Bool.or(b, V.clean(V.std.one(op, args))) == True{} : Bool}:
   match args:
     case Con{+a, +t}:
-      std_one_k_ok(b, U32.is_eq(op, 14), U32.is_eq(op, 17), U32.is_eq(op, 19), a)
+      std_one_f_ok(b, U32.is_eq(op, 23), op, a)
     case Nil{}:
       or_true(b)
 

@@ -17,6 +17,10 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`DecisionCoupling_2026-12-15.md`](DecisionCoupling_2026-12-15.md):
+  records whose rulings bind the language's meaning to one implementation
+  the maintainer never chose; F1, `dict-members-lazy`, restated.
+
 ## Retired
 
 - `ApplyFable_2026-12-06.md`: the second reviewer's review of calls as

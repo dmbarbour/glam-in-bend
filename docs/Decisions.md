@@ -144,8 +144,10 @@ Surface and semantic rules settled for this implementation.
   performance argument asks for a primitive; hidden from the user, so
   the choice can change.
 - [`dict-members-lazy`](decisions/dict-members-lazy.md): a dict's members
-  are lazy, evaluated only when read; a member forced with its dict is a
-  shortfall of the implementation.
+  are lazy, evaluated only when read, once for the dict made; its keys
+  strict; output and comparison force a value whole; a member forced with
+  its dict is a shortfall of the implementation, how a lazy value is held
+  the implementation's.
 - [`numbers-small-tier-immediate`](decisions/numbers-small-tier-immediate.md):
   a number's small form is the signed range NetData's integer immediates
   will hold (29 bits); every other number a rational in lowest terms.
