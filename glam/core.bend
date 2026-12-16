@@ -27,6 +27,7 @@ import ../spike/kmem_grow.bend as KM
 import ../spike/nets.bend as X
 import ../spike/rules.bend as RU
 import ./collect.bend as GC
+import ./compact.bend as CP
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -1455,11 +1456,11 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
         case EValue{v}:
           go(KS.resume(d, v), cell, low, b, c, ss)
         case ERecipe{+t, +name}:
-          RMore{MCell{KS.d.start(CL.load.tpl(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
+          RMore{MCell{KS.d.start(CL.load.tpl(t)), k, no_cell(), LoSeg{CP.park(d), cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
         case EBusy{t, +name}:
           err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
         case ECall{+f, +rest}:
-          RMore{MCell{KS.d.start(call.net(f, rest)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusyC{f, rest}), cn.force(c), ss}}
+          RMore{MCell{KS.d.start(call.net(f, rest)), k, no_cell(), LoSeg{CP.park(d), cell, k, Nil{}, low}, book_set(b, k, EBusyC{f, rest}), cn.force(c), ss}}
         case EBusyC{+f, rest}:
           err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
     case None{}:
@@ -2259,7 +2260,7 @@ def book.n0(+b: Book) -> U32:
 def lowered(w: W.Top, +b: Book) -> Run:
   match w:
     case W.TOk{t}:
-      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
+      go(KS.d.start(CL.load.tpl(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
     case W.TErr{d}:
       RDone{OErrs{[d]}}
 
