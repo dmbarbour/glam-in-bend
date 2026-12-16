@@ -1455,7 +1455,7 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
         case EValue{v}:
           go(KS.resume(d, v), cell, low, b, c, ss)
         case ERecipe{+t, +name}:
-          RMore{MCell{KS.d.start(KN.load(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
+          RMore{MCell{KS.d.start(CL.load.tpl(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
         case EBusy{t, +name}:
           err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
         case ECall{+f, +rest}:
@@ -1638,7 +1638,7 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
         case EValue{v}:
           frame.keep(KS.resume(d, v), cx, k, nc, pos, b, c, ss)
         case ERecipe{+t, +name2}:
-          frame.wait(cx, d, depth, h2, KN.load(t), EBusy{t, name2}, i, k, nc, pos, b, c, ss)
+          frame.wait(cx, d, depth, h2, CL.load.tpl(t), EBusy{t, name2}, i, k, nc, pos, b, c, ss)
         case EBusy{t, +name2}:
           err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name2), t, name2, b)) ++ "` needs its own value: a cycle")
         case ECall{+f, +rest}:
@@ -2259,7 +2259,7 @@ def book.n0(+b: Book) -> U32:
 def lowered(w: W.Top, +b: Book) -> Run:
   match w:
     case W.TOk{t}:
-      go(KS.d.start(KN.load(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
+      go(KS.d.start(CL.load.tpl(t)), no_cell(), LoNil{}, b, Cn{0, 0, 0, 0, 0, 0, 0, 0}, SrsCon{SrcAr{FW.ar.new(book.n0(b))}, SrsNil{}})
     case W.TErr{d}:
       RDone{OErrs{[d]}}
 

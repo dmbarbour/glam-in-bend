@@ -512,8 +512,14 @@ def mems(ms: List<&2, Expr>, acc: Expr) -> Expr:
 # A list closed (docs/Syntax.md, Lists): of literals alone, a list
 # literal, one data node; else the list builtin (op 13, of as many
 # arguments as members) applied to its members in order, which
-# desugaring walks as applications. A bracket read as one key (an
-# index's, a tag's) sees through either form of one member.
+# desugaring walks as applications, 32 members at most: a longer list is
+# its chunks of 32 joined by `++` (op 4), nested to the right, so that
+# collecting a builtin's arguments (spike/val.bend's fun.go, an append
+# each) and the passes that walk an application's spine to its head
+# cost a chunk's length, not the list's, which made a literal of W calls
+# quadratic (the Cells plan's cells-lazy-data.cheap.superlinear.list).
+# A bracket read as one key (an index's, a tag's) sees through either
+# form of one member.
 
 # literals alone, as glam/desugar.bend's lits decides
 def lits.p(xs: List<&2, Expr>) -> Bool:
@@ -540,12 +546,40 @@ def list.app(xs: List<&2, Expr>, f: Expr, +line: U32) -> Expr:
     case Con{x, rest}:
       list.app(rest, EApp{line, f, x}, line)
 
+# the members in chunks of 32, in order
+def list.chunks(ys: List<&2, Expr>, +c: U32, cur: List<&2, Expr>, acc: List<&2, List<&2, Expr>>) -> List<&2, List<&2, Expr>>:
+  match ys:
+    case Nil{}:
+      List.reverse(&2, List<&2, Expr>, Con{List.reverse(&2, Expr, cur), acc})
+    case Con{y, rest}:
+      match c:
+        case 32:
+          list.chunks(rest, 1, [y], Con{List.reverse(&2, Expr, cur), acc})
+        case _:
+          list.chunks(rest, (c + 1 : U32), Con{y, cur}, acc)
+
+# one chunk: the list builtin applied to its members
+def list.one(+ys: List<&2, Expr>, +line: U32) -> Expr:
+  list.app(ys, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ys))}, line)
+
+# the chunks joined by `++`, nested to the right
+def list.join(cs: List<&2, List<&2, Expr>>, +line: U32) -> Expr:
+  match cs:
+    case Nil{}:
+      list.one(Nil{}, line)
+    case Con{c, rest}:
+      match rest:
+        case Nil{}:
+          list.one(c, line)
+        case Con{d, more}:
+          EApp{line, EApp{line, EBuiltin{4, 2}, list.one(c, line)}, list.join(Con{d, more}, line)}
+
 def list.mk(+lit: Bool, +ys: List<&2, Expr>, +line: U32) -> Expr:
   match lit:
     case True{}:
       EList{ys}
     case False{}:
-      list.app(ys, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ys))}, line)
+      list.join(list.chunks(ys, 0, Nil{}, Nil{}), line)
 
 def list.close(+line: U32, +ys: List<&2, Expr>) -> Expr:
   list.mk(lits.p(ys), ys, line)

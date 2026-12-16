@@ -6,9 +6,11 @@
 # the call law (glam/CALL_LAWS.bend), so that this, importing the
 # kernel's loader, leaves that one's verdict alone. Not claimed: the
 # statics' pass, which on a recipe's net (no eraser in it) only reads;
-# that CL.load.call and KN.load start from the same heap, which both
-# write as P.node(P.h_new(), P.hd(8, 0), 0) (stated over it, BendTT's
-# kernel runs out of fuel on the 512-word heap).
+# the heap each starts from: KN.load P.h_new's, CL.load.call one sized to
+# the call (CL.heap.for; the Cells plan's
+# cells-lazy-data.cheap.pending.start), the law holding over any heap
+# (stated over a heap given, BendTT's kernel running out of fuel on the
+# 512-word one).
 
 import Base
 import ./call_load.bend as CL
