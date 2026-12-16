@@ -35,12 +35,20 @@ where the cut costs no check.
     change (docs, the front end, the core, the kernel, proofs), in the
     analysis store, so that each later step is judged by turnaround saved;
     AGENTS.md's stale figures corrected from them.
-  - `iter-speed.corpus` — planned — the corpus tools (results/calls/
+  - `iter-speed.corpus` — built 2026-12-16 — the corpus tools (results/calls/
     twobuild.py, results/numtest/gen2num.py) running modules side by side,
     as memory holds them (`scripts/mem_avail.py`), each capped: an hour of
     ranges to minutes, nothing checked less. A first taste (store run
     440): the lazy range split in four chunks by hand, 255 s
-    where one run took about 25 min.
+    where one run took about 25 min. Built: both tools run seeds side by
+    side (a thread pool of subprocesses, as many as the free memory holds
+    at each run's cap of 1,500 MB, at most the cores less two, `JOBS` to
+    set it; each module a file of its own; the output as one run's, in
+    seed order; the one-at-a-time forms kept beside them as `*_seq.py`).
+    On main after `lazy` (store run 441), the results as before:
+    gen2 3000 to 3399 in 31 s, 9000 to 9799 in 345 s, the numbers range
+    in five modes in 225 s, where they took about 10, 25 and 25 min, the
+    three ranges a merge runs from about an hour to under 10 min.
   - `iter-speed.counts` — planned — why the forced-inline kernel build takes
     17 min where AGENTS.md has all four builds under two minutes (its C,
     4.3 MB, and clang's time on it, profiled); the count builds kept by their inputs as the gate keeps a
