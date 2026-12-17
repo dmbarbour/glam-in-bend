@@ -2619,32 +2619,124 @@ def dups.go(ds: List<&2, Def>, +f: Nat, a: Du) -> List<&2, Diag>:
 def dups(+ds: List<&2, Def>) -> List<&2, Diag>:
   dups.go(ds, Nat.add(List.length(&2, Def, ds), 1n), Du{HLeaf{}, Nil{}})
 
-def def_line.k(+hit: Bool, +l: U32, +more: U32) -> U32:
-  match hit:
-    case True{}:
-      l
-    case False{}:
-      more
+# Names' lines (the Cells plan's cells-lazy-data.cheap.superlinear.hunt.odups):
+# a tree by the names' hashes, as the path table's (Ht), each node a
+# hash's names with their lines, so that an object's name is checked
+# against the definitions and the objects before it in about log n, where
+# walking both lists at every object cost n objects n^2
+type Le is Data:
+  Le{n: List<&2, U32>, +line: U32}
 
-# the line of the first introduction of a name among the definitions,
-# or 0
-def def_line(ds: List<&2, Def>, +n: List<&2, U32>) -> U32:
-  match ds:
+type Lt is Data:
+  LtLeaf{}
+  LtNode{+h: U32, es: List<&2, Le>, l: Lt, r: Lt}
+
+def lt.hash(+n: List<&2, U32>) -> U32:
+  mix(hash.b(n, 0))
+
+def lt.find(es: List<&2, Le>, +n: List<&2, U32>) -> U32:
+  match es:
     case Nil{}:
       0
+    case Con{e, rest}:
+      match e:
+        case Le{m, +l}:
+          u.pick(bytes_eq(m, n), l, lt.find(rest, n))
+
+def lt.at(+eq: Bool, es: List<&2, Le>, +n: List<&2, U32>) -> U32:
+  match eq:
+    case True{}:
+      lt.find(es, n)
+    case False{}:
+      0
+
+# n's line, 0 for none: go where the search leads, f fuel past the depth
+def lt.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Lt) -> U32:
+  match f:
+    case 0n:
+      0
+    case 1n+ +g:
+      match go:
+        case False{}:
+          0
+        case True{}:
+          match t:
+            case LtLeaf{}:
+              0
+            case LtNode{+h2, es, l, r}:
+              +c = ht.cmp(h, h2)
+              (lt.at(U32.is_eq(c, 2), es, n) + (lt.get(g, U32.is_eq(c, 0), h, n, l) + lt.get(g, U32.is_eq(c, 1), h, n, r) : U32) : U32)
+
+def lt.set.k(+hit: Bool, e: Le, rest: List<&2, Le>, more: List<&2, Le>, +n: List<&2, U32>, +line: U32) -> List<&2, Le>:
+  match hit:
+    case True{}:
+      Con{Le{n, line}, rest}
+    case False{}:
+      Con{e, more}
+
+# a node's names with n's line set, in place or put first
+def lt.set(es: List<&2, Le>, +n: List<&2, U32>, +line: U32) -> List<&2, Le>:
+  match es:
+    case Nil{}:
+      [Le{n, line}]
+    case Con{e, +rest}:
+      match e:
+        case Le{+m, +l}:
+          lt.set.k(bytes_eq(m, n), Le{m, l}, rest, lt.set(rest, n, line), n, line)
+
+def lt.es(+eq: Bool, es: List<&2, Le>, +n: List<&2, U32>, +line: U32) -> List<&2, Le>:
+  match eq:
+    case True{}:
+      lt.set(es, n, line)
+    case False{}:
+      es
+
+# the tree with n's line set, where the search leads
+def lt.put(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, +line: U32, t: Lt) -> Lt:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case LtLeaf{}:
+              LtNode{h, [Le{n, line}], LtLeaf{}, LtLeaf{}}
+            case LtNode{+h2, es, l, r}:
+              +c = ht.cmp(h, h2)
+              LtNode{h2, lt.es(U32.is_eq(c, 2), es, n, line), lt.put(g, U32.is_eq(c, 0), h, n, line, l), lt.put(g, U32.is_eq(c, 1), h, n, line, r)}
+
+def lt.def(+one: Bool, +n: List<&2, U32>, +line: U32, +f: Nat, t: Lt) -> Lt:
+  match one:
+    case True{}:
+      lt.put(f, True{}, lt.hash(n), n, line, t)
+    case False{}:
+      t
+
+def lt.defn(p: List<&2, List<&2, U32>>, +ov: Bool, +line: U32, +f: Nat, t: Lt) -> Lt:
+  match p:
+    case Con{+n, rest}:
+      match rest:
+        case Nil{}:
+          lt.def(Bool.not(ov), n, line, f, t)
+        case _:
+          t
+    case Nil{}:
+      t
+
+# the line of each name's first introduction among the definitions (one
+# name, no override): put last to first, so that the first is kept, as
+# a walk from the first found it
+def lt.defs(ds: List<&2, Def>, +f: Nat) -> Lt:
+  match ds:
+    case Nil{}:
+      LtLeaf{}
     case Con{d, rest}:
       match d:
         case Def{+l, p, b}:
-          def_line.k(path_eq(p, [n]) && Bool.not(is_over(b)), l, def_line(rest, n))
-
-def obj_line(os: List<&2, Obj>, +n: List<&2, U32>) -> U32:
-  match os:
-    case Nil{}:
-      0
-    case Con{o, rest}:
-      match o:
-        case Obj{+l, m, ps, al, ms}:
-          def_line.k(bytes_eq(m, n), l, obj_line(rest, n))
+          lt.defn(p, is_over(b), l, f, lt.defs(rest, f))
 
 def odups.k(+at: U32, n: List<&2, U32>, +line: U32, es: List<&2, Diag>) -> List<&2, Diag>:
   match at:
@@ -2654,18 +2746,31 @@ def odups.k(+at: U32, n: List<&2, U32>, +line: U32, es: List<&2, Diag>) -> List<
       Con{Diag{line, "cannot introduce `" ++ str(n) ++ "` because line " ++ U32.show(at) ++ " already defines it"}, es}
 
 # an object introduces its name: one a definition or an earlier object
-# introduced is reported
-def odups.go(os: List<&2, Obj>, +ds: List<&2, Def>, +seen: List<&2, Obj>, es: List<&2, Diag>) -> List<&2, Diag>:
+# introduced is reported, the definition's line first, else the latest
+# object's before it; seen the objects before, each name's latest line
+def odups.go(os: List<&2, Obj>, +f: Nat, +dt: Lt, +seen: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
   match os:
     case Nil{}:
       List.reverse(&2, Diag, es)
     case Con{o, rest}:
       match o:
         case Obj{+l, +n, ps, al, ms}:
-          odups.go(rest, ds, Con{Obj{l, n, ps, al, ms}, seen}, odups.k(def_line.k(U32.is_eq(def_line(ds, n), 0), obj_line(seen, n), def_line(ds, n)), n, l, es))
+          +h = lt.hash(n)
+          +dl = lt.get(f, True{}, h, n, dt)
+          odups.go(rest, f, dt, lt.put(f, True{}, h, n, l, seen), odups.k(u.pick(U32.is_eq(dl, 0), lt.get(f, True{}, h, n, seen), dl), n, l, es))
 
-def odups(os: List<&2, Obj>, ds: List<&2, Def>) -> List<&2, Diag>:
-  odups.go(os, ds, Nil{}, Nil{})
+# f the tables' fuel, past any depth a tree of all the names can reach
+def odups.t(+os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
+  +f = Nat.add(Nat.add(List.length(&2, Obj, os), List.length(&2, Def, ds)), 1n)
+  odups.go(os, f, lt.defs(ds, f), LtLeaf{}, Nil{})
+
+# no objects, no table
+def odups(os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
+  match os:
+    case Nil{}:
+      Nil{}
+    case Con{o, rest}:
+      odups.t(Con{o, rest}, ds)
 
 # The module
 # ==========

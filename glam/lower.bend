@@ -34,8 +34,9 @@ import ../vendor/bend-kit-collections/hmap.bend as HM
 # was quadratic in the expression's nesting). Each piece lowered gives its
 # result port, or the name its result is; a use is a port waiting where
 # the name is bound, with the depth and the boxes it sits in, innermost
-# first. A box is named by the position of the expression that opens it,
-# unique in the tree.
+# first. A box is named by the net's size when it opens and its depth,
+# unique in the tree (app.f); a box is a level, so that the boxes
+# between a binder and a use are their depths' difference.
 
 type Root is Data:
   REnd{e: T.TEnd}
@@ -397,11 +398,19 @@ def app.x(r: Lw, fr: Root, +depth: U32) -> Lw:
     case LErr{d}:
       LErr{d}
 
-# the function lowered; then the argument, by `more`
-def app.f(r: Lw, +depth: U32, more: B -> Lw) -> Lw:
+# the argument's box named by the net's size when it opens and its depth
+# (the Cells plan's cells-lazy-data.cheap.superlinear.hunt.boxes):
+# unique, since an argument is lowered before its application's node is
+# made, so that every box opened later at the same depth opens after
+# that node; compared in two words, where a box named by its position, a
+# list as long as its depth, cost a use n boxes deep n^2 to insert
+# the function lowered; then the argument, by `more`, given its box's name
+def app.f(r: Lw, +depth: U32, more: B -> List<&2, U32> -> Lw) -> Lw:
   match r:
     case LOk{b, fr}:
-      app.x(more(b), fr, depth)
+      match b:
+        case B{ns, ls, +k, us}:
+          app.x(more(B{ns, ls, k, us}, [k, (depth + 1 : U32)]), fr, depth)
     case LErr{d}:
       LErr{d}
 
@@ -446,8 +455,8 @@ def insert(rel: List<&2, List<&2, U32>>, t: Trie, +at: T.TEnd) -> Trie:
 
 # a use's boxes past the binder's nb, outermost first, from its boxes
 # innermost first
-def rel_of(+bx: List<&2, List<&2, U32>>, +nb: Nat) -> List<&2, List<&2, U32>>:
-  List.reverse(&2, List<&2, U32>, List.take(&2, List<&2, U32>, bx, Nat.sub(List.length(&2, List<&2, U32>, bx), nb)))
+def rel_of(+bx: List<&2, List<&2, U32>>, +n: Nat) -> List<&2, List<&2, U32>>:
+  List.reverse(&2, List<&2, U32>, List.take(&2, List<&2, U32>, bx, n))
 
 # the uses' trie, their boxes past the binder's nb
 def trie_of(us: List<&2, Use>, +nb: Nat, t: Trie) -> Trie:
@@ -457,7 +466,7 @@ def trie_of(us: List<&2, Use>, +nb: Nat, t: Trie) -> Trie:
     case Con{u, rest}:
       match u:
         case Use{n, +l, at, +d, bx}:
-          trie_of(rest, nb, insert(rel_of(bx, nb), t, at))
+          trie_of(rest, nb, insert(rel_of(bx, Nat.sub(U32.to_nat(d), nb)), t, at))
 
 # where an edge goes: a use at a depth, or a fan of a trie's point
 type Tgt is Data:
@@ -602,7 +611,7 @@ def fuel(us: List<&2, Use>, acc: Nat) -> Nat:
     case Con{u, rest}:
       match u:
         case Use{n, +l, at, +d, bx}:
-          fuel(rest, Nat.add(acc, Nat.mul(2n, Nat.add(List.length(&2, List<&2, U32>, bx), 1n))))
+          fuel(rest, Nat.add(acc, Nat.mul(2n, Nat.add(U32.to_nat(d), 1n))))
 
 # Lambdas
 # =======
@@ -620,14 +629,29 @@ def lam.fans(em: Em, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, 
 
 # the function at k: its variable's uses xs, if any, wired from its third
 # port; out the uses left pending, last first
+# the edges from the function at k to its variable's uses: a variable
+# used once needs no trie (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt.boxes), compress skipping every
+# box on the one path to the use, at its own depth (a box is a level, and
+# nothing else moves one), so that a use n boxes below its binder costs
+# one job, where inserting its path into a trie and compressing it cost
+# n: a sum of n locals, each read once, n^2
+def lam.em(+more: List<&2, Use>, +u: Use, +nb: Nat, +depth: U32, +k: U32) -> Em:
+  match more:
+    case Nil{}:
+      match u:
+        case Use{n, +l, at, +d, bx}:
+          em_out(emit(2n, Fj{Em{Nil{}, Nil{}, (k + 1 : U32)}, [Job{T.TE{k, 2}, depth, TgUse{at, d}}]}))
+    case _:
+      em_out(emit(fuel(Con{u, more}, 0n), Fj{Em{Nil{}, Nil{}, (k + 1 : U32)},
+          [Job{T.TE{k, 2}, depth, compress(trie_of(Con{u, more}, nb, Trie{Nil{}, Nil{}}), depth)}]}))
+
 def lam.xs(xs: List<&2, Use>, out: Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
   match xs:
     case Nil{}:
       LOk{B{Con{X.fndl(depth), ns}, ls, (k + 1 : U32), out}, REnd{T.TE{k, 0}}}
     case Con{+u, +more}:
-      lam.fans(em_out(emit(fuel(Con{u, more}, 0n), Fj{Em{Nil{}, Nil{}, (k + 1 : U32)},
-          [Job{T.TE{k, 2}, depth, compress(trie_of(Con{u, more}, nb, Trie{Nil{}, Nil{}}), depth)}]})),
-        depth, ns, ls, k, out)
+      lam.fans(lam.em(more, u, nb, depth, k), depth, ns, ls, k, out)
 
 # the binder's uses in order, and the others put on the saved: one call
 # of lam.xs after, so that it stays folded in its one caller's segment
@@ -819,7 +843,7 @@ def name(+line: U32, path: List<&2, List<&2, U32>>, +depth: U32, boxes: List<&2,
 # an expression lowered at a depth within boxes (innermost first), at a
 # position, into the net built so far; the line its diagnostics name
 # where it has none
-def expr(e: G.Expr, +line: U32, +depth: U32, +pos: List<&2, U32>, +boxes: List<&2, List<&2, U32>>, b: B) -> Lw:
+def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, b: B) -> Lw:
   match e:
     case G.EText{s}:
       data(V.VList{codes(s)}, b)
@@ -844,10 +868,10 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +pos: List<&2, U32>, +boxes: List<&
     case G.EName{+l, path}:
       name(l, path, depth, boxes, b)
     case G.EApp{+l, f, x}:
-      app.f(expr(f, l, depth, Con{1, pos}, boxes, b), depth,
-        bx => expr(x, l, (depth + 1 : U32), Con{2, pos}, Con{Con{2, pos}, boxes}, bx))
+      app.f(expr(f, l, depth, boxes, b), depth,
+        bx => bn => expr(x, l, (depth + 1 : U32), Con{bn, boxes}, bx))
     case G.ELam{+l, n, body}:
-      lam.go(b, bb => expr(body, l, depth, Con{1, pos}, boxes, bb), depth, List.length(&2, List<&2, U32>, boxes), n)
+      lam.go(b, bb => expr(body, l, depth, boxes, bb), depth, U32.to_nat(depth), n)
     case _:
       LErr{G.Diag{line, "this form is not lowered yet"}}
 
@@ -938,7 +962,7 @@ def top.w(w: Lw) -> Top:
 
 # a desugared expression to its net
 def top(e: G.Expr, +line: U32) -> Top:
-  top.w(expr(e, line, 0, Nil{}, Nil{}, start()))
+  top.w(expr(e, line, 0, Nil{}, start()))
 
 # Templates and their leaves
 # ==========================
@@ -1216,4 +1240,4 @@ def tg.w(w: Lw, +gm: Gm) -> Top:
 # leaf holding its handle; a value definition's name reported as needing
 # cells; gm the module's names (gm.of)
 def top_g(e: G.Expr, +line: U32, +gm: Gm) -> Top:
-  tg.w(expr(e, line, 0, Nil{}, Nil{}, start()), gm)
+  tg.w(expr(e, line, 0, Nil{}, start()), gm)

@@ -2287,7 +2287,7 @@ type Dd is Data:
 
 def dput(r: D.Ds, +line: U32, path: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match r a:
-    case D.DOk{e} Dd{ds, es}:
+    case D.DOk{e, f} Dd{ds, es}:
       Dd{Con{G.Def{line, path, e}, ds}, es}
     case D.DErr{d} Dd{ds, es}:
       Dd{ds, Con{d, es}}
@@ -2301,8 +2301,8 @@ def unover(e: G.Expr) -> G.Expr:
 
 def reover.k(r: D.Ds) -> D.Ds:
   match r:
-    case D.DOk{e}:
-      D.DOk{G.EOver{e}}
+    case D.DOk{e, f}:
+      D.DOk{G.EOver{e}, f}
     case D.DErr{d}:
       D.DErr{d}
 
@@ -2359,7 +2359,7 @@ def dall.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Dd) -> Dd:
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall.s(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), D.sc.none(), globals), line, path, a))
+          dall.s(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), D.sc.none(), globals, False{}), line, path, a))
 
 # every definition desugared, the module's names as one set
 def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
@@ -2406,7 +2406,7 @@ def binds(ds: List<&2, G.Def>, body: G.Expr) -> G.Expr:
 
 def linked(r: D.Ds, +line: U32, rs: List<&2, W.Ref>, b: Book) -> Run:
   match r:
-    case D.DOk{e}:
+    case D.DOk{e, f}:
       lowered(W.top_g(e, line, W.gm.of(rs, Nil{})), b)
     case D.DErr{d}:
       RDone{OErrs{[d]}}
@@ -2418,7 +2418,7 @@ def link(m: Maybe<&2, G.Def>, +ds: List<&2, G.Def>, rs: List<&2, W.Ref>, b: Book
     case Some{d}:
       match d:
         case G.Def{+line, path, body}:
-          linked(D.group.mod(D.DOk{binds(ds, body)}), line, rs, b)
+          linked(D.group.mod(D.ok(binds(ds, body))), line, rs, b)
     case None{}:
       RDone{OErrs{[G.Diag{0, "asm.result is not defined"}]}}
 
@@ -3008,9 +3008,9 @@ type Oa is Data:
 
 def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -> Oa:
   match r m a:
-    case D.DOk{e} Some{k} Oa{ms, es}:
+    case D.DOk{e, f} Some{k} Oa{ms, es}:
       Oa{Con{Om{line, k, e, ov}, ms}, es}
-    case D.DOk{e} None{} Oa{ms, es}:
+    case D.DOk{e, f} None{} Oa{ms, es}:
       Oa{ms, Con{G.Diag{line, "a member's name is one name"}, es}}
     case D.DErr{d} _ Oa{ms, es}:
       Oa{ms, Con{d, es}}
@@ -3022,7 +3022,7 @@ def om.all.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Oa) -> Oa:
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, +body}:
-          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals), one_name(path), line, G.is_over(body), a))
+          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals, False{}), one_name(path), line, G.is_over(body), a))
 
 # the objects desugared and the trouble so far, each reversed
 type Oz is Data:
@@ -3084,53 +3084,81 @@ def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
 
 # Extends: each `extend Name with body` appended to Name's bodies
 
-def ob.add.k(+hit: Bool, o: Ob, +b: Bo) -> Ob:
-  match hit:
-    case True{}:
-      match o:
-        case Ob{+line, name, ps, bs}:
-          Ob{line, name, ps, List.append(&2, Bo, bs, [b])}
-    case False{}:
-      o
+# Extends (the Cells plan's cells-lazy-data.cheap.superlinear.hunt.objects):
+# each `extend Name with body` checked against the declared names, a trie,
+# and its body gathered under the name, newest first, the bodies appended
+# to each object of the name once after all, in order: where each extend
+# looked the objects through, rebuilt their list and appended its body
+# to the object's, n extends cost n^2
+type Ez is Data:
+  Ez{m: HM.HMap<List<&2, U32>, List<&2, Bo>>, es: List<&2, G.Diag>}
 
-def ext.into(obs: List<&2, Ob>, +name: List<&2, U32>, +b: Bo) -> List<&2, Ob>:
+def ob.names(obs: List<&2, Ob>) -> HM.HMap<List<&2, U32>, U32>:
+  match obs:
+    case Nil{}:
+      HM.HNil{}
+    case Con{o, rest}:
+      match o:
+        case Ob{+line, +n2, ps, bs}:
+          NT.nt.put(U32, ob.names(rest), n2, line)
+
+def ext.got(r: Maybe<&2, U32>) -> Bool:
+  match r:
+    case Some{+l}:
+      True{}
+    case None{}:
+      False{}
+
+def ext.bs(r: Maybe<&2, List<&2, Bo>>) -> List<&2, Bo>:
+  match r:
+    case Some{bs}:
+      bs
+    case None{}:
+      Nil{}
+
+def ext.k(+has: Bool, r: Oa, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, a: Ez) -> Ez:
+  match has r a:
+    case True{} Oa{ms, es1} Ez{+m, es}:
+      Ez{NT.nt.put(List<&2, Bo>, m, name, Con{Bo{al, List.reverse(&2, Om, ms)}, ext.bs(NT.nt.get(List<&2, Bo>, m, name))}), List.append(&2, G.Diag, es1, es)}
+    case False{} Oa{ms, es1} Ez{m, es}:
+      Ez{m, Con{G.Diag{line, "`extend " ++ G.str(name) ++ "` names no declared object"}, List.append(&2, G.Diag, es1, es)}}
+
+def ext.go(xs: List<&2, G.Obj>, +gs: D.Sc, +on: HM.HMap<List<&2, U32>, U32>, a: Ez) -> Ez:
+  match xs:
+    case Nil{}:
+      a
+    case Con{x, rest}:
+      match x:
+        case G.Obj{+line, +name, ps, al, +members}:
+          ext.go(rest, gs, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
+
+# each object with its extends' bodies after its own, in order
+def ext.attach(obs: List<&2, Ob>, +m: HM.HMap<List<&2, U32>, List<&2, Bo>>) -> List<&2, Ob>:
   match obs:
     case Nil{}:
       Nil{}
     case Con{o, rest}:
       match o:
         case Ob{+line, +n2, ps, bs}:
-          Con{ob.add.k(G.bytes_eq(n2, name), Ob{line, n2, ps, bs}, b), ext.into(rest, name, b)}
+          Con{Ob{line, n2, ps, List.append(&2, Bo, bs, List.reverse(&2, Bo, ext.bs(NT.nt.get(List<&2, Bo>, m, n2))))}, ext.attach(rest, m)}
 
-def ob.has(obs: List<&2, Ob>, +name: List<&2, U32>) -> Bool:
-  match obs:
-    case Nil{}:
-      False{}
-    case Con{o, rest}:
-      match o:
-        case Ob{+line, n2, ps, bs}:
-          G.bytes_eq(n2, name) || ob.has(rest, name)
+def ext.fin(a: Ez, obs: List<&2, Ob>) -> Oz:
+  match a:
+    case Ez{m, es}:
+      Oz{ext.attach(obs, m), es}
 
-def ext.k(+has: Bool, r: Oa, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, z: Oz) -> Oz:
-  match has r z:
-    case True{} Oa{ms, es1} Oz{obs, es}:
-      Oz{ext.into(obs, name, Bo{al, List.reverse(&2, Om, ms)}), List.append(&2, G.Diag, es1, es)}
-    case False{} Oa{ms, es1} Oz{obs, es}:
-      Oz{obs, Con{G.Diag{line, "`extend " ++ G.str(name) ++ "` names no declared object"}, List.append(&2, G.Diag, es1, es)}}
-
-def ext.one(z: Oz, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, r: Oa) -> Oz:
+def ext.all.k(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
   match z:
     case Oz{+obs, es}:
-      ext.k(ob.has(obs, name), r, line, name, al, Oz{obs, es})
+      ext.fin(ext.go(xs, gs, ob.names(obs), Ez{HM.HNil{}, es}), obs)
 
+# no extends, nothing built
 def ext.all(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
   match xs:
     case Nil{}:
       z
     case Con{x, rest}:
-      match x:
-        case G.Obj{+line, name, ps, al, +members}:
-          ext.all(rest, gs, ext.one(z, line, name, al, om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}})))
+      ext.all.k(Con{x, rest}, gs, z)
 
 def onames(os: List<&2, G.Obj>) -> List<&2, List<&2, U32>>:
   match os:
