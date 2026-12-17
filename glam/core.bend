@@ -3084,53 +3084,81 @@ def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
 
 # Extends: each `extend Name with body` appended to Name's bodies
 
-def ob.add.k(+hit: Bool, o: Ob, +b: Bo) -> Ob:
-  match hit:
-    case True{}:
-      match o:
-        case Ob{+line, name, ps, bs}:
-          Ob{line, name, ps, List.append(&2, Bo, bs, [b])}
-    case False{}:
-      o
+# Extends (the Cells plan's cells-lazy-data.cheap.superlinear.hunt.objects):
+# each `extend Name with body` checked against the declared names, a trie,
+# and its body gathered under the name, newest first, the bodies appended
+# to each object of the name once after all, in order: where each extend
+# looked the objects through, rebuilt their list and appended its body
+# to the object's, n extends cost n^2
+type Ez is Data:
+  Ez{m: HM.HMap<List<&2, U32>, List<&2, Bo>>, es: List<&2, G.Diag>}
 
-def ext.into(obs: List<&2, Ob>, +name: List<&2, U32>, +b: Bo) -> List<&2, Ob>:
+def ob.names(obs: List<&2, Ob>) -> HM.HMap<List<&2, U32>, U32>:
+  match obs:
+    case Nil{}:
+      HM.HNil{}
+    case Con{o, rest}:
+      match o:
+        case Ob{+line, +n2, ps, bs}:
+          NT.nt.put(U32, ob.names(rest), n2, line)
+
+def ext.got(r: Maybe<&2, U32>) -> Bool:
+  match r:
+    case Some{+l}:
+      True{}
+    case None{}:
+      False{}
+
+def ext.bs(r: Maybe<&2, List<&2, Bo>>) -> List<&2, Bo>:
+  match r:
+    case Some{bs}:
+      bs
+    case None{}:
+      Nil{}
+
+def ext.k(+has: Bool, r: Oa, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, a: Ez) -> Ez:
+  match has r a:
+    case True{} Oa{ms, es1} Ez{+m, es}:
+      Ez{NT.nt.put(List<&2, Bo>, m, name, Con{Bo{al, List.reverse(&2, Om, ms)}, ext.bs(NT.nt.get(List<&2, Bo>, m, name))}), List.append(&2, G.Diag, es1, es)}
+    case False{} Oa{ms, es1} Ez{m, es}:
+      Ez{m, Con{G.Diag{line, "`extend " ++ G.str(name) ++ "` names no declared object"}, List.append(&2, G.Diag, es1, es)}}
+
+def ext.go(xs: List<&2, G.Obj>, +gs: D.Sc, +on: HM.HMap<List<&2, U32>, U32>, a: Ez) -> Ez:
+  match xs:
+    case Nil{}:
+      a
+    case Con{x, rest}:
+      match x:
+        case G.Obj{+line, +name, ps, al, +members}:
+          ext.go(rest, gs, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
+
+# each object with its extends' bodies after its own, in order
+def ext.attach(obs: List<&2, Ob>, +m: HM.HMap<List<&2, U32>, List<&2, Bo>>) -> List<&2, Ob>:
   match obs:
     case Nil{}:
       Nil{}
     case Con{o, rest}:
       match o:
         case Ob{+line, +n2, ps, bs}:
-          Con{ob.add.k(G.bytes_eq(n2, name), Ob{line, n2, ps, bs}, b), ext.into(rest, name, b)}
+          Con{Ob{line, n2, ps, List.append(&2, Bo, bs, List.reverse(&2, Bo, ext.bs(NT.nt.get(List<&2, Bo>, m, n2))))}, ext.attach(rest, m)}
 
-def ob.has(obs: List<&2, Ob>, +name: List<&2, U32>) -> Bool:
-  match obs:
-    case Nil{}:
-      False{}
-    case Con{o, rest}:
-      match o:
-        case Ob{+line, n2, ps, bs}:
-          G.bytes_eq(n2, name) || ob.has(rest, name)
+def ext.fin(a: Ez, obs: List<&2, Ob>) -> Oz:
+  match a:
+    case Ez{m, es}:
+      Oz{ext.attach(obs, m), es}
 
-def ext.k(+has: Bool, r: Oa, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, z: Oz) -> Oz:
-  match has r z:
-    case True{} Oa{ms, es1} Oz{obs, es}:
-      Oz{ext.into(obs, name, Bo{al, List.reverse(&2, Om, ms)}), List.append(&2, G.Diag, es1, es)}
-    case False{} Oa{ms, es1} Oz{obs, es}:
-      Oz{obs, Con{G.Diag{line, "`extend " ++ G.str(name) ++ "` names no declared object"}, List.append(&2, G.Diag, es1, es)}}
-
-def ext.one(z: Oz, +line: U32, +name: List<&2, U32>, al: List<&2, U32>, r: Oa) -> Oz:
+def ext.all.k(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
   match z:
     case Oz{+obs, es}:
-      ext.k(ob.has(obs, name), r, line, name, al, Oz{obs, es})
+      ext.fin(ext.go(xs, gs, ob.names(obs), Ez{HM.HNil{}, es}), obs)
 
+# no extends, nothing built
 def ext.all(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
   match xs:
     case Nil{}:
       z
     case Con{x, rest}:
-      match x:
-        case G.Obj{+line, name, ps, al, +members}:
-          ext.all(rest, gs, ext.one(z, line, name, al, om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}})))
+      ext.all.k(Con{x, rest}, gs, z)
 
 def onames(os: List<&2, G.Obj>) -> List<&2, List<&2, U32>>:
   match os:
