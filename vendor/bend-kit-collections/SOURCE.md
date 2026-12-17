@@ -21,4 +21,9 @@
   imports repointed at vendor/bend-mathlib-full (the Cells plan's
   cells-lazy-data.cheap.superlinear.dict.laws).
 - **Used by:** spike/val.bend, a dict's entries held in the trie (the
-  Cells plan's cells-lazy-data.cheap.superlinear.dict).
+  Cells plan's cells-lazy-data.cheap.superlinear.dict); glam/ntrie.bend,
+  which reads, puts and deletes the trie for name keys without the
+  closures its own functions make (`.superlinear.hunt.ntrie`), for the
+  lowering's pending uses, float's levels, objects' cells, orders and
+  mixins, and the functions' arities (glam/lower.bend, glam/float.bend,
+  glam/core.bend, glam/lift.bend).
