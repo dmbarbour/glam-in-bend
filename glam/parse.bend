@@ -2760,9 +2760,17 @@ def odups.go(os: List<&2, Obj>, +f: Nat, +dt: Lt, +seen: Lt, es: List<&2, Diag>)
           odups.go(rest, f, dt, lt.put(f, True{}, h, n, l, seen), odups.k(u.pick(U32.is_eq(dl, 0), lt.get(f, True{}, h, n, seen), dl), n, l, es))
 
 # f the tables' fuel, past any depth a tree of all the names can reach
-def odups(+os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
+def odups.t(+os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
   +f = Nat.add(Nat.add(List.length(&2, Obj, os), List.length(&2, Def, ds)), 1n)
   odups.go(os, f, lt.defs(ds, f), LtLeaf{}, Nil{})
+
+# no objects, no table
+def odups(os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
+  match os:
+    case Nil{}:
+      Nil{}
+    case Con{o, rest}:
+      odups.t(Con{o, rest}, ds)
 
 # The module
 # ==========

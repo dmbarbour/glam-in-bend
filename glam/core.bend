@@ -2287,7 +2287,7 @@ type Dd is Data:
 
 def dput(r: D.Ds, +line: U32, path: List<&2, List<&2, U32>>, a: Dd) -> Dd:
   match r a:
-    case D.DOk{e} Dd{ds, es}:
+    case D.DOk{e, f} Dd{ds, es}:
       Dd{Con{G.Def{line, path, e}, ds}, es}
     case D.DErr{d} Dd{ds, es}:
       Dd{ds, Con{d, es}}
@@ -2301,8 +2301,8 @@ def unover(e: G.Expr) -> G.Expr:
 
 def reover.k(r: D.Ds) -> D.Ds:
   match r:
-    case D.DOk{e}:
-      D.DOk{G.EOver{e}}
+    case D.DOk{e, f}:
+      D.DOk{G.EOver{e}, f}
     case D.DErr{d}:
       D.DErr{d}
 
@@ -2359,7 +2359,7 @@ def dall.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Dd) -> Dd:
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall.s(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), D.sc.none(), globals), line, path, a))
+          dall.s(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), D.sc.none(), globals, False{}), line, path, a))
 
 # every definition desugared, the module's names as one set
 def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
@@ -2406,7 +2406,7 @@ def binds(ds: List<&2, G.Def>, body: G.Expr) -> G.Expr:
 
 def linked(r: D.Ds, +line: U32, rs: List<&2, W.Ref>, b: Book) -> Run:
   match r:
-    case D.DOk{e}:
+    case D.DOk{e, f}:
       lowered(W.top_g(e, line, W.gm.of(rs, Nil{})), b)
     case D.DErr{d}:
       RDone{OErrs{[d]}}
@@ -2418,7 +2418,7 @@ def link(m: Maybe<&2, G.Def>, +ds: List<&2, G.Def>, rs: List<&2, W.Ref>, b: Book
     case Some{d}:
       match d:
         case G.Def{+line, path, body}:
-          linked(D.group.mod(D.DOk{binds(ds, body)}), line, rs, b)
+          linked(D.group.mod(D.ok(binds(ds, body))), line, rs, b)
     case None{}:
       RDone{OErrs{[G.Diag{0, "asm.result is not defined"}]}}
 
@@ -3008,9 +3008,9 @@ type Oa is Data:
 
 def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -> Oa:
   match r m a:
-    case D.DOk{e} Some{k} Oa{ms, es}:
+    case D.DOk{e, f} Some{k} Oa{ms, es}:
       Oa{Con{Om{line, k, e, ov}, ms}, es}
-    case D.DOk{e} None{} Oa{ms, es}:
+    case D.DOk{e, f} None{} Oa{ms, es}:
       Oa{ms, Con{G.Diag{line, "a member's name is one name"}, es}}
     case D.DErr{d} _ Oa{ms, es}:
       Oa{ms, Con{d, es}}
@@ -3022,7 +3022,7 @@ def om.all.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Oa) -> Oa:
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, +body}:
-          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals), one_name(path), line, G.is_over(body), a))
+          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals, False{}), one_name(path), line, G.is_over(body), a))
 
 # the objects desugared and the trouble so far, each reversed
 type Oz is Data:

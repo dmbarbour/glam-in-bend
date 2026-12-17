@@ -39,6 +39,7 @@ FAMILIES = {
     'dict_read': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\nasm.result = [' + ', '.join(f'd.m{i}' for i in range(n)) + ']\n'),
     'modvals_read': (1, lambda n: HEAD + F + ''.join(f'm{i} = f {i}\n' for i in range(n)) + 'asm.result = [' + ', '.join(f'm{i}' for i in range(n)) + ']\n'),
     # bindings
+    'var_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join('(x * 0)' for i in range(n)) + ' + 72] where\n  x = 1\n'),
     'let_chain': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {"72" if i == 0 else f"x{i - 1}"} in ' for i in range(n)) + f'x{n - 1}]\n'),
     'where_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72] where\n' + ''.join(f'  x{i} = {i}\n' for i in range(n))),
     'fn_defs': (1, lambda n: HEAD + ''.join(f'g{i} x = x\n' for i in range(n)) + 'asm.result = [g0 72]\n'),

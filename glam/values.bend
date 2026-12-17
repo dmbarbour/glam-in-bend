@@ -666,37 +666,41 @@ def may_bind(+path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: LF.At, +lz: Lz) -
 # application's whose head is no builtin's) or a tag's payload, a dict's
 # member (cells-lazy-data.modvals); any other occurrence is in a
 # computation, which a lifted argument captures or the net demands
-def lazy_bare.k(+lazy: Bool, +a: G.Expr) -> List<&2, List<&2, U32>>:
+def lazy_bare.k(+lazy: Bool, +a: G.Expr, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match lazy:
     case True{}:
       match a:
         case G.EName{+l, path}:
           match path:
             case Con{n, more}:
-              [n]
+              Con{n, acc}
             case Nil{}:
-              Nil{}
+              acc
         case _:
-          Nil{}
+          acc
     case False{}:
-      Nil{}
+      acc
 
-def lazy_bare(e: G.Expr) -> List<&2, List<&2, U32>>:
+# onto acc, the right part first, so that an application whose function
+# holds the rest of a chain of n lets costs n, where appending each
+# part's list to the next cost n^2 (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt.groups)
+def lazy_bare(e: G.Expr, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match e:
     case G.EApp{+l, +f, +a}:
-      List.append(&2, List<&2, U32>, lazy_bare.k(Bool.not(builtin_head(f)) || tag_head(f), a), List.append(&2, List<&2, U32>, lazy_bare(f), lazy_bare(a)))
+      lazy_bare.k(Bool.not(builtin_head(f)) || tag_head(f), a, lazy_bare(f, lazy_bare(a, acc)))
     case G.ELam{+l, +x, body}:
-      lazy_bare(body)
+      lazy_bare(body, acc)
     case G.ETag{+l, +k, +v}:
-      List.append(&2, List<&2, U32>, lazy_bare.k(True{}, v), List.append(&2, List<&2, U32>, lazy_bare(k), lazy_bare(v)))
+      lazy_bare.k(True{}, v, lazy_bare(k, lazy_bare(v, acc)))
     case G.EIndex{+l, a, k}:
-      List.append(&2, List<&2, U32>, lazy_bare(a), lazy_bare(k))
+      lazy_bare(a, lazy_bare(k, acc))
     case G.EDict{+l, ms}:
-      lazy_bare(ms)
+      lazy_bare(ms, acc)
     case G.EMem{m, rest}:
-      List.append(&2, List<&2, U32>, lazy_bare(m), lazy_bare(rest))
+      lazy_bare(m, lazy_bare(rest, acc))
     case _:
-      Nil{}
+      acc
 
 def lazy_all(ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
   match ds:
@@ -705,7 +709,7 @@ def lazy_all(ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, e}:
-          List.append(&2, List<&2, U32>, lazy_bare(e), lazy_all(rest))
+          lazy_bare(e, lazy_all(rest))
 
 # live tested only where the value may be a lambda, a lookup per such
 # value, few, and none for most modules

@@ -28,8 +28,25 @@ import ./parse.bend as G
 # The lowering then pairs every fan by GAL levels (`lowering-uses-levels`),
 # a binding's value an application's argument, a box one level deeper.
 
+# The names a desugared expression uses, in the order fv.g walks it, each
+# as often as used, gathered bottom up as desugaring builds it (the Cells
+# plan's cells-lazy-data.cheap.superlinear.hunt.groups): a group finds
+# its needs in its parts' lists rather than walking them, and passes up
+# only the names of the scope around it, so that n nested groups cost n,
+# where each walking its body, the groups inside among it, cost n^2.
+# Names bound within are kept until a group drops them, desugaring
+# refusing a local that shadows another (`shadowing-is-an-error`), so
+# that no name a group seeks is bound again inside it. A binding chain's
+# node mirrors the chain's, so that each binding's names are found.
+type Fs is Data:
+  FNil{}
+  FOne{n: List<&2, U32>}
+  FCat{a: Fs, b: Fs}
+  FBind{v: Fs, rest: Fs}
+  FList{ns: List<&2, List<&2, U32>>}
+
 type Ds is Data:
-  DOk{e: G.Expr}
+  DOk{e: G.Expr, f: Fs}
   DErr{d: G.Diag}
 
 # Bend evaluates both sides of `||`: the walk carries the last entry's
@@ -227,6 +244,119 @@ def sc.of(ns: List<&2, List<&2, U32>>) -> Sc:
 
 # the names an expression needs from outside it, each as often as used;
 # a list's members are literals for now, needing none
+# --- the names gathered (Fs)
+
+def fs.cat.r(a: Fs, b: Fs) -> Fs:
+  match b:
+    case FNil{}:
+      a
+    case _:
+      FCat{a, b}
+
+def fs.cat(a: Fs, b: Fs) -> Fs:
+  match a:
+    case FNil{}:
+      b
+    case _:
+      fs.cat.r(a, b)
+
+def fs.keep(+hit: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match hit:
+    case True{}:
+      Con{n, acc}
+    case False{}:
+      acc
+
+def fs.gl(ns: List<&2, List<&2, U32>>, +k: Nat, +gs: Ns, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match ns:
+    case Nil{}:
+      acc
+    case Con{+n, rest}:
+      fs.keep(in_set(k, n, gs), n, fs.gl(rest, k, gs, acc))
+
+# the names among the group's gs, k its fuel, in order, onto acc
+def fs.g(r: Fs, +k: Nat, +gs: Ns, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match r:
+    case FNil{}:
+      acc
+    case FOne{+n}:
+      fs.keep(in_set(k, n, gs), n, acc)
+    case FCat{a, b}:
+      fs.g(a, k, gs, fs.g(b, k, gs, acc))
+    case FBind{v, rest}:
+      fs.g(v, k, gs, fs.g(rest, k, gs, acc))
+    case FList{ns}:
+      fs.gl(ns, k, gs, acc)
+
+def fs.scl(ns: List<&2, List<&2, U32>>, +scope: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match ns:
+    case Nil{}:
+      acc
+    case Con{+n, rest}:
+      fs.keep(sc.has(n, scope), n, fs.scl(rest, scope, acc))
+
+# the names of the scope around, in order, onto acc
+def fs.sc(r: Fs, +scope: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match r:
+    case FNil{}:
+      acc
+    case FOne{+n}:
+      fs.keep(sc.has(n, scope), n, acc)
+    case FCat{a, b}:
+      fs.sc(a, scope, fs.sc(b, scope, acc))
+    case FBind{v, rest}:
+      fs.sc(v, scope, fs.sc(rest, scope, acc))
+    case FList{ns}:
+      fs.scl(ns, scope, acc)
+
+# the names of an expression not built by desugaring, walked as fv.g
+# walks it (a knot's, the module's values the core binds)
+def fs.of(e: G.Expr) -> Fs:
+  match e:
+    case G.EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          FOne{n}
+        case Nil{}:
+          FNil{}
+    case G.EOp2{+l, op, a, b}:
+      fs.cat(fs.of(a), fs.of(b))
+    case G.EApp{+l, f, x}:
+      fs.cat(fs.of(f), fs.of(x))
+    case G.ELam{+l, +x, body}:
+      fs.of(body)
+    case G.ELet{+l, +g}:
+      fs.of(g)
+    case G.EBind{+l, n, v, rest}:
+      FBind{fs.of(v), fs.of(rest)}
+    case G.EIn{b}:
+      fs.of(b)
+    case G.ETag{+l, k, v}:
+      fs.cat(fs.of(k), fs.of(v))
+    case G.ESection{+l, k}:
+      fs.of(k)
+    case G.EIndex{+l, x, k}:
+      fs.cat(fs.of(x), fs.of(k))
+    case G.EDict{+l, ms}:
+      fs.of(ms)
+    case G.EMem{m, rest}:
+      fs.cat(fs.of(m), fs.of(rest))
+    case _:
+      FNil{}
+
+def ok(+e: G.Expr) -> Ds:
+  DOk{e, fs.of(e)}
+
+# a name gathered only inside a group, where one may seek it: elsewhere
+# nothing reads the list, a cell made and dropped at every name for
+# nothing (a list of n calls 1.6%)
+def fs.one(+ing: Bool, +n: List<&2, U32>) -> Fs:
+  match ing:
+    case True{}:
+      FOne{n}
+    case False{}:
+      FNil{}
+
 def fv.free(+bound: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
   match bound:
     case True{}:
@@ -436,7 +566,7 @@ def sfv.g(e: G.Expr, +k: Nat, +gs: Ns, +sh: Sc) -> List<&2, List<&2, U32>>:
 # group of n definitions, each needing the next, cost n^4 instructions;
 # cells-freeze.groups)
 type Nd is Data:
-  Nd{n: List<&2, U32>, needs: List<&2, List<&2, U32>>, b: G.Bd}
+  Nd{n: List<&2, U32>, needs: List<&2, List<&2, U32>>, b: G.Bd, f: Fs}
 
 # the group's bindings by name, a node's of one hash in the group's
 # order, so that the first of a name is found
@@ -480,8 +610,8 @@ def nd.first(+n: List<&2, U32>, es: List<&2, Nd>) -> Maybe<&2, Nd>:
       None{}
     case Con{+e, rest}:
       match e:
-        case Nd{+m, +ns, +b}:
-          nd.first.if(u => nd.first(n, rest), G.bytes_eq(n, m), Nd{m, ns, b})
+        case Nd{+m, +ns, +b, +f}:
+          nd.first.if(u => nd.first(n, rest), G.bytes_eq(n, m), Nd{m, ns, b, f})
 
 def nm.or(a: Maybe<&2, Nd>, b: Maybe<&2, Nd>) -> Maybe<&2, Nd>:
   match a:
@@ -513,16 +643,22 @@ def nm.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Nm) -> Maybe<&2, Nd
               +c = ord3(h, h2)
               nm.or(nm.here(U32.is_eq(c, 2), n, es), nm.or(nm.get(g, U32.is_eq(c, 0), h, n, l), nm.get(g, U32.is_eq(c, 1), h, n, r)))
 
+# a binding and the names its value uses
+type Br is Data:
+  Br{b: G.Bd, f: Fs}
+
 # the names of ns that are among the group's, gs the set of them: where
 # testing each against the group's list cost a chain of n definitions n^2
-def nds(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
+def nds(bs: List<&2, Br>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
   match bs:
     case Nil{}:
       t
-    case Con{b, rest}:
-      match b:
-        case G.Bd{+l, +n, +v}:
-          nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, fv.g(v, k, gs, sc.none()), G.Bd{l, n, v}}, t))
+    case Con{r, rest}:
+      match r:
+        case Br{b, +f}:
+          match b:
+            case G.Bd{+l, +n, +v}:
+              nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, fs.g(f, k, gs, Nil{}), G.Bd{l, n, v}, f}, t))
 
 # the group's needs at once (sfv), for the cycles a knot cannot tie
 def nds.s(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
@@ -532,13 +668,13 @@ def nds.s(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
     case Con{b, rest}:
       match b:
         case G.Bd{+l, +n, +v}:
-          nds.s(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, sfv.g(v, k, gs, sc.none()), G.Bd{l, n, v}}, t))
+          nds.s(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, sfv.g(v, k, gs, sc.none()), G.Bd{l, n, v}, FNil{}}, t))
 
 def nd.needs(m: Maybe<&2, Nd>) -> List<&2, List<&2, U32>>:
   match m:
     case Some{e}:
       match e:
-        case Nd{n, ns, b}:
+        case Nd{n, ns, b, f}:
           ns
     case None{}:
       Nil{}
@@ -720,7 +856,7 @@ def bind_of.m(m: Maybe<&2, Nd>) -> Maybe<&2, G.Bd>:
   match m:
     case Some{e}:
       match e:
-        case Nd{n, ns, b}:
+        case Nd{n, ns, b, f}:
           Some{b}
     case None{}:
       None{}
@@ -752,9 +888,19 @@ def checked(d: Maybe<&2, G.Diag>, more: Unit -> Ds) -> Ds:
 
 # the names of a chain the body needs, through each other, as group
 # reckons them before nesting the live ones (glam/values.bend's `bound`)
+# bindings with their values' names, walked
+def brs.of(bs: List<&2, G.Bd>) -> List<&2, Br>:
+  match bs:
+    case Nil{}:
+      Nil{}
+    case Con{b, rest}:
+      match b:
+        case G.Bd{+l, +n, +v}:
+          Con{Br{G.Bd{l, n, v}, fs.of(v)}, brs.of(rest)}
+
 def live.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> List<&2, List<&2, U32>>:
   +gs = set_of(group, k, NsLeaf{})
-  +nd = nds(bs, gs, k, NmLeaf{})
+  +nd = nds(brs.of(bs), gs, k, NmLeaf{})
   +ns0 = fv.g(body, k, gs, sc.none())
   grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd)
 
@@ -835,8 +981,8 @@ def dict.k(+c: Bool, +line: U32, ms: G.Expr) -> G.Expr:
 
 def dict_one(a: Ds, +line: U32) -> Ds:
   match a:
-    case DOk{+ms}:
-      DOk{dict.k(cmems(ms), line, ms)}
+    case DOk{+ms, f}:
+      DOk{dict.k(cmems(ms), line, ms), f}
     case DErr{d}:
       DErr{d}
 
@@ -1091,7 +1237,7 @@ def cms.count(cs: List<&2, Cm>) -> U32:
 def knot.placed(+all: Bool, +line: U32, +placed: List<&2, Cm>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, body: G.Expr) -> Ds:
   match all:
     case True{}:
-      DOk{cnest(placed, k, nd, bs, body)}
+      ok(cnest(placed, k, nd, bs, body))
     case False{}:
       DErr{G.Diag{line, "a group's components could not be ordered: a fault of the knot (glam/desugar.bend)"}}
 
@@ -1123,40 +1269,111 @@ def group.knot(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>
       +nds = nds.s(bs, gs, k, NmLeaf{})
       checked(cycles(strict_live(body, gs, k, nds), k, nds, bs, True{}), u =>
         checked(cycles(live, k, nd, bs, False{}), u2 =>
-          DOk{body}))
+          ok(body)))
 
-def group.c(+placed_all: Bool, +knots: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, +body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+# nest with its result's names, as fv.g walks it, in one pass: the
+# body's, then each placed value's, the last placed first (nest.one's
+# application walked function first)
+def nest.f.one(m: Maybe<&2, Nd>, acc: G.Expr, fa: Fs) -> Ds:
+  match m:
+    case Some{e}:
+      match e:
+        case Nd{n, ns, b, f}:
+          match b:
+            case G.Bd{+l, x, v}:
+              DOk{G.EApp{l, G.ELam{l, x, acc}, v}, fs.cat(fa, f)}
+    case None{}:
+      DOk{acc, fa}
+
+def nest.f(rev: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, r: Ds) -> Ds:
+  match rev:
+    case Nil{}:
+      r
+    case Con{+n, rest}:
+      match r:
+        case DOk{acc, fa}:
+          nest.f(rest, k, nd, nest.f.one(nm.get(k, True{}, nhash(n), n, nd), acc, fa))
+        case DErr{d}:
+          DErr{d}
+
+def group.c(+placed_all: Bool, +knots: Bool, +ps: List<&2, List<&2, U32>>, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, +body: G.Expr, fb: Fs, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
   match placed_all:
     case True{}:
-      DOk{nest(ps, k, nd, body)}
+      nest.f(ps, k, nd, DOk{body, fb})
     case False{}:
       group.knot(knots, live, bs, body, nd, gs, k)
 
-def group.o(p: Pl, +knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+def group.o(p: Pl, +knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, fb: Fs, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
   match p:
     case Pl{+ps, +s}:
-      group.c(all_in(live, k, s), knots, ps, live, bs, body, nd, gs, k)
+      group.c(all_in(live, k, s), knots, ps, live, bs, body, fb, nd, gs, k)
 
-def group.l(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
-  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), knots, live, bs, body, nd, gs, k)
+def group.l(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, body: G.Expr, fb: Fs, +nd: Nm, +gs: Ns, +k: Nat) -> Ds:
+  group.o(order(k, live, Pl{Nil{}, NsLeaf{}}, k, nd), knots, live, bs, body, fb, nd, gs, k)
 
-# a desugared chain to the lambdas and applications it stands for
-def group.k(+knots: Bool, +bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
+def brs.bs(rs: List<&2, Br>) -> List<&2, G.Bd>:
+  match rs:
+    case Nil{}:
+      Nil{}
+    case Con{r, rest}:
+      match r:
+        case Br{b, f}:
+          Con{b, brs.bs(rest)}
+
+# a desugared chain to the lambdas and applications it stands for, brs
+# its bindings with their values' names, fb its body's
+def group.k(+knots: Bool, +brs: List<&2, Br>, +body: G.Expr, +fb: Fs, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
   +gs = set_of(group, k, NsLeaf{})
-  +nd = nds(bs, gs, k, NmLeaf{})
-  +ns0 = fv.g(body, k, gs, sc.none())
-  group.l(knots, grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, gs, k)
+  +nd = nds(brs, gs, k, NmLeaf{})
+  +ns0 = fs.g(fb, k, gs, Nil{})
+  group.l(knots, grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), brs.bs(brs), body, fb, nd, gs, k)
+
+# a chain's bindings with their values' names, the chain's names (Fs's
+# FBind) taken beside it; walked where they stray from it
+def gbr(g: G.Expr, f: Fs) -> List<&2, Br>:
+  match g:
+    case G.EBind{+l, +n, +v, +rest}:
+      match f:
+        case FBind{fv2, frest}:
+          Con{Br{G.Bd{l, n, v}, fv2}, gbr(rest, frest)}
+        case _:
+          brs.of(gbinds(G.EBind{l, n, v, rest}))
+    case _:
+      Nil{}
+
+def gbf(g: G.Expr, f: Fs) -> Fs:
+  match g:
+    case G.EBind{+l, +n, +v, +rest}:
+      match f:
+        case FBind{fv2, frest}:
+          gbf(rest, frest)
+        case _:
+          fs.of(gbody(G.EBind{l, n, v, rest}))
+    case G.EIn{b}:
+      f
+    case _:
+      f
 
 def group.n(+knots: Bool, r: Ds) -> Ds:
   match r:
-    case DOk{+g}:
-      group.k(knots, gbinds(g), gbody(g), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
+    case DOk{+g, +f}:
+      group.k(knots, gbr(g, f), gbody(g), gbf(g, f), gnames(g), U32.to_nat((U32.from_nat(List.length(&2, List<&2, U32>, gnames(g))) + 1 : U32)))
     case DErr{d}:
       DErr{d}
 
-# a `let` or `where` group, knots tied
-def group(r: Ds) -> Ds:
-  group.n(True{}, r)
+# a group's names kept only where the scope around it has them, the
+# group's own and those bound inside it dropped, so that a group around
+# it finds its needs in this list alone
+def fs.compact(r: Ds, +scope: Sc) -> Ds:
+  match r:
+    case DOk{e, f}:
+      DOk{e, FList{fs.sc(f, scope, Nil{})}}
+    case DErr{d}:
+      DErr{d}
+
+# a `let` or `where` group, knots tied, scope the locals around it
+def group(r: Ds, +scope: Sc) -> Ds:
+  fs.compact(group.n(True{}, r), scope)
 
 # the module's values the core binds around asm.result, after the values
 # pass, where a knot's lambda would be no function value: a cycle refused
@@ -1166,43 +1383,44 @@ def group.mod(r: Ds) -> Ds:
 
 def tag_two(a: Ds, b: Ds, +line: U32) -> Ds:
   match a b:
-    case DOk{k} DOk{v}:
-      DOk{tagx(line, k, v)}
+    case DOk{k, fk} DOk{v, fv2}:
+      DOk{tagx(line, k, v), fs.cat(fk, fv2)}
     case DErr{d} _:
       DErr{d}
-    case DOk{k} DErr{d}:
+    case DOk{k, fk} DErr{d}:
       DErr{d}
 
 def mem_two(a: Ds, b: Ds) -> Ds:
   match a b:
-    case DOk{m} DOk{rest}:
-      DOk{G.EMem{m, rest}}
+    case DOk{m, fm} DOk{rest, fr}:
+      DOk{G.EMem{m, rest}, fs.cat(fm, fr)}
     case DErr{d} _:
       DErr{d}
-    case DOk{m} DErr{d}:
+    case DOk{m, fm} DErr{d}:
       DErr{d}
 
 def section_one(a: Ds, +line: U32) -> Ds:
   match a:
-    case DOk{k}:
-      DOk{G.EApp{line, G.EBuiltin{7, 2}, k}}
+    case DOk{k, f}:
+      DOk{G.EApp{line, G.EBuiltin{7, 2}, k}, f}
     case DErr{d}:
       DErr{d}
 
-def index.k(x: G.Expr, k: G.Expr, +line: U32) -> Ds:
+# the key walked before the subject, as the application puts them
+def index.k(x: G.Expr, k: G.Expr, fx: Fs, fk: Fs, +line: U32) -> Ds:
   match k:
     case G.EList{xs}:
       DErr{G.Diag{line, "an index is one key in brackets, `e.[k]`"}}
     case _:
-      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{5, 2}, k}, x}}
+      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{5, 2}, k}, x}, fs.cat(fk, fx)}
 
 def index_two(a: Ds, b: Ds, +line: U32) -> Ds:
   match a b:
-    case DOk{x} DOk{k}:
-      index.k(x, k, line)
+    case DOk{x, fx} DOk{k, fk}:
+      index.k(x, k, fx, fk, line)
     case DErr{d} _:
       DErr{d}
-    case DOk{x} DErr{d}:
+    case DOk{x, fx} DErr{d}:
       DErr{d}
 
 def shadow.if(more: Unit -> Maybe<&2, G.Diag>, +local: Bool, +global: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
@@ -1234,88 +1452,88 @@ def bound(bs: List<&2, G.Bd>, +seen: Sc, +scope: Sc, +globals: Sc) -> Maybe<&2, 
 # both halves desugared: an application (op 0), or an infix operator's
 # two, its builtin's op (glam/parse.bend's op_code: 4 `++`, 9 to 12 the
 # arithmetic)
-def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr) -> Ds:
+def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match op:
     case 0:
-      DOk{G.EApp{line, x, y}}
+      DOk{G.EApp{line, x, y}, f}
     case _:
-      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}}
+      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}, f}
 
 def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:
-    case DOk{x} DOk{y}:
-      two.k(op, line, x, y)
+    case DOk{x, fx} DOk{y, fy}:
+      two.k(op, line, x, y, fs.cat(fx, fy))
     case DErr{d} _:
       DErr{d}
-    case DOk{x} DErr{d}:
+    case DOk{x, fx} DErr{d}:
       DErr{d}
 
 def bind_two(a: Ds, b: Ds, +line: U32, n: List<&2, U32>) -> Ds:
   match a b:
-    case DOk{v} DOk{rest}:
-      DOk{G.EBind{line, n, v, rest}}
+    case DOk{v, fv2} DOk{rest, fr}:
+      DOk{G.EBind{line, n, v, rest}, FBind{fv2, fr}}
     case DErr{d} _:
       DErr{d}
-    case DOk{v} DErr{d}:
+    case DOk{v, fv2} DErr{d}:
       DErr{d}
 
 def in_one(a: Ds) -> Ds:
   match a:
-    case DOk{b}:
-      DOk{G.EIn{b}}
+    case DOk{b, f}:
+      DOk{G.EIn{b}, f}
     case DErr{d}:
       DErr{d}
 
 def lam_one(a: Ds, +line: U32, n: List<&2, U32>) -> Ds:
   match a:
-    case DOk{b}:
-      DOk{G.ELam{line, n, b}}
+    case DOk{b, f}:
+      DOk{G.ELam{line, n, b}, f}
     case DErr{d}:
       DErr{d}
 
 # an expression desugared within the locals of scope; globals are the
-# module's top-level names
+# module's top-level names; ing whether a group is around it
 # an escape's operand desugared, the escape kept for the object's body
 def esc_one(r: Ds) -> Ds:
   match r:
-    case DOk{e}:
-      DOk{G.EEsc{e}}
+    case DOk{e, f}:
+      DOk{G.EEsc{e}, FNil{}}
     case DErr{d}:
       DErr{d}
 
-def expr(e: G.Expr, +scope: Sc, +globals: Sc) -> Ds:
+def expr(e: G.Expr, +scope: Sc, +globals: Sc, +ing: Bool) -> Ds:
   match e:
     case G.EOp2{+l, op, a, b}:
-      two(expr(a, scope, globals), expr(b, scope, globals), l, G.op_code(op))
+      two(expr(a, scope, globals, ing), expr(b, scope, globals, ing), l, G.op_code(op))
     case G.EApp{+l, f, x}:
-      two(expr(f, scope, globals), expr(x, scope, globals), l, 0)
+      two(expr(f, scope, globals, ing), expr(x, scope, globals, ing), l, 0)
     case G.ELam{+l, +n, body}:
       checked(shadow.if(u => None{}, sc.has(n, scope), sc.has(n, globals), n, l), u =>
-        lam_one(expr(body, sc.add(n, scope), globals), l, n))
+        lam_one(expr(body, sc.add(n, scope), globals, ing), l, n))
     case G.ELet{+l, +g}:
       checked(bound(gbinds(g), sc.none(), scope, globals), u =>
-        group(expr(g, sc.adds(gnames(g), scope), globals)))
+        group(expr(g, sc.adds(gnames(g), scope), globals, True{}), scope))
     case G.EBind{+l, n, v, rest}:
-      bind_two(expr(v, scope, globals), expr(rest, scope, globals), l, n)
+      bind_two(expr(v, scope, globals, ing), expr(rest, scope, globals, ing), l, n)
     case G.EIn{b}:
-      in_one(expr(b, scope, globals))
+      in_one(expr(b, scope, globals, ing))
     case G.EName{+l, path}:
       match path:
-        case Con{n, rest}:
-          DOk{fields(rest, l, G.EName{l, [n]})}
+        case Con{+n, rest}:
+          DOk{fields(rest, l, G.EName{l, [n]}), fs.one(ing, n)}
         case Nil{}:
-          DOk{G.EName{l, Nil{}}}
+          DOk{G.EName{l, Nil{}}, FNil{}}
     case G.ETag{+l, k, v}:
-      tag_two(expr(k, scope, globals), expr(v, scope, globals), l)
+      tag_two(expr(k, scope, globals, ing), expr(v, scope, globals, ing), l)
     case G.ESection{+l, k}:
-      section_one(expr(k, scope, globals), l)
+      section_one(expr(k, scope, globals, ing), l)
     case G.EIndex{+l, x, k}:
-      index_two(expr(x, scope, globals), expr(k, scope, globals), l)
+      index_two(expr(x, scope, globals, ing), expr(k, scope, globals, ing), l)
     case G.EDict{+l, ms}:
-      dict_one(expr(ms, scope, globals), l)
+      dict_one(expr(ms, scope, globals, ing), l)
     case G.EMem{m, rest}:
-      mem_two(expr(m, scope, globals), expr(rest, scope, globals))
+      mem_two(expr(m, scope, globals, ing), expr(rest, scope, globals, ing))
     case G.EEsc{x}:
-      esc_one(expr(x, scope, globals))
+      esc_one(expr(x, scope, globals, ing))
     case _:
-      DOk{e}
+      DOk{e, FNil{}}
