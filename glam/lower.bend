@@ -1,4 +1,5 @@
 import Base
+import ./ntrie.bend as NT
 import ../spike/val.bend as V
 import ../spike/rules.bend as R
 import ../spike/tpl.bend as T
@@ -85,26 +86,27 @@ def split(us: List<&2, Use>, +x: List<&2, U32>) -> Sp:
 # many does; at 32, a module's chain over a body of a few dozen uses, an
 # import's binder above all, cost the hello samples up to 7.5%); from
 # there by name, each name's uses last first in a
-# hash trie of names (vendor/bend-kit-collections' HMap), with how many
+# hash trie of names (glam/ntrie.bend over the vendored HMap), with how many
 # in all, so that a binder takes its own in about log n and the rest pass
 # on whole, where splitting a list by each binder cost a chain of n
 # bindings, the module's values a body reads (glam/desugar.bend's
 # group.mod), n^2. A trie's order across names is its own, the net's
 # numbering alone moved by it; one name's uses keep a list's order.
+# A list counts too the uses its splits have walked (w): past 32 uses, a
+# list split twice over already is made a trie, so that binders that
+# split the same uses again and again pay for it once, where under 256 a
+# lifted function's n captures, n nested lambdas over n uses, cost n^2
+# each, a do-block's continuations reading all binders before them n^3
+# (the Cells plan's cells-lazy-data.cheap.superlinear.hunt); a list split
+# once, as an import's binder splits a module's few dozen, stays a list.
 type Ux is Data:
-  UxL{+n: U32, us: List<&2, Use>}
+  UxL{+n: U32, +w: U32, us: List<&2, Use>}
   UxT{+n: U32, m: HM.HMap<List<&2, U32>, List<&2, Use>>}
-
-def ux.h(n: List<&2, U32>) -> U32:
-  G.mix(G.hash.b(n, 0))
-
-def ux.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
-  G.bytes_eq(a, b)
 
 # a list's n is a bound on its length, never less, so that a split of a
 # short list needs no walk to know it short
 def ux.none() -> Ux:
-  UxL{0, Nil{}}
+  UxL{0, 0, Nil{}}
 
 def ux.or(m: Maybe<&2, List<&2, Use>>) -> List<&2, Use>:
   match m:
@@ -114,10 +116,10 @@ def ux.or(m: Maybe<&2, List<&2, Use>>) -> List<&2, Use>:
       Nil{}
 
 def ux.get(m: HM.HMap<List<&2, U32>, List<&2, Use>>, +name: List<&2, U32>) -> List<&2, Use>:
-  ux.or(HM.HMap.get(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name))
+  ux.or(NT.nt.get(List<&2, Use>, m, name))
 
 def ux.put(m: HM.HMap<List<&2, U32>, List<&2, Use>>, +name: List<&2, U32>, us: List<&2, Use>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
-  HM.HMap.put(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name, us)
+  NT.nt.put(List<&2, Use>, m, name, us)
 
 def uname(+u: Use) -> List<&2, U32>:
   match u:
@@ -143,8 +145,8 @@ def ux.of.l(+us: List<&2, Use>) -> Ux:
 # a use put first among its name's
 def ux.add(+u: Use, x: Ux) -> Ux:
   match x:
-    case UxL{+c, us}:
-      UxL{(c + 1 : U32), Con{u, us}}
+    case UxL{+c, +w, us}:
+      UxL{(c + 1 : U32), w, Con{u, us}}
     case UxT{+c, +m}:
       UxT{(c + 1 : U32), ux.addm(u, m)}
 
@@ -176,43 +178,62 @@ def ux.longer(k: Nat, us: List<&2, Use>) -> Bool:
 # uses and the others each in order; from a trie, the name's last first
 # and the trie without them
 type Ut is Data:
-  UtL{xs: List<&2, Use>, others: List<&2, Use>, +n: U32}
+  UtL{xs: List<&2, Use>, others: List<&2, Use>, +n: U32, +w: U32}
   UtT{us: List<&2, Use>, rest: Ux}
 
 def ux.take.k(+b: List<&2, Use>, +m: HM.HMap<List<&2, U32>, List<&2, Use>>, +c: U32, +name: List<&2, U32>) -> Ut:
-  UtT{b, UxT{(c - U32.from_nat(List.length(&2, Use, b)) : U32), HM.HMap.del(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name)}}
+  UtT{b, UxT{(c - U32.from_nat(List.length(&2, Use, b)) : U32), NT.nt.del(List<&2, Use>, m, name)}}
 
 def ux.take.t(x: Ux, +name: List<&2, U32>) -> Ut:
   match x:
     case UxT{+c, +m}:
       ux.take.k(ux.get(m, name), m, c, name)
-    case UxL{+c, us}:
-      UtL{Nil{}, Nil{}, 0}
+    case UxL{+c, +w, us}:
+      UtL{Nil{}, Nil{}, 0, 0}
 
-def ux.take.l(sp: Sp, +c: U32) -> Ut:
+# the work after this split, held short of overflow
+def ux.work.k(+full: Bool, +w: U32, +c: U32) -> U32:
+  match full:
+    case True{}:
+      w
+    case False{}:
+      (w + c : U32)
+
+def ux.work(+w: U32, +c: U32) -> U32:
+  ux.work.k(U32.is_gt(w, 1073741824), w, c)
+
+def ux.take.l(sp: Sp, +c: U32, +w: U32) -> Ut:
   match sp:
     case Sp{xs, others}:
-      UtL{xs, others, c}
+      UtL{xs, others, c, ux.work(w, c)}
 
-def ux.take.c(+big: Bool, +c: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
+def ux.take.c(+big: Bool, +c: U32, +w: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
   match big:
     case True{}:
       ux.take.t(ux.of.l(us), name)
     case False{}:
-      ux.take.l(split(List.reverse(&2, Use, us), name), c)
+      ux.take.l(split(List.reverse(&2, Use, us), name), c, w)
+
+# past 32 uses: made a trie past 256, or where split twice over already
+def ux.take.a(+long: Bool, +c: U32, +w: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
+  match long:
+    case True{}:
+      ux.take.c(ux.longer(256n, us) || U32.is_ge(w, (2 * c : U32)), c, w, us, name)
+    case False{}:
+      ux.take.c(False{}, c, w, us, name)
 
 # a list's length walked only where its bound passes the line
-def ux.take.b(+maybe: Bool, +c: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
+def ux.take.b(+maybe: Bool, +c: U32, +w: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
   match maybe:
     case True{}:
-      ux.take.c(ux.longer(256n, us), c, us, name)
+      ux.take.a(ux.longer(32n, us), c, w, us, name)
     case False{}:
-      ux.take.c(False{}, c, us, name)
+      ux.take.c(False{}, c, w, us, name)
 
 def ux.take(x: Ux, +name: List<&2, U32>) -> Ut:
   match x:
-    case UxL{+c, +us}:
-      ux.take.b(U32.is_gt(c, 256), c, us, name)
+    case UxL{+c, +w, +us}:
+      ux.take.b(U32.is_gt(c, 32) && (U32.is_gt(c, 256) || U32.is_ge(w, (2 * c : U32))), c, w, us, name)
     case UxT{+c, +m}:
       ux.take.k(ux.get(m, name), m, c, name)
 
@@ -267,7 +288,7 @@ def ux.union.k(+newer_small: Bool, +cn: U32, mn: HM.HMap<List<&2, U32>, List<&2,
 
 def ux.tr(x: Ux) -> Ux:
   match x:
-    case UxL{+c, us}:
+    case UxL{+c, +w, us}:
       ux.of.l(us)
     case UxT{+c, m}:
       UxT{c, m}
@@ -278,9 +299,9 @@ def ux.union.t(newer: Ux, older: Ux) -> Ux:
       match older:
         case UxT{+co, mo}:
           ux.union.k(U32.is_le(cn, co), cn, mn, co, mo)
-        case UxL{+c, us}:
+        case UxL{+c, +w, us}:
           UxT{cn, mn}
-    case UxL{+c, us}:
+    case UxL{+c, +w, us}:
       older
 
 # a trie's uses put on the saved ones, newer before older, both as tries
@@ -289,10 +310,10 @@ def ux.union(newer: Ux, older: Ux) -> Ux:
 
 # a list's uses, in order, pushed on the saved ones, as onto.u did, its
 # bound n added
-def ux.onto(others: List<&2, Use>, +n: U32, saved: Ux) -> Ux:
+def ux.onto(others: List<&2, Use>, +n: U32, +w: U32, saved: Ux) -> Ux:
   match saved:
-    case UxL{+c, s}:
-      UxL{(n + c : U32), onto.u(others, s)}
+    case UxL{+c, +ws, s}:
+      UxL{(n + c : U32), ux.work(w, ws), onto.u(others, s)}
     case UxT{+c, +m}:
       ux.adds(others, UxT{c, m})
 
@@ -308,7 +329,7 @@ def ux.list.e(es: List<&2, UxE>) -> List<&2, Use>:
 
 def ux.list(x: Ux) -> List<&2, Use>:
   match x:
-    case UxL{+c, us}:
+    case UxL{+c, +w, us}:
       List.reverse(&2, Use, us)
     case UxT{+c, m}:
       ux.list.e(ux.ents(m, Nil{}))
@@ -614,8 +635,8 @@ def lam.xs(xs: List<&2, Use>, out: Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNo
 # lambda paying for it)
 def lam.sp.p(sp: Ut, saved: Ux) -> List<&2, Use> & Ux:
   match sp:
-    case UtL{xs, others, +n}:
-      (xs, ux.onto(others, n, saved))
+    case UtL{xs, others, +n, +w}:
+      (xs, ux.onto(others, n, w, saved))
     case UtT{xs, rest}:
       (List.reverse(&2, Use, xs), ux.union(rest, saved))
 

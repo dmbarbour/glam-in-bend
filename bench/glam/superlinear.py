@@ -1,0 +1,129 @@
+"""The superlinear hunt (the Cells plan's cells-lazy-data.cheap.superlinear):
+families of glam sources, each grown by one shape (a list's length, a dict's
+members, a chain of bindings, a nesting's depth, ...), run at n, 2n and 4n
+and fitted to a + b*n^k by the ratio of their increments, k =
+log2((c(4n) - c(2n)) / (c(2n) - c(n))): a k past about 1.3 marks a shape
+whose cost grows faster than its size. Each family's sources are written
+under results/hunt/, counted by scripts/count.sh, side by side as memory
+holds them; a family whose run fails is reported with its error.
+
+    python3 -I bench/glam/superlinear.py GLAM [N] [FAMILY...] [--store NOTE]
+
+GLAM a built glam binary; N the base size (default 256), a family's own
+scale applied (some shapes are cheap enough to count at 16 times it).
+With --store, the counts go into the analysis store (scripts/results.py)
+under a run of tool `superlinear`: a row of `counts` per family and size
+(build the binary's name, workload the family, k the size), a metric
+`FAMILY.k` per family. bench/glam/stages.py takes a family's sources
+written here through the stages of the start, one at a time."""
+import json, math, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(R, 'results', 'hunt')
+HEAD = 'language g0\n'
+STD = "import 'std as std\n"
+F = 'f i = (i * 0) + 72\n'
+
+
+def ids(n, p='x'):
+    return [f'{p}{i}' for i in range(n)]
+
+
+# each family: (scale, source of size n), its source writing bytes
+FAMILIES = {
+    # the shapes fixed so far, kept as regressions
+    'list_calls': (1, lambda n: HEAD + F + 'asm.result = [' + ', '.join(f'f {i}' for i in range(n)) + ']\n'),
+    'dict_read': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\nasm.result = [' + ', '.join(f'd.m{i}' for i in range(n)) + ']\n'),
+    'modvals_read': (1, lambda n: HEAD + F + ''.join(f'm{i} = f {i}\n' for i in range(n)) + 'asm.result = [' + ', '.join(f'm{i}' for i in range(n)) + ']\n'),
+    # bindings
+    'let_chain': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {"72" if i == 0 else f"x{i - 1}"} in ' for i in range(n)) + f'x{n - 1}]\n'),
+    'where_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72] where\n' + ''.join(f'  x{i} = {i}\n' for i in range(n))),
+    'fn_defs': (1, lambda n: HEAD + ''.join(f'g{i} x = x\n' for i in range(n)) + 'asm.result = [g0 72]\n'),
+    'fn_chain': (1, lambda n: HEAD + 'g0 x = x\n' + ''.join(f'g{i} x = g{i - 1} x\n' for i in range(1, n)) + f'asm.result = [g{n - 1} 72]\n'),
+    'app_nest': (1, lambda n: HEAD + 'i x = x\nasm.result = [' + 'i (' * n + '72' + ')' * n + ']\n'),
+    # direct style: `do` lowers through `.seq op (\\x -> rest)`, a chain of
+    # continuations, each an argument (docs/DirectStyleAssembly.md)
+    'cps_chain': (1, lambda n: HEAD + 's v k = k v\nasm.result = [' + ''.join(f's {"72" if i == 0 else f"x{i - 1}"} (\\x{i} -> ' for i in range(n)) + f'x{n - 1}' + ')' * n + ']\n'),
+    'cps_sum': (1, lambda n: HEAD + 's v k = k v\nasm.result = [' + ''.join(f's {i} (\\x{i} -> ' for i in range(n)) + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72' + ')' * n + ']\n'),
+    # nesting and arithmetic
+    'paren_depth': (1, lambda n: HEAD + 'asm.result = [' + '(' * n + '72' + ' + 0)' * n + ']\n'),
+    'flat_sum': (1, lambda n: HEAD + 'asm.result = [72' + ' + 0' * n + ']\n'),
+    'path_depth': (1, lambda n: HEAD + 'd = ' + '{a: ' * n + '72' + '}' * n + '\nasm.result = [d' + '.a' * n + ']\n'),
+    # texts
+    'text_long': (16, lambda n: HEAD + 'asm.result = "' + 'H' * n + '"\n'),
+    'text_concat': (1, lambda n: HEAD + 'asm.result = ' + ' ++ '.join('"H"' for _ in range(n)) + '\n'),
+    # data
+    'closure_capture': (1, lambda n: HEAD + 'asm.result = [(\\u -> ' + ' + '.join(f'(a{i} * 0)' for i in range(n)) + ' + u) 72] where\n' + ''.join(f'  a{i} = {i}\n' for i in range(n))),
+    'object_members': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  m{i} = 72\n' for i in range(n)) + f'asm.result = [o.m{n - 1}]\n'),
+    'dict_knot': (1, lambda n: HEAD + 'h = {t0: 72, ' + ', '.join(f't{i}: h.t{i - 1}' for i in range(1, n)) + '}\n' + f'asm.result = [h.t{n - 1}]\n'),
+    'const_list': (4, lambda n: HEAD + 'asm.result = [' + ', '.join('72' for _ in range(n)) + ']\n'),
+    'list_map': (1, lambda n: HEAD + STD + 'step i = (i * 0) + 72\nxs = [' + ', '.join(str(i) for i in range(n)) + ']\nasm.result = std.list.map step xs\n'),
+    'dict_wide_unread': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\nasm.result = [d.m0]\n'),
+    'tag_build': (1, lambda n: HEAD + F + 'asm.result = [' + ', '.join(f'(t{i}: f {i}).t{i}' for i in range(n)) + ']\n'),
+    # the lexer
+    'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
+}
+
+
+def count(glam, path):
+    r = subprocess.run([os.path.join(R, 'scripts', 'count.sh'), glam, '-f', path], capture_output=True)
+    m = re.search(rb'count\.sh: (\d+) instructions', r.stderr)
+    return (int(m.group(1)) if m else None, r.returncode, r.stdout[:16], r.stderr[-200:])
+
+
+def family(glam, name, base):
+    scale, mk = FAMILIES[name]
+    n = base * scale
+    got = []
+    for size in (n, 2 * n, 4 * n):
+        path = os.path.join(OUT, f'{name}_{size}.g')
+        with open(path, 'w') as f:
+            f.write(mk(size))
+        got.append(count(glam, path))
+    cs = [g[0] for g in got]
+    if None in cs or any(g[1] != 0 for g in got):
+        bad = next(g for g in got if g[0] is None or g[1] != 0)
+        return name, n, cs, None, f'failed: exit {bad[1]} {bad[3].decode(errors="replace").strip()[-120:]}'
+    d1, d2 = cs[1] - cs[0], cs[2] - cs[1]
+    k = math.log2(d2 / d1) if d1 > 0 and d2 > 0 else float('nan')
+    return name, n, cs, k, ''
+
+
+def store(glam, base, names, res, note):
+    rs = [sys.executable, '-I', os.path.join(R, 'scripts', 'results.py')]
+    params = json.dumps({'glam': os.path.relpath(glam, R), 'base': base, 'families': names})
+    run = subprocess.run(rs + ['run', 'superlinear', params, note], capture_output=True, text=True, check=True).stdout.strip()
+    for name, n, cs, k, note2 in res:
+        for size, c in zip((n, 2 * n, 4 * n), cs):
+            if c:
+                subprocess.run(rs + ['count', run, os.path.basename(glam), name, str(size), '0', '', str(c)], check=True)
+        if k is not None and k == k:
+            subprocess.run(rs + ['metric', run, f'{name}.k', f'{k:.4f}'], check=True)
+    return run
+
+
+def main(argv):
+    note = None
+    if '--store' in argv:
+        i = argv.index('--store')
+        note = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    glam = os.path.abspath(argv[0])
+    base = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 256
+    names = [a for a in argv[1:] if not a.isdigit()] or list(FAMILIES)
+    os.makedirs(OUT, exist_ok=True)
+    free = int(subprocess.run([sys.executable, '-I', os.path.join(R, 'scripts', 'mem_avail.py')], capture_output=True, text=True).stdout.strip() or 3000)
+    with ThreadPoolExecutor(max(1, min((os.cpu_count() or 2) - 2, free // 2000))) as ex:
+        res = list(ex.map(lambda nm: family(glam, nm, base), names))
+    for name, n, cs, k, why in sorted(res, key=lambda r: -(r[3] if r[3] is not None and r[3] == r[3] else -1)):
+        flag = '  <-- superlinear' if k is not None and k == k and k > 1.3 else ''
+        ks = f'{k:5.2f}' if k is not None and k == k else '  -  '
+        print(f'{name:18s} n={n:<6} k={ks} {" ".join(f"{c:>14}" if c else "             -" for c in cs)} {why}{flag}')
+    if note is not None:
+        print('store run', store(glam, base, names, res, note))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

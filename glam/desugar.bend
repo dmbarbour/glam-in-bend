@@ -64,25 +64,7 @@ def without(ns: List<&2, List<&2, U32>>, +x: List<&2, U32>) -> List<&2, List<&2,
     case Con{+n, rest}:
       without.k(G.bytes_eq(n, x), n, without(rest, x))
 
-# ns without any of xs (xs first, the list that shrinks)
-def without_all(xs: List<&2, List<&2, U32>>, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match xs:
-    case Nil{}:
-      ns
-    case Con{x, rest}:
-      without_all(rest, without(ns, x))
 
-def only.k(+keep: Bool, n: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match keep:
-    case True{}:
-      Con{n, rest}
-    case False{}:
-      rest
-
-# A group's chain
-# ===============
-
-# the names a chain binds, in order
 def gnames(g: G.Expr) -> List<&2, List<&2, U32>>:
   match g:
     case G.EBind{+l, n, v, rest}:
@@ -106,109 +88,9 @@ def gbody(g: G.Expr) -> G.Expr:
     case _:
       g
 
-# the names an expression needs from outside it, each as often as used;
-# a list's members are literals for now, needing none
-def fv(e: G.Expr) -> List<&2, List<&2, U32>>:
-  match e:
-    case G.EName{+l, path}:
-      match path:
-        case Con{n, rest}:
-          [n]
-        case Nil{}:
-          Nil{}
-    case G.EOp2{+l, op, a, b}:
-      List.append(&2, List<&2, U32>, fv(a), fv(b))
-    case G.EApp{+l, f, x}:
-      List.append(&2, List<&2, U32>, fv(f), fv(x))
-    case G.ELam{+l, +x, body}:
-      without(fv(body), x)
-    case G.ELet{+l, +g}:
-      without_all(gnames(g), fv(g))
-    case G.EBind{+l, n, v, rest}:
-      List.append(&2, List<&2, U32>, fv(v), fv(rest))
-    case G.EIn{b}:
-      fv(b)
-    case G.ETag{+l, k, v}:
-      List.append(&2, List<&2, U32>, fv(k), fv(v))
-    case G.ESection{+l, k}:
-      fv(k)
-    case G.EIndex{+l, x, k}:
-      List.append(&2, List<&2, U32>, fv(x), fv(k))
-    case G.EDict{+l, ms}:
-      fv(ms)
-    case G.EMem{m, rest}:
-      List.append(&2, List<&2, U32>, fv(m), fv(rest))
-    case _:
-      Nil{}
-
-# The names an expression needs at once (the Cells plan's
-# cells-lazy-data.knot): fv's, but none under a lambda, in a call's
-# argument, or in a dict member's payload, each a lazy position, so that a
-# binding needing itself only through one is a knot (knot below), not a
-# cycle. A binding group applied in place is looked into, its body run at
-# once and its argument lazy, as a call's is. On desugared expressions:
-# a builtin's arguments are needed at once, but the tag's payload.
-def bhead(+e: G.Expr) -> Bool:
-  match e:
-    case G.EApp{+l, f, x}:
-      bhead(f)
-    case G.EBuiltin{+op, +need}:
-      True{}
-    case G.EField{+l, key}:
-      True{}
-    case _:
-      False{}
-
-# the tag applied to its key, its next argument a member's payload
-def tag_at(+f: G.Expr) -> Bool:
-  match f:
-    case G.EApp{+l, g, k}:
-      match g:
-        case G.EBuiltin{+op, +need}:
-          U32.is_eq(op, 7)
-        case _:
-          False{}
-    case _:
-      False{}
-
-def sfv.keep(+keep: Bool, ns: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match keep:
-    case True{}:
-      ns
-    case False{}:
-      Nil{}
-
-def sfv(e: G.Expr) -> List<&2, List<&2, U32>>:
-  match e:
-    case G.EName{+l, path}:
-      match path:
-        case Con{n, rest}:
-          [n]
-        case Nil{}:
-          Nil{}
-    case G.EApp{+l, +f, +x}:
-      match f:
-        case G.ELam{+l2, +y, body}:
-          without(sfv(body), y)
-        case _:
-          List.append(&2, List<&2, U32>, sfv(f), sfv.keep(bhead(f) && Bool.not(tag_at(f)), sfv(x)))
-    case G.EIndex{+l, x, k}:
-      List.append(&2, List<&2, U32>, sfv(x), sfv(k))
-    case _:
-      Nil{}
-
-# A group's names by hash (cells-freeze.defs): a binding's needs and
-# itself found by its name, the names grown and placed held as sets, so
-# that a group of n bindings each needing the next costs n log n where
-# walking lists of them cost n^2 (1,224M instructions at 512), when the
-# ready binding comes first in live order (a chain whose body names its
-# last binding, the ladder's def_family chain); one that comes last at
-# every step still walks the unplaced bindings each time, n^2 log n (the
-# body naming them first to last: 4,303M at 512, measured 2026-12-12),
-# which a count of each binding's unplaced needs would end;
-# the order and every diagnostic as with the lists. A tree spreads names by their
-# hashes mixed (G.mix); k, the group's size and one, its searches' fuel.
-
+# A set of names, a tree by their hashes mixed (G.mix), its searches'
+# fuel the names put and one (the group's ordering below holds its
+# names so; cells-freeze.defs)
 def nhash(+n: List<&2, U32>) -> U32:
   G.mix(G.hash.b(n, 0))
 
@@ -280,6 +162,273 @@ def in_set(+k: Nat, +n: List<&2, U32>, t: Ns) -> Bool:
 
 def to_set(+k: Nat, +n: List<&2, U32>, t: Ns) -> Ns:
   ns.put(k, True{}, nhash(n), n, t)
+
+def set_of(ns: List<&2, List<&2, U32>>, +k: Nat, t: Ns) -> Ns:
+  match ns:
+    case Nil{}:
+      t
+    case Con{+n, rest}:
+      set_of(rest, k, to_set(k, n, t))
+
+# Names in scope, as a set with its fuel (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt): a lambda's parameter checked
+# against the locals and the module's names, a group's against those and
+# its own before it, each in about log n, where scanning lists cost a
+# module of n functions, a group of n bindings and n nested binders each
+# n^2
+type Sc is Data:
+  ScL{ns: List<&2, List<&2, U32>>, +c: U32}
+  ScS{s: Ns, +k: Nat}
+
+def sc.none() -> Sc:
+  ScL{Nil{}, 0}
+
+# a name in the set, an empty set answered without hashing the name
+def sc.in(s: Ns, +k: Nat, +n: List<&2, U32>) -> Bool:
+  match s:
+    case NsLeaf{}:
+      False{}
+    case NsNode{+h, ns, l, r}:
+      in_set(k, n, NsNode{h, ns, l, r})
+
+def sc.has(+n: List<&2, U32>, +sc: Sc) -> Bool:
+  match sc:
+    case ScL{ns, +c}:
+      has(n, ns)
+    case ScS{s, +k}:
+      sc.in(s, k, n)
+
+# up to 16 names a list, whose scan costs less than hashing a name and
+# building a set (at 8, the hello samples' larger groups converted, 13K
+# instructions a set); past that a set, its fuel the names put and one
+def sc.add.l(+small: Bool, +n: List<&2, U32>, +ns: List<&2, List<&2, U32>>, +c: U32) -> Sc:
+  match small:
+    case True{}:
+      ScL{Con{n, ns}, (c + 1 : U32)}
+    case False{}:
+      ScS{set_of(Con{n, ns}, Nat.add(U32.to_nat(c), 2n), NsLeaf{}), Nat.add(U32.to_nat(c), 2n)}
+
+def sc.add(+n: List<&2, U32>, sc: Sc) -> Sc:
+  match sc:
+    case ScL{+ns, +c}:
+      sc.add.l(U32.is_lt(c, 16), n, ns, c)
+    case ScS{s, +k}:
+      ScS{to_set(k, n, s), 1n+k}
+
+def sc.adds(ns: List<&2, List<&2, U32>>, sc: Sc) -> Sc:
+  match ns:
+    case Nil{}:
+      sc
+    case Con{+n, rest}:
+      sc.adds(rest, sc.add(n, sc))
+
+def sc.of(ns: List<&2, List<&2, U32>>) -> Sc:
+  sc.adds(ns, sc.none())
+
+# the names an expression needs from outside it, each as often as used;
+# a list's members are literals for now, needing none
+def fv.free(+bound: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match bound:
+    case True{}:
+      acc
+    case False{}:
+      Con{n, acc}
+
+# e's free names onto acc, the right part first, so that a left-nested
+# application (a call of n captures) costs n, where appending each part's
+# list to the next cost n^2; bd the names bound within, a set, so that n
+# nested lambdas over n uses cost n log n, where taking each lambda's name
+# from the names below it cost n^2 (a lifted function of n captures; the
+# Cells plan's cells-lazy-data.cheap.superlinear.hunt)
+def fv.acc(e: G.Expr, +bd: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match e:
+    case G.EName{+l, path}:
+      match path:
+        case Con{+n, rest}:
+          fv.free(sc.has(n, bd), n, acc)
+        case Nil{}:
+          acc
+    case G.EOp2{+l, op, a, b}:
+      fv.acc(a, bd, fv.acc(b, bd, acc))
+    case G.EApp{+l, f, x}:
+      fv.acc(f, bd, fv.acc(x, bd, acc))
+    case G.ELam{+l, +x, body}:
+      fv.acc(body, sc.add(x, bd), acc)
+    case G.ELet{+l, +g}:
+      fv.acc(g, sc.adds(gnames(g), bd), acc)
+    case G.EBind{+l, n, v, rest}:
+      fv.acc(v, bd, fv.acc(rest, bd, acc))
+    case G.EIn{b}:
+      fv.acc(b, bd, acc)
+    case G.ETag{+l, k, v}:
+      fv.acc(k, bd, fv.acc(v, bd, acc))
+    case G.ESection{+l, k}:
+      fv.acc(k, bd, acc)
+    case G.EIndex{+l, x, k}:
+      fv.acc(x, bd, fv.acc(k, bd, acc))
+    case G.EDict{+l, ms}:
+      fv.acc(ms, bd, acc)
+    case G.EMem{m, rest}:
+      fv.acc(m, bd, fv.acc(rest, bd, acc))
+    case _:
+      acc
+
+# the names an expression needs from outside it, each as often as used,
+# in the order met; a list's members are literals for now, needing none
+def fv(e: G.Expr) -> List<&2, List<&2, U32>>:
+  fv.acc(e, sc.none(), Nil{})
+
+# The names an expression needs at once (the Cells plan's
+# cells-lazy-data.knot): fv's, but none under a lambda, in a call's
+# argument, or in a dict member's payload, each a lazy position, so that a
+# binding needing itself only through one is a knot (knot below), not a
+# cycle. A binding group applied in place is looked into, its body run at
+# once and its argument lazy, as a call's is. On desugared expressions:
+# a builtin's arguments are needed at once, but the tag's payload.
+def bhead(+e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      bhead(f)
+    case G.EBuiltin{+op, +need}:
+      True{}
+    case G.EField{+l, key}:
+      True{}
+    case _:
+      False{}
+
+# the tag applied to its key, its next argument a member's payload
+def tag_at(+f: G.Expr) -> Bool:
+  match f:
+    case G.EApp{+l, g, k}:
+      match g:
+        case G.EBuiltin{+op, +need}:
+          U32.is_eq(op, 7)
+        case _:
+          False{}
+    case _:
+      False{}
+
+# fv and the needs at once (sfv.g) kept to the group's names gs, k its fuel, in one walk (the
+# Cells plan's cells-lazy-data.cheap.superlinear.hunt): a name kept
+# where it is the group's and no binder within shadows it, sh the
+# group's names so shadowed, so that n nested lambdas cost n log n,
+# where taking each binder's name from the free names below it cost n^2
+# (the module's values bound around asm.result, a where group of n
+# bindings lambdas by then); the list as fv's or sfv's filtered to gs,
+# the same order, each name as often as used
+def fv.sh(+shadowed: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match shadowed:
+    case True{}:
+      acc
+    case False{}:
+      Con{n, acc}
+
+def fv.name(+mine: Bool, +n: List<&2, U32>, +sh: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match mine:
+    case True{}:
+      fv.sh(sc.has(n, sh), n, acc)
+    case False{}:
+      acc
+
+def fv.path(path: List<&2, List<&2, U32>>, +k: Nat, +gs: Ns, +sh: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match path:
+    case Con{+n, rest}:
+      fv.name(in_set(k, n, gs), n, sh, acc)
+    case Nil{}:
+      acc
+
+def fv.bind(+mine: Bool, +x: List<&2, U32>, sh: Sc) -> Sc:
+  match mine:
+    case True{}:
+      sc.add(x, sh)
+    case False{}:
+      sh
+
+def fv.binds(xs: List<&2, List<&2, U32>>, +k: Nat, +gs: Ns, sh: Sc) -> Sc:
+  match xs:
+    case Nil{}:
+      sh
+    case Con{+x, rest}:
+      fv.binds(rest, k, gs, fv.bind(in_set(k, x, gs), x, sh))
+
+# onto acc, the right part first (fv.acc)
+def fv.g.acc(e: G.Expr, +k: Nat, +gs: Ns, +sh: Sc, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match e:
+    case G.EName{+l, path}:
+      fv.path(path, k, gs, sh, acc)
+    case G.EOp2{+l, op, a, b}:
+      fv.g.acc(a, k, gs, sh, fv.g.acc(b, k, gs, sh, acc))
+    case G.EApp{+l, f, x}:
+      fv.g.acc(f, k, gs, sh, fv.g.acc(x, k, gs, sh, acc))
+    case G.ELam{+l, +x, body}:
+      fv.g.acc(body, k, gs, fv.bind(in_set(k, x, gs), x, sh), acc)
+    case G.ELet{+l, +g}:
+      fv.g.acc(g, k, gs, fv.binds(gnames(g), k, gs, sh), acc)
+    case G.EBind{+l, n, v, rest}:
+      fv.g.acc(v, k, gs, sh, fv.g.acc(rest, k, gs, sh, acc))
+    case G.EIn{b}:
+      fv.g.acc(b, k, gs, sh, acc)
+    case G.ETag{+l, kk, v}:
+      fv.g.acc(kk, k, gs, sh, fv.g.acc(v, k, gs, sh, acc))
+    case G.ESection{+l, kk}:
+      fv.g.acc(kk, k, gs, sh, acc)
+    case G.EIndex{+l, x, kk}:
+      fv.g.acc(x, k, gs, sh, fv.g.acc(kk, k, gs, sh, acc))
+    case G.EDict{+l, ms}:
+      fv.g.acc(ms, k, gs, sh, acc)
+    case G.EMem{m, rest}:
+      fv.g.acc(m, k, gs, sh, fv.g.acc(rest, k, gs, sh, acc))
+    case _:
+      acc
+
+def fv.g(e: G.Expr, +k: Nat, +gs: Ns, +sh: Sc) -> List<&2, List<&2, U32>>:
+  fv.g.acc(e, k, gs, sh, Nil{})
+
+def sfv.at(e: G.Expr, +k: Nat, +gs: Ns, +sh: Sc, acc: List<&2, List<&2, U32>>, +on: Bool) -> List<&2, List<&2, U32>>:
+  match e:
+    case G.EName{+l, path}:
+      match on:
+        case True{}:
+          fv.path(path, k, gs, sh, acc)
+        case False{}:
+          acc
+    case G.EApp{+l, +f, +x}:
+      match f:
+        case G.ELam{+l2, +y, body}:
+          match on:
+            case True{}:
+              sfv.at(body, k, gs, fv.bind(in_set(k, y, gs), y, sh), acc, True{})
+            case False{}:
+              acc
+        case _:
+          match on:
+            case True{}:
+              sfv.at(f, k, gs, sh, sfv.at(x, k, gs, sh, acc, bhead(f) && Bool.not(tag_at(f))), True{})
+            case False{}:
+              acc
+    case G.EIndex{+l, x, kk}:
+      match on:
+        case True{}:
+          sfv.at(x, k, gs, sh, sfv.at(kk, k, gs, sh, acc, True{}), True{})
+        case False{}:
+          acc
+    case _:
+      acc
+
+def sfv.g(e: G.Expr, +k: Nat, +gs: Ns, +sh: Sc) -> List<&2, List<&2, U32>>:
+  sfv.at(e, k, gs, sh, Nil{}, True{})
+
+# A group's names by hash (cells-freeze.defs): a binding's needs and
+# itself found by its name, the names grown and placed held as sets, so
+# that a group of n bindings each needing the next costs n log n where
+# walking lists of them cost n^2 (1,224M instructions at 512), when the
+# ready binding comes first in live order (a chain whose body names its
+# last binding, the ladder's def_family chain); one that comes last at
+# every step still walks the unplaced bindings each time, n^2 log n (the
+# body naming them first to last: 4,303M at 512, measured 2026-12-12),
+# which a count of each binding's unplaced needs would end;
+# the order and every diagnostic as with the lists. A tree spreads names by their
+# hashes mixed (G.mix); k, the group's size and one, its searches' fuel.
 
 # a binding's needs in its group, its value's free names among the
 # group's, each as often as used, and the binding itself: found once,
@@ -366,13 +515,6 @@ def nm.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Nm) -> Maybe<&2, Nd
 
 # the names of ns that are among the group's, gs the set of them: where
 # testing each against the group's list cost a chain of n definitions n^2
-def only.s(ns: List<&2, List<&2, U32>>, +k: Nat, +gs: Ns) -> List<&2, List<&2, U32>>:
-  match ns:
-    case Nil{}:
-      Nil{}
-    case Con{+n, rest}:
-      only.k(in_set(k, n, gs), n, only.s(rest, k, gs))
-
 def nds(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
   match bs:
     case Nil{}:
@@ -380,7 +522,7 @@ def nds(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
     case Con{b, rest}:
       match b:
         case G.Bd{+l, +n, +v}:
-          nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, only.s(fv(v), k, gs), G.Bd{l, n, v}}, t))
+          nds(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, fv.g(v, k, gs, sc.none()), G.Bd{l, n, v}}, t))
 
 # the group's needs at once (sfv), for the cycles a knot cannot tie
 def nds.s(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
@@ -390,7 +532,7 @@ def nds.s(bs: List<&2, G.Bd>, +gs: Ns, +k: Nat, t: Nm) -> Nm:
     case Con{b, rest}:
       match b:
         case G.Bd{+l, +n, +v}:
-          nds.s(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, only.s(sfv(v), k, gs), G.Bd{l, n, v}}, t))
+          nds.s(rest, gs, k, nm.put(k, True{}, nhash(n), Nd{n, sfv.g(v, k, gs, sc.none()), G.Bd{l, n, v}}, t))
 
 def nd.needs(m: Maybe<&2, Nd>) -> List<&2, List<&2, U32>>:
   match m:
@@ -459,13 +601,6 @@ def grow(f: Nat, +ns: List<&2, List<&2, U32>>, +s: Ns, +fr: List<&2, List<&2, U3
     case 1n+p:
       +u = un(needs_all(fr, k, nd), k, Un{ns, s, 0})
       grow(p, un.a(u), un.s(u), List.take(&2, List<&2, U32>, un.a(u), U32.to_nat(un.c(u))), k, nd)
-
-def set_of(ns: List<&2, List<&2, U32>>, +k: Nat, t: Ns) -> Ns:
-  match ns:
-    case Nil{}:
-      t
-    case Con{+n, rest}:
-      set_of(rest, k, to_set(k, n, t))
 
 def line_of.if(more: Unit -> U32, +hit: Bool, +l: U32) -> U32:
   match hit:
@@ -620,7 +755,7 @@ def checked(d: Maybe<&2, G.Diag>, more: Unit -> Ds) -> Ds:
 def live.k(+bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> List<&2, List<&2, U32>>:
   +gs = set_of(group, k, NsLeaf{})
   +nd = nds(bs, gs, k, NmLeaf{})
-  +ns0 = only.s(fv(body), k, gs)
+  +ns0 = fv.g(body, k, gs, sc.none())
   grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd)
 
 def live(+g: G.Expr) -> List<&2, List<&2, U32>>:
@@ -970,7 +1105,7 @@ def knot(+live: List<&2, List<&2, U32>>, +k: Nat, +nd: Nm, +bs: List<&2, G.Bd>, 
 # the group's bindings the body needs at once, through each other at
 # once (sfv), nds the needs at once
 def strict_live(+body: G.Expr, +gs: Ns, +k: Nat, +nds: Nm) -> List<&2, List<&2, U32>>:
-  +s0 = only.s(sfv(body), k, gs)
+  +s0 = sfv.g(body, k, gs, sc.none())
   grow(k, s0, set_of(s0, k, NsLeaf{}), s0, k, nds)
 
 # A group whose live bindings need each other, placed all only where
@@ -1009,7 +1144,7 @@ def group.l(+knots: Bool, +live: List<&2, List<&2, U32>>, +bs: List<&2, G.Bd>, b
 def group.k(+knots: Bool, +bs: List<&2, G.Bd>, +body: G.Expr, +group: List<&2, List<&2, U32>>, +k: Nat) -> Ds:
   +gs = set_of(group, k, NsLeaf{})
   +nd = nds(bs, gs, k, NmLeaf{})
-  +ns0 = only.s(fv(body), k, gs)
+  +ns0 = fv.g(body, k, gs, sc.none())
   group.l(knots, grow(k, ns0, set_of(ns0, k, NsLeaf{}), ns0, k, nd), bs, body, nd, gs, k)
 
 def group.n(+knots: Bool, r: Ds) -> Ds:
@@ -1087,14 +1222,14 @@ def bound.if(more: Unit -> Maybe<&2, G.Diag>, +twice: Bool, +local: Bool, +globa
       shadow.if(more, local, global, n, l)
 
 # a group's names checked: none bound twice in it, none bound outside it
-def bound(bs: List<&2, G.Bd>, +seen: List<&2, List<&2, U32>>, +scope: List<&2, List<&2, U32>>, +globals: List<&2, List<&2, U32>>) -> Maybe<&2, G.Diag>:
+def bound(bs: List<&2, G.Bd>, +seen: Sc, +scope: Sc, +globals: Sc) -> Maybe<&2, G.Diag>:
   match bs:
     case Nil{}:
       None{}
     case Con{b, rest}:
       match b:
         case G.Bd{+l, +n, v}:
-          bound.if(u => bound(rest, Con{n, seen}, scope, globals), has(n, seen), has(n, scope), has(n, globals), n, l)
+          bound.if(u => bound(rest, sc.add(n, seen), scope, globals), sc.has(n, seen), sc.has(n, scope), sc.has(n, globals), n, l)
 
 # both halves desugared: an application (op 0), or an infix operator's
 # two, its builtin's op (glam/parse.bend's op_code: 4 `++`, 9 to 12 the
@@ -1148,18 +1283,18 @@ def esc_one(r: Ds) -> Ds:
     case DErr{d}:
       DErr{d}
 
-def expr(e: G.Expr, +scope: List<&2, List<&2, U32>>, +globals: List<&2, List<&2, U32>>) -> Ds:
+def expr(e: G.Expr, +scope: Sc, +globals: Sc) -> Ds:
   match e:
     case G.EOp2{+l, op, a, b}:
       two(expr(a, scope, globals), expr(b, scope, globals), l, G.op_code(op))
     case G.EApp{+l, f, x}:
       two(expr(f, scope, globals), expr(x, scope, globals), l, 0)
     case G.ELam{+l, +n, body}:
-      checked(shadow.if(u => None{}, has(n, scope), has(n, globals), n, l), u =>
-        lam_one(expr(body, Con{n, scope}, globals), l, n))
+      checked(shadow.if(u => None{}, sc.has(n, scope), sc.has(n, globals), n, l), u =>
+        lam_one(expr(body, sc.add(n, scope), globals), l, n))
     case G.ELet{+l, +g}:
-      checked(bound(gbinds(g), Nil{}, scope, globals), u =>
-        group(expr(g, List.append(&2, List<&2, U32>, scope, gnames(g)), globals)))
+      checked(bound(gbinds(g), sc.none(), scope, globals), u =>
+        group(expr(g, sc.adds(gnames(g), scope), globals)))
     case G.EBind{+l, n, v, rest}:
       bind_two(expr(v, scope, globals), expr(rest, scope, globals), l, n)
     case G.EIn{b}:

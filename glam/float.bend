@@ -1,4 +1,6 @@
 import Base
+import ./ntrie.bend as NT
+import ../vendor/bend-kit-collections/hmap.bend as HM
 import ./parse.bend as G
 import ./desugar.bend as D
 import ./lift.bend as LF
@@ -54,18 +56,70 @@ import ./values.bend as VF
 
 # --- levels
 
+# the locals' levels by name: up to 16 a list, innermost first, as they
+# always were; past that a hash trie (glam/ntrie.bend), an inner binder's
+# put over an outer one of its name, so that a name's level is found in
+# about log n, where the list scanned at every name cost n nested binders
+# n^2 (the Cells plan's cells-lazy-data.cheap.superlinear.hunt)
 type Lv is Data:
   Lv{x: List<&2, U32>, +l: U32}
 
-# local x's level, 0 for a global
-def lv.of(env: List<&2, Lv>, +x: List<&2, U32>) -> U32:
+type Env is Data:
+  EnvL{vs: List<&2, Lv>, +c: U32}
+  EnvM{m: HM.HMap<List<&2, U32>, U32>}
+
+def env.none() -> Env:
+  EnvL{Nil{}, 0}
+
+# the list's binders put outermost first, so that the innermost of a name
+# is the trie's
+def env.map(vs: List<&2, Lv>, m: HM.HMap<List<&2, U32>, U32>) -> HM.HMap<List<&2, U32>, U32>:
+  match vs:
+    case Nil{}:
+      m
+    case Con{v, rest}:
+      match v:
+        case Lv{+x, +l}:
+          NT.nt.put(U32, env.map(rest, m), x, l)
+
+def env.put.l(+small: Bool, +x: List<&2, U32>, +l: U32, +vs: List<&2, Lv>, +c: U32) -> Env:
+  match small:
+    case True{}:
+      EnvL{Con{Lv{x, l}, vs}, (c + 1 : U32)}
+    case False{}:
+      EnvM{env.map(Con{Lv{x, l}, vs}, HM.HNil{})}
+
+def env.put(+x: List<&2, U32>, +l: U32, env: Env) -> Env:
   match env:
+    case EnvL{+vs, +c}:
+      env.put.l(U32.is_lt(c, 16), x, l, vs, c)
+    case EnvM{m}:
+      EnvM{NT.nt.put(U32, m, x, l)}
+
+def lv.m(r: Maybe<&2, U32>) -> U32:
+  match r:
+    case Some{+l}:
+      l
+    case None{}:
+      0
+
+# local x's level in a list, 0 for a global
+def lv.l(vs: List<&2, Lv>, +x: List<&2, U32>) -> U32:
+  match vs:
     case Nil{}:
       0
     case Con{v, rest}:
       match v:
         case Lv{y, +l}:
-          LF.pick(G.bytes_eq(x, y), l, lv.of(rest, x))
+          LF.pick(G.bytes_eq(x, y), l, lv.l(rest, x))
+
+# local x's level, 0 for a global
+def lv.of(env: Env, +x: List<&2, U32>) -> U32:
+  match env:
+    case EnvL{vs, +c}:
+      lv.l(vs, x)
+    case EnvM{m}:
+      lv.m(NT.nt.get(U32, m, x))
 
 def pin() -> U32:
   2147483648
@@ -156,7 +210,7 @@ def sc.app(+self: Bool, +glob: Bool, +a: Mt, +b: Mt) -> Mt:
 def sc.lam(+l: U32, +b: Mt) -> Mt:
   MT{clr(mt.m(b), l), False{}, False{}, b, ML{0, False{}}}
 
-def sc.name(+path: List<&2, List<&2, U32>>, +env: List<&2, Lv>) -> U32:
+def sc.name(+path: List<&2, List<&2, U32>>, +env: Env) -> U32:
   match path:
     case Con{+n, more}:
       bit(lv.of(env, n))
@@ -169,18 +223,18 @@ def sc.name(+path: List<&2, List<&2, U32>>, +env: List<&2, Lv>) -> U32:
 def sp.ar(+local: Bool, +a: U32, +k: U32) -> Bool:
   local || U32.is_eq(a, 0) || U32.is_ge(k, a)
 
-def sp.name(+path: List<&2, List<&2, U32>>, +k: U32, +fns: List<&2, LF.Ar>, +env: List<&2, Lv>) -> Bool:
+def sp.name(+path: List<&2, List<&2, U32>>, +k: U32, +fns: LF.At, +env: Env) -> Bool:
   match path:
     case Con{+n, more}:
       match more:
         case Nil{}:
-          sp.ar(Bool.not(U32.is_eq(lv.of(env, n), 0)), LF.arity(fns, n), k)
+          sp.ar(Bool.not(U32.is_eq(lv.of(env, n), 0)), LF.arity.at(fns, n), k)
         case _:
           True{}
     case Nil{}:
       True{}
 
-def sp.work(+e: G.Expr, +k: U32, +fns: List<&2, LF.Ar>, +env: List<&2, Lv>) -> Bool:
+def sp.work(+e: G.Expr, +k: U32, +fns: LF.At, +env: Env) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
       sp.work(f, (k + 1 : U32), fns, env)
@@ -194,7 +248,7 @@ def sp.work(+e: G.Expr, +k: U32, +fns: List<&2, LF.Ar>, +env: List<&2, Lv>) -> B
 # whether an application's head is no local, so that its work is the
 # function's own, not a call of what it was given (the caller's, by
 # functions-share-closed-work): only such work is staged
-def sp.glob(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
+def sp.glob(+e: G.Expr, +env: Env) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
       sp.glob(f, env)
@@ -208,7 +262,7 @@ def sp.glob(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
       False{}
 
 # whether an application's head is a local
-def sp.local(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
+def sp.local(+e: G.Expr, +env: Env) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
       sp.local(f, env)
@@ -227,18 +281,18 @@ def sp.local(+e: G.Expr, +env: List<&2, Lv>) -> Bool:
 # or a binding group lead to is a constructor's or a continuation's
 # (`cons h t c n = c h t`), staged a cell at every one applied short,
 # 1.6 to 2.2 times the Scott families' instructions
-def sp.stage(+e: G.Expr, +env: List<&2, Lv>, +inner: Bool) -> Bool:
+def sp.stage(+e: G.Expr, +env: Env, +inner: Bool) -> Bool:
   sp.glob(e, env) || (sp.local(e, env) && Bool.not(inner))
 
 # e's tree at depth d, env its locals' levels, inner whether e is applied
 # further or the body that lambdas lead to (sp.stage); a form not listed
 # (one desugaring leaves none of) pinned where it is
-def scan(+e: G.Expr, +d: U32, +env: List<&2, Lv>, +fns: List<&2, LF.Ar>, +inner: Bool) -> Mt:
+def scan(+e: G.Expr, +d: U32, +env: Env, +fns: LF.At, +inner: Bool) -> Mt:
   match e:
     case G.EApp{+l, +f, +x}:
       sc.app(sp.work(f, 1, fns, env), sp.stage(f, env, inner), scan(f, d, env, fns, True{}), scan(x, d, env, fns, False{}))
     case G.ELam{+l, +x, +b}:
-      sc.lam((d + 1 : U32), scan(b, (d + 1 : U32), Con{Lv{x, (d + 1 : U32)}, env}, fns, inner))
+      sc.lam((d + 1 : U32), scan(b, (d + 1 : U32), env.put(x, (d + 1 : U32), env), fns, inner))
     case G.EName{+l, +path}:
       ML{sc.name(path, env), False{}}
     case G.ETag{+l, +k, +v}:
@@ -549,19 +603,19 @@ def rs.k(+go: Bool, +path: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
     case False{}:
       path
 
-def rs.path(+path: List<&2, List<&2, U32>>, +k: U32, +st: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  rs.k(one_seg(path) && Bool.not(D.has(seg0(path), locals)) && U32.is_lt(k, LF.arity(st, seg0(path))), path)
+def rs.path(+path: List<&2, List<&2, U32>>, +k: U32, +st: LF.At, +locals: D.Sc) -> List<&2, List<&2, U32>>:
+  rs.k(one_seg(path) && Bool.not(D.sc.has(seg0(path), locals)) && U32.is_lt(k, LF.arity.at(st, seg0(path))), path)
 
 # e with each staged function given fewer values than its arity, or
 # named unapplied, renamed to its stage; k the values its spine gives
-def rs(+e: G.Expr, +k: U32, +st: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> G.Expr:
+def rs(+e: G.Expr, +k: U32, +st: LF.At, +locals: D.Sc) -> G.Expr:
   match e:
     case G.EApp{+l, +f, +x}:
       G.EApp{l, rs(f, (k + 1 : U32), st, locals), rs(x, 0, st, locals)}
     case G.EName{+l, +path}:
       G.EName{l, rs.path(path, k, st, locals)}
     case G.ELam{+l, +x, +b}:
-      G.ELam{l, x, rs(b, 0, st, Con{x, locals})}
+      G.ELam{l, x, rs(b, 0, st, D.sc.add(x, locals))}
     case G.ETag{+l, +kk, +v}:
       G.ETag{l, rs(kk, 0, st, locals), rs(v, 0, st, locals)}
     case G.EIndex{+l, +y, +kk}:
@@ -594,12 +648,15 @@ def has_lam(+e: G.Expr) -> Bool:
       False{}
 
 # e with the staged functions renamed where given short, if there are any
-def rs.if(+e: G.Expr, +st: List<&2, LF.Ar>) -> G.Expr:
-  match st:
-    case Nil{}:
+def rs.if.k(+none: Bool, +e: G.Expr, +st: LF.At) -> G.Expr:
+  match none:
+    case True{}:
       e
-    case Con{a, rest}:
-      rs(e, 0, Con{a, rest}, Nil{})
+    case False{}:
+      rs(e, 0, st, D.sc.none())
+
+def rs.if(+e: G.Expr, +st: LF.At) -> G.Expr:
+  rs.if.k(LF.at.none(st), e, st)
 
 def go.k(+line: U32, +path: List<&2, List<&2, U32>>, r: Fr) -> List<&2, G.Def>:
   match r:
@@ -608,19 +665,19 @@ def go.k(+line: U32, +path: List<&2, List<&2, U32>>, r: Fr) -> List<&2, G.Def>:
         case Fa{+n, bs, tops}:
           Con{G.Def{line, path, e}, tops}
 
-def go.l(+lam: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +lo: U32, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def go.l(+lam: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +lo: U32, +fns: LF.At) -> List<&2, G.Def>:
   match lam:
     case True{}:
-      go.k(line, path, fl(e, scan(e, 0, Nil{}, fns, True{}), False{}, 0, 0, LF.base.of(path), line, lo, Fa{0, Nil{}, Nil{}}))
+      go.k(line, path, fl(e, scan(e, 0, env.none(), fns, True{}), False{}, 0, 0, LF.base.of(path), line, lo, Fa{0, Nil{}, Nil{}}))
     case False{}:
       [G.Def{line, path, e}]
 
-def go(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +lo: U32, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def go(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +lo: U32, +fns: LF.At) -> List<&2, G.Def>:
   go.l(has_lam(e), line, path, e, lo, fns)
 
 # a staged function's two parts, from its body as written: f$l, taking
 # the work's values after the stage's parameters, and f$s, computing them
-def stage.x(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, +ps: List<&2, List<&2, U32>>, r: Xr, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def stage.x(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, +ps: List<&2, List<&2, U32>>, r: Xr, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
   match r:
     case Xr{b2, x}:
       match x:
@@ -634,37 +691,37 @@ def stage.x(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, +ps: List<&2, Lis
             go(line, [lname(nm)], rs.if(fl_body, st), (n + m : U32), fns),
             go(line, [sname(nm)], rs.if(fs_body, st), t1, fns))
 
-def stage.k(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, p: Pl, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def stage.k(+line: U32, +nm: List<&2, U32>, +n: U32, +t1: U32, p: Pl, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
   match p:
     case Pl{+ps, b, t}:
       stage.x(line, nm, n, t1, ps, ex(b, t, t1, sname(nm), line, Ex{0, Nil{}}), st, fns)
 
-def stage(+line: U32, +nm: List<&2, U32>, +body: G.Expr, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
-  stage.k(line, nm, VF.lam_n(body, 0), low(scan(body, 0, Nil{}, fns, True{}), VF.lam_n(body, 0), VF.lam_n(body, 0)),
-    peel(U32.to_nat(VF.lam_n(body, 0)), body, scan(body, 0, Nil{}, fns, True{}), Nil{}), st, fns)
+def stage(+line: U32, +nm: List<&2, U32>, +body: G.Expr, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
+  stage.k(line, nm, VF.lam_n(body, 0), low(scan(body, 0, env.none(), fns, True{}), VF.lam_n(body, 0), VF.lam_n(body, 0)),
+    peel(U32.to_nat(VF.lam_n(body, 0)), body, scan(body, 0, env.none(), fns, True{}), Nil{}), st, fns)
 
-def one.k(+staged: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +body: G.Expr, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def one.k(+staged: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +body: G.Expr, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
   match staged:
     case True{}:
       List.append(&2, G.Def, go(line, path, rs.if(body, st), VF.lam_n(body, 0), fns), stage(line, seg0(path), body, st, fns))
     case False{}:
       go(line, path, rs.if(body, st), VF.lam_n(body, 0), fns)
 
-def one(d: G.Def, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def one(d: G.Def, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
   match d:
     case G.Def{+line, +path, +body}:
-      one.k(one_seg(path) && U32.is_gt(LF.arity(st, seg0(path)), 0), line, path, body, st, fns)
+      one.k(one_seg(path) && U32.is_gt(LF.arity.at(st, seg0(path)), 0), line, path, body, st, fns)
 
 # whether a function's body, n its parameters, has work needing some of
 # them only: a function of two at least
-def staged.k(+two: Bool, +body: G.Expr, +n: U32, +fns: List<&2, LF.Ar>) -> Bool:
+def staged.k(+two: Bool, +body: G.Expr, +n: U32, +fns: LF.At) -> Bool:
   match two:
     case True{}:
-      U32.is_lt(low(scan(body, 0, Nil{}, fns, True{}), n, n), n)
+      U32.is_lt(low(scan(body, 0, env.none(), fns, True{}), n, n), n)
     case False{}:
       False{}
 
-def staged(+body: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
+def staged(+body: G.Expr, +fns: LF.At) -> Bool:
   staged.k(U32.is_ge(VF.lam_n(body, 0), 2), body, VF.lam_n(body, 0), fns)
 
 def st.k(+take: Bool, +nm: List<&2, U32>, +n: U32, rest: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
@@ -675,7 +732,7 @@ def st.k(+take: Bool, +nm: List<&2, U32>, +n: U32, rest: List<&2, LF.Ar>) -> Lis
       rest
 
 # the staged functions and their arities
-def stages(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
+def stages(ds: List<&2, G.Def>, +fns: LF.At) -> List<&2, LF.Ar>:
   match ds:
     case Nil{}:
       Nil{}
@@ -684,7 +741,7 @@ def stages(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
         case G.Def{+line, +path, +body}:
           st.k(one_seg(path) && staged(body, fns), seg0(path), VF.lam_n(body, 0), stages(rest, fns))
 
-def defs.go(ds: List<&2, G.Def>, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
+def defs.go(ds: List<&2, G.Def>, +st: LF.At, +fns: LF.At) -> List<&2, G.Def>:
   match ds:
     case Nil{}:
       Nil{}
@@ -692,8 +749,11 @@ def defs.go(ds: List<&2, G.Def>, +st: List<&2, LF.Ar>, +fns: List<&2, LF.Ar>) ->
       List.append(&2, G.Def, one(d, st, fns), defs.go(rest, st, fns))
 
 # the module's definitions floated, fns its functions' arities
+def defs.t(+ds: List<&2, G.Def>, +fns: LF.At) -> List<&2, G.Def>:
+  defs.go(ds, LF.at.of(stages(ds, fns)), fns)
+
 def defs(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
-  defs.go(ds, stages(ds, fns), fns)
+  defs.t(ds, LF.at.of(fns))
 
 def ars.k(+staged: Bool, +nm: List<&2, U32>, +e: G.Expr, rest: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match staged:

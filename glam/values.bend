@@ -52,12 +52,12 @@ def vr.then(r: Vr, k: G.Expr -> Vf -> Vr) -> Vr:
     case Vr{e, a}:
       k(e, a)
 
-def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +k: U32) -> Bool:
+def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: LF.At, +locals: D.Sc, +k: U32) -> Bool:
   match path:
     case Con{+n, more}:
       match more:
         case Nil{}:
-          U32.is_gt(LF.arity(fns, n), 0) && U32.is_le(k, LF.arity(fns, n)) && Bool.not(D.has(n, locals))
+          U32.is_gt(LF.arity.at(fns, n), 0) && U32.is_le(k, LF.arity.at(fns, n)) && Bool.not(D.sc.has(n, locals))
         case _:
           False{}
     case Nil{}:
@@ -67,7 +67,7 @@ def fn_head.n(+path: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +locals: Li
 # given k values at most its arity: a call applied past its arity applies
 # the call's value, which may be a net, no value (the Cells plan's
 # cells-freeze.templates.apply.values.arity; samples/hello/hello_over_applied.g)
-def fn_head(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +k: U32) -> Bool:
+def fn_head(+e: G.Expr, +fns: LF.At, +locals: D.Sc, +k: U32) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
       fn_head(f, fns, locals, (k + 1 : U32))
@@ -109,7 +109,7 @@ def lit_mems(+ms: G.Expr) -> Bool:
       False{}
 
 # an argument that is a value already
-def is_value(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def is_value(+e: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
   match e:
     case G.EName{+l, path}:
       True{}
@@ -325,38 +325,81 @@ def dict_form(+e: G.Expr) -> Bool:
     case _:
       dict_head(e)
 
+# a binding group's argument lifted where it is no value and its name
+# escapes or is used short; each asked only where the one before leaves
+# the answer open, by a match, Bend's && and || taking both sides: a
+# chain of n bindings of values walked each body below it twice for
+# nothing, n^2 (the Cells plan's cells-lazy-data.cheap.superlinear.hunt)
+def lifts.short(+escapes: Bool, +f: G.Expr, +x: G.Expr) -> Bool:
+  match escapes:
+    case True{}:
+      True{}
+    case False{}:
+      bound.short(is_lam(x), f, lam_arity(x))
+
+def lifts.g(+value: Bool, +f: G.Expr, +x: G.Expr) -> Bool:
+  match value:
+    case True{}:
+      False{}
+    case False{}:
+      lifts.short(bound_escapes(f), f, x)
+
 # a builtin's argument lifted where it is a lambda, which no builtin takes
 # as data, or where it is a dict's member and no value
 # (cells-lazy-data.payload: the tag collects it lazily, a call made a
 # cell, so that the member is a lazy value; dict-members-lazy), but a
 # dict made by its literal
-def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
+def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32) -> Bool:
   match builtin:
     case True{}:
       is_lam(x) || (tag_head(f) && Bool.not(is_value(x, fns, locals)) && Bool.not(dict_form(x)))
     case False{}:
-      Bool.not(is_value(x, fns, locals)) && Bool.or(bound_escapes(f), bound.short(is_lam(x), f, lam_arity(x)))
+      lifts.g(is_value(x, fns, locals), f, x)
 
-def lifts(+f: G.Expr, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32) -> Bool:
+def lifts(+f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32) -> Bool:
   lifts.k(builtin_head(f), f, x, fns, locals, m)
 
-def caps.k(+take: Bool, +n: List<&2, U32>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  match take:
-    case True{}:
-      Con{n, acc}
-    case False{}:
-      acc
+# the captures so far, reversed, and the set of them
+type Cp is Data:
+  Cp{acc: List<&2, List<&2, U32>>, +seen: D.Sc}
 
-# the locals among fv, each once, in the order first met (reversed)
-def caps.go(fv: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>, +acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+def caps.new(+fresh: Bool, +n: List<&2, U32>, c: Cp) -> Cp:
+  match fresh:
+    case True{}:
+      match c:
+        case Cp{acc, +seen}:
+          Cp{Con{n, acc}, D.sc.add(n, seen)}
+    case False{}:
+      c
+
+def caps.k(+local: Bool, +n: List<&2, U32>, +c: Cp) -> Cp:
+  match local:
+    case True{}:
+      match c:
+        case Cp{acc, +seen}:
+          caps.new(Bool.not(D.sc.has(n, seen)), n, Cp{acc, seen})
+    case False{}:
+      c
+
+# the locals among fv, each once, in the order first met (reversed); the
+# locals and the captures taken sets (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt), where lists scanned at each
+# free name cost a lambda reading all of n enclosing binders n^2, a
+# chain of n such continuations n^3
+def caps.go(fv: List<&2, List<&2, U32>>, +locals: D.Sc, c: Cp) -> Cp:
   match fv:
     case Nil{}:
-      acc
+      c
     case Con{+n, rest}:
-      caps.go(rest, locals, caps.k(D.has(n, locals) && Bool.not(D.has(n, acc)), n, acc))
+      caps.go(rest, locals, caps.k(D.sc.has(n, locals), n, c))
 
-def caps(fv: List<&2, List<&2, U32>>, +locals: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
-  List.reverse(&2, List<&2, U32>, caps.go(fv, locals, Nil{}))
+def caps.out(c: Cp) -> List<&2, List<&2, U32>>:
+  match c:
+    case Cp{acc, +seen}:
+      List.reverse(&2, List<&2, U32>, acc)
+
+def caps(fv: List<&2, List<&2, U32>>, +locals: D.Sc) -> List<&2, List<&2, U32>>:
+  caps.out(caps.go(fv, locals, Cp{Nil{}, D.sc.none()}))
 
 # the parameter a closed lifted argument ignores
 def dummy() -> List<&2, U32>:
@@ -410,7 +453,7 @@ def tag.t(+l: U32, k2: G.Expr, v2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: 
       Vr{G.ETag{l, k2, call(G.EName{l, [vname(base, n)]}, cs, l)},
         Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}}}
 
-def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
     case True{}:
       tag.t(l, k2, v2, caps(D.fv(v2), locals), base, a)
@@ -426,7 +469,7 @@ def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: 
 # that an argument nested n deep, lifted at every level, costs n walks
 # of a call each rather than of all below it (n^2; the Cells plan's
 # cells-freeze.templates.apply.thunk.switch.perf, nested_sources.g)
-def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
     case True{}:
       app.t(l, f2, x2, caps(D.fv(x2), locals), base, a)
@@ -439,7 +482,7 @@ def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: 
 # free in it, so that the enclosing locals give the same captures)
 # an application's argument, lifted or put back: asked of the head as
 # transformed (bound_escapes)
-def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
+def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
   app.k(lifts(f2, x, fns, locals, m), l, f2, x, x2, locals, base, a)
 
 # A lambda that a binding group returns, the result of a full
@@ -459,7 +502,7 @@ def lam.t(+l: U32, +x: List<&2, U32>, b2: G.Expr, +cs: List<&2, List<&2, U32>>, 
       Vr{G.ELam{l, x, call(G.EName{l, [vname(base, n)]}, cs, l)},
         Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}}}
 
-def lam.k(+lift: Bool, +l: U32, +x: List<&2, U32>, +b2: G.Expr, +locals: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
+def lam.k(+lift: Bool, +l: U32, +x: List<&2, U32>, +b2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lift:
     case True{}:
       lam.t(l, x, b2, caps(D.fv(b2), locals), base, a)
@@ -477,15 +520,15 @@ def vf.dec(+m: U32) -> U32:
 # value: a head's one more than its application's, an argument's, a
 # member's, a body's at the top none; a lambda given one passes its
 # body one fewer, and given exactly one, returns its body as a value
-def vf(+e: G.Expr, +m: U32, +locals: List<&2, List<&2, U32>>, +fns: List<&2, LF.Ar>, +base: List<&2, U32>, a: Vf) -> Vr:
+def vf(+e: G.Expr, +m: U32, +locals: D.Sc, +fns: LF.At, +base: List<&2, U32>, a: Vf) -> Vr:
   match e:
     case G.EApp{+l, +f, +x}:
       vr.then(vf(f, (m + 1 : U32), locals, fns, base, a), f2 => a1 =>
         vr.then(vf(x, 0, locals, fns, base, a1), x2 => a2 =>
           app.lift(l, f2, x, x2, fns, locals, m, base, a2)))
     case G.ELam{+l, +x, +body}:
-      vr.then(vf(body, vf.dec(m), Con{x, locals}, fns, base, a), b2 => a1 =>
-        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, Con{x, locals}, base, a1))
+      vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, a), b2 => a1 =>
+        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1))
     case G.ETag{+l, +k, +v}:
       vr.then(vf(k, 0, locals, fns, base, a), k2 => a1 =>
         vr.then(vf(v, 0, locals, fns, base, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
@@ -591,7 +634,7 @@ def lz_has(+lz: Lz, +n: List<&2, U32>) -> Bool:
 # so that suspending it buys nothing and a cell would cost tens of
 # thousands of instructions; its members, values, stay lazy as they are
 # (a built-in module's dict of functions, a tuple of names)
-def total_data(+e: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
+def total_data(+e: G.Expr, +fns: LF.At) -> Bool:
   match e:
     case G.EDict{+l, ms}:
       True{}
@@ -602,7 +645,7 @@ def total_data(+e: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
         case G.EApp{+l2, +g, +a}:
           match g:
             case G.EBuiltin{+op, +need}:
-              (U32.is_eq(op, 7) && lit(a) && is_value(x, fns, Nil{})) || (U32.is_eq(op, 6) && total_data(a, fns) && total_data(x, fns))
+              (U32.is_eq(op, 7) && lit(a) && is_value(x, fns, D.sc.none())) || (U32.is_eq(op, 6) && total_data(a, fns) && total_data(x, fns))
             case _:
               False{}
         case _:
@@ -616,8 +659,8 @@ def total_data(+e: G.Expr, +fns: List<&2, LF.Ar>) -> Bool:
 # call or a tag collecting it forces, where as a lifted call it is a lazy
 # value (the Cells plan's cells-lazy-data.modvals); data by its form
 # lifted then too, its members lazy in turn
-def may_bind(+path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: List<&2, LF.Ar>, +lz: Lz) -> Bool:
-  one_name(path) && Bool.not(is_lam(e)) && Bool.not(is_value(e, fns, Nil{})) && (Bool.not(data_form(e)) || (lz_has(lz, first(path)) && Bool.not(total_data(e, fns))))
+def may_bind(+path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: LF.At, +lz: Lz) -> Bool:
+  one_name(path) && Bool.not(is_lam(e)) && Bool.not(is_value(e, fns, D.sc.none())) && (Bool.not(data_form(e)) || (lz_has(lz, first(path)) && Bool.not(total_data(e, fns))))
 
 # the names e holds bare in a lazy position: a call's argument (an
 # application's whose head is no builtin's) or a tag's payload, a dict's
@@ -673,8 +716,8 @@ def lifted(+may: Bool, +path: List<&2, List<&2, U32>>, +live: List<&2, List<&2, 
     case False{}:
       False{}
 
-def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>, +lz: Lz) -> Vr:
-  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, Nil{}, fns, LF.base.of(path), Vf{0, Nil{}}))
+def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> Vr:
+  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, D.sc.none(), fns, LF.base.of(path), Vf{0, Nil{}}))
 
 # the module's values of one name as the chain the core binds them in
 # around asm.result's body (glam/core.bend's link), so that desugar.bend's
@@ -713,12 +756,12 @@ def root(ds: List<&2, G.Def>) -> G.Expr:
           root.k(G.path_eq(path, [[97, 115, 109], [114, 101, 115, 117, 108, 116]]), e, u => root(rest))
 
 # a definition in value form, and the definitions lifted out of it
-def def1(d: G.Def, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Def>:
+def def1(d: G.Def, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Def>:
   match d:
     case G.Def{+line, +path, +e}:
       defs.k(line, path, bound(line, path, e, fns, live, lz))
 
-def defs.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Def>:
+def defs.go(ds: List<&2, G.Def>, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Def>:
   match ds:
     case Nil{}:
       Nil{}
@@ -726,7 +769,7 @@ def defs.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2,
       List.append(&2, G.Def, def1(d, fns, live, lz), defs.go(rest, fns, live, lz))
 
 # whether any module value may be a lambda left in the net
-def any_may(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +lz: Lz) -> Bool:
+def any_may(ds: List<&2, G.Def>, +fns: LF.At, +lz: Lz) -> Bool:
   match ds:
     case Nil{}:
       False{}
@@ -745,11 +788,11 @@ def live.if(+any: Bool, +ds: List<&2, G.Def>) -> List<&2, List<&2, U32>>:
     case False{}:
       Nil{}
 
-def defs.l(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +lz: Lz) -> List<&2, G.Def>:
+def defs.l(+ds: List<&2, G.Def>, +fns: LF.At, +lz: Lz) -> List<&2, G.Def>:
   defs.go(ds, fns, live.if(any_may(ds, fns, lz), ds), lz)
 
 def defs(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
-  defs.l(ds, fns, lz_of(lazy_all(ds)))
+  defs.l(ds, LF.at.of(fns), lz_of(lazy_all(ds)))
 
 def fname.k(+fn: Bool, +path: List<&2, List<&2, U32>>, +ar: U32, acc: List<&2, LF.Ar>) -> List<&2, LF.Ar>:
   match fn path:
@@ -791,19 +834,19 @@ def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
 # the pass's decisions (`lifts`), not `is_value`, which it shares. And
 # every module value of one name live around asm.result is no lambda
 # left in the net (`bound`; `may_bind` and `live`, which it shares).
-def chk.arg(+exempt: Bool, +x: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def chk.arg(+exempt: Bool, +x: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
   match exempt:
     case True{}:
       True{}
     case False{}:
       is_value(x, fns, locals)
 
-def chk(+e: G.Expr, +fns: List<&2, LF.Ar>, +locals: List<&2, List<&2, U32>>) -> Bool:
+def chk(+e: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
   match e:
     case G.EApp{+l, +f, +x}:
       chk(f, fns, locals) && chk(x, fns, locals) && chk.arg(is_lam(f) || builtin_head(f), x, fns, locals)
     case G.ELam{+l, +y, +body}:
-      chk(body, fns, Con{y, locals})
+      chk(body, fns, D.sc.add(y, locals))
     case G.ETag{+l, +k, +v}:
       chk(k, fns, locals) && chk(v, fns, locals)
     case G.EIndex{+l, +a, +k}:
@@ -829,19 +872,19 @@ def check.b(+ok: Bool, +line: U32) -> List<&2, G.Diag>:
     case False{}:
       [G.Diag{line, "a module value is left a lambda in the net, or a computation a lazy position names: a fault of the values pass (glam/values.bend)"}]
 
-def check.go(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Diag>:
+def check.go(ds: List<&2, G.Def>, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> List<&2, G.Diag>:
   match ds:
     case Nil{}:
       Nil{}
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          List.append(&2, G.Diag, check.k(chk(body, fns, Nil{}), line),
+          List.append(&2, G.Diag, check.k(chk(body, fns, D.sc.none()), line),
             List.append(&2, G.Diag, check.b(Bool.not(lifted(may_bind(path, body, fns, lz), path, live)), line), check.go(rest, fns, live, lz)))
 
-def check.l(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +lz: Lz) -> List<&2, G.Diag>:
+def check.l(+ds: List<&2, G.Def>, +fns: LF.At, +lz: Lz) -> List<&2, G.Diag>:
   check.go(ds, fns, live.if(any_may(ds, fns, lz), ds), lz)
 
 # the definitions after the pass, lifted ones among them, checked
 def check(+ds: List<&2, G.Def>) -> List<&2, G.Diag>:
-  check.l(ds, fnames(ds), lz_of(lazy_all(ds)))
+  check.l(ds, LF.at.of(fnames(ds)), lz_of(lazy_all(ds)))

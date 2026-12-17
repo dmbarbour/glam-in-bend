@@ -1,4 +1,6 @@
 import Base
+import ./ntrie.bend as NT
+import ../vendor/bend-kit-collections/hmap.bend as HM
 import ./parse.bend as G
 
 # A global function's arity and a definition's path as one name, for the
@@ -77,6 +79,78 @@ def arity.go(ars: List<&2, Ar>, +n: List<&2, U32>, +hn: U32, +hit: Bool, +k0: U3
 
 def arity(ars: List<&2, Ar>, +n: List<&2, U32>) -> U32:
   arity.go(ars, n, hash(n), False{}, 0)
+
+# The arities as the passes ask them (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt): past 16 functions a hash trie
+# of names (glam/ntrie.bend), the first entry of a name its arity, as
+# arity's walk finds it, so that a module of n functions each naming
+# others costs n log n, where walking the list at each name cost n^2; up
+# to 16 the list, whose walk costs less than the trie's
+type At is Data:
+  AtL{ars: List<&2, Ar>}
+  AtM{m: HM.HMap<List<&2, U32>, U32>}
+
+# the entries put last to first, so that the first of a name is kept
+def at.put(ars: List<&2, Ar>) -> HM.HMap<List<&2, U32>, U32>:
+  match ars:
+    case Nil{}:
+      HM.HNil{}
+    case Con{r, rest}:
+      match r:
+        case Ar{+m, +h, +k}:
+          NT.nt.put(U32, at.put(rest), m, k)
+
+def at.longer(k: Nat, ars: List<&2, Ar>) -> Bool:
+  match k:
+    case 0n:
+      match ars:
+        case Nil{}:
+          False{}
+        case _:
+          True{}
+    case 1n+p:
+      match ars:
+        case Nil{}:
+          False{}
+        case Con{r, rest}:
+          at.longer(p, rest)
+
+def at.k(+big: Bool, +ars: List<&2, Ar>) -> At:
+  match big:
+    case True{}:
+      AtM{at.put(ars)}
+    case False{}:
+      AtL{ars}
+
+def at.of(+ars: List<&2, Ar>) -> At:
+  at.k(at.longer(16n, ars), ars)
+
+def at.got(r: Maybe<&2, U32>) -> U32:
+  match r:
+    case Some{+k}:
+      k
+    case None{}:
+      0
+
+# a global's arity, 0 for none
+def arity.at(+t: At, +n: List<&2, U32>) -> U32:
+  match t:
+    case AtL{ars}:
+      arity(ars, n)
+    case AtM{m}:
+      at.got(NT.nt.get(U32, m, n))
+
+# whether there are none
+def at.none(+t: At) -> Bool:
+  match t:
+    case AtL{ars}:
+      match ars:
+        case Nil{}:
+          True{}
+        case _:
+          False{}
+    case AtM{m}:
+      False{}
 
 # a definition's path as one name, its segments joined by `$`
 def base.of(path: List<&2, List<&2, U32>>) -> List<&2, U32>:

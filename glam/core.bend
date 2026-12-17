@@ -1,4 +1,6 @@
 import Base
+import ./ntrie.bend as NT
+import ../vendor/bend-kit-collections/hmap.bend as HM
 import ../spike/val.bend as V
 import ../spike/kernel.bend as K
 import ../spike/knet.bend as KN
@@ -2350,14 +2352,18 @@ def dput.ov(+ov: Bool, r: D.Ds, +line: U32, +path: List<&2, List<&2, U32>>, a: D
     case False{}:
       dput(r, line, path, a)
 
-def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+def dall.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Dd) -> Dd:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, +path, +body}:
-          dall(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), Nil{}, globals), line, path, a))
+          dall.s(rest, globals, dput.ov(G.is_over(body), D.expr(unover(body), D.sc.none(), globals), line, path, a))
+
+# every definition desugared, the module's names as one set
+def dall(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Dd) -> Dd:
+  dall.s(defs, D.sc.of(globals), a)
 
 # Linking (HelloLadder, ladder-thunks.globals): the module's top-level
 # definitions of one name bound around asm.result as one binding group,
@@ -2886,15 +2892,17 @@ def rn.x(+b: Bool, +x: List<&2, U32>, +cur: List<&2, VC>, +seen: List<&2, List<&
     case False{}:
       prior.m(under(x), x, cur, seen, tot)
 
-def rn.head(+bound: List<&2, List<&2, U32>>, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
+def rn.head(+bound: D.Sc, path: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> List<&2, List<&2, U32>>:
   match path:
     case Con{+x, rest}:
-      Con{rn.x(W.has_key(x, bound), x, cur, seen, tot), rest}
+      Con{rn.x(D.sc.has(x, bound), x, cur, seen, tot), rest}
     case Nil{}:
       Nil{}
 
-# each free `_m` renamed to m's version before this definition
-def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> G.Expr:
+# each free `_m` renamed to m's version before this definition; the
+# names lambdas bind, a set (glam/desugar.bend's Sc), where a list cost n
+# nested binders n^2 (the Cells plan's cells-lazy-data.cheap.superlinear.hunt)
+def rn(+e: G.Expr, +bound: D.Sc, +cur: List<&2, VC>, +seen: List<&2, List<&2, U32>>, +tot: List<&2, VC>) -> G.Expr:
   match e:
     case G.EName{+l, path}:
       G.EName{l, rn.head(bound, path, cur, seen, tot)}
@@ -2907,7 +2915,7 @@ def rn(+e: G.Expr, +bound: List<&2, List<&2, U32>>, +cur: List<&2, VC>, +seen: L
     case G.EIn{b}:
       G.EIn{rn(b, bound, cur, seen, tot)}
     case G.ELam{+l, +x, body}:
-      G.ELam{l, x, rn(body, Con{x, bound}, cur, seen, tot)}
+      G.ELam{l, x, rn(body, D.sc.add(x, bound), cur, seen, tot)}
     case G.EApp{+l, f, x}:
       G.EApp{l, rn(f, bound, cur, seen, tot), rn(x, bound, cur, seen, tot)}
     case G.EDict{+l, ms}:
@@ -2950,9 +2958,9 @@ def vers.p(m: Maybe<&2, List<&2, U32>>, +line: U32, path: List<&2, List<&2, U32>
   match m w:
     case Some{+n} Vw{ds, +cur, +seen}:
       +t = vc.get(tot, n)
-      Vw{Con{G.Def{line, [vers.name(t, n, cur)], rn(unover(body), Nil{}, cur, seen, tot)}, ds}, vers.cur(t, cur, n), Con{n, seen}}
+      Vw{Con{G.Def{line, [vers.name(t, n, cur)], rn(unover(body), D.sc.none(), cur, seen, tot)}, ds}, vers.cur(t, cur, n), Con{n, seen}}
     case None{} Vw{ds, +cur, +seen}:
-      Vw{Con{G.Def{line, path, rn(unover(body), Nil{}, cur, seen, tot)}, ds}, cur, seen}
+      Vw{Con{G.Def{line, path, rn(unover(body), D.sc.none(), cur, seen, tot)}, ds}, cur, seen}
 
 def vers.go(ds: List<&2, G.Def>, +tot: List<&2, VC>, w: Vw) -> Vw:
   match ds:
@@ -3007,14 +3015,18 @@ def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -
     case D.DErr{d} _ Oa{ms, es}:
       Oa{ms, Con{d, es}}
 
-def om.all(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Oa) -> Oa:
+def om.all.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Oa) -> Oa:
   match defs:
     case Nil{}:
       a
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, +body}:
-          om.all(rest, globals, om.put(D.expr(unover(body), Nil{}, globals), one_name(path), line, G.is_over(body), a))
+          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals), one_name(path), line, G.is_over(body), a))
+
+# an object's members desugared, the module's names as one set
+def om.all(defs: List<&2, G.Def>, +globals: List<&2, List<&2, U32>>, a: Oa) -> Oa:
+  om.all.s(defs, D.sc.of(globals), a)
 
 # the objects desugared and the trouble so far, each reversed
 type Oz is Data:
@@ -3417,43 +3429,62 @@ def mo.get(ms: List<&2, Mo>, +n: List<&2, U32>) -> Maybe<&2, Mo>:
         case Mo{+m, +b, xs}:
           mo.get.k(G.bytes_eq(m, n), Mo{m, b, xs}, mo.get(rest, n))
 
+# The latest cell of each key so far (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt): the keys in the order first
+# set, newest first, and each key's cell in a hash trie
+# (glam/ntrie.bend), so that a member sets its key and a body asks a parent's keys
+# in about log n, where scanning a list of the keys cost an object of n
+# members n^2 (2,800 instructions a member at 1,024)
 type Kc is Data:
-  Kc{key: List<&2, U32>, +cid: U32}
+  Kc{ks: List<&2, List<&2, U32>>, m: HM.HMap<List<&2, U32>, U32>}
 
-def kc.dict(cur: List<&2, Kc>) -> List<&2, V.Ent>:
-  match cur:
-    case Nil{}:
-      Nil{}
-    case Con{c, rest}:
-      match c:
-        case Kc{k, +cid}:
-          Con{O.entry(k, cid), kc.dict(rest)}
+def kc.none() -> Kc:
+  Kc{Nil{}, HM.HNil{}}
 
-def kc.has(cur: List<&2, Kc>, +k: List<&2, U32>) -> Bool:
-  match cur:
-    case Nil{}:
+def kc.got(r: Maybe<&2, U32>) -> Bool:
+  match r:
+    case Some{+c}:
+      True{}
+    case None{}:
       False{}
-    case Con{c, rest}:
-      match c:
-        case Kc{m, +cid}:
-          G.bytes_eq(m, k) || kc.has(rest, k)
 
-def kc.set.k(+hit: Bool, c: Kc, +k: List<&2, U32>, +cid: U32, rest: List<&2, Kc>, more: List<&2, Kc>) -> List<&2, Kc>:
-  match hit:
+def kc.has(+cur: Kc, +k: List<&2, U32>) -> Bool:
+  match cur:
+    case Kc{ks, +m}:
+      kc.got(NT.nt.get(U32, m, k))
+
+def kc.cid(r: Maybe<&2, U32>) -> U32:
+  match r:
+    case Some{+c}:
+      c
+    case None{}:
+      0
+
+# the keys in the order first set, each with its latest cell
+def kc.ents(ks: List<&2, List<&2, U32>>, +m: HM.HMap<List<&2, U32>, U32>, acc: List<&2, V.Ent>) -> List<&2, V.Ent>:
+  match ks:
+    case Nil{}:
+      acc
+    case Con{+k, rest}:
+      kc.ents(rest, m, Con{O.entry(k, kc.cid(NT.nt.get(U32, m, k))), acc})
+
+def kc.dict(cur: Kc) -> List<&2, V.Ent>:
+  match cur:
+    case Kc{ks, +m}:
+      kc.ents(ks, m, Nil{})
+
+def kc.push(+had: Bool, +k: List<&2, U32>, ks: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match had:
     case True{}:
-      Con{Kc{k, cid}, rest}
+      ks
     case False{}:
-      Con{c, more}
+      Con{k, ks}
 
 # key k's latest cell set to cid, in place or appended
-def kc.set(cur: List<&2, Kc>, +k: List<&2, U32>, +cid: U32) -> List<&2, Kc>:
+def kc.set(cur: Kc, +k: List<&2, U32>, +cid: U32) -> Kc:
   match cur:
-    case Nil{}:
-      [Kc{k, cid}]
-    case Con{c, +rest}:
-      match c:
-        case Kc{+m, +c2}:
-          kc.set.k(G.bytes_eq(m, k), Kc{m, c2}, k, cid, rest, kc.set(rest, k, cid))
+    case Kc{ks, +m}:
+      Kc{kc.push(kc.got(NT.nt.get(U32, m, k)), k, ks), NT.nt.put(U32, m, k, cid)}
 
 # a member's cell queued: its line, key, template and prior dict
 type Cq is Data:
@@ -3462,7 +3493,7 @@ type Cq is Data:
 # a walk: the latest cells, the next handle, the cells queued reversed,
 # the trouble
 type Wk is Data:
-  Wk{cur: List<&2, Kc>, +next: U32, cq: List<&2, Cq>, es: List<&2, G.Diag>}
+  Wk{cur: Kc, +next: U32, cq: List<&2, Cq>, es: List<&2, G.Diag>}
 
 def wk.one(+ov: Bool, +had: Bool, +line: U32, +key: List<&2, U32>, +tid: U32, +prior: V.Val, w: Wk) -> Wk:
   match ov had w:
@@ -3473,7 +3504,7 @@ def wk.one(+ov: Bool, +had: Bool, +line: U32, +key: List<&2, U32>, +tid: U32, +p
     case _ _ Wk{cur, +next, cq, es}:
       Wk{kc.set(cur, key, next), (next + 1 : U32), Con{Cq{line, key, tid, prior}, cq}, es}
 
-def wk.m(ms: List<&2, Om>, +tid: U32, +prior: V.Val, +pkeys: List<&2, Kc>, w: Wk) -> Wk:
+def wk.m(ms: List<&2, Om>, +tid: U32, +prior: V.Val, +pkeys: Kc, w: Wk) -> Wk:
   match ms:
     case Nil{}:
       w
@@ -3545,7 +3576,7 @@ def gl.ob(order: Maybe<&2, List<&2, List<&2, U32>>>, +name: List<&2, U32>, +mos:
     case Some{ord}:
       match g:
         case Gl{+next, defs, ivs, es}:
-          gl.w(wk.all(List.reverse(&2, List<&2, U32>, ord), mos, tbase, Wk{Nil{}, next, Nil{}, Nil{}}), name, defs, ivs, es)
+          gl.w(wk.all(List.reverse(&2, List<&2, U32>, ord), mos, tbase, Wk{kc.none(), next, Nil{}, Nil{}}), name, defs, ivs, es)
 
 def gl.all(obs: List<&2, Ob>, +ls: List<&2, Li>, +mos: List<&2, Mo>, +tbase: U32, g: Gl) -> Gl:
   match obs:
