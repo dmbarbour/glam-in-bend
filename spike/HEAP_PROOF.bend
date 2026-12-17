@@ -251,6 +251,8 @@ def put2_k(t: List<&2, V.Val>, +op: U32, +need: U32, +a: U32, +v: V.Val, +t0: LA
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
         case V.VDict{+es}:
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
+        case V.VTag{+hT, +kT, +vT}:
+          pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
         case V.VErr{+e}:
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
         case V.VFree{+next}:
@@ -282,6 +284,8 @@ def putgo_k(args: List<&2, V.Val>, +op: U32, +need: U32, +v: V.Val, +t0: LAT.Tre
         case V.VList{+xs}:
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
         case V.VDict{+es}:
+          pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
+        case V.VTag{+hT, +kT, +vT}:
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
         case V.VErr{+e}:
           pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), t0, j, tab_keeps(t0, ta, v, d, j, hft, hd32, hj))
@@ -317,6 +321,8 @@ def put_k(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +j: U32, 
         pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VList{xs}), 0, t0, j, tab_keeps(t0, ta, V.VList{xs}, d, j, hft, hd32, hj))
       case V.VDict{+es}:
         pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VDict{es}), 0, t0, j, tab_keeps(t0, ta, V.VDict{es}, d, j, hft, hd32, hj))
+      case V.VTag{+hT, +kT, +vT}:
+        pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VTag{hT, kT, vT}), 0, t0, j, tab_keeps(t0, ta, V.VTag{hT, kT, vT}, d, j, hft, hd32, hj))
       case V.VErr{+e}:
         pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VErr{e}), 0, t0, j, tab_keeps(t0, ta, V.VErr{e}, d, j, hft, hd32, hj))
       case V.VFree{+next}:
