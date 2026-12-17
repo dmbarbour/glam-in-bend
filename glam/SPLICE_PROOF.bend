@@ -124,6 +124,8 @@ def put2_f(t: List<&2, V.Val>, +op: U32, +need: U32, +a: U32, +v: V.Val, +t0: LA
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VDict{+es}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
+        case V.VTag{+hT, +kT, +vT}:
+          pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VErr{+e}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VFree{+next}:
@@ -155,6 +157,8 @@ def putgo_f(args: List<&2, V.Val>, +op: U32, +need: U32, +v: V.Val, +t0: LAT.Tre
         case V.VList{+xs}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VDict{+es}:
+          pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
+        case V.VTag{+hT, +kT, +vT}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
         case V.VErr{+e}:
           pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, v), P.benc(op, need), d, tab_full(t0, ta, v, d, hft))
@@ -190,6 +194,8 @@ def put_f(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hft: {AD
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VList{xs}), 0, d, tab_full(t0, ta, V.VList{xs}, d, hft))
       case V.VDict{+es}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VDict{es}), 0, d, tab_full(t0, ta, V.VDict{es}, d, hft))
+      case V.VTag{+hT, +kT, +vT}:
+        pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VTag{hT, kT, vT}), 0, d, tab_full(t0, ta, V.VTag{hT, kT, vT}, d, hft))
       case V.VErr{+e}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VErr{e}), 0, d, tab_full(t0, ta, V.VErr{e}, d, hft))
       case V.VFree{+next}:

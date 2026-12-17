@@ -94,6 +94,8 @@ def vals.hs(f: Nat, todo: List<&2, V.Val>, acc: Acc) -> Acc:
               vals.hs(p, List.append(&2, V.Val, xs, rest), tick(acc))
             case V.VDict{es}:
               vals.hs(p, V.ents.vals(es, rest), tick(acc))
+            case V.VTag{+h, k, x}:
+              vals.hs(p, Con{k, Con{x, rest}}, tick(acc))
             case V.VErr{e}:
               vals.hs(p, Con{e, rest}, tick(acc))
             case _:
