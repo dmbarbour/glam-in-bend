@@ -7,7 +7,7 @@ whose cost grows faster than its size. Each family's sources are written
 under results/hunt/, counted by scripts/count.sh, side by side as memory
 holds them; a family whose run fails is reported with its error.
 
-    python3 -I bench/glam/superlinear.py GLAM [N] [FAMILY...] [--store NOTE]
+    python3 -I bench/glam/superlinear.py GLAM [N] [FAMILY...] [--store NOTE] [--ref GLAM0]
 
 GLAM a built glam binary; N the base size (default 256), a family's own
 scale applied (some shapes are cheap enough to count at 16 times it).
@@ -15,7 +15,9 @@ With --store, the counts go into the analysis store (scripts/results.py)
 under a run of tool `superlinear`: a row of `counts` per family and size
 (build the binary's name, workload the family, k the size), a metric
 `FAMILY.k` per family. bench/glam/stages.py takes a family's sources
-written here through the stages of the start, one at a time."""
+written here through the stages of the start, one at a time. With --ref,
+each source is run by GLAM0 too, and a family whose stdout, stderr or
+exit differs from it fails: the counts measure the same work."""
 import json, math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -56,6 +58,8 @@ FAMILIES = {
     # data
     'closure_capture': (1, lambda n: HEAD + 'asm.result = [(\\u -> ' + ' + '.join(f'(a{i} * 0)' for i in range(n)) + ' + u) 72] where\n' + ''.join(f'  a{i} = {i}\n' for i in range(n))),
     'object_members': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  m{i} = 72\n' for i in range(n)) + f'asm.result = [o.m{n - 1}]\n'),
+    'objects_many': (1, lambda n: HEAD + ''.join(f'object o{i} with\n  m = 72\n' for i in range(n)) + f'asm.result = [o{n - 1}.m]\n'),
+    'object_extends': (1, lambda n: HEAD + 'object o with\n  m = 72\n' + ''.join(f'extend o with\n  m := _m\n' for i in range(n)) + 'asm.result = [o.m]\n'),
     'dict_knot': (1, lambda n: HEAD + 'h = {t0: 72, ' + ', '.join(f't{i}: h.t{i - 1}' for i in range(1, n)) + '}\n' + f'asm.result = [h.t{n - 1}]\n'),
     'const_list': (4, lambda n: HEAD + 'asm.result = [' + ', '.join('72' for _ in range(n)) + ']\n'),
     'list_map': (1, lambda n: HEAD + STD + 'step i = (i * 0) + 72\nxs = [' + ', '.join(str(i) for i in range(n)) + ']\nasm.result = std.list.map step xs\n'),
@@ -72,7 +76,12 @@ def count(glam, path):
     return (int(m.group(1)) if m else None, r.returncode, r.stdout[:16], r.stderr[-200:])
 
 
-def family(glam, name, base):
+def run(glam, path):
+    r = subprocess.run([os.path.join(R, 'scripts', 'capped.sh'), '5000', '900', glam, '-f', path], capture_output=True)
+    return (r.returncode, r.stdout, r.stderr)
+
+
+def family(glam, name, base, ref=None):
     scale, mk = FAMILIES[name]
     n = base * scale
     got = []
@@ -80,6 +89,8 @@ def family(glam, name, base):
         path = os.path.join(OUT, f'{name}_{size}.g')
         with open(path, 'w') as f:
             f.write(mk(size))
+        if ref and run(ref, path) != run(glam, path):
+            return name, n, [None, None, None], None, f'failed: differs from the reference at {size}'
         got.append(count(glam, path))
     cs = [g[0] for g in got]
     if None in cs or any(g[1] != 0 for g in got):
@@ -104,10 +115,14 @@ def store(glam, base, names, res, note):
 
 
 def main(argv):
-    note = None
+    note = ref = None
     if '--store' in argv:
         i = argv.index('--store')
         note = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    if '--ref' in argv:
+        i = argv.index('--ref')
+        ref = os.path.abspath(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     glam = os.path.abspath(argv[0])
     base = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 256
@@ -115,7 +130,7 @@ def main(argv):
     os.makedirs(OUT, exist_ok=True)
     free = int(subprocess.run([sys.executable, '-I', os.path.join(R, 'scripts', 'mem_avail.py')], capture_output=True, text=True).stdout.strip() or 3000)
     with ThreadPoolExecutor(max(1, min((os.cpu_count() or 2) - 2, free // 2000))) as ex:
-        res = list(ex.map(lambda nm: family(glam, nm, base), names))
+        res = list(ex.map(lambda nm: family(glam, nm, base, ref), names))
     for name, n, cs, k, why in sorted(res, key=lambda r: -(r[3] if r[3] is not None and r[3] == r[3] else -1)):
         flag = '  <-- superlinear' if k is not None and k == k and k > 1.3 else ''
         ks = f'{k:5.2f}' if k is not None and k == k else '  -  '
