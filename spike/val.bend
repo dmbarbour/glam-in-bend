@@ -635,14 +635,37 @@ def dfind.l(+hit: Bool, bs: List<&2, HM.Entry<Val, Val>>, +key: Val) -> Maybe<&2
     case False{}:
       None{}
 
+# the side a hash's bit picks
+def tpick(+zero: Bool, lo: HM.HMap<Val, Val>, hi: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match zero:
+    case True{}:
+      lo
+    case False{}:
+      hi
+
+# the trie's descent, level by level as HMap.get.go's (vendor/
+# bend-kit-collections' hmap.bend: 32 levels, the mask from bit 0), a
+# side picked by a helper rather than through two closures a level (the
+# Cells plan's cells-lazy-data.cheap.superlinear.dict.small)
+def tget.go(n: Nat, m: HM.HMap<Val, Val>, +mask: U32, +hash: U32, +key: Val) -> Maybe<&2, Val>:
+  match n:
+    case 0n:
+      match m:
+        case HM.HLeaf{+oh, bs}:
+          dfind.b(bs, key)
+        case _:
+          None{}
+    case 1n+p:
+      match m:
+        case HM.HNil{}:
+          None{}
+        case HM.HLeaf{+oh, bs}:
+          dfind.l(U32.is_eq(oh, hash), bs, key)
+        case HM.HBranch{lo, hi}:
+          tget.go(p, tpick(U32.is_eq((hash .&. mask : U32), 0), lo, hi), (mask << 1n : U32), hash, key)
+
 def dfind.m(es: HM.HMap<Val, Val>, +key: Val) -> Maybe<&2, Val>:
-  match es:
-    case HM.HLeaf{+h, bs}:
-      dfind.l(U32.is_eq(h, khash(key)), bs, key)
-    case HM.HNil{}:
-      None{}
-    case HM.HBranch{lo, hi}:
-      HM.HMap.get(~Val, ~Val, ~khash.t, ~keq.t, HM.HBranch{lo, hi}, key)
+  tget.go(32n, es, 1, khash(key), key)
 
 def dfind.top(m: Maybe<&2, Val>, +key: Val) -> Val:
   match m:
@@ -792,6 +815,107 @@ def dclash.s(+acc_small: Bool, +b: HM.HMap<Val, Val>, +a: HM.HMap<Val, Val>) -> 
 def dclash(+b: HM.HMap<Val, Val>, +a: HM.HMap<Val, Val>) -> Bool:
   dclash.s(dsmall(a), b, a)
 
+# The trie's put without closures, level by level as HMap.put.go's and
+# its split's (vendor/bend-kit-collections' hmap.bend), so that the same
+# entries make the same trie. Bend choosing only on a parameter and
+# admitting no mutual recursion, a choice whose one side recurses gives
+# the other side's recursion no fuel, its result unused: a bucket's put
+# runs on to its end where its key was met, a split's recursion stops at
+# once where the hashes part (the Cells plan's
+# cells-lazy-data.cheap.superlinear.dict.small).
+
+def tents.k(+hit: Bool, +key: Val, val: Val, rest: List<&2, HM.Entry<Val, Val>>, v: Val, tail: List<&2, HM.Entry<Val, Val>>) -> List<&2, HM.Entry<Val, Val>>:
+  match hit:
+    case True{}:
+      Con{HM.Entry{key, v}, rest}
+    case False{}:
+      Con{HM.Entry{key, val}, tail}
+
+# a bucket with v at k: an equal key's value replaced, else appended
+def tents(es: List<&2, HM.Entry<Val, Val>>, +k: Val, +v: Val) -> List<&2, HM.Entry<Val, Val>>:
+  match es:
+    case Nil{}:
+      [HM.Entry{k, v}]
+    case Con{e, +rest}:
+      match e:
+        case HM.Entry{+key, val}:
+          tents.k(veq(k, key), key, val, rest, v, tents(rest, k, v))
+
+# a split's level: both hashes on one side, a branch to the recursion;
+# apart, the two leaves side by side
+def tsplit.k(+same: Bool, +zero: Bool, sub: HM.HMap<Val, Val>, +oh: U32, oes: List<&2, HM.Entry<Val, Val>>, +hash: U32, +k: Val, v: Val) -> HM.HMap<Val, Val>:
+  match same:
+    case True{}:
+      match zero:
+        case True{}:
+          HM.HBranch{sub, HM.HNil{}}
+        case False{}:
+          HM.HBranch{HM.HNil{}, sub}
+    case False{}:
+      match zero:
+        case True{}:
+          HM.HBranch{HM.HLeaf{oh, oes}, HM.HLeaf{hash, [HM.Entry{k, v}]}}
+        case False{}:
+          HM.HBranch{HM.HLeaf{hash, [HM.Entry{k, v}]}, HM.HLeaf{oh, oes}}
+
+# HMap.split: a leaf of another hash met, branches until the hashes part;
+# `real` false for a recursion whose result goes unused, which returns at
+# once
+def tsplit(n: Nat, +real: Bool, +mask: U32, +oh: U32, +oes: List<&2, HM.Entry<Val, Val>>, +hash: U32, +k: Val, +v: Val) -> HM.HMap<Val, Val>:
+  match n:
+    case 0n:
+      match real:
+        case True{}:
+          HM.HLeaf{oh, tents(oes, k, v)}
+        case False{}:
+          HM.HNil{}
+    case 1n+p:
+      match real:
+        case True{}:
+          tsplit.k(U32.is_eq((oh .&. mask : U32), (hash .&. mask : U32)), U32.is_eq((oh .&. mask : U32), 0),
+            tsplit(p, U32.is_eq((oh .&. mask : U32), (hash .&. mask : U32)), (mask << 1n : U32), oh, oes, hash, k, v),
+            oh, oes, hash, k, v)
+        case False{}:
+          HM.HNil{}
+
+# a leaf met: its bucket where the hashes match, else a split
+def tput.leaf(+same: Bool, n: Nat, +mask: U32, +oh: U32, +oes: List<&2, HM.Entry<Val, Val>>, +hash: U32, +k: Val, +v: Val) -> HM.HMap<Val, Val>:
+  match same:
+    case True{}:
+      HM.HLeaf{oh, tents(oes, k, v)}
+    case False{}:
+      tsplit(n, True{}, mask, oh, oes, hash, k, v)
+
+# a branch rebuilt, its side at the hash's bit put anew
+def tjoin(+zero: Bool, nc: HM.HMap<Val, Val>, lo: HM.HMap<Val, Val>, hi: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match zero:
+    case True{}:
+      HM.HBranch{nc, hi}
+    case False{}:
+      HM.HBranch{lo, nc}
+
+def tput.go(n: Nat, m: HM.HMap<Val, Val>, +mask: U32, +hash: U32, +k: Val, +v: Val) -> HM.HMap<Val, Val>:
+  match n:
+    case 0n:
+      match m:
+        case HM.HNil{}:
+          HM.HLeaf{hash, [HM.Entry{k, v}]}
+        case HM.HLeaf{+oh, es}:
+          HM.HLeaf{oh, tents(es, k, v)}
+        case HM.HBranch{lo, hi}:
+          HM.HBranch{lo, hi}
+    case 1n+p:
+      match m:
+        case HM.HNil{}:
+          HM.HLeaf{hash, [HM.Entry{k, v}]}
+        case HM.HLeaf{+oh, +es}:
+          tput.leaf(U32.is_eq(oh, hash), 1n+p, mask, oh, es, hash, k, v)
+        case HM.HBranch{+lo, +hi}:
+          tjoin(U32.is_eq((hash .&. mask : U32), 0), tput.go(p, tpick(U32.is_eq((hash .&. mask : U32), 0), lo, hi), (mask << 1n : U32), hash, k, v), lo, hi)
+
+def tput(m: HM.HMap<Val, Val>, +k: Val, +v: Val) -> HM.HMap<Val, Val>:
+  tput.go(32n, m, 1, khash(k), k, v)
+
 # b's entries put in acc
 def dmerge(b: List<&2, Ent>, acc: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
   match b:
@@ -799,8 +923,8 @@ def dmerge(b: List<&2, Ent>, acc: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
       acc
     case Con{e, rest}:
       match e:
-        case Ent{k, v}:
-          dmerge(rest, HM.HMap.put(~Val, ~Val, ~khash.t, ~keq.t, acc, k, v))
+        case Ent{+k, +v}:
+          dmerge(rest, tput(acc, k, v))
 
 # b's entries with acc's, each key new (dict-literals-introduce-in-order:
 # a union is shallow). Each operand's keys are distinct already, a dict
