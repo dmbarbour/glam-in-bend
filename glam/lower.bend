@@ -4,6 +4,7 @@ import ../spike/rules.bend as R
 import ../spike/tpl.bend as T
 import ../spike/nets.bend as X
 import ./parse.bend as G
+import ../vendor/bend-kit-collections/hmap.bend as HM
 
 # Lowering (HelloLadder): a desugared expression (glam/desugar.bend) to
 # the net the kernel reduces, through the construction `interaction_net`
@@ -49,10 +50,273 @@ type Use is Data:
 type Sub is Data:
   Sub{nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, +size: U32, root: Root, uses: List<&2, Use>}
 
-# the net being built: its nodes, links and pending uses, each last
-# first, and the next node's number
+def onto.u(xs: List<&2, Use>, acc: List<&2, Use>) -> List<&2, Use>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{x, rest}:
+      onto.u(rest, Con{x, acc})
+
+# the uses of x, and the others
+type Sp is Data:
+  Sp{xs: List<&2, Use>, others: List<&2, Use>}
+
+def split.k(+hit: Bool, u: Use, r: Sp) -> Sp:
+  match hit r:
+    case True{} Sp{xs, others}:
+      Sp{Con{u, xs}, others}
+    case False{} Sp{xs, others}:
+      Sp{xs, Con{u, others}}
+
+def split(us: List<&2, Use>, +x: List<&2, U32>) -> Sp:
+  match us:
+    case Nil{}:
+      Sp{Nil{}, Nil{}}
+    case Con{u, rest}:
+      match u:
+        case Use{+n, +l, at, +d, bx}:
+          split.k(G.bytes_eq(n, x), Use{n, l, at, d, bx}, split(rest, x))
+
+# The pending uses (the Cells plan's
+# cells-lazy-data.cheap.superlinear.split): a list, last first, as they
+# always were, every step the list's, until a binder would split more
+# than 256 of them (a trie of n uses costs more than one split of them,
+# and pays only where binders split them again and again, as a chain of
+# many does; at 32, a module's chain over a body of a few dozen uses, an
+# import's binder above all, cost the hello samples up to 7.5%); from
+# there by name, each name's uses last first in a
+# hash trie of names (vendor/bend-kit-collections' HMap), with how many
+# in all, so that a binder takes its own in about log n and the rest pass
+# on whole, where splitting a list by each binder cost a chain of n
+# bindings, the module's values a body reads (glam/desugar.bend's
+# group.mod), n^2. A trie's order across names is its own, the net's
+# numbering alone moved by it; one name's uses keep a list's order.
+type Ux is Data:
+  UxL{+n: U32, us: List<&2, Use>}
+  UxT{+n: U32, m: HM.HMap<List<&2, U32>, List<&2, Use>>}
+
+def ux.h(n: List<&2, U32>) -> U32:
+  G.mix(G.hash.b(n, 0))
+
+def ux.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
+  G.bytes_eq(a, b)
+
+# a list's n is a bound on its length, never less, so that a split of a
+# short list needs no walk to know it short
+def ux.none() -> Ux:
+  UxL{0, Nil{}}
+
+def ux.or(m: Maybe<&2, List<&2, Use>>) -> List<&2, Use>:
+  match m:
+    case Some{us}:
+      us
+    case None{}:
+      Nil{}
+
+def ux.get(m: HM.HMap<List<&2, U32>, List<&2, Use>>, +name: List<&2, U32>) -> List<&2, Use>:
+  ux.or(HM.HMap.get(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name))
+
+def ux.put(m: HM.HMap<List<&2, U32>, List<&2, Use>>, +name: List<&2, U32>, us: List<&2, Use>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
+  HM.HMap.put(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name, us)
+
+def uname(+u: Use) -> List<&2, U32>:
+  match u:
+    case Use{n, +l, at, +d, bx}:
+      n
+
+# a use put first among its name's, in a trie
+def ux.addm(+u: Use, +m: HM.HMap<List<&2, U32>, List<&2, Use>>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
+  ux.put(m, uname(u), Con{u, ux.get(m, uname(u))})
+
+# a list's uses, oldest first, put in a trie
+def ux.trie(us: List<&2, Use>, +m: HM.HMap<List<&2, U32>, List<&2, Use>>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
+  match us:
+    case Nil{}:
+      m
+    case Con{+u, rest}:
+      ux.trie(rest, ux.addm(u, m))
+
+# a list, last first, as a trie and its count
+def ux.of.l(+us: List<&2, Use>) -> Ux:
+  UxT{U32.from_nat(List.length(&2, Use, us)), ux.trie(List.reverse(&2, Use, us), HM.HNil{})}
+
+# a use put first among its name's
+def ux.add(+u: Use, x: Ux) -> Ux:
+  match x:
+    case UxL{+c, us}:
+      UxL{(c + 1 : U32), Con{u, us}}
+    case UxT{+c, +m}:
+      UxT{(c + 1 : U32), ux.addm(u, m)}
+
+# uses in order put on, as a list's were pushed one by one (onto.u)
+def ux.adds(xs: List<&2, Use>, x: Ux) -> Ux:
+  match xs:
+    case Nil{}:
+      x
+    case Con{+u, rest}:
+      ux.adds(rest, ux.add(u, x))
+
+# whether a list holds more than k
+def ux.longer(k: Nat, us: List<&2, Use>) -> Bool:
+  match k:
+    case 0n:
+      match us:
+        case Nil{}:
+          False{}
+        case _:
+          True{}
+    case 1n+p:
+      match us:
+        case Nil{}:
+          False{}
+        case Con{u, rest}:
+          ux.longer(p, rest)
+
+# A binder's uses taken: from a list, its split as it was, the name's
+# uses and the others each in order; from a trie, the name's last first
+# and the trie without them
+type Ut is Data:
+  UtL{xs: List<&2, Use>, others: List<&2, Use>, +n: U32}
+  UtT{us: List<&2, Use>, rest: Ux}
+
+def ux.take.k(+b: List<&2, Use>, +m: HM.HMap<List<&2, U32>, List<&2, Use>>, +c: U32, +name: List<&2, U32>) -> Ut:
+  UtT{b, UxT{(c - U32.from_nat(List.length(&2, Use, b)) : U32), HM.HMap.del(~List<&2, U32>, ~List<&2, Use>, ~ux.h, ~ux.eq, m, name)}}
+
+def ux.take.t(x: Ux, +name: List<&2, U32>) -> Ut:
+  match x:
+    case UxT{+c, +m}:
+      ux.take.k(ux.get(m, name), m, c, name)
+    case UxL{+c, us}:
+      UtL{Nil{}, Nil{}, 0}
+
+def ux.take.l(sp: Sp, +c: U32) -> Ut:
+  match sp:
+    case Sp{xs, others}:
+      UtL{xs, others, c}
+
+def ux.take.c(+big: Bool, +c: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
+  match big:
+    case True{}:
+      ux.take.t(ux.of.l(us), name)
+    case False{}:
+      ux.take.l(split(List.reverse(&2, Use, us), name), c)
+
+# a list's length walked only where its bound passes the line
+def ux.take.b(+maybe: Bool, +c: U32, +us: List<&2, Use>, +name: List<&2, U32>) -> Ut:
+  match maybe:
+    case True{}:
+      ux.take.c(ux.longer(256n, us), c, us, name)
+    case False{}:
+      ux.take.c(False{}, c, us, name)
+
+def ux.take(x: Ux, +name: List<&2, U32>) -> Ut:
+  match x:
+    case UxL{+c, +us}:
+      ux.take.b(U32.is_gt(c, 256), c, us, name)
+    case UxT{+c, +m}:
+      ux.take.k(ux.get(m, name), m, c, name)
+
+# the trie's names and their uses
+type UxE is Data:
+  UxE{name: List<&2, U32>, us: List<&2, Use>}
+
+def ux.ents.b(es: List<&2, HM.Entry<List<&2, U32>, List<&2, Use>>>, acc: List<&2, UxE>) -> List<&2, UxE>:
+  match es:
+    case Nil{}:
+      acc
+    case Con{e, rest}:
+      match e:
+        case HM.Entry{k, v}:
+          Con{UxE{k, v}, ux.ents.b(rest, acc)}
+
+def ux.ents(m: HM.HMap<List<&2, U32>, List<&2, Use>>, acc: List<&2, UxE>) -> List<&2, UxE>:
+  match m:
+    case HM.HNil{}:
+      acc
+    case HM.HLeaf{+h, es}:
+      ux.ents.b(es, acc)
+    case HM.HBranch{lo, hi}:
+      ux.ents(lo, ux.ents(hi, acc))
+
+# newer names' uses put before older ones', one side's names into the
+# other's trie: the newer side's into the older where it is the smaller
+def ux.into.o(es: List<&2, UxE>, +m: HM.HMap<List<&2, U32>, List<&2, Use>>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
+  match es:
+    case Nil{}:
+      m
+    case Con{e, rest}:
+      match e:
+        case UxE{+name, b}:
+          ux.into.o(rest, ux.put(m, name, List.append(&2, Use, b, ux.get(m, name))))
+
+def ux.into.n(es: List<&2, UxE>, +m: HM.HMap<List<&2, U32>, List<&2, Use>>) -> HM.HMap<List<&2, U32>, List<&2, Use>>:
+  match es:
+    case Nil{}:
+      m
+    case Con{e, rest}:
+      match e:
+        case UxE{+name, b}:
+          ux.into.n(rest, ux.put(m, name, List.append(&2, Use, ux.get(m, name), b)))
+
+def ux.union.k(+newer_small: Bool, +cn: U32, mn: HM.HMap<List<&2, U32>, List<&2, Use>>, +co: U32, mo: HM.HMap<List<&2, U32>, List<&2, Use>>) -> Ux:
+  match newer_small:
+    case True{}:
+      UxT{(cn + co : U32), ux.into.o(ux.ents(mn, Nil{}), mo)}
+    case False{}:
+      UxT{(cn + co : U32), ux.into.n(ux.ents(mo, Nil{}), mn)}
+
+def ux.tr(x: Ux) -> Ux:
+  match x:
+    case UxL{+c, us}:
+      ux.of.l(us)
+    case UxT{+c, m}:
+      UxT{c, m}
+
+def ux.union.t(newer: Ux, older: Ux) -> Ux:
+  match newer:
+    case UxT{+cn, mn}:
+      match older:
+        case UxT{+co, mo}:
+          ux.union.k(U32.is_le(cn, co), cn, mn, co, mo)
+        case UxL{+c, us}:
+          UxT{cn, mn}
+    case UxL{+c, us}:
+      older
+
+# a trie's uses put on the saved ones, newer before older, both as tries
+def ux.union(newer: Ux, older: Ux) -> Ux:
+  ux.union.t(ux.tr(newer), ux.tr(older))
+
+# a list's uses, in order, pushed on the saved ones, as onto.u did, its
+# bound n added
+def ux.onto(others: List<&2, Use>, +n: U32, saved: Ux) -> Ux:
+  match saved:
+    case UxL{+c, s}:
+      UxL{(n + c : U32), onto.u(others, s)}
+    case UxT{+c, +m}:
+      ux.adds(others, UxT{c, m})
+
+# the uses in order, each name's first first, the names in the trie's order
+def ux.list.e(es: List<&2, UxE>) -> List<&2, Use>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, rest}:
+      match e:
+        case UxE{name, b}:
+          List.append(&2, Use, List.reverse(&2, Use, b), ux.list.e(rest))
+
+def ux.list(x: Ux) -> List<&2, Use>:
+  match x:
+    case UxL{+c, us}:
+      List.reverse(&2, Use, us)
+    case UxT{+c, m}:
+      ux.list.e(ux.ents(m, Nil{}))
+
+# the net being built: its nodes and links, each last first, the pending
+# uses by name, and the next node's number
 type B is Data:
-  B{ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: List<&2, Use>}
+  B{ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: Ux}
 
 # a piece lowered: the net built so far, and the piece's result
 type Lw is Data:
@@ -66,13 +330,6 @@ def onto.l(xs: List<&2, T.TLink>, acc: List<&2, T.TLink>) -> List<&2, T.TLink>:
       acc
     case Con{x, rest}:
       onto.l(rest, Con{x, acc})
-
-def onto.u(xs: List<&2, Use>, acc: List<&2, Use>) -> List<&2, Use>:
-  match xs:
-    case Nil{}:
-      acc
-    case Con{x, rest}:
-      onto.u(rest, Con{x, acc})
 
 def codes(bs: List<&2, U32>) -> List<&2, V.Val>:
   V.codes(bs)
@@ -102,10 +359,10 @@ def attach(port: T.TEnd, r: Root) -> At:
 # Applications
 # ============
 
-def app.at(a1: At, a2: At, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: List<&2, Use>) -> Lw:
+def app.at(a1: At, a2: At, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: Ux) -> Lw:
   match a1 a2:
     case At{l1, u1} At{l2, u2}:
-      LOk{B{Con{X.apl(depth), ns}, onto.l(l2, onto.l(l1, ls)), (k + 1 : U32), onto.u(u2, onto.u(u1, us))}, REnd{T.TE{k, 2}}}
+      LOk{B{Con{X.apl(depth), ns}, onto.l(l2, onto.l(l1, ls)), (k + 1 : U32), ux.adds(u2, ux.adds(u1, us))}, REnd{T.TE{k, 2}}}
 
 # f applied to x, both lowered, x after f: the application bind at the
 # depth, its principal on the function, its first auxiliary the argument,
@@ -329,32 +586,12 @@ def fuel(us: List<&2, Use>, acc: Nat) -> Nat:
 # Lambdas
 # =======
 
-# the uses of x, and the others
-type Sp is Data:
-  Sp{xs: List<&2, Use>, others: List<&2, Use>}
-
-def split.k(+hit: Bool, u: Use, r: Sp) -> Sp:
-  match hit r:
-    case True{} Sp{xs, others}:
-      Sp{Con{u, xs}, others}
-    case False{} Sp{xs, others}:
-      Sp{xs, Con{u, others}}
-
-def split(us: List<&2, Use>, +x: List<&2, U32>) -> Sp:
-  match us:
-    case Nil{}:
-      Sp{Nil{}, Nil{}}
-    case Con{u, rest}:
-      match u:
-        case Use{+n, +l, at, +d, bx}:
-          split.k(G.bytes_eq(n, x), Use{n, l, at, d, bx}, split(rest, x))
-
 def em_out(r: Fj) -> Em:
   match r:
     case Fj{em, jobs}:
       em
 
-def lam.fans(em: Em, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, out: List<&2, Use>) -> Lw:
+def lam.fans(em: Em, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, out: Ux) -> Lw:
   match em:
     case Em{ens, els, +size}:
       LOk{B{List.append(&2, T.TNode, ens, Con{X.fnl(depth), ns}), List.append(&2, T.TLink, List.reverse(&2, T.TLink, els), ls), size, out},
@@ -362,7 +599,7 @@ def lam.fans(em: Em, +depth: U32, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, 
 
 # the function at k: its variable's uses xs, if any, wired from its third
 # port; out the uses left pending, last first
-def lam.xs(xs: List<&2, Use>, out: List<&2, Use>, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
+def lam.xs(xs: List<&2, Use>, out: Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
   match xs:
     case Nil{}:
       LOk{B{Con{X.fndl(depth), ns}, ls, (k + 1 : U32), out}, REnd{T.TE{k, 0}}}
@@ -371,19 +608,32 @@ def lam.xs(xs: List<&2, Use>, out: List<&2, Use>, +depth: U32, +nb: Nat, ns: Lis
           [Job{T.TE{k, 2}, depth, compress(trie_of(Con{u, more}, nb, Trie{Nil{}, Nil{}}), depth)}]})),
         depth, ns, ls, k, out)
 
-def lam.sp(sp: Sp, saved: List<&2, Use>, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
+# the binder's uses in order, and the others put on the saved: one call
+# of lam.xs after, so that it stays folded in its one caller's segment
+# (spike/tools/sharing.py; two calls made it a segment of its own, every
+# lambda paying for it)
+def lam.sp.p(sp: Ut, saved: Ux) -> List<&2, Use> & Ux:
   match sp:
-    case Sp{xs, others}:
-      lam.xs(xs, onto.u(others, saved), depth, nb, ns, ls, k)
+    case UtL{xs, others, +n}:
+      (xs, ux.onto(others, n, saved))
+    case UtT{xs, rest}:
+      (List.reverse(&2, Use, xs), ux.union(rest, saved))
+
+def lam.sp.k(r: List<&2, Use> & Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
+  (xs, out) = r
+  lam.xs(xs, out, depth, nb, ns, ls, k)
+
+def lam.sp(sp: Ut, saved: Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
+  lam.sp.k(lam.sp.p(sp, saved), depth, nb, ns, ls, k)
 
 # the body's uses, its result's among them, in order, split into x's and
 # the others; saved, the uses pending before the body, last first
-def lam.at(a: At, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: List<&2, Use>, saved: List<&2, Use>, +depth: U32, +nb: Nat, x: List<&2, U32>) -> Lw:
+def lam.at(a: At, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32, us: Ux, saved: Ux, +depth: U32, +nb: Nat, +x: List<&2, U32>) -> Lw:
   match a:
     case At{al, au}:
-      lam.sp(split(List.reverse(&2, Use, onto.u(au, us)), x), saved, depth, nb, ns, onto.l(al, ls), k)
+      lam.sp(ux.take(ux.adds(au, us), x), saved, depth, nb, ns, onto.l(al, ls), k)
 
-def lam.f(r: Lw, saved: List<&2, Use>, +depth: U32, +nb: Nat, x: List<&2, U32>) -> Lw:
+def lam.f(r: Lw, saved: Ux, +depth: U32, +nb: Nat, +x: List<&2, U32>) -> Lw:
   match r:
     case LOk{b, br}:
       match b:
@@ -396,7 +646,7 @@ def lam.f(r: Lw, saved: List<&2, Use>, +depth: U32, +nb: Nat, x: List<&2, U32>) 
 def lam.go(b: B, more: B -> Lw, +depth: U32, +nb: Nat, x: List<&2, U32>) -> Lw:
   match b:
     case B{ns, ls, +k, us}:
-      lam.f(more(B{ns, ls, k, Nil{}}), us, depth, nb, x)
+      lam.f(more(B{ns, ls, k, ux.none()}), us, depth, nb, x)
 
 # Lists of literals
 # =================
@@ -584,10 +834,10 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +pos: List<&2, U32>, +boxes: List<&
 def finish(b: B, r: Root) -> Sub:
   match b:
     case B{ns, ls, +k, us}:
-      Sub{List.reverse(&2, T.TNode, ns), List.reverse(&2, T.TLink, ls), k, r, List.reverse(&2, Use, us)}
+      Sub{List.reverse(&2, T.TNode, ns), List.reverse(&2, T.TLink, ls), k, r, ux.list(us)}
 
 def start() -> B:
-  B{Nil{}, Nil{}, 0, Nil{}}
+  B{Nil{}, Nil{}, 0, ux.none()}
 
 # The whole expression
 # ====================
@@ -603,12 +853,49 @@ type Top is Data:
 def pending(n: List<&2, U32>, +l: U32) -> Top:
   TErr{G.Diag{l, "`" ++ G.str(n) ++ "` is not defined"}}
 
+# a use's place in the source: its line, then the port it waits at
+def u.line(+u: Use) -> U32:
+  match u:
+    case Use{n, +l, at, +d, bx}:
+      l
+
+def u.port(+u: Use) -> U32:
+  match u:
+    case Use{n, +l, at, +d, bx}:
+      match at:
+        case T.TE{+node, +port}:
+          ((node << 2n : U32) + port : U32)
+        case _:
+          0
+
+def u.before(+a: Use, +b: Use) -> Bool:
+  U32.is_lt(u.line(a), u.line(b)) || (U32.is_eq(u.line(a), u.line(b)) && U32.is_lt(u.port(a), u.port(b)))
+
+def u.pick(+first: Bool, +a: Use, +b: Use) -> Use:
+  match first:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# the earliest of the uses: the pending uses come by name, not in source
+# order (Ux), and the name reported is the one met first
+def u.first(us: List<&2, Use>, +best: Use) -> Use:
+  match us:
+    case Nil{}:
+      best
+    case Con{+u, rest}:
+      u.first(rest, u.pick(u.before(u, best), u, best))
+
+def top.p(+u: Use) -> Top:
+  match u:
+    case Use{n, +l, at, +d, bx}:
+      pending(n, l)
+
 def top.e(us: List<&2, Use>, t: T.Tpl) -> Top:
   match us:
-    case Con{u, rest}:
-      match u:
-        case Use{n, +l, at, +d, bx}:
-          pending(n, l)
+    case Con{+u, rest}:
+      top.p(u.first(rest, u))
     case Nil{}:
       TOk{t}
 
@@ -844,12 +1131,41 @@ def res(us: List<&2, Use>, +gm: Gm, r: Rs) -> Rs:
         case Use{+n, +l, at, +d, bx}:
           res(rest, gm, res.k(gm.ref(gm, n), at, n, l, gm, r))
 
-def tg.done(r: Rs, nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, e: T.TEnd) -> Top:
+# the earliest use naming no function: the uses come by name (Ux), and
+# the name reported is the one met first
+def unres.f(+none: Bool, +u: Use, +best: Maybe<&2, Use>) -> Maybe<&2, Use>:
+  match none:
+    case True{}:
+      match best:
+        case Some{+b}:
+          Some{u.pick(u.before(u, b), u, b)}
+        case None{}:
+          Some{u}
+    case False{}:
+      best
+
+def unres.first(us: List<&2, Use>, +gm: Gm, +best: Maybe<&2, Use>) -> Maybe<&2, Use>:
+  match us:
+    case Nil{}:
+      best
+    case Con{+u, rest}:
+      unres.first(rest, gm, unres.f(Maybe.is_none(&2, Ref, gm.ref(gm, uname(u))), u, best))
+
+def unres.d(m: Maybe<&2, Use>, +gm: Gm, d: G.Diag) -> G.Diag:
+  match m:
+    case Some{u}:
+      match u:
+        case Use{+n, +l, at, +dd, bx}:
+          unres(gm.val(gm, n), n, l)
+    case None{}:
+      d
+
+def tg.done(r: Rs, nodes: List<&2, T.TNode>, links: List<&2, T.TLink>, e: T.TEnd, us: List<&2, Use>, +gm: Gm) -> Top:
   match r:
     case ROk{leaves, ls, +size}:
       TOk{T.Tpl{List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, leaves)), List.append(&2, T.TLink, links, ls), e, size}}
     case RErr{d}:
-      TErr{d}
+      TErr{unres.d(unres.first(us, gm, None{}), gm, d)}
 
 # a net that is a name alone: a leaf, if a function's
 def tg.var(m: Maybe<&2, Ref>, +n: List<&2, U32>, +l: U32, +gm: Gm) -> Top:
@@ -861,10 +1177,10 @@ def tg.var(m: Maybe<&2, Ref>, +n: List<&2, U32>, +l: U32, +gm: Gm) -> Top:
 
 def tg.s(s: Sub, +gm: Gm) -> Top:
   match s:
-    case Sub{nodes, links, +size, root, uses}:
+    case Sub{nodes, links, +size, root, +uses}:
       match root:
         case REnd{e}:
-          tg.done(res(uses, gm, ROk{Nil{}, Nil{}, size}), nodes, links, e)
+          tg.done(res(uses, gm, ROk{Nil{}, Nil{}, size}), nodes, links, e, uses, gm)
         case RVar{+l, +n, +d, bx}:
           tg.var(gm.ref(gm, n), n, l, gm)
 
