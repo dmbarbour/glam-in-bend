@@ -116,9 +116,21 @@ def khash.go(f: Nat, todo: List<&2, Val>, +acc: U32) -> U32:
             case _:
               khash.go(p, rest, kstep(acc, 89))
 
-# a key's hash; and the forms the trie's templates take
+# a key's hash; and the forms the trie's templates take. A number, unit
+# and a dict at once, a dict by its leaves (an atom's one), as the work
+# list would give them; a list by the work list
 def khash(+v: Val) -> U32:
-  khash.go(1048576n, [v], 0)
+  match v:
+    case VNum{+n}:
+      kstep(0, n)
+    case VDict{m}:
+      kstep(0, (2654435761 + dleaves(m, 0) : U32))
+    case VUnit{}:
+      kstep(0, 97)
+    case VList{xs}:
+      khash.go(1048576n, [VList{xs}], 0)
+    case _:
+      kstep(0, 89)
 
 def khash.t(v: Val) -> U32:
   khash(v)
@@ -501,8 +513,24 @@ def atom_eq.m(ma: Maybe<&2, List<&2, Val>>, mb: Maybe<&2, List<&2, Val>>) -> Boo
           False{}
 
 # two plain dicts alike: empty, or atoms of one text key each
-def atom_eq(es: HM.HMap<Val, Val>, fs: HM.HMap<Val, Val>) -> Bool:
-  atom_eq.m(atom_text(es), atom_text(fs))
+# an atom's hash, its leaf's
+def leafh(+m: HM.HMap<Val, Val>) -> U32:
+  match m:
+    case HM.HLeaf{+h, bs}:
+      h
+    case _:
+      0
+
+def atom_eq.h(+same: Bool, es: HM.HMap<Val, Val>, fs: HM.HMap<Val, Val>) -> Bool:
+  match same:
+    case True{}:
+      atom_eq.m(atom_text(es), atom_text(fs))
+    case False{}:
+      False{}
+
+# two atoms alike: unlike at once where their hashes differ, else by name
+def atom_eq(+es: HM.HMap<Val, Val>, +fs: HM.HMap<Val, Val>) -> Bool:
+  atom_eq.h(U32.is_eq(leafh(es), leafh(fs)), es, fs)
 
 # two plain values alike (plain), compared at once, as veq's work list
 # compares them (the Cells plan's cells-lazy-data.cheap.lookup: a key's
@@ -591,8 +619,33 @@ def dfind.k(+hit: Bool, v: Val, r: Maybe<&2, Val>) -> Maybe<&2, Val>:
 
 # the value at a key, or none: the rest searched whatever the head (eager,
 # as Bend is), so that no lambda enters a proof
+# A read: a dict that is one leaf (a tag's, an atom's, a tagged union's,
+# the commonest) by its leaf's hash and bucket at once, any other by the
+# trie's descent (the Cells plan's cells-lazy-data.cheap.superlinear.dict.one)
+def dfind.b(bs: List<&2, HM.Entry<Val, Val>>, +key: Val) -> Maybe<&2, Val>:
+  match bs:
+    case Nil{}:
+      None{}
+    case Con{e, rest}:
+      match e:
+        case HM.Entry{k, v}:
+          dfind.k(veq(k, key), v, dfind.b(rest, key))
+
+def dfind.l(+hit: Bool, bs: List<&2, HM.Entry<Val, Val>>, +key: Val) -> Maybe<&2, Val>:
+  match hit:
+    case True{}:
+      dfind.b(bs, key)
+    case False{}:
+      None{}
+
 def dfind.m(es: HM.HMap<Val, Val>, +key: Val) -> Maybe<&2, Val>:
-  HM.HMap.get(~Val, ~Val, ~khash.t, ~keq.t, es, key)
+  match es:
+    case HM.HLeaf{+h, bs}:
+      dfind.l(U32.is_eq(h, khash(key)), bs, key)
+    case HM.HNil{}:
+      None{}
+    case HM.HBranch{lo, hi}:
+      HM.HMap.get(~Val, ~Val, ~khash.t, ~keq.t, HM.HBranch{lo, hi}, key)
 
 def dfind.top(m: Maybe<&2, Val>, +key: Val) -> Val:
   match m:
