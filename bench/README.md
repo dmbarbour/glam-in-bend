@@ -26,7 +26,9 @@ Two scripts drive glam on families of sources (`bench/glam/`):
   results/hunt/ at N, 2N and 4N, counted by scripts/count.sh, and fitted
   to a + b·n^k; k past about 1.3 marks a cost growing faster than its
   shape. `--store` records the counts in the analysis store
-  (`cells-lazy-data.cheap.superlinear.hunt`).
+  (`cells-lazy-data.cheap.superlinear.hunt`); `--ref GLAM0` runs every
+  source by a reference build too and fails a family whose stdout,
+  stderr or exit differs from it.
 - `glam/stages.py STAGES FAMILY N1,N2,N3 [STAGE,...]`: a family's sources
   taken through bend/stages.bend's stages one at a time, each stage's
   cost fitted alike, so that a superlinear family's growth is placed in
