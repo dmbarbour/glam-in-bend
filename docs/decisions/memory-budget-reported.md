@@ -29,6 +29,9 @@ more robust solution."
   over when it is built.
 - No net's size is limited below the budget for the host's sake. A
   contrived case that breaks a limit of Bend's first, a value's 2^24
-  copies piled up by a divergence, may still end in Bend's fail-stop: no
-  output is produced, and guarding it at a cost to every run is not
-  wanted.
+  copies piled up by a divergence, may still end in Bend's fail-stop. It
+  stays an implementation bug, its fix weighed against its cost (the
+  maintainer, 2026-12-18: "fixing the bug is expensive, the risk seems
+  low, and the 'fix' is still effectively to crash, just with a nicer
+  diagnostic message. Is that a worthy tradeoff? Probably not. But if the
+  fix were cheap, it'd be a different story"); AGENTS.md, Working Rules.
