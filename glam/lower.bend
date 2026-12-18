@@ -468,6 +468,195 @@ def trie_of(us: List<&2, Use>, +nb: Nat, t: Trie) -> Trie:
         case Use{n, +l, at, +d, bx}:
           trie_of(rest, nb, insert(rel_of(bx, Nat.sub(U32.to_nat(d), nb)), t, at))
 
+# The uses' trie in one pass (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt.boxes.many): the uses come in
+# the order the lowering meets them, each box's contents met in one
+# stretch, so that the trie is built as a walk: the frames open from the
+# binder to the last use, closed back to the deepest box the next use
+# shares with it, then opened for its new boxes, the use put in the last.
+# A use n boxes deep thus costs the boxes it does not share with the one
+# before, where inserting each along its whole path from the binder cost
+# one name read n times down a chain of boxes n^2. The same trie as
+# trie_of's: a point's uses and kids in the order met. A box's name
+# begins with the net's size when it opened (app.f), so that a box met
+# again after its frame closed, or out of order, shows as a new kid no
+# newer than the last: then the uses are inserted one by one as before.
+type Sf is Data:
+  Sf{box: List<&2, U32>, us: List<&2, T.TEnd>, ks: List<&2, Kid>}
+
+type Sw is Data:
+  Sw{sp: List<&2, Sf>, cur: List<&2, List<&2, U32>>, +lp: Nat, +ok: Bool}
+
+# the innermost frame closed into its parent's kids
+def sw.close(sp: List<&2, Sf>) -> List<&2, Sf>:
+  match sp:
+    case Con{f, rest}:
+      match f:
+        case Sf{b, us, ks}:
+          match rest:
+            case Con{p, more}:
+              match p:
+                case Sf{pb, pus, pks}:
+                  Con{Sf{pb, pus, Con{Kid{b, Trie{List.reverse(&2, T.TEnd, us), List.reverse(&2, Kid, ks)}}, pks}}, more}
+            case Nil{}:
+              Con{Sf{b, us, ks}, Nil{}}
+    case Nil{}:
+      Nil{}
+
+def sw.closes(n: Nat, sp: List<&2, Sf>) -> List<&2, Sf>:
+  match n:
+    case 0n:
+      sp
+    case 1n+p:
+      sw.closes(p, sw.close(sp))
+
+def sw.heads(a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Bool:
+  match a:
+    case Con{x, r}:
+      match b:
+        case Con{y, s}:
+          G.bytes_eq(x, y)
+        case Nil{}:
+          False{}
+    case Nil{}:
+      False{}
+
+# the depth of the deepest box two uses share, a and b their boxes from
+# depth f up, innermost first, same whether their innermost agree
+def sw.com(f: Nat, +same: Bool, a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Nat:
+  match f:
+    case 0n:
+      0n
+    case 1n+g:
+      match same:
+        case True{}:
+          1n+g
+        case False{}:
+          match a b:
+            case Con{x, +ra} Con{y, +rb}:
+              sw.com(g, sw.heads(ra, rb), ra, rb)
+            case _ _:
+              0n
+
+def sw.min(+a: Nat, +b: Nat) -> Nat:
+  Nat.sub(a, Nat.sub(a, b))
+
+def sw.push(bs: List<&2, List<&2, U32>>, sp: List<&2, Sf>) -> List<&2, Sf>:
+  match bs:
+    case Nil{}:
+      sp
+    case Con{b, rest}:
+      sw.push(rest, Con{Sf{b, Nil{}, Nil{}}, sp})
+
+def sw.k0(b: List<&2, U32>) -> U32:
+  match b:
+    case Con{+k, rest}:
+      k
+    case Nil{}:
+      0
+
+# whether the first new box, b, is newer than the frame's last kid
+def sw.newer(+b: List<&2, U32>, +sp: List<&2, Sf>) -> Bool:
+  match sp:
+    case Con{f, rest}:
+      match f:
+        case Sf{pb, pus, pks}:
+          match pks:
+            case Con{kid, more}:
+              match kid:
+                case Kid{kb, kt}:
+                  U32.is_gt(sw.k0(b), sw.k0(kb))
+            case Nil{}:
+              True{}
+    case Nil{}:
+      True{}
+
+def sw.fresh(+news: List<&2, List<&2, U32>>, +sp: List<&2, Sf>) -> Bool:
+  match news:
+    case Con{+b, rest}:
+      sw.newer(b, sp)
+    case Nil{}:
+      True{}
+
+def sw.use(sp: List<&2, Sf>, at: T.TEnd) -> List<&2, Sf>:
+  match sp:
+    case Con{f, rest}:
+      match f:
+        case Sf{b, us, ks}:
+          Con{Sf{b, Con{at, us}, ks}, rest}
+    case Nil{}:
+      Nil{}
+
+# a use put: the frames closed to the box it shares with the last, its
+# new boxes opened outermost first, it put in the innermost
+def sw.at(+c: Nat, +lc: Nat, +bx: List<&2, List<&2, U32>>, at: T.TEnd, s: Sw) -> Sw:
+  match s:
+    case Sw{sp, cur, +lp, +ok}:
+      +sp1 = sw.closes(Nat.sub(lp, c), sp)
+      +news = List.reverse(&2, List<&2, U32>, List.take(&2, List<&2, U32>, bx, Nat.sub(lc, c)))
+      Sw{sw.use(sw.push(news, sp1), at), bx, lc, ok && sw.fresh(news, sp1)}
+
+def sw.step(u: Use, +depth: U32, s: Sw) -> Sw:
+  match u s:
+    case Use{n, +l, at, +d, +bx} Sw{sp, +cur, +lp, +ok}:
+      +lc = Nat.sub(U32.to_nat(d), U32.to_nat(depth))
+      +a = List.drop(&2, List<&2, U32>, cur, Nat.sub(lp, lc))
+      +b = List.drop(&2, List<&2, U32>, bx, Nat.sub(lc, lp))
+      sw.at(sw.com(sw.min(lp, lc), sw.heads(a, b), a, b), lc, bx, at, Sw{sp, cur, lp, ok})
+
+def sw.all(us: List<&2, Use>, +depth: U32, s: Sw) -> Sw:
+  match us:
+    case Nil{}:
+      s
+    case Con{u, rest}:
+      sw.all(rest, depth, sw.step(u, depth, s))
+
+def sw.root(sp: List<&2, Sf>) -> Trie:
+  match sp:
+    case Con{f, rest}:
+      match f:
+        case Sf{b, us, ks}:
+          Trie{List.reverse(&2, T.TEnd, us), List.reverse(&2, Kid, ks)}
+    case Nil{}:
+      Trie{Nil{}, Nil{}}
+
+def sw.fin(s: Sw, +us: List<&2, Use>, +nb: Nat) -> Trie:
+  match s:
+    case Sw{sp, cur, +lp, +ok}:
+      match ok:
+        case True{}:
+          sw.root(sw.closes(lp, sp))
+        case False{}:
+          trie_of(us, nb, Trie{Nil{}, Nil{}})
+
+# the uses' trie from a binder at depth, nb its boxes
+def sw.trie(+us: List<&2, Use>, +depth: U32, +nb: Nat) -> Trie:
+  sw.fin(sw.all(us, depth, Sw{[Sf{Nil{}, Nil{}, Nil{}}], Nil{}, 0n, True{}}), us, nb)
+
+# the boxes the uses' paths would walk inserted one by one, counted from
+# their depths
+def sw.sum(us: List<&2, Use>, +depth: U32, acc: Nat) -> Nat:
+  match us:
+    case Nil{}:
+      acc
+    case Con{u, rest}:
+      match u:
+        case Use{n, +l, at, +d, bx}:
+          sw.sum(rest, depth, Nat.add(acc, Nat.sub(U32.to_nat(d), U32.to_nat(depth))))
+
+def sw.pick(+deep: Bool, +us: List<&2, Use>, +depth: U32, +nb: Nat) -> Trie:
+  match deep:
+    case True{}:
+      sw.trie(us, depth, nb)
+    case False{}:
+      trie_of(us, nb, Trie{Nil{}, Nil{}})
+
+# the walk where inserting would walk more than 64 boxes in all; below
+# that the inserts, cheaper for a few shallow uses (the walk's frames
+# cost 24 of 91 hello samples up to 1.44%)
+def sw.of(+us: List<&2, Use>, +depth: U32, +nb: Nat) -> Trie:
+  sw.pick(Nat.is_gt(sw.sum(us, depth, 0n), 64n), us, depth, nb)
+
 # where an edge goes: a use at a depth, or a fan of a trie's point
 type Tgt is Data:
   TgUse{at: T.TEnd, +depth: U32}
@@ -644,7 +833,7 @@ def lam.em(+more: List<&2, Use>, +u: Use, +nb: Nat, +depth: U32, +k: U32) -> Em:
           em_out(emit(2n, Fj{Em{Nil{}, Nil{}, (k + 1 : U32)}, [Job{T.TE{k, 2}, depth, TgUse{at, d}}]}))
     case _:
       em_out(emit(fuel(Con{u, more}, 0n), Fj{Em{Nil{}, Nil{}, (k + 1 : U32)},
-          [Job{T.TE{k, 2}, depth, compress(trie_of(Con{u, more}, nb, Trie{Nil{}, Nil{}}), depth)}]}))
+          [Job{T.TE{k, 2}, depth, compress(sw.of(Con{u, more}, depth, nb), depth)}]}))
 
 def lam.xs(xs: List<&2, Use>, out: Ux, +depth: U32, +nb: Nat, ns: List<&2, T.TNode>, ls: List<&2, T.TLink>, +k: U32) -> Lw:
   match xs:
