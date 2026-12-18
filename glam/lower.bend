@@ -1068,10 +1068,98 @@ def ap.down(+ap: U32) -> U32:
     case _:
       ap.dn(U32.is_eq(ap, not_once()), ap)
 
+# A strict builtin's operand taken at once (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.call.recipes.strict;
+# docs/reviews/Inlining_2026-12-18.md F7): an argument of a builtin or a
+# field's reader, which stays where it stands (glam/values.bend), is
+# reduced when its builtin meets it, so that where the builtin's
+# application is taken at once, so is the operand: a complete call there
+# is written as its recipe, as a spine's head is, not gathered by the
+# apply builtin to be spliced at once where its marker meets the
+# builtin. Not the tag's payload, a dict member's, which is lazy
+# (dict-members-lazy), nor an argument past the builtin's need, which its
+# result takes as a function value does.
+
+# A spine's head read once (the nested applications lowered as before,
+# each passing the next its argument's index): its code, the head's kind
+# (1 a builtin, 2 a field's reader, 0 any other) times 2^24, its op times
+# 2^16, its need below (at most 65535); none_known() where an application
+# is no spine's inner one and reads it.
+def none_known() -> U32:
+  4294967295
+
+def hd.code(+kind: U32, +op: U32, +need: U32) -> U32:
+  (((kind * 16777216 : U32) + (op * 65536 : U32) : U32) + U32.min(need, 65535) : U32)
+
+# whether argument n of a spine headed by code c is a strict builtin's
+# operand: a builtin's or a field reader's argument within its need, not
+# the tag's payload nor the apply builtin's
+def st.op(+op: U32, +need: U32, +n: U32) -> Bool:
+  U32.is_lt(n, need) && Bool.not(U32.is_eq(op, 7) && U32.is_eq(n, 1)) && U32.is_ne(op, 8)
+
+def st.code(+c: U32, +n: U32) -> Bool:
+  U32.is_ne((c / 16777216 : U32), 0) && st.op(((c / 65536 : U32) % 256 : U32), (c % 65536 : U32), n)
+
+# the head's code of the spine e, and the arguments applied to its head;
+# each read where an application is no spine's inner one, on a copy of
+# its function read before the function is lowered, so that the lowering
+# matches what it alone holds
+def spn.wc(e: G.Expr) -> U32:
+  match e:
+    case G.EApp{+l, f, x}:
+      spn.wc(f)
+    case G.EBuiltin{+op, +need}:
+      hd.code(1, op, need)
+    case G.EField{+l, k}:
+      hd.code(2, 5, 1)
+    case _:
+      0
+
+def spn.wn(e: G.Expr, +n: U32) -> U32:
+  match e:
+    case G.EApp{+l, f, x}:
+      spn.wn(f, (n + 1 : U32))
+    case _:
+      n
+
+def spn.c(+known: Bool, f: G.Expr, +c: U32) -> U32:
+  match known:
+    case True{}:
+      c
+    case False{}:
+      spn.wc(f)
+
+def spn.n(+known: Bool, f: G.Expr, +i: U32) -> U32:
+  match known:
+    case True{}:
+      i
+    case False{}:
+      spn.wn(f, 0)
+
+def is_app(e: G.Expr) -> Bool:
+  match e:
+    case G.EApp{+l, f, x}:
+      True{}
+    case _:
+      False{}
+
+def ap.at(+once: Bool) -> U32:
+  match once:
+    case True{}:
+      0
+    case False{}:
+      not_once()
+
+# an argument's count: taken at once where it is a call and a strict
+# builtin's operand, the spine taken at once; else none, as every other
+# argument
+def ap.arg(+strict: Bool, +call: Bool, +ap: U32) -> U32:
+  ap.at(strict && call && U32.is_ne(ap, not_once()))
+
 # an expression lowered at a depth within boxes (innermost first), ap the
 # applications above it in a spine taken at once, into the net built so
 # far; the line its diagnostics name where it has none
-def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +ap: U32, b: B) -> Lw:
+def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +ap: U32, b: B, +sc: U32, +si: U32) -> Lw:
   match e:
     case G.EText{s}:
       data(V.VList{codes(s)}, b)
@@ -1095,11 +1183,15 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +a
       data(V.VFun{5, 1, [atom(k)]}, b)
     case G.EName{+l, path}:
       name(l, path, depth, boxes, ap, b)
-    case G.EApp{+l, f, x}:
-      app.f(expr(f, l, depth, boxes, ap.up(ap), b), depth,
-        bx => bn => expr(x, l, (depth + 1 : U32), Con{bn, boxes}, not_once(), bx))
+    case G.EApp{+l, +f, +x}:
+      +kn = U32.is_ne(sc, none_known())
+      +c = spn.c(kn, f, sc)
+      +i = spn.n(kn, f, si)
+      +xa = ap.arg(st.code(c, i), is_app(x), ap)
+      app.f(expr(f, l, depth, boxes, ap.up(ap), b, c, (i - 1 : U32)), depth,
+        bx => bn => expr(x, l, (depth + 1 : U32), Con{bn, boxes}, xa, bx, none_known(), 0))
     case G.ELam{+l, n, body}:
-      lam.go(b, bb => expr(body, l, depth, boxes, ap.down(ap), bb), depth, U32.to_nat(depth), n)
+      lam.go(b, bb => expr(body, l, depth, boxes, ap.down(ap), bb, none_known(), 0), depth, U32.to_nat(depth), n)
     case _:
       LErr{G.Diag{line, "this form is not lowered yet"}}
 
@@ -1190,7 +1282,7 @@ def top.w(w: Lw) -> Top:
 
 # a desugared expression to its net
 def top(e: G.Expr, +line: U32) -> Top:
-  top.w(expr(e, line, 0, Nil{}, 0, start()))
+  top.w(expr(e, line, 0, Nil{}, 0, start(), none_known(), 0))
 
 # Templates and their leaves
 # ==========================
@@ -1475,4 +1567,4 @@ def tg.w(w: Lw, +gm: Gm) -> Top:
 # leaf holding its handle; a value definition's name reported as needing
 # cells; gm the module's names (gm.of)
 def top_g(e: G.Expr, +line: U32, +gm: Gm) -> Top:
-  tg.w(expr(e, line, 0, Nil{}, 0, start()), gm)
+  tg.w(expr(e, line, 0, Nil{}, 0, start(), none_known(), 0), gm)
