@@ -369,6 +369,9 @@ where the shared lazy state that Bend cannot hold goes.
 - [`diagnostic-wording-ours`](decisions/diagnostic-wording-ours.md):
   messages are worded for use and improved at will, the samples'
   `.expect` substrings changing with them.
+- [`diagnostics-are-reflection`](decisions/diagnostics-are-reflection.md):
+  a diagnostic's content, the names and definitions it cites included, is
+  reflection: implementation- and version-specific, not a stable API.
 
 ## Reflection
 

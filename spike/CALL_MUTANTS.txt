@@ -7,15 +7,15 @@ instance holds a heap: 2313 is an operator of field apply_fld (kind 9,
 field 9); 2569 one of field more_fld (kind 9, field 10); 9 a strict
 operator (kind 9, field 0); 2 an application; 2821 a handle (data of
 form 0, field 11, handle_fld); 2053 a call's marker (data, field 8); 3 a
-plain copy; 10 a lift; 40 a place that is not the interface (28).
+plain copy; 12 and 13 linear copies; 10 a lift; 40 a place that is not the interface (28).
 
 === apply_forces call_args_unforced
 no operator classed a call's, so that an operator taking a call's last
 value forces a handle it meets and the call turns strict
 --- kprim.bend
-  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), passes(rk(ha)), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 +++
-  nk.k(U32.is_eq(rk(ha), 99) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+  nk.k(U32.is_eq(rk(ha), 99) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), passes(rk(ha)), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 >>> witness call_args_unforced
 ha = 2313
 hb = 2821
@@ -180,3 +180,28 @@ hb = 2821
 >>> witness operators_force_handles
 ha = 9
 hb = 2821
+
+=== linear_stops left_copies_pass right_copies_pass
+a linear copy stopping at a call's marker as a full copy does, so that
+the core makes a cell of a call nothing shares
+--- kprim.bend
+  U32.is_eq(k, 10) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
++++
+  U32.is_eq(k, 10)
+>>> witness left_copies_pass
+ha = 12
+hb = 2053
+>>> witness right_copies_pass
+ha = 13
+hb = 2053
+
+=== copies_pass copies_stop_at_calls
+a full copy passing a call's marker as a linear one does, so that each
+copy runs the call
+--- kprim.bend
+  U32.is_eq(k, 10) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
++++
+  U32.is_eq(k, 10) || U32.is_eq(k, 3) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
+>>> witness copies_stop_at_calls
+ha = 3
+hb = 2053

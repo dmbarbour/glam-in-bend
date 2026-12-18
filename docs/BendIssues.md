@@ -542,7 +542,13 @@ since 2026-12-11.
   workload 8.7% and the tails family 7.5%; reading the size first, so
   that the splice took the template with one reference, removed it, the
   output and every count alike (store run 394,
-  `cells-freeze.templates.apply.cheap.order`).
+  `cells-freeze.templates.apply.cheap.order`). Again 2026-12-18
+  (`cells-freeze.templates.apply.thunk.switch.perf.call.recipes.strict`):
+  the lowering reading a spine's head from a copy of an application's
+  function inside the continuation run after that function's lowering
+  made the lowering walk a shared expression tree, every hello sample 1%
+  to 3% dearer; the head read first, the copy dropped before the
+  lowering starts, none dearer.
 - **Workaround:** take a value's cheap reads first, in a `let` before
   the walk, so that the walk takes it last and alone; where a value must
   be shared, prefer that its consumers read it shallowly.

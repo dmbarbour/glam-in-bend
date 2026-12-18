@@ -1035,8 +1035,8 @@ def entry_fld(+op: U32, +need: U32) -> U32:
 # What meets a value, for the need test: a call's operator taking its
 # last value, collecting it unforced, a call's marker among them; one
 # short of more, collecting a handle unforced and stopping at a marker; a
-# lift, passing data; a copy; an application or a strict operator, which
-# take a value at once; any other. A class of headers as a datatype, so
+# lift or a linear copy, passing data; a copy; an application or a strict
+# operator, which take a value at once; any other. A class of headers as a datatype, so
 # that a law on the test costs a computation once the meeting node's
 # premises are rewritten in (docs/Proving.md, "A class of values is a
 # datatype").
@@ -1050,6 +1050,15 @@ type Nk is Data:
 
 def is_copy(+k: U32) -> Bool:
   U32.is_eq(k, 3) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
+
+# a node passing data, a call's marker too: a lift, or a linear copy
+# (kinds 12 and 13), a copy one of whose sides an eraser met, which keeps
+# the other (spike/rules.bend's erasure), so that nothing shares a call
+# it passes and a cell would buy nothing (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.call.linear;
+# linearity-a-cost-goal)
+def passes(+k: U32) -> Bool:
+  U32.is_eq(k, 10) || U32.is_eq(k, 12) || U32.is_eq(k, 13)
 
 def nk.k(+call: Bool, +more: Bool, +lift: Bool, +copy: Bool, +force: Bool) -> Nk:
   match call more lift copy force:
@@ -1067,7 +1076,7 @@ def nk.k(+call: Bool, +more: Bool, +lift: Bool, +copy: Bool, +force: Bool) -> Nk
       NkOther{}
 
 def nk(+ha: U32) -> Nk:
-  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), passes(rk(ha)), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 
 def table_data(+hb: U32) -> Bool:
   U32.is_eq(rk(hb), 5) && U32.is_eq(form(hb), 0)
@@ -1093,13 +1102,14 @@ def need_at.k(k: Nk, +hb: U32) -> Bool:
 # or make a cell (the Cells plan's cells-freeze.templates.apply.thunk.stop,
 # .splice), each known by its entry's field, any other datum in the table
 # taken at once, its entry unread (.perf.call.handle; CALL_LAWS.bend's
-# applications_force_handles, operators_force_handles); a copy, a call's
-# operator short of more values, or any other node meeting a call's
+# applications_force_handles, operators_force_handles); a full copy, a
+# call's operator short of more values, or any other node meeting a call's
 # marker, which the core makes a cell, shared by the copies (.linear.last).
 # A call's operator taking its last value collects every value unforced,
-# a handle or a call's marker alike, and a lift passes data, a marker too
-# (.thunk.exempt, .linear; CALL_LAWS.bend's call_args_unforced,
-# more_stops_at_calls, lifts_pass, copies_stop_at_calls).
+# a handle or a call's marker alike, and a lift or a linear copy passes
+# data, a marker too (.thunk.exempt, .linear, .perf.call.linear;
+# CALL_LAWS.bend's call_args_unforced, more_stops_at_calls, lifts_pass,
+# left_copies_pass, right_copies_pass, copies_stop_at_calls).
 def need_at(+ha: U32, +hb: U32) -> Bool:
   need_at.k(nk(ha), hb)
 
