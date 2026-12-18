@@ -13,7 +13,13 @@ budget (the Cells plan's `cells-freeze.templates.apply.copylimit`).
 
 **Decision.** The maintainer (2026-12-18): "A memory budget is
 acceptable for now, perhaps offering an initial configuration by
-environment var."
+environment var." And, on a cap of one net's values proposed beside it
+to keep a value's copies within Bend's count: "I think we must not limit
+net sizes much for this role", then, on the crashes such a cap or
+copying a template's constants at each splice would have kept off: "I
+don't feel that we need to overly concern with contrived bad cases that
+crash (no bad output is produced). Though I hope Bend eventually has a
+more robust solution."
 
 **Consequences.**
 - An assembly whose evaluation exceeds its memory budget fails with a
@@ -21,6 +27,8 @@ environment var."
 - Until configuration exists, the budget is set by an environment
   variable, with a default; configuration's resource tuning takes it
   over when it is built.
-- A bound the host's own limits need below the budget (one net's values,
-  each a copy Bend counts) is the implementation's to keep, reported as
-  the same kind of failure.
+- No net's size is limited below the budget for the host's sake. A
+  contrived case that breaks a limit of Bend's first, a value's 2^24
+  copies piled up by a divergence, may still end in Bend's fail-stop: no
+  output is produced, and guarding it at a cost to every run is not
+  wanted.

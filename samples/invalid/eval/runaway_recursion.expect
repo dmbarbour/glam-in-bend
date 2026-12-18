@@ -1,2 +1,2 @@
 # Required stderr substrings for runtime evaluation failure.
-error|0|out of space, as a recursion that never returns would be
+error|0|exceeds its memory budget of 64 MiB

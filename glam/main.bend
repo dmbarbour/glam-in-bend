@@ -246,7 +246,7 @@ def slices(left: Nat, +over: Bool, r: C.Run, +count: Bool, +gm: U32, +coll: Bool
         case True{}:
           do IO<Unit>:
             mb : U32 <- mem.budget()
-            IO.print_err("glam: the assembly exceeds its memory budget of " ++ U32.show(mb) ++ " MiB (GLAM_MEMORY_MB)")
+            IO.print_err("error: the assembly exceeds its memory budget of " ++ U32.show(mb) ++ " MiB (GLAM_MEMORY_MB)")
             IO.exit(1)
         case False{}:
           match r:

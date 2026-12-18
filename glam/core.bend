@@ -2467,19 +2467,9 @@ def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) 
     case False{}:
       ended.cell(d, cell, low, b, c, ss)
 
-# The values one net may hold (memory-budget-reported; the Cells plan's
-# cells-freeze.templates.apply.copylimit): past them its task ends with
-# the assembly's failure, a recursion that never returns piling up its
-# pending work, before Bend's own limit breaks, each value's copies
-# counted in 24 bits (intern-hot-values) and a template's constants one
-# value shared by every splice of it. Its table's high-water mark read at
-# each slice's end, a slice of 2^20 steps adding fewer than 2^23 values.
-def space.values() -> U32:
-  4194304
-
 # a slice's end: out of fuel goes on (state 4 set going again, 0); a need
 # is served (state 2); any other state ends the task
-def sliced.st(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
       match st:
@@ -2490,21 +2480,6 @@ def sliced.st(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
         case _:
           ended(U32.is_eq(cell, no_cell()), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
 
-def sliced.full(+full: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
-  match full:
-    case True{}:
-      err("the evaluation holds more than " ++ U32.show(space.values()) ++ " values in one net: out of space, as a recursion that never returns would be")
-    case False{}:
-      sliced.st(d, cell, low, b, c, ss)
-
-def sliced.tn(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
-  (h, +tn) = r
-  sliced.full(U32.is_gt(tn, space.values()), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
-
-def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
-  match d:
-    case KD.D{h, path, +top, +depth, +n, +st}:
-      sliced.tn(P.rd(h, P.at_tn()), path, top, depth, n, st, cell, low, b, c, ss)
 
 # one slice of the assembly: of the running task, a cell's demand or a
 # frame

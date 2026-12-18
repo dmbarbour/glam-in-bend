@@ -28,8 +28,9 @@ with `--collect-often`, the run's cells collected at every step between
 them (the Cells plan's cells-freeze.templates.apply.collect), and must
 write the same bytes to stdout and stderr and exit alike: a root the
 collector misses reads a freed cell, a fault reported; but for
-NO_COLLECT_OFTEN's, a net grown to its cap, whose run collecting at every
-step is quadratic.
+NO_COLLECT_OFTEN's, a net growing to its memory budget, whose run
+collecting at every step is quadratic. SAMPLE_ENV's run under an
+environment of their own.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -221,9 +222,22 @@ def refreeze_differs(path):
     return None
 
 
+# the samples run under an environment of their own: the memory budget's
+# sample under a budget it reaches in a second (memory-budget-reported),
+# before a limit of Bend's would end it
+SAMPLE_ENV = {
+    "samples/invalid/eval/runaway_recursion.g": {"GLAM_MEMORY_MB": "64"},
+}
+
+
+def env_for(path):
+    """the environment a sample runs under"""
+    return dict(os.environ, **SAMPLE_ENV.get(path, {}))
+
+
 def reference(path):
     """the run with --no-apply, calls lowered as before the switch"""
-    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--no-apply"], capture_output=True)
+    return subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--no-apply"], capture_output=True, env=env_for(path))
 
 
 # the hello samples the earlier lowering cannot run, a function held in
@@ -295,8 +309,8 @@ def invalid_fails(rung, path, r, how):
     return None
 
 
-# the samples whose run collecting at every step is not made: a net grown
-# to its cap of values (the Cells plan's
+# the samples whose run collecting at every step is not made: a net
+# growing until its memory budget (the Cells plan's
 # cells-freeze.templates.apply.copylimit) collected whole at each of its
 # steps, a quadratic run of hours; with --collect, paced, it fails alike
 # in seconds
@@ -316,7 +330,7 @@ def collected_differs(path, r):
 
 
 def run_one(rung, path):
-    r = subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--check-values"], capture_output=True)
+    r = subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--check-values"], capture_output=True, env=env_for(path))
     err = r.stderr.decode("utf-8", "replace")
     gc = collected_differs(path, r)
     if gc is not None:
