@@ -235,6 +235,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_dict_nested_closure.g",
     "samples/hello/hello_closure_stored.g",
     "samples/hello/hello_closure_flow.g",
+    "samples/hello/hello_cell_function_data.g",
 }
 
 
