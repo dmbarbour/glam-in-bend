@@ -293,6 +293,11 @@ where the shared lazy state that Bend cannot hold goes.
   a function value, a net and its arity, is applied by an `Apply`
   operator, which returns a value; only a raw net is copied into its
   host, by `Bind >< Data(Net)`.
+- [`complete-calls-lowered-as-recipes`](decisions/complete-calls-lowered-as-recipes.md):
+  a complete call of a known function may be lowered as its recipe, an
+  optimization observably equivalent reflection aside and predictable,
+  the definition's lazy shared work kept shared; rulings on how
+  functions meet applications compose with optimization guidance.
 - [`functions-share-closed-work`](decisions/functions-share-closed-work.md):
   a function's closed work shared, the fix judged by that effect; a call
   against an argument from outside the caller's work, done in its copy;
