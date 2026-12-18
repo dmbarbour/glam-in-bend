@@ -165,7 +165,7 @@ def tok_show(t: L.Tok) -> String:
   match t:
     case L.TWord{+line, +col, s}:
       str(s)
-    case L.TDot{+line, +col}:
+    case L.TDot{+line, +col, +jl}:
       "."
     case L.TEq{+line, +col}:
       "="
@@ -482,9 +482,12 @@ type Pm is Data:
   MWant{st: List<&2, Fr>}
   MHave{st: List<&2, Fr>, e: Expr}
   # after an operand and `.`: a field's name or an index wanted
-  MDot{st: List<&2, Fr>, +line: U32, e: Expr}
+  MDot{st: List<&2, Fr>, +line: U32, +col: U32, e: Expr}
   # after `.` where an operand is wanted: an effect path's first name
-  MEff{st: List<&2, Fr>, +line: U32}
+  MEff{st: List<&2, Fr>, +line: U32, +col: U32}
+  # after a `.` an operand and a blank precede: the name it would read
+  # wanted, for the refusal to name (docs/Syntax.md, Paths)
+  MSpDot{st: List<&2, Fr>, +line: U32}
   # after `do`: its block's open, virtual or `{`; after `do {`: a
   # statement, `}` (`do {}`) or one leading `;`; after `do {;`
   MDoOpen{st: List<&2, Fr>, +line: U32}
@@ -1232,8 +1235,8 @@ def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
       want.op(op_kind(s), st, l, c, s)
     case L.TEq{+l, +c}:
       want.missing(st, l, 3, "expected an expression, found =")
-    case L.TDot{+l, +c}:
-      MEff{st, l}
+    case L.TDot{+l, +c, +jl}:
+      MEff{st, l, c}
     case L.TOther{+l, +c, +b}:
       fail(l, other.msg(b))
     case L.TLay{+l, +c, +k}:
@@ -1701,9 +1704,25 @@ def have.eq(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
         case _:
           fail(line, "unexpected =")
 
-# `.` after an operand: a field's name or an index next
-def have.dot(e: Expr, st: List<&2, Fr>, +line: U32) -> Pm:
-  MDot{st, line, e}
+# `.` after an operand: a field's name or an index next, where the dot is
+# joint to it; a blank before it, an effect path as an argument, which
+# wants parentheses (docs/Syntax.md, Paths)
+def have.dot.j(+jl: Bool, e: Expr, st: List<&2, Fr>, +line: U32, +col: U32) -> Pm:
+  match jl:
+    case True{}:
+      MDot{st, line, col, e}
+    case False{}:
+      MSpDot{st, line}
+
+def sp.dot.msg(+n: String) -> String:
+  "dot-leading application arguments must be parenthesized: `f (." ++ n ++ ")`, or applied with `<|`"
+
+def sp.dot(+line: U32, t: L.Tok) -> Pm:
+  match t:
+    case L.TWord{+l, +c, s}:
+      fail(line, sp.dot.msg(str(s)))
+    case _:
+      fail(line, sp.dot.msg("name"))
 
 # a tag's key: a name's atom, or a one-member list's member
 def key_of(e: Expr) -> Maybe<&2, Expr>:
@@ -1762,8 +1781,8 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
       have.top(bytes_eq(s, [58]), jl, st, e, l, c, s)
     case L.TPun{+l, +c, +b}:
       have.pun(st, e, l, b)
-    case L.TDot{+l, +c}:
-      have.dot(e, st, l)
+    case L.TDot{+l, +c, +jl}:
+      have.dot.j(jl, e, st, l, c)
     case L.TWord{+l, +c, s}:
       have.word(st, e, l, c, s)
     case L.TText{+l, +c, s}:
@@ -1779,7 +1798,7 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
 
 def is_dot(t: L.Tok) -> Bool:
   match t:
-    case L.TDot{+l, +c}:
+    case L.TDot{+l, +c, +jl}:
       True{}
     case _:
       False{}
@@ -1795,7 +1814,7 @@ def have.app.if(more: Unit -> Pm, +dot: Bool, +l: U32, f: Expr, rest: List<&2, F
 # of it, so that an application or a joint tag awaiting it waits
 def postfix(t: L.Tok) -> Bool:
   match t:
-    case L.TDot{+l, +c}:
+    case L.TDot{+l, +c, +jl}:
       True{}
     case L.TOp{+l, +c, s, +jl}:
       bytes_eq(s, [58])
@@ -1818,7 +1837,7 @@ def eff.goes_on(t: L.Tok) -> Bool:
       True{}
     case L.TText{+l, +c, s}:
       True{}
-    case L.TDot{+l, +c}:
+    case L.TDot{+l, +c, +jl}:
       True{}
     case L.TPun{+l, +c, +b}:
       U32.is_eq(b, 40) || U32.is_eq(b, 91) || U32.is_eq(b, 123)
@@ -1836,10 +1855,10 @@ def eff.word(+ok: Bool, st: List<&2, Fr>, +line: U32, +l: U32, s: List<&2, U32>)
     case False{}:
       fail(line, eff.msg())
 
-def eff.next(st: List<&2, Fr>, +line: U32, t: L.Tok) -> Pm:
+def eff.next(st: List<&2, Fr>, +line: U32, +col: U32, t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
-      eff.word(name_ok(s), st, line, l, s)
+      eff.word(name_ok(s) && U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), st, line, l, s)
     case _:
       fail(line, eff.msg())
 
@@ -1928,10 +1947,17 @@ def dot.pun(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
       dot.pun.k(b, Nil{}, line, e)
 
 # after `.`: a field's name, `[` an index's key, or `(` a path's keys
-def dot(st: List<&2, Fr>, +line: U32, e: Expr, t: L.Tok) -> Pm:
+def dot.adj(+adj: Bool, more: Unit -> Pm, +line: U32, s: List<&2, U32>) -> Pm:
+  match adj:
+    case True{}:
+      more(Unit{})
+    case False{}:
+      fail(line, "a field's name must be adjacent to `.`, found `" ++ str(s) ++ "`")
+
+def dot(st: List<&2, Fr>, +line: U32, +col: U32, e: Expr, t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
-      dot.word(name_ok(s), st, line, e, s)
+      dot.adj(U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), u => dot.word(name_ok(s), st, line, e, s), line, s)
     case L.TPun{+l, +c, +b}:
       dot.pun(b, st, line, e)
     case _:
@@ -2244,10 +2270,12 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       want(st, t)
     case MHave{st, e}:
       have(st, e, t)
-    case MDot{st, +line, e}:
-      dot(st, line, e, t)
-    case MEff{st, +line}:
-      eff.next(st, line, t)
+    case MDot{st, +line, +col, e}:
+      dot(st, line, col, e, t)
+    case MEff{st, +line, +col}:
+      eff.next(st, line, col, t)
+    case MSpDot{st, +line}:
+      sp.dot(line, t)
     case MDoOpen{st, +line}:
       do.open(st, line, t)
     case MDoBrace{st, +line}:
@@ -2372,10 +2400,12 @@ def end(m: Pm, +line: U32) -> Ex:
   match m:
     case MFail{d}:
       XErr{d}
-    case MDot{st, +l, e}:
+    case MDot{st, +l, +c, e}:
       XErr{Diag{l, "expected a field's name or `[` after `.`"}}
-    case MEff{st, +l}:
+    case MEff{st, +l, +c}:
       XErr{Diag{l, eff.msg()}}
+    case MSpDot{st, +l}:
+      XErr{Diag{l, sp.dot.msg("name")}}
     case MDoOpen{st, +l}:
       XErr{Diag{l, "a `do` block's statements are missing"}}
     case MDoBrace{st, +l}:
@@ -2454,7 +2484,7 @@ def tok_kind(t: L.Tok) -> U32:
   match t:
     case L.TWord{+line, +col, s}:
       1
-    case L.TDot{+line, +col}:
+    case L.TDot{+line, +col, +jl}:
       2
     case L.TEq{+line, +col}:
       3

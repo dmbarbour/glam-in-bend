@@ -2,6 +2,7 @@ import Base
 import ./parse.bend as G
 import ./desugar.bend as D
 import ./effects.bend as EF
+import ../spike/val.bend as V
 
 # Generated definitions reached (the Effects plan's effects-list.reach):
 # a definition the front end writes, an import's dict, a built-in
@@ -10,8 +11,9 @@ import ./effects.bend as EF
 # reaches it, so that an import costs what its program uses of it.
 #
 # A generated definition is one no source can write: its name hidden,
-# `$...`, or its body a hidden name, a constant (EConst) or a dict of
-# those, as an import binds its alias and its members' names. None
+# `$...`, or its body a hidden name, a constant (EConst, but unit, which
+# a source writes as `()`) or a dict of those, as an import binds its
+# alias and its members' names. None
 # reports a diagnostic, so that dropping one unreached changes no
 # output; the module's names are reckoned before (glam/core.bend's
 # start.ef), so that a local named as a dropped one is still refused.
@@ -62,12 +64,21 @@ def gen.name(path: List<&2, List<&2, U32>>) -> Bool:
     case Nil{}:
       False{}
 
+# a constant the front end made: an import's, never `()`, the one a
+# source writes (glam/parse.bend's want.close.paren)
+def gen.c(v: V.Val) -> Bool:
+  match v:
+    case V.VUnit{}:
+      False{}
+    case _:
+      True{}
+
 def gen.v(e: G.Expr) -> Bool:
   match e:
     case G.EName{+l, path}:
       gen.name(path)
     case G.EConst{v}:
-      True{}
+      gen.c(v)
     case _:
       False{}
 

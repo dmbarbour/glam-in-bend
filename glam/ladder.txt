@@ -136,3 +136,4 @@ effects-list samples/hello/hello_list_effects.g
 effects-syntax samples/invalid/syntax/effect_forms.g
 effects-syntax.do samples/invalid/syntax/do_scope.g
 effects-syntax.do samples/invalid/syntax/do_value_scope.g
+effects-syntax.paths samples/invalid/syntax/path_whitespace.g

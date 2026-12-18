@@ -26,7 +26,11 @@ import Base
 type Tok is Data:
   # a word: a name part, a keyword, a number's digits
   TWord{+line: U32, +col: U32, s: List<&2, U32>}
-  TDot{+line: U32, +col: U32}
+  # a `.`, and whether it is joint to the token before it (no blank
+  # between): an operand's field read where it is, an effect path's
+  # start, refused after an operand, where it is not (docs/Syntax.md,
+  # Paths: `f (.bar)`)
+  TDot{+line: U32, +col: U32, +jl: Bool}
   TEq{+line: U32, +col: U32}
   # a text's bytes, the quotes left out
   TText{+line: U32, +col: U32, s: List<&2, U32>}
@@ -51,7 +55,7 @@ def tok_line(t: Tok) -> U32:
   match t:
     case TWord{+line, +col, s}:
       line
-    case TDot{+line, +col}:
+    case TDot{+line, +col, +jl}:
       line
     case TEq{+line, +col}:
       line
@@ -72,7 +76,7 @@ def tok_col(t: Tok) -> U32:
   match t:
     case TWord{+line, +col, s}:
       col
-    case TDot{+line, +col}:
+    case TDot{+line, +col, +jl}:
       col
     case TEq{+line, +col}:
       col
@@ -205,7 +209,7 @@ def plain.k(+k: U32, +gap: Bool, +b: U32, +line: U32, +col: U32, toks: List<&2, 
     case 4:
       St{line, (col + 1 : U32), 2, col, Nil{}, toks, na}
     case 5:
-      St{line, (col + 1 : U32), 6, 0, Nil{}, Con{TDot{line, col}, toks}, na}
+      St{line, (col + 1 : U32), 6, 0, Nil{}, Con{TDot{line, col, Bool.not(gap)}, toks}, na}
     case 8:
       St{line, (col + 1 : U32), 6, 0, Nil{}, Con{TPun{line, col, b}, toks}, na}
     case 9:
@@ -452,24 +456,24 @@ def byte(st: St, +b: U32) -> St:
 # again with a number before it (`1.2.3`, whole).
 # A token pushed before the tokens after it, in order: a number's word
 # before a joint `.` before a joint word joins them.
-def push.j(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, +l2: U32, +c2: U32, s2: List<&2, U32>, more: List<&2, Tok>) -> List<&2, Tok>:
+def push.j(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, +djl: Bool, +l2: U32, +c2: U32, s2: List<&2, U32>, more: List<&2, Tok>) -> List<&2, Tok>:
   match ok:
     case True{}:
       Con{TWord{l, c, List.append(&2, U32, s, Con{46, s2})}, more}
     case False{}:
-      Con{TWord{l, c, s}, Con{TDot{dl, dc}, Con{TWord{l2, c2, s2}, more}}}
+      Con{TWord{l, c, s}, Con{TDot{dl, dc, djl}, Con{TWord{l2, c2, s2}, more}}}
 
-def push.d(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, rest: List<&2, Tok>) -> List<&2, Tok>:
+def push.d(+ok: Bool, +l: U32, +c: U32, s: List<&2, U32>, +dl: U32, +dc: U32, +djl: Bool, rest: List<&2, Tok>) -> List<&2, Tok>:
   match ok rest:
     case True{} Con{TWord{+l2, +c2, s2}, more}:
-      push.j(Bool.and(U32.is_eq(l2, dl), U32.is_eq(c2, (dc + 1 : U32))), l, c, s, dl, dc, l2, c2, s2, more)
+      push.j(Bool.and(U32.is_eq(l2, dl), U32.is_eq(c2, (dc + 1 : U32))), l, c, s, dl, dc, djl, l2, c2, s2, more)
     case _ _:
-      Con{TWord{l, c, s}, Con{TDot{dl, dc}, rest}}
+      Con{TWord{l, c, s}, Con{TDot{dl, dc, djl}, rest}}
 
 def push.w(+num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) -> List<&2, Tok>:
   match num acc:
-    case True{} Con{TDot{+dl, +dc}, rest}:
-      push.d(Bool.and(U32.is_eq(l, dl), U32.is_eq((c + U32.from_nat(List.length(&2, U32, s)) : U32), dc)), l, c, s, dl, dc, rest)
+    case True{} Con{TDot{+dl, +dc, +djl}, rest}:
+      push.d(Bool.and(U32.is_eq(l, dl), U32.is_eq((c + U32.from_nat(List.length(&2, U32, s)) : U32), dc)), l, c, s, dl, dc, djl, rest)
     case _ _:
       Con{TWord{l, c, s}, acc}
 
