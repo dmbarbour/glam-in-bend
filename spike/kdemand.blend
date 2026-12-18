@@ -301,7 +301,7 @@ abstract object Walk extends C.Chain with
 
   def nd.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
     (h, +pb) = r
-    nd.lz(P.val_lazy(h, P.form(hb), pb), path, top, depth, n, a, b, ha, hb)
+    nd.lz(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
   def nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
     match chk:

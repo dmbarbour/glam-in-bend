@@ -23,6 +23,12 @@
 #   `MB.and_false(x) : {Bool.and(x, False{}) == False{}}`, where reordering
 #   the code's operands would have moved every other law's motive
 #   (more_takes_values_unforced, cells-lazy-data.payload).
+# - What a function writes through an opaque heap operation is stated as
+#   the function equal to its case's body, which {==} closes once the
+#   matched value's constructor is given: P.put of a handle equal to
+#   pw.tab of tab_put at the handle's field, where the field written
+#   would need tab_put's pair reduced over an unknown heap
+#   (handles_put_marked, .perf.call.handle.field).
 
 import Base
 import ./CALL_LAWS.bend as Laws
@@ -86,4 +92,23 @@ def Laws.copies_stop_at_calls(ha, hb, hk, hr, hm, hc):
   %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && U32.is_eq(P.fld(hb), P.marker_fld())) == True{} : Bool}
   %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && U32.is_eq(P.fld(hb), P.marker_fld())) == True{} : Bool}
   %Equal.sym(U32, P.fld(hb), P.marker_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && U32.is_eq(_, P.marker_fld())) == True{} : Bool}
+  {==}
+
+def Laws.handles_put_marked(w, a, k):
+  {==}
+
+def Laws.applications_force_handles(ha, hb, hk, hr, hm, hc):
+  %Equal.sym(U32, P.rk(ha), 2, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == True{} : Bool}
+  %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.fld(hb), P.handle_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && (U32.is_eq(_, P.marker_fld()) || U32.is_eq(_, P.handle_fld()))) == True{} : Bool}
+  {==}
+
+def Laws.operators_force_handles(ha, hb, hk, hp, hq, hr, hm, hc):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), U32.is_eq(_, 10), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.fld(ha), P.apply_fld()), False{}, hp) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && _, U32.is_eq(9, 9) && U32.is_eq(P.fld(ha), P.more_fld()), U32.is_eq(9, 10), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == True{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.fld(ha), P.more_fld()), False{}, hq) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && False{}, U32.is_eq(9, 9) && _, U32.is_eq(9, 10), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == True{} : Bool}
+  %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.fld(hb), P.handle_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && (U32.is_eq(_, P.marker_fld()) || U32.is_eq(_, P.handle_fld()))) == True{} : Bool}
   {==}

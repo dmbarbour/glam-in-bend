@@ -1,10 +1,12 @@
 Mutations of calls in demand (spike/kprim.bend's need_at and the class of
-the node meeting a value, nk; entry_fld; call_at_once), each naming the
-laws of spike/CALL_LAWS.bend it should fail (scripts/one_law.py;
-docs/Proving.md, What to claim). Each carries a witness, headers or a
-need its law excludes: 2313 is an operator of field apply_fld (kind 9,
-field 9); 2569 one of field more_fld (kind 9, field 10); 5 a handle
-(data of form 0, field 0); 2053 a call's marker (data, field 8); 3 a
+the node meeting a value, nk; entry_fld; call_at_once; put's handle),
+each naming the laws of spike/CALL_LAWS.bend it should fail
+(scripts/one_law.py; docs/Proving.md, What to claim). Each carries a
+witness, headers or a need its law excludes, but where the law's
+instance holds a heap: 2313 is an operator of field apply_fld (kind 9,
+field 9); 2569 one of field more_fld (kind 9, field 10); 9 a strict
+operator (kind 9, field 0); 2 an application; 2821 a handle (data of
+form 0, field 11, handle_fld); 2053 a call's marker (data, field 8); 3 a
 plain copy; 10 a lift; 40 a place that is not the interface (28).
 
 === apply_forces call_args_unforced
@@ -16,7 +18,7 @@ value forces a handle it meets and the call turns strict
   nk.k(U32.is_eq(rk(ha), 99) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), U32.is_eq(rk(ha), 10), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
 >>> witness call_args_unforced
 ha = 2313
-hb = 5
+hb = 2821
 
 === last_stops_at_calls call_args_unforced
 the operator taking a call's last value stopping at a call's marker, so
@@ -151,4 +153,30 @@ argument as it is collected
       table_data(hb)
 >>> witness more_takes_values_unforced
 ha = 2569
-hb = 5
+hb = 2821
+
+=== handle_unmarked handles_put_marked
+a handle put as a plain entry, so that the need test passes it unread
+and an application takes the handle for the value it stands for
+--- kprim.bend
+    case V.VLazy{+k}:
+      pw.tab(tab_put(h, V.VLazy{k}), handle_fld())
++++
+    case V.VLazy{+k}:
+      pw.tab(tab_put(h, V.VLazy{k}), 0)
+
+=== handles_passed applications_force_handles operators_force_handles
+an application or a strict operator stopping only at a call's marker,
+so that it takes a handle unforced, for the value it stands for
+--- kprim.bend
+    case NkForce{}:
+      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), handle_fld()))
++++
+    case NkForce{}:
+      table_data(hb) && U32.is_eq(fld(hb), marker_fld())
+>>> witness applications_force_handles
+ha = 2
+hb = 2821
+>>> witness operators_force_handles
+ha = 9
+hb = 2821
