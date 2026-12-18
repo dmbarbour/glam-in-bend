@@ -255,9 +255,21 @@ def fi.go(+ok: Bool, h: P.H, +a: U32, +b: U32, +ha: U32, +hb: U32, +nx: U32) -> 
     case False{}:
       FS{h, a, False{}}
 
+# a binder: a lambda's node, or one whose variable is erased
+def is_binder(+k: U32) -> Bool:
+  U32.is_eq(k, 1) || U32.is_eq(k, 17)
+
+# whether the preparation fires the pair of a, of header ha, and b, of
+# header hb, a's principal facing q: a binder's principal facing an
+# application's at its level, a pair demand rewrites by the same rule
+# with no stop (INLINE_LAWS.bend: binders_never_needed, binders_rewritten,
+# fires_only_binders, fires_only_applications, fires_binders)
+def fire.ok(+ha: U32, +hb: U32, +q: U32) -> Bool:
+  is_binder(P.rk(hb)) && (U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb)))
+
 def fi.nx(r: P.H & U32, +a: U32, +b: U32, +ha: U32, +hb: U32, +q: U32) -> FS:
   (h, +nx) = r
-  fi.go(U32.is_eq(P.rk(ha), 2) && U32.is_eq(P.port(q), 0) && (U32.is_eq(P.rk(hb), 1) || U32.is_eq(P.rk(hb), 17)) && P.same_lvl(ha, hb), h, a, b, ha, hb, P.base(nx))
+  fi.go(fire.ok(ha, hb, q), h, a, b, ha, hb, P.base(nx))
 
 def fi.hb(r: P.H & U32, +a: U32, +ha: U32, +q: U32) -> FS:
   (h, +hb) = r

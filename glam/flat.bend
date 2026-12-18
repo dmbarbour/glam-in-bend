@@ -582,6 +582,25 @@ def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
     case False{}:
       AS{S.splice(d, t), a}
 
+# whether entry k was spliced once and its words are not yet held: its
+# next splice copies them in (as.hit), where glam/core.bend prepares its
+# template first (C.needed.tpl; docs/plans/Inlining_2026-12-18.md)
+def ar.once.k(r: Array<U32> & U32, +icap: U32, w: Ws<U32>, v: Ws<V.Val>) -> Ar & Bool:
+  (ix, +o) = r
+  (Ar{ix, icap, w, v}, U32.is_eq(o, 1))
+
+def ar.once.in(+inside: Bool, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32) -> Ar & Bool:
+  match inside:
+    case True{}:
+      ar.once.k(Array.get(U32, ix, k), icap, w, v)
+    case False{}:
+      (Ar{ix, icap, w, v}, False{})
+
+def ar.once(a: Ar, +k: U32) -> Ar & Bool:
+  match a:
+    case Ar{ix, +icap, w, v}:
+      ar.once.in(U32.is_lt(k, icap), ix, icap, w, v, k)
+
 # entry k's template t spliced where d waits: from the arena's words,
 # copied in on the second splice, the first from the lists; a handle past
 # the arena's index spliced from the lists

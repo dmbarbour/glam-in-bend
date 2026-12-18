@@ -103,7 +103,7 @@ type Bl is Data:
 # the module's n0 entries in the tree of depth d, all n in all, the run's
 # in s
 type Book is Data:
-  Book{+n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl}
+  Book{+n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl, fw: List<&2, U32>}
 
 # The live sources, a net each, linear as nets are: the book is copied
 # freely and holds none. A frame takes its source out for a step and puts
@@ -380,12 +380,12 @@ def counted(o: Out, c: Cn) -> Out:
 
 def book_n(b: Book) -> U32:
   match b:
-    case Book{+n0, +d, t, +n, s}:
+    case Book{+n0, +d, t, +n, s, fw}:
       n
 
 def book_n0(b: Book) -> U32:
   match b:
-    case Book{+n0, +d, t, +n, s}:
+    case Book{+n0, +d, t, +n, s, fw}:
       n0
 
 # the bit of handle k that picks a side at a tree of depth d, d > 0
@@ -476,7 +476,7 @@ def book_get.k(+module: Bool, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32) -> Maybe<
 
 def book_get(b: Book, +k: U32) -> Maybe<&2, Ent>:
   match b:
-    case Book{+n0, +d, t, +n, s}:
+    case Book{+n0, +d, t, +n, s, fw}:
       book_get.k(U32.is_lt(k, n0), d, t, n, s, k)
 
 # the node rebuilt about its side x set, the other side kept
@@ -537,17 +537,17 @@ def sl.set(f: Nat, +go: Bool, +i: U32, +e: Ent, s: Bl) -> Bl:
             case BlCon{+w, t, rest}:
               BlCon{w, sk.set(33n, U32.is_lt(i, w), w, i, e, t), sl.set(g, U32.is_ge(i, w), (i - w : U32), e, rest)}
 
-def book_set.k(+module: Bool, +n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl, +k: U32, e: Ent) -> Book:
+def book_set.k(+module: Bool, +n0: U32, +d: Nat, t: Bt, +n: U32, s: Bl, fw: List<&2, U32>, +k: U32, e: Ent) -> Book:
   match module:
     case True{}:
-      Book{n0, d, bt.set(d, t, k, e), n, s}
+      Book{n0, d, bt.set(d, t, k, e), n, s, fw}
     case False{}:
-      Book{n0, d, t, n, sl.set(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), e, s)}
+      Book{n0, d, t, n, sl.set(65n, U32.is_lt(k, n), ((n - 1 : U32) - k : U32), e, s), fw}
 
 def book_set(b: Book, +k: U32, e: Ent) -> Book:
   match b:
-    case Book{+n0, +d, t, +n, s}:
-      book_set.k(U32.is_lt(k, n0), n0, d, t, n, s, k, e)
+    case Book{+n0, +d, t, +n, s, fw}:
+      book_set.k(U32.is_lt(k, n0), n0, d, t, n, s, fw, k, e)
 
 # e put first: the two smallest trees, alike, joined under it, or a
 # tree of one
@@ -572,8 +572,8 @@ def sl.cons(e: Ent, s: Bl) -> Bl:
 # entry e added at run time, its handle the count before it
 def book_add(b: Book, e: Ent) -> Book:
   match b:
-    case Book{+n0, +d, t, +n, s}:
-      Book{n0, d, t, (n + 1 : U32), sl.cons(e, s)}
+    case Book{+n0, +d, t, +n, s, fw}:
+      Book{n0, d, t, (n + 1 : U32), sl.cons(e, s), fw}
 
 # The module's entries, in the tree: a level deeper when full
 type Bm is Data:
@@ -596,18 +596,40 @@ def bm.add(b: Bm, e: Ent) -> Bm:
     case Bm{+n, +d, t}:
       bm.add.at(bm.grow(U32.is_eq(n, (1 << d : U32)), n, d, t), e)
 
-def book_of.go(es: List<&2, Ent>, b: Bm) -> Book:
+# the handles of the forwarders among the entries (glam/inline.bend's
+# mark), so that a template's preparation asks the book only of them
+def fw.of(+fwd: Bool, +k: U32, fw: List<&2, U32>) -> List<&2, U32>:
+  match fwd:
+    case True{}:
+      Con{k, fw}
+    case False{}:
+      fw
+
+def fw.ent(e: Ent, +k: U32, fw: List<&2, U32>) -> List<&2, U32>:
+  match e:
+    case ETpl{t, +made, name, +fwd, +pre}:
+      fw.of(fwd, k, fw)
+    case _:
+      fw
+
+def bm.n(b: Bm) -> U32:
+  match b:
+    case Bm{+n, +d, t}:
+      n
+
+def book_of.go(es: List<&2, Ent>, +b: Bm, fw: List<&2, U32>) -> Book:
   match es:
     case Nil{}:
       match b:
         case Bm{+n, +d, t}:
-          Book{n, d, t, n, BlNil{}}
-    case Con{e, rest}:
-      book_of.go(rest, bm.add(b, e))
+          Book{n, d, t, n, BlNil{}, fw}
+    case Con{+e, rest}:
+      +k = bm.n(b)
+      book_of.go(rest, bm.add(b, e), fw.ent(e, k, fw))
 
 # the book of the entries built, in the order of their handles
 def book_of(es: List<&2, Ent>) -> Book:
-  book_of.go(es, Bm{0, 0n, BtNone{}})
+  book_of.go(es, Bm{0, 0n, BtNone{}}, Nil{})
 
 # Aliases: a cell whose value is a handle stands for that handle's entry,
 # chased at most as many hops as there are entries, past which the
@@ -1469,55 +1491,94 @@ def pre.add(m: Maybe<&2, Ent>, +k: U32, acc: List<&2, IN.FT>) -> List<&2, IN.FT>
     case None{}:
       acc
 
+def book_fw(b: Book) -> List<&2, U32>:
+  match b:
+    case Book{+n0, +d, t, +n, s, fw}:
+      fw
+
+def hs.in(hs: List<&2, U32>, +h: U32) -> Bool:
+  match hs:
+    case Nil{}:
+      False{}
+    case Con{+x, rest}:
+      U32.is_eq(x, h) || hs.in(rest, h)
+
+# a leaf's handle h sought in the book only where it names a forwarder
+def pre.got(+fwd: Bool, +b: Book, +h: U32, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match fwd:
+    case True{}:
+      pre.add(book_get(b, h), h, acc)
+    case False{}:
+      acc
+
 # a leaf's handle: a recipe's, or the one a gathered call's apply builtin
 # holds alone, which a call taken at once may make a recipe
-def pre.args(args: List<&2, V.Val>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+def pre.args(args: List<&2, V.Val>, +b: Book, +fw: List<&2, U32>, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
   match args:
     case Con{a, rest}:
       match a:
         case V.VLazy{+h}:
-          pre.add(book_get(b, h), h, acc)
+          pre.got(hs.in(fw, h), b, h, acc)
         case _:
           acc
     case Nil{}:
       acc
 
-def pre.val(v: V.Val, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+def pre.val(v: V.Val, +b: Book, +fw: List<&2, U32>, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
   match v:
     case V.VLazy{+h}:
-      pre.add(book_get(b, h), h, acc)
+      pre.got(hs.in(fw, h), b, h, acc)
     case V.VFun{+op, +need, args}:
-      pre.args(args, b, acc)
+      pre.args(args, b, fw, acc)
     case _:
       acc
 
-def pre.node(n: T.TNode, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+def pre.node(n: T.TNode, +b: Book, +fw: List<&2, U32>, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
   match n:
     case T.TN{k, p}:
       match p:
         case V.PVal{v}:
-          pre.val(v, b, acc)
+          pre.val(v, b, fw, acc)
         case _:
           acc
     case _:
       acc
 
-def pre.fs(ns: List<&2, T.TNode>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+
+def pre.fs(ns: List<&2, T.TNode>, +b: Book, +fw: List<&2, U32>, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
   match ns:
     case Nil{}:
       acc
     case Con{n, rest}:
-      pre.fs(rest, b, pre.node(n, b, acc))
+      pre.fs(rest, b, fw, pre.node(n, b, fw, acc))
 
-def pre.go.l(fs: List<&2, IN.FT>, +t: T.Tpl) -> T.Tpl:
-  match fs:
-    case Nil{}:
-      t
+# whether a template holds a forwarder's recipe, its leaf the bare handle
+# (a forwarder's arity is past 0, so that its handle bare is a call taken
+# at once, lower.bend's leaf.u): else none is prepared, nor loaded
+def pre.rc(n: T.TNode, +fw: List<&2, U32>) -> Bool:
+  match n:
+    case T.TN{k, p}:
+      match p:
+        case V.PVal{v}:
+          match v:
+            case V.VLazy{+h}:
+              hs.in(fw, h)
+            case _:
+              False{}
+        case _:
+          False{}
     case _:
-      IN.prepare(t, fs)
+      False{}
+
+def pre.any(ns: List<&2, T.TNode>, +fw: List<&2, U32>) -> Bool:
+  match ns:
+    case Nil{}:
+      False{}
+    case Con{n, rest}:
+      pre.rc(n, fw) || pre.any(rest, fw)
 
 # the forwarders' own leaves' forwarders, a second round's (glam/inline.bend)
-def pre.more(fs: List<&2, IN.FT>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+def pre.more(fs: List<&2, IN.FT>, +b: Book, +fw: List<&2, U32>, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
   match fs:
     case Nil{}:
       acc
@@ -1526,12 +1587,40 @@ def pre.more(fs: List<&2, IN.FT>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN
         case IN.FT{+k, t}:
           match t:
             case T.Tpl{+nodes, links, root, +size}:
-              pre.more(rest, b, Con{IN.FT{k, T.Tpl{nodes, links, root, size}}, pre.fs(nodes, b, acc)})
+              pre.more(rest, b, fw, Con{IN.FT{k, T.Tpl{nodes, links, root, size}}, pre.fs(nodes, b, fw, acc)})
 
-def pre.t(+t: T.Tpl, +b: Book) -> T.Tpl:
+def pre.fs.go(+any: Bool, +nodes: List<&2, T.TNode>, +b: Book, +fw: List<&2, U32>) -> List<&2, IN.FT>:
+  match any:
+    case True{}:
+      pre.more(pre.fs(nodes, b, fw, Nil{}), b, fw, Nil{})
+    case False{}:
+      Nil{}
+
+def pre.fs.t(t: T.Tpl, +b: Book, +fw: List<&2, U32>) -> List<&2, IN.FT>:
   match t:
-    case T.Tpl{nodes, links, root, +size}:
-      pre.go.l(pre.more(pre.fs(nodes, b, Nil{}), b, Nil{}), t)
+    case T.Tpl{+nodes, links, root, +size}:
+      pre.fs.go(pre.any(nodes, fw), nodes, b, fw)
+
+# a template's forwarders, none sought where it holds no forwarder's
+# recipe, nor where the book holds no forwarder
+def pre.fs.of(t: T.Tpl, +b: Book) -> List<&2, IN.FT>:
+  pre.fs.t(t, b, book_fw(b))
+
+# the arena's word on entry k: spliced once, its words not yet held
+def ss.ar(r: FW.Ar & Bool, xs: Srcs) -> Srcs & Bool:
+  (a, +o) = r
+  (SrsCon{SrcAr{a}, xs}, o)
+
+def ss.once(ss: Srcs, +k: U32) -> Srcs & Bool:
+  match ss:
+    case SrsCon{x0, xs}:
+      match x0:
+        case SrcAr{a}:
+          ss.ar(FW.ar.once(a, k), xs)
+        case _:
+          (SrsCon{x0, xs}, False{})
+    case SrsNil{}:
+      (SrsNil{}, False{})
 
 # a copy served from the source
 def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -1545,17 +1634,33 @@ def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +
 def needed.tpl.k(+t: T.Tpl, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   fl.go(d, t, k, tpl.made(t), cell, low, book_set(b, k, ETpl{t, tpl.made(t), name, fwd, 2}), cn.splice.n(c, tpl.made(t)), ss)
 
-# a template entry's need: its template prepared at the second (pre.t),
-# where the arena copies its words in, so that a template spliced once
-# is never prepared (the review's S4); the first noted (pre 1)
+# at its second need, a template with forwarders' calls prepared and
+# written back; one with none spliced as it is, its entry unwritten
+def needed.tpl.f(fs: List<&2, IN.FT>, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match fs:
+    case Nil{}:
+      fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+    case _:
+      needed.tpl.k(IN.prepare(t, fs), name, fwd, d, k, cell, low, b, c, ss)
+
+def needed.tpl.o(r: Srcs & Bool, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn) -> Run:
+  (ss, +once) = r
+  match once:
+    case True{}:
+      needed.tpl.f(pre.fs.of(t, b), t, made, name, fwd, d, k, cell, low, b, c, ss)
+    case False{}:
+      fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+
+# a template entry's need: its template prepared at the second (pre.fs.of,
+# IN.prepare), where the arena, spliced once, copies its words in
+# (FW.ar.once), so that a template spliced once is never prepared and the
+# book is written only where a template changes (the review's S4)
 def needed.tpl(+pre: U32, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match pre:
-    case 0:
-      fl.go(d, t, k, made, cell, low, book_set(b, k, ETpl{t, made, name, fwd, 1}), cn.splice.n(c, made), ss)
-    case 1:
-      needed.tpl.k(pre.t(t, b), name, fwd, d, k, cell, low, b, c, ss)
-    case _:
+    case 2:
       fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+    case _:
+      needed.tpl.o(ss.once(ss, k), t, made, name, fwd, d, k, cell, low, b, c)
 
 def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -1743,16 +1848,29 @@ def frame.need.src(+whole: Bool, +t: T.Tpl, d: KD.D, +h2: U32, +i2: U32, cx: Cx,
 def frame.need.tpl.k(+t: T.Tpl, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   frame.keep.fl(d, t, h2, tpl.made(t), cx, k, nc, pos, book_set(b, h2, ETpl{t, tpl.made(t), name, fwd, 2}), cn.splice.n(c, tpl.made(t)), ss)
 
+def frame.need.tpl.f(fs: List<&2, IN.FT>, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match fs:
+    case Nil{}:
+      frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+    case _:
+      frame.need.tpl.k(IN.prepare(t, fs), name, fwd, d, h2, cx, k, nc, pos, b, c, ss)
+
+def frame.need.tpl.o(r: Srcs & Bool, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn) -> Run:
+  (ss, +once) = r
+  match once:
+    case True{}:
+      frame.need.tpl.f(pre.fs.of(t, b), t, made, name, fwd, d, h2, cx, k, nc, pos, b, c, ss)
+    case False{}:
+      frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+
 # a frame's template need: its template prepared at the second, as
 # needed.tpl's (its entry's handle h2)
 def frame.need.tpl(+pre: U32, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match pre:
-    case 0:
-      frame.keep.fl(d, t, h2, made, cx, k, nc, pos, book_set(b, h2, ETpl{t, made, name, fwd, 1}), cn.splice.n(c, made), ss)
-    case 1:
-      frame.need.tpl.k(pre.t(t, b), name, fwd, d, h2, cx, k, nc, pos, b, c, ss)
-    case _:
+    case 2:
       frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+    case _:
+      frame.need.tpl.o(ss.once(ss, h2), t, made, name, fwd, d, h2, cx, k, nc, pos, b, c)
 
 def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
@@ -2396,7 +2514,7 @@ def steps(n: Nat, r: Run) -> Run:
 
 def book.n0(+b: Book) -> U32:
   match b:
-    case Book{+n0, +d, t, +n, s}:
+    case Book{+n0, +d, t, +n, s, fw}:
       n0
 
 def lowered(w: W.Top, +b: Book) -> Run:
@@ -2808,7 +2926,8 @@ def book.tk(w: W.Top, +line: U32, name: List<&2, U32>, +fwd: Bool, r: Bk) -> Bk:
 def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
   match r:
     case LF.Ln{+n, +e}:
-      book.tk(W.top_g(e, line, gm), line, name, IN.forwarder(e), rest)
+      +fw = IN.forwarder(e)
+      book.tk(W.top_g(e, line, gm), line, name, fw, rest)
 
 def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match fs:
@@ -3950,8 +4069,8 @@ def refrozen.sl(s: Bl) -> Bl:
 
 def refrozen.b(b: Book) -> Book:
   match b:
-    case Book{+n0, +d, t, +n, s}:
-      Book{n0, d, refrozen.bt(t), n, refrozen.sl(s)}
+    case Book{+n0, +d, t, +n, s, fw}:
+      Book{n0, d, refrozen.bt(t), n, refrozen.sl(s), fw}
 
 def refrozen.m(m: Mv) -> Mv:
   match m:
@@ -3970,6 +4089,62 @@ def refrozen(+on: Bool, r: Run) -> Run:
           RDone{o}
         case RMore{m}:
           RMore{refrozen.m(m)}
+
+# With --no-inline (docs/plans/Inlining_2026-12-18.md, inline-switch), no
+# definition is taken for a forwarder, so that no template is prepared:
+# the book's marks cleared before the first step, as --refreeze maps it.
+def uninl.e(e: Ent) -> Ent:
+  match e:
+    case ETpl{t, +made, name, +fwd, +pre}:
+      ETpl{t, made, name, False{}, pre}
+    case _:
+      e
+
+def uninl.bt(t: Bt) -> Bt:
+  match t:
+    case BtNone{}:
+      BtNone{}
+    case BtLeaf{e}:
+      BtLeaf{uninl.e(e)}
+    case BtNode{l, r}:
+      BtNode{uninl.bt(l), uninl.bt(r)}
+
+def uninl.sk(t: Sk) -> Sk:
+  match t:
+    case SkLeaf{e}:
+      SkLeaf{uninl.e(e)}
+    case SkNode{e, l, r}:
+      SkNode{uninl.e(e), uninl.sk(l), uninl.sk(r)}
+
+def uninl.sl(s: Bl) -> Bl:
+  match s:
+    case BlNil{}:
+      BlNil{}
+    case BlCon{+w, t, rest}:
+      BlCon{w, uninl.sk(t), uninl.sl(rest)}
+
+def uninl.b(b: Book) -> Book:
+  match b:
+    case Book{+n0, +d, t, +n, s, fw}:
+      Book{n0, d, uninl.bt(t), n, uninl.sl(s), Nil{}}
+
+def uninl.m(m: Mv) -> Mv:
+  match m:
+    case MCell{d, +cell, +waits, low, b, c, ss}:
+      MCell{d, cell, waits, low, uninl.b(b), c, ss}
+    case MFr{f, cx, b, c, ss}:
+      MFr{f, cx, uninl.b(b), c, ss}
+
+def uninlined(+on: Bool, r: Run) -> Run:
+  match on:
+    case False{}:
+      r
+    case True{}:
+      match r:
+        case RDone{o}:
+          RDone{o}
+        case RMore{m}:
+          RMore{uninl.m(m)}
 
 # a ".g" source's bytes to its assembly; with ap, calls of the module's
 # functions applied as values (the Cells plan's
@@ -4211,7 +4386,7 @@ def gc.mods(left: Nat, +i: U32, acc: GC.Acc) -> GC.Acc:
 
 def gc.book.n0(b: Book) -> U32:
   match b:
-    case Book{+n0, +d, t, +n, s}:
+    case Book{+n0, +d, t, +n, s, fw}:
       n0
 
 # Marking: each handle taken from the list, its entry's handles added
