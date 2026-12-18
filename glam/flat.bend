@@ -16,9 +16,13 @@ import ./splice.bend as S
 # words after, where a splice of its lists crosses a shared cell a node
 # and a link. The store is linear, carried at the head of the live
 # sources (glam/core.bend's Srcs), and keyed by the entry's handle: sound
-# because no handle's template changes once the run steps (a run writes
-# busy cells, values and sources, never a template entry; --refreeze
-# refreezes the book before the first step, C.refrozen). Each node and
+# because a handle's template changes at most once, before its second
+# splice (a run writes busy cells, values and sources, and a template
+# entry only where its template is prepared at its second need, its
+# forwarders inlined, C.needed.tpl, docs/plans/Inlining_2026-12-18.md;
+# --refreeze refreezes the book before the first step, C.refrozen), so
+# that the words copied in at the second splice are of the template every
+# later splice is. Each node and
 # link decoded is made by the calls the list splice's node and link steps
 # make (SC.sp.tn, SC.sp.fan, SC.sp.link), in its order, so that the heap's
 # writes are the list splice's. Its laws, the splice from a template's

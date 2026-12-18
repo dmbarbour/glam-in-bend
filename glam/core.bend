@@ -29,6 +29,7 @@ import ../spike/kmem_grow.bend as KM
 import ../spike/nets.bend as X
 import ../spike/rules.bend as RU
 import ./collect.bend as GC
+import ./inline.bend as IN
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -62,7 +63,7 @@ type Out is Data:
 # (cells-freeze.templates.apply.arity): a template's, the lambdas its
 # desugared body begins with; a source's, 1, its net not read for it
 type Ent is Data:
-  ETpl{t: T.Tpl, +made: U32, name: List<&2, U32>}
+  ETpl{t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, +pre: U32}
   ERecipe{t: T.Tpl, name: List<&2, U32>}
   EBusy{t: T.Tpl, name: List<&2, U32>}
   ECall{f: V.Val, rest: List<&2, V.Val>}
@@ -381,6 +382,11 @@ def book_n(b: Book) -> U32:
   match b:
     case Book{+n0, +d, t, +n, s}:
       n
+
+def book_n0(b: Book) -> U32:
+  match b:
+    case Book{+n0, +d, t, +n, s}:
+      n0
 
 # the bit of handle k that picks a side at a tree of depth d, d > 0
 def bt.bit(+k: U32, +d: Nat) -> Bool:
@@ -1229,7 +1235,7 @@ def call.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
   match m:
     case Some{e}:
       match e:
-        case ETpl{t, +made, name}:
+        case ETpl{t, +made, name, +fwd, +pre}:
           upto(name)
         case _:
           [99, 97, 108, 108]
@@ -1437,6 +1443,96 @@ def call.at(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
 # forced on a task of its own above this one, in a segment of its own; a
 # live source's use: its template spliced once the source was found
 # wholly finished (finished-sources-freeze), as a template entry's is; else
+# Inlining (docs/plans/Inlining_2026-12-18.md, inline-arena): a module
+# function's template prepared at its second need, its forwarders' recipes
+# inlined (glam/inline.bend), and written back to the book, so that the
+# arena, which copies a template's words at its second splice, copies the
+# prepared one, and every splice from its words is of it (flat.bend: a
+# template entry changes at most once, before its second splice, the
+# first a list splice of what the book held). The forwarders are
+# those its recipes' handles name, their templates as the book holds them.
+def pre.pick(+fwd: Bool, t: T.Tpl, +i: U32, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match fwd:
+    case True{}:
+      Con{IN.FT{i, t}, acc}
+    case False{}:
+      acc
+
+def pre.add(m: Maybe<&2, Ent>, +k: U32, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match m:
+    case Some{e}:
+      match e:
+        case ETpl{t, +made, name, +fwd, +pre}:
+          pre.pick(fwd, t, k, acc)
+        case _:
+          acc
+    case None{}:
+      acc
+
+# a leaf's handle: a recipe's, or the one a gathered call's apply builtin
+# holds alone, which a call taken at once may make a recipe
+def pre.args(args: List<&2, V.Val>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match args:
+    case Con{a, rest}:
+      match a:
+        case V.VLazy{+h}:
+          pre.add(book_get(b, h), h, acc)
+        case _:
+          acc
+    case Nil{}:
+      acc
+
+def pre.val(v: V.Val, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match v:
+    case V.VLazy{+h}:
+      pre.add(book_get(b, h), h, acc)
+    case V.VFun{+op, +need, args}:
+      pre.args(args, b, acc)
+    case _:
+      acc
+
+def pre.node(n: T.TNode, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match n:
+    case T.TN{k, p}:
+      match p:
+        case V.PVal{v}:
+          pre.val(v, b, acc)
+        case _:
+          acc
+    case _:
+      acc
+
+def pre.fs(ns: List<&2, T.TNode>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match ns:
+    case Nil{}:
+      acc
+    case Con{n, rest}:
+      pre.fs(rest, b, pre.node(n, b, acc))
+
+def pre.go.l(fs: List<&2, IN.FT>, +t: T.Tpl) -> T.Tpl:
+  match fs:
+    case Nil{}:
+      t
+    case _:
+      IN.prepare(t, fs)
+
+# the forwarders' own leaves' forwarders, a second round's (glam/inline.bend)
+def pre.more(fs: List<&2, IN.FT>, +b: Book, acc: List<&2, IN.FT>) -> List<&2, IN.FT>:
+  match fs:
+    case Nil{}:
+      acc
+    case Con{f, rest}:
+      match f:
+        case IN.FT{+k, t}:
+          match t:
+            case T.Tpl{+nodes, links, root, +size}:
+              pre.more(rest, b, Con{IN.FT{k, T.Tpl{nodes, links, root, size}}, pre.fs(nodes, b, acc)})
+
+def pre.t(+t: T.Tpl, +b: Book) -> T.Tpl:
+  match t:
+    case T.Tpl{nodes, links, root, +size}:
+      pre.go.l(pre.more(pre.fs(nodes, b, Nil{}), b, Nil{}), t)
+
 # a copy served from the source
 def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match whole:
@@ -1446,12 +1542,27 @@ def needed.src(+whole: Bool, +t: T.Tpl, d: KD.D, +k: U32, +cell: U32, low: Lo, +
       use.src(d, k, WhTk{cell, low}, b, c, ss)
 
 # busy cell a cycle, a function's live source used
+def needed.tpl.k(+t: T.Tpl, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  fl.go(d, t, k, tpl.made(t), cell, low, book_set(b, k, ETpl{t, tpl.made(t), name, fwd, 2}), cn.splice.n(c, tpl.made(t)), ss)
+
+# a template entry's need: its template prepared at the second (pre.t),
+# where the arena copies its words in, so that a template spliced once
+# is never prepared (the review's S4); the first noted (pre 1)
+def needed.tpl(+pre: U32, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match pre:
+    case 0:
+      fl.go(d, t, k, made, cell, low, book_set(b, k, ETpl{t, made, name, fwd, 1}), cn.splice.n(c, made), ss)
+    case 1:
+      needed.tpl.k(pre.t(t, b), name, fwd, d, k, cell, low, b, c, ss)
+    case _:
+      fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+
 def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +made, name}:
-          fl.go(d, t, k, made, cell, low, b, cn.splice.n(c, made), ss)
+        case ETpl{+t, +made, +name, +fwd, +pre}:
+          needed.tpl(pre, t, made, name, fwd, d, k, cell, low, b, c, ss)
         case ESrc{+i, +t, name, +whole}:
           needed.src(whole, t, d, k, cell, low, b, c, ss)
         case EValue{v}:
@@ -1629,12 +1740,26 @@ def frame.need.src(+whole: Bool, +t: T.Tpl, d: KD.D, +h2: U32, +i2: U32, cx: Cx,
     case False{}:
       use.src(d.again(d), h2, who.self(U32.is_eq(i2, i), k, nc, pos, cx), b, c, ss)
 
+def frame.need.tpl.k(+t: T.Tpl, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  frame.keep.fl(d, t, h2, tpl.made(t), cx, k, nc, pos, book_set(b, h2, ETpl{t, tpl.made(t), name, fwd, 2}), cn.splice.n(c, tpl.made(t)), ss)
+
+# a frame's template need: its template prepared at the second, as
+# needed.tpl's (its entry's handle h2)
+def frame.need.tpl(+pre: U32, +t: T.Tpl, +made: U32, name: List<&2, U32>, +fwd: Bool, d: KD.D, +h2: U32, cx: Cx, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match pre:
+    case 0:
+      frame.keep.fl(d, t, h2, made, cx, k, nc, pos, book_set(b, h2, ETpl{t, made, name, fwd, 1}), cn.splice.n(c, made), ss)
+    case 1:
+      frame.need.tpl.k(pre.t(t, b), name, fwd, d, h2, cx, k, nc, pos, b, c, ss)
+    case _:
+      frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+
 def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match m:
     case Some{e}:
       match e:
-        case ETpl{+t, +made, name}:
-          frame.keep.fl(d, t, h2, made, cx, k, nc, pos, b, cn.splice.n(c, made), ss)
+        case ETpl{+t, +made, +name, +fwd, +pre}:
+          frame.need.tpl(pre, t, made, name, fwd, d, h2, cx, k, nc, pos, b, c, ss)
         case ESrc{+i2, +t, name2, +whole}:
           frame.need.src(whole, t, d, h2, i2, cx, i, k, nc, pos, b, c, ss)
         case EValue{v}:
@@ -2661,17 +2786,17 @@ type Bk is Data:
 # check where the compiler's templates enter, a stopgap until a law on
 # what lowering builds replaces it (splice-frame-premises), as freeze's
 # templates have theirs (tpl_ok)
-def book.ent(+ok: Bool, +line: U32, name: List<&2, U32>, +t: T.Tpl, es: List<&2, Ent>) -> Bk:
+def book.ent(+ok: Bool, +line: U32, name: List<&2, U32>, +t: T.Tpl, +fwd: Bool, es: List<&2, Ent>) -> Bk:
   match ok:
     case True{}:
-      BkOk{Con{ETpl{t, tpl.made(t), name}, es}}
+      BkOk{Con{ETpl{t, tpl.made(t), name, fwd, 0}, es}}
     case False{}:
       BkErr{G.Diag{line, "the compiler made a malformed template: a link names a node or a port its splice does not write"}}
 
-def book.tk(w: W.Top, +line: U32, name: List<&2, U32>, r: Bk) -> Bk:
+def book.tk(w: W.Top, +line: U32, name: List<&2, U32>, +fwd: Bool, r: Bk) -> Bk:
   match w r:
     case W.TOk{+t} BkOk{es}:
-      book.ent(EC.ok(t), line, name, t, es)
+      book.ent(EC.ok(t), line, name, t, fwd, es)
     case W.TErr{d} _:
       BkErr{d}
     case W.TOk{t} BkErr{d}:
@@ -2682,8 +2807,8 @@ def book.tk(w: W.Top, +line: U32, name: List<&2, U32>, r: Bk) -> Bk:
 # to it, W.Ref, not in the book)
 def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
   match r:
-    case LF.Ln{+n, e}:
-      book.tk(W.top_g(e, line, gm), line, name, rest)
+    case LF.Ln{+n, +e}:
+      book.tk(W.top_g(e, line, gm), line, name, IN.forwarder(e), rest)
 
 def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
   match fs:
@@ -3780,13 +3905,13 @@ def refrozen.t(t: T.Tpl) -> T.Tpl:
   refrozen.r(F.freeze(KN.load(t)))
 
 # a template refrozen, its nodes counted again
-def refrozen.etpl(+t: T.Tpl, name: List<&2, U32>) -> Ent:
-  ETpl{t, tpl.made(t), name}
+def refrozen.etpl(+t: T.Tpl, name: List<&2, U32>, +fwd: Bool, +pre: U32) -> Ent:
+  ETpl{t, tpl.made(t), name, fwd, pre}
 
 def refrozen.e(e: Ent) -> Ent:
   match e:
-    case ETpl{t, +made, name}:
-      refrozen.etpl(refrozen.t(t), name)
+    case ETpl{t, +made, name, +fwd, +pre}:
+      refrozen.etpl(refrozen.t(t), name, fwd, pre)
     case ERecipe{t, name}:
       ERecipe{refrozen.t(t), name}
     case EBusy{t, name}:
@@ -3909,7 +4034,7 @@ def gc.stats(gs: Gs) -> String:
 # an entry's handles
 def gc.ent.hs(e: Ent, acc: GC.Acc) -> GC.Acc:
   match e:
-    case ETpl{t, +made, name}:
+    case ETpl{t, +made, name, +fwd, +pre}:
       GC.tpl.hs(t, acc)
     case ERecipe{t, name}:
       GC.tpl.hs(t, acc)
