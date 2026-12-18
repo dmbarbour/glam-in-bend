@@ -17,6 +17,11 @@ It lists findings, each with a stable ID (`F1`, `F2`, …; write
 
 ## Active Reviews
 
+- [`Inlining_2026-12-18.md`](Inlining_2026-12-18.md): inlining known
+  functions, with a second reviewer
+  ([`InliningFable_2026-12-18.md`](InliningFable_2026-12-18.md)); three
+  questions for the maintainer, recipes for strict builtins' operands
+  first, two faults found.
 - [`DecisionCoupling_2026-12-15.md`](DecisionCoupling_2026-12-15.md):
   records whose rulings bind the language's meaning to one implementation
   the maintainer never chose; F1, `dict-members-lazy`, restated.
