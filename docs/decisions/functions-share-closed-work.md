@@ -43,5 +43,12 @@ measurements raised:
 - A serve copies no more than its own call needs, not what other calls
   finished; an optimization that breaks it argues its case.
 
+Restated (the maintainer, 2026-12-18, `functions-copied-to-callers`):
+functions are copied into their callers, a caller's arguments never
+moved into a shared function's net, and work is shared and done at need
+as lazy evaluation has it, bounded duplication and local eager
+evaluation acceptable; the rule is not about closed work, and inlining
+needs no ruling of its own.
+
 **Rule lives in:** `docs/plans/Cells_2026-11-09.md`,
 `cells-freeze.templates` and its sub-steps.

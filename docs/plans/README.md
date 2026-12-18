@@ -53,6 +53,9 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Active Plans
 
+- [`Inlining_2026-12-18.md`](Inlining_2026-12-18.md): `inline-*` steps,
+  known functions inlined where every override is kept: the forwarder's
+  mark at lowering, its use where a template enters the arena.
 - [`IterationSpeed_2026-12-15.md`](IterationSpeed_2026-12-15.md):
   `iter-speed` steps cutting a change's turnaround where the cut costs no
   check: the loop measured, the corpus tools run side by side, the count

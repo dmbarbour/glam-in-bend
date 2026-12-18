@@ -302,6 +302,11 @@ where the shared lazy state that Bend cannot hold goes.
   a function's closed work shared, the fix judged by that effect; a call
   against an argument from outside the caller's work, done in its copy;
   a call's copy bounded whatever came before.
+- [`functions-copied-to-callers`](decisions/functions-copied-to-callers.md):
+  functions are copied into their callers, never callers' arguments into
+  a shared function's net; work shared and done at need, bounded
+  duplication and local eager evaluation acceptable; inlining needs no
+  ruling of its own (restates `functions-share-closed-work`).
 - [`finished-trees-cached`](decisions/finished-trees-cached.md): a tree
   frozen at a source's position is cached for later serves there, its
   space accounted and bounded against the time it saves.
