@@ -16,9 +16,13 @@ import ./splice.bend as S
 # words after, where a splice of its lists crosses a shared cell a node
 # and a link. The store is linear, carried at the head of the live
 # sources (glam/core.bend's Srcs), and keyed by the entry's handle: sound
-# because no handle's template changes once the run steps (a run writes
-# busy cells, values and sources, never a template entry; --refreeze
-# refreezes the book before the first step, C.refrozen). Each node and
+# because a handle's template changes at most once, before its second
+# splice (a run writes busy cells, values and sources, and a template
+# entry only where its template is prepared at its second need, its
+# forwarders inlined, C.needed.tpl, docs/plans/Inlining_2026-12-18.md;
+# --refreeze refreezes the book before the first step, C.refrozen), so
+# that the words copied in at the second splice are of the template every
+# later splice is. Each node and
 # link decoded is made by the calls the list splice's node and link steps
 # make (SC.sp.tn, SC.sp.fan, SC.sp.link), in its order, so that the heap's
 # writes are the list splice's. Its laws, the splice from a template's
@@ -577,6 +581,25 @@ def as.in(+inside: Bool, a: Ar, d: KD.D, +t: T.Tpl, +k: U32, +made: U32) -> AS:
           as.ix(Array.get(U32, ix, k), t, d, icap, w, v, k, made)
     case False{}:
       AS{S.splice(d, t), a}
+
+# whether entry k was spliced once and its words are not yet held: its
+# next splice copies them in (as.hit), where glam/core.bend prepares its
+# template first (C.needed.tpl; docs/plans/Inlining_2026-12-18.md)
+def ar.once.k(r: Array<U32> & U32, +icap: U32, w: Ws<U32>, v: Ws<V.Val>) -> Ar & Bool:
+  (ix, +o) = r
+  (Ar{ix, icap, w, v}, U32.is_eq(o, 1))
+
+def ar.once.in(+inside: Bool, ix: Array<U32>, +icap: U32, w: Ws<U32>, v: Ws<V.Val>, +k: U32) -> Ar & Bool:
+  match inside:
+    case True{}:
+      ar.once.k(Array.get(U32, ix, k), icap, w, v)
+    case False{}:
+      (Ar{ix, icap, w, v}, False{})
+
+def ar.once(a: Ar, +k: U32) -> Ar & Bool:
+  match a:
+    case Ar{ix, +icap, w, v}:
+      ar.once.in(U32.is_lt(k, icap), ix, icap, w, v, k)
 
 # entry k's template t spliced where d waits: from the arena's words,
 # copied in on the second splice, the first from the lists; a handle past

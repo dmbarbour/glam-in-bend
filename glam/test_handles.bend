@@ -19,7 +19,7 @@ import ./core.bend as C
 #   bend glam/test_handles.bend
 
 def book(+n: U32) -> C.Book:
-  C.Book{0, 0n, C.BtNone{}, n, C.BlNil{}}
+  C.Book{0, 0n, C.BtNone{}, n, C.BlNil{}, []}
 
 def shown(v: V.Val) -> String:
   match v:

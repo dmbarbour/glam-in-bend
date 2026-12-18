@@ -1,0 +1,76 @@
+Mutations of the inlining's choices (glam/inline.bend's fire.ok and
+gv.of; spike/kprim.bend's need_at), each naming the laws of
+glam/INLINE_LAWS.bend it should fail (scripts/one_law.py). Witnesses:
+2 an application's header (kind 2, level 0), 1 a binder's, 3 a copy's;
+q 0 a principal port's reference.
+
+=== fire_any_node fires_only_binders
+the preparation firing an application facing any node, a copy or data
+among them, so that it runs a rule demand would not run there
+--- inline.bend
+  is_binder(P.rk(hb)) && (U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb)))
++++
+  U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb))
+>>> witness fires_only_binders
+ha = 2
+hb = 3
+q = 0
+
+=== fire_any_meeting fires_only_applications
+the preparation firing whatever faces a binder, a copy among them
+--- inline.bend
+  is_binder(P.rk(hb)) && (U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb)))
++++
+  is_binder(P.rk(hb)) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb))
+>>> witness fires_only_applications
+ha = 3
+hb = 1
+q = 0
+
+=== fire_any_level fires_only_at_level
+the preparation firing a pair whose levels differ, which the rule's test
+would leave stuck
+--- inline.bend
+  is_binder(P.rk(hb)) && (U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && P.same_lvl(ha, hb)))
++++
+  is_binder(P.rk(hb)) && (U32.is_eq(P.rk(ha), 2) && (U32.is_eq(P.port(q), 0) && True{}))
+>>> witness fires_only_at_level
+ha = 2
+hb = 65
+q = 0
+
+=== gather_collected collected_leaf_kept
+a function value holding a collected value made a recipe, the value
+lost
+--- inline.bend
+          GV{List.is_empty(&2, V.Val, rest), k, need}
++++
+          GV{True{}, k, need}
+>>> witness collected_leaf_kept
+need = 2
+k = 5
+x = V.VNum{1}
+rest = []
+
+=== gather_any_op other_leaf_kept
+any builtin's value of a handle made a recipe, the tag's among them
+--- inline.bend
+      gv.op(U32.is_eq(op, 8), args, need)
++++
+      gv.op(U32.is_le(op, 8), args, need)
+>>> witness other_leaf_kept
+op = 7
+need = 1
+args = [V.VLazy{3}]
+
+=== binders_needed binders_never_needed
+an application stopping at every node it meets, a binder among them
+--- ../spike/kprim.bend
+    case NkForce{}:
+      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), handle_fld()))
++++
+    case NkForce{}:
+      True{}
+>>> witness binders_never_needed
+ha = 2
+hb = 1

@@ -9,7 +9,7 @@ import ./core.bend as C
 # compiles only `.g`; any other extension, or none, fails the assembly
 # with exit status 1); a command line it cannot read exits 2.
 #
-#   glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values]
+#   glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--no-inline] [--check-values]
 #
 # With --count, the kernel's interactions over every net reduced, the
 # templates spliced, the values forced, the live sources' serves, stops
@@ -27,10 +27,12 @@ import ./core.bend as C
 # differential runs whose known gaps (a function held in data) stick,
 # and --link lowers so too; --apply, the switch's flag before it, is
 # accepted and changes nothing. With --check-values, the values pass's
-# output is checked (the ladder's runs; glam/values.bend's check).
+# output is checked (the ladder's runs; glam/values.bend's check). With
+# --no-inline, no forwarder's call is inlined (docs/plans/
+# Inlining_2026-12-18.md, a reference for differential runs).
 
 def usage() -> String:
-  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--check-values] [--collect] [--collect-often] [--collect-stats]"
+  "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--no-inline] [--check-values] [--collect] [--collect-often] [--collect-stats]"
 
 def diag_str.k(+no_line: Bool, +line: U32, msg: String) -> String:
   match no_line:
@@ -139,7 +141,7 @@ def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +
     case Done{bs}:
       do IO<Unit>:
         File.close(f)
-        slices(budget(), C.refrozen(rf, C.start(bs, lk, ap, cv)), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start())
+        slices(budget(), C.uninlined(U32.is_eq((gm .&. 8 : U32), 8), C.refrozen(rf, C.start(bs, lk, ap, cv))), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start())
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
@@ -185,7 +187,7 @@ def source(+is_g: Bool, path: String, +count: Bool, +lk: Bool, +rf: Bool, +ap: B
 # `--link`, `--refreeze`, `--no-apply`, `--check-values`,
 # `--collect`, `--collect-often` and `--collect-stats` were given
 type Args is Type:
-  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool}
+  Args{file: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool, +ni: Bool}
 
 def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
   match want:
@@ -196,16 +198,16 @@ def file_arg(+want: Bool, a: String) -> Maybe<&1, String>:
 
 # the arguments walked once (an affine list), with whether the last was
 # `-f` and what was found so far
-def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool) -> Args:
+def args.go(xs: List<String>, +want: Bool, found: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +na: Bool, +cv: Bool, +co: Bool, +cl: Bool, +cs: Bool, +ni: Bool) -> Args:
   match xs:
     case Nil{}:
-      Args{found, count, lk, rf, na, cv, co, cl, cs}
+      Args{found, count, lk, rf, na, cv, co, cl, cs, ni}
     case Con{+a, rest}:
       match found:
         case Some{p}:
-          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"))
+          args.go(rest, False{}, Some{p}, count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"), ni || String.eq(a, "--no-inline"))
         case None{}:
-          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"))
+          args.go(rest, String.eq(a, "-f"), file_arg(want, a), count || String.eq(a, "--count"), lk || String.eq(a, "--link"), rf || String.eq(a, "--refreeze"), na || String.eq(a, "--no-apply"), cv || String.eq(a, "--check-values"), co || String.eq(a, "--collect-often"), cl || String.eq(a, "--collect"), cs || String.eq(a, "--collect-stats"), ni || String.eq(a, "--no-inline"))
 
 # the collection's mode (glam/core.bend's collect.pace): at every step
 # where --collect-often, else paced where --collect, else never
@@ -216,6 +218,15 @@ def gc.mode(+co: Bool, +cl: Bool) -> U32:
     case False{} True{}:
       2
     case False{} False{}:
+      0
+
+# --no-inline's bit in the mode word (glam/core.bend's uninlined): no
+# definition taken for a forwarder, no template prepared
+def no.inline(+ni: Bool) -> U32:
+  match ni:
+    case True{}:
+      8
+    case False{}:
       0
 
 def gc.stats(+cs: Bool) -> U32:
@@ -236,10 +247,10 @@ def run(m: Maybe<&1, String>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv
 
 def run.args(r: Args) -> IO(Unit):
   match r:
-    case Args{file, +count, +lk, +rf, +na, +cv, +co, +cl, +cs}:
-      run(file, count, lk, rf, Bool.not(na || lk), cv, (gc.mode(co, cl) + gc.stats(cs) : U32))
+    case Args{file, +count, +lk, +rf, +na, +cv, +co, +cl, +cs, +ni}:
+      run(file, count, lk, rf, Bool.not(na || lk), cv, ((gc.mode(co, cl) + gc.stats(cs) : U32) + no.inline(ni) : U32))
 
 def main() -> IO(Unit):
   do IO<Unit>:
     xs : List<String> <- IO.args()
-    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}))
+    run.args(args.go(xs, False{}, None{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}))
