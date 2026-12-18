@@ -156,6 +156,31 @@ law lifts_pass:
   for +hk: {P.rk(ha) == 10 : U32}
   {P.need_at(ha, hb) == False{} : Bool}
 
+# LAW: a linear copy passes a call's marker
+# (cells-freeze.templates.apply.thunk.switch.perf.call.linear): a copy
+# one of whose sides an eraser met, kind 12 keeping its left output, needs
+# nothing, whatever it meets: a call's marker it passes on as any datum
+# (krules.bend's rw.CopyL.Data), uncopied, so that the one consumer left
+# takes the call as it would have without the copy, and no cell is made
+# where nothing shares the call (linearity-a-cost-goal). A full copy
+# still stops (copies_stop_at_calls).
+# Record: linearity-a-cost-goal
+# Record: functions-applied-by-operator
+law left_copies_pass:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 12 : U32}
+  {P.need_at(ha, hb) == False{} : Bool}
+
+# LAW: and a copy keeping its right output, kind 13, alike
+# (left_copies_pass; krules.bend's rw.CopyR.Data).
+# Record: linearity-a-cost-goal
+law right_copies_pass:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 13 : U32}
+  {P.need_at(ha, hb) == False{} : Bool}
+
 # LAW: a copy stops at a call (cells-freeze.templates.apply.linear.last):
 # a copy meeting a call's marker needs the core, which makes the call a
 # cell before the copy takes it (call_at_once's held case), so that the
