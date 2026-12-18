@@ -127,3 +127,4 @@ cells-lazy-data.walkers.path samples/invalid/eval/lazy_path.g
 cells-lazy-data.premerge.scc samples/hello/hello_let_named_twice.g
 cells-freeze.templates.apply.celldata samples/hello/hello_cell_function_data.g
 cells-freeze.templates.apply.thunk.switch.perf.call.linear samples/hello/hello_linear_copy.g
+cells-freeze.templates.apply.copylimit samples/invalid/eval/runaway_recursion.g

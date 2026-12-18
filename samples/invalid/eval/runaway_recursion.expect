@@ -1,0 +1,2 @@
+# Required stderr substrings for runtime evaluation failure.
+error|0|out of space, as a recursion that never returns would be

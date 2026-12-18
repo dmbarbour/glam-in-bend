@@ -30,6 +30,8 @@ import ./core.bend as C
 # output is checked (the ladder's runs; glam/values.bend's check). With
 # --no-inline, no forwarder's call is inlined (docs/plans/
 # Inlining_2026-12-18.md, a reference for differential runs).
+# GLAM_MEMORY_MB, the memory budget in MiB (4096 where unset): an assembly
+# past it fails (memory-budget-reported; docs/CLI.md).
 
 def usage() -> String:
   "usage: glam -f FILE.g [--count] [--link] [--refreeze] [--no-apply] [--no-inline] [--check-values] [--collect] [--collect-often] [--collect-stats]"
@@ -114,26 +116,160 @@ def gs.then(r: C.Mv & C.Gs, k: C.Mv -> C.Gs -> IO(Unit)) -> IO(Unit):
   (m, gs) = r
   k(m, gs)
 
+# The memory budget (memory-budget-reported): GLAM_MEMORY_MB, in MiB, 4096
+# where unset or no number, until configuration's resource tuning takes it
+# over; checked against the process's resident memory, /proc/self/statm's
+# second field in pages of 4 KiB, every 16th slice, a slice up to 64 of
+# the core's steps
+def mem.default() -> U32:
+  4096
+
+def mem.is_digit(+c: U32) -> Bool:
+  U32.is_ge(c, 48) && U32.is_le(c, 57)
+
+def mem.add(+yes: Bool, +c: U32, +acc: U32) -> U32:
+  match yes:
+    case True{}:
+      (((acc * 10 : U32) + c : U32) - 48 : U32)
+    case False{}:
+      acc
+
+# a number's leading digits, the first other code ending it
+def mem.digits(cs: List<&2, U32>, +stop: Bool, +acc: U32) -> U32:
+  match cs:
+    case Nil{}:
+      acc
+    case Con{+c, rest}:
+      mem.digits(rest, stop || Bool.not(mem.is_digit(c)), mem.add(Bool.not(stop) && mem.is_digit(c), c, acc))
+
+def mem.codes(cs: List<&2, Char>) -> List<&2, U32>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{c, rest}:
+      Con{Char.to_u32(c), mem.codes(rest)}
+
+def mem.or(+n: U32) -> U32:
+  match n:
+    case 0:
+      mem.default()
+    case _:
+      n
+
+def mem.mb(r: Result<&1, &1, U32 & String, String>) -> U32:
+  match r:
+    case Done{s}:
+      mem.or(mem.digits(mem.codes(String.to_list(s)), False{}, 0))
+    case Fail{e}:
+      mem.default()
+
+def mem.space(+c: U32) -> U32:
+  match c:
+    case 32:
+      1
+    case _:
+      0
+
+# the second field of /proc/self/statm, its fields counted by the spaces
+# before them
+def mem.second(bs: List<&2, U32>, +field: U32, +acc: U32) -> U32:
+  match bs:
+    case Nil{}:
+      acc
+    case Con{+c, rest}:
+      mem.second(rest, (field + mem.space(c) : U32), mem.add(U32.is_eq(field, 1) && mem.is_digit(c), c, acc))
+
+def mem.read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>) -> IO(U32):
+  (f, r) = fr
+  match r:
+    case Done{bs}:
+      do IO<U32>:
+        File.close(f)
+        IO.pure(U32, mem.second(bs, 0, 0))
+    case Fail{e}:
+      do IO<U32>:
+        File.close(f)
+        IO.pure(U32, 0)
+
+def mem.opened(r: Result<&1, &1, U32 & String, File>) -> IO(U32):
+  match r:
+    case Done{f}:
+      do IO<U32>:
+        fr : File & Result<&1, &1, U32 & String, List<&2, U32>> <- File.read_bytes(f, 128)
+        mem.read(fr)
+    case Fail{e}:
+      IO.pure(U32, 0)
+
+# the process's resident pages; 0 where /proc cannot tell
+def mem.pages() -> IO(U32):
+  do IO<U32>:
+    r : Result<&1, &1, U32 & String, File> <- File.open("/proc/self/statm", "r")
+    mem.opened(r)
+
+# past the budget: pages of 4 KiB, 256 a MiB
+def mem.over(+pg: U32, +mb: U32) -> Bool:
+  U32.is_gt(pg, (mb * 256 : U32))
+
+# the budget, its variable read
+def mem.budget() -> IO(U32):
+  do IO<U32>:
+    me : Result<&1, &1, U32 & String, String> <- IO.get_env("GLAM_MEMORY_MB")
+    IO.pure(U32, mem.mb(me))
+
+# whether the process is past its budget
+def mem.check() -> IO(Bool):
+  do IO<Bool>:
+    mb : U32 <- mem.budget()
+    pg : U32 <- mem.pages()
+    IO.pure(Bool, mem.over(pg, mb))
+
+def mem.tick(+t: U32) -> Bool:
+  U32.is_eq((t % 16 : U32), 15)
+
 # the assembly stepped slice by slice until done, collected between steps
 # as the mode gm says (glam/core.bend's collect.pace: 0 never, 1 at every
 # step, 2 paced), where coll, so that a run never collecting pays nothing
 # a step for it
-def slices(left: Nat, r: C.Run, +count: Bool, +gm: U32, +coll: Bool, gs: C.Gs) -> IO(Unit):
+# the memory budget's check due at every 16th slice (mem.tick), the
+# budget (GLAM_MEMORY_MB, mb) and the process's resident memory
+# (mem.pages) read then, so that an assembly of fewer slices reads
+# neither, and compared at the next (over); past the budget the assembly
+# fails (memory-budget-reported)
+def slices(left: Nat, +over: Bool, r: C.Run, +count: Bool, +gm: U32, +coll: Bool, gs: C.Gs, +tick: U32, +due: Bool) -> IO(Unit):
   match left:
     case 0n:
       do IO<Unit>:
         IO.print_err("glam: the assembly ran past its budget of slices")
         IO.exit(1)
     case 1n+more:
-      match r:
-        case C.RDone{o}:
-          stats.then(U32.is_eq((gm .&. 4 : U32), 4), gs, finish(o, count))
-        case C.RMore{m}:
-          match coll:
-            case True{}:
-              gs.then(C.collect.pace(gm, m, gs), m2 => g2 => slices(more, C.step(m2), count, gm, coll, g2))
-            case False{}:
-              slices(more, C.steps(64n, C.step(m)), count, gm, coll, gs)
+      match over:
+        case True{}:
+          do IO<Unit>:
+            mb : U32 <- mem.budget()
+            IO.print_err("glam: the assembly exceeds its memory budget of " ++ U32.show(mb) ++ " MiB (GLAM_MEMORY_MB)")
+            IO.exit(1)
+        case False{}:
+          match r:
+            case C.RDone{o}:
+              stats.then(U32.is_eq((gm .&. 4 : U32), 4), gs, finish(o, count))
+            case C.RMore{m}:
+              match coll:
+                case True{}:
+                  match due:
+                    case True{}:
+                      do IO<Unit>:
+                        ov : Bool <- mem.check()
+                        gs.then(C.collect.pace(gm, m, gs), m2 => g2 => slices(more, ov, C.step(m2), count, gm, coll, g2, (tick + 1 : U32), mem.tick((tick + 1 : U32))))
+                    case False{}:
+                      gs.then(C.collect.pace(gm, m, gs), m2 => g2 => slices(more, False{}, C.step(m2), count, gm, coll, g2, (tick + 1 : U32), mem.tick((tick + 1 : U32))))
+                case False{}:
+                  match due:
+                    case True{}:
+                      do IO<Unit>:
+                        ov : Bool <- mem.check()
+                        slices(more, ov, C.steps(64n, C.step(m)), count, gm, coll, gs, (tick + 1 : U32), mem.tick((tick + 1 : U32)))
+                    case False{}:
+                      slices(more, False{}, C.steps(64n, C.step(m)), count, gm, coll, gs, (tick + 1 : U32), mem.tick((tick + 1 : U32)))
 
 def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   (f, r) = fr
@@ -141,7 +277,7 @@ def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +
     case Done{bs}:
       do IO<Unit>:
         File.close(f)
-        slices(budget(), C.uninlined(U32.is_eq((gm .&. 8 : U32), 8), C.refrozen(rf, C.start(bs, lk, ap, cv))), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start())
+        slices(budget(), False{}, C.uninlined(U32.is_eq((gm .&. 8 : U32), 8), C.refrozen(rf, C.start(bs, lk, ap, cv))), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start(), 0, False{})
     case Fail{e}:
       do IO<Unit>:
         File.close(f)

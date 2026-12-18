@@ -27,7 +27,9 @@ a built-in module or one of NO_APPLY_STRICT. Every sample runs once more
 with `--collect-often`, the run's cells collected at every step between
 them (the Cells plan's cells-freeze.templates.apply.collect), and must
 write the same bytes to stdout and stderr and exit alike: a root the
-collector misses reads a freed cell, a fault reported.
+collector misses reads a freed cell, a fault reported; but for
+NO_COLLECT_OFTEN's, a net grown to its cap, whose run collecting at every
+step is quadratic.
 
 Then the sharing families of glam/sharing.txt (the Cells plan's
 cells-freeze.sharing): each sample applies a prefix to a string literal,
@@ -293,8 +295,20 @@ def invalid_fails(rung, path, r, how):
     return None
 
 
+# the samples whose run collecting at every step is not made: a net grown
+# to its cap of values (the Cells plan's
+# cells-freeze.templates.apply.copylimit) collected whole at each of its
+# steps, a quadratic run of hours; with --collect, paced, it fails alike
+# in seconds
+NO_COLLECT_OFTEN = {
+    "samples/invalid/eval/runaway_recursion.g",
+}
+
+
 def collected_differs(path, r):
     """the run collected at every step, where it differs from r"""
+    if path in NO_COLLECT_OFTEN:
+        return None
     c = subprocess.run([EXE, "-f", os.path.join(ROOT, path), "--check-values", "--collect-often"], capture_output=True)
     if (c.returncode, c.stdout, c.stderr) != (r.returncode, r.stdout, r.stderr):
         return (c.returncode, c.stdout + c.stderr)

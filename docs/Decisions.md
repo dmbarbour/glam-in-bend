@@ -368,6 +368,9 @@ where the shared lazy state that Bend cannot hold goes.
   texts and binaries are lists, stored packed in rope leaves.
 - [`intern-hot-values`](decisions/intern-hot-values.md): widely shared
   values are interned, keeping Bend's reference counts in bounds.
+- [`memory-budget-reported`](decisions/memory-budget-reported.md):
+  running out of memory is reported under a budget, set by an
+  environment variable until configuration takes it over.
 
 ## Diagnostics
 
