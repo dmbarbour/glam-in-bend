@@ -150,6 +150,10 @@ If `GLAM_CONF` is unset, Glam uses an existing file at the platform default:
 If that file does not exist, the configuration is empty. Setting `GLAM_CONF`
 to an empty path list also explicitly selects an empty configuration.
 
+Until configuration's resource tuning is built, `GLAM_MEMORY_MB` sets the
+assembly's memory budget in MiB (4096 by default): an assembly whose
+evaluation exceeds it fails, reporting so (`memory-budget-reported`).
+
 On Unix a path list is colon-separated; on Windows it is semicolon-separated.
 Empty entries are ignored. Earlier configuration files override later files.
 

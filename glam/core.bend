@@ -2480,6 +2480,7 @@ def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
         case _:
           ended(U32.is_eq(cell, no_cell()), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
 
+
 # one slice of the assembly: of the running task, a cell's demand or a
 # frame
 def step(m: Mv) -> Run:

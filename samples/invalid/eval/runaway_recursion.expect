@@ -1,0 +1,2 @@
+# Required stderr substrings for runtime evaluation failure.
+error|0|exceeds its memory budget of 64 MiB

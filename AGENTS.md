@@ -92,7 +92,10 @@ Lessons carried over from the Rust bootstrap:
 - A crash on user input is a bug, never semantics: a Bend fail-stop (a `Nat`
   past 2^48, a saturated count, an array too deep) reached from user input
   is one too. Report a failure instead, and never cache a crash as a lazy
-  result.
+  result. Its fix is weighed like any other: where it is costly, the risk
+  low and the fix would only turn the crash into a nicer failure (a
+  divergence's saturated count, `memory-budget-reported`), it may wait;
+  where it is cheap, take it.
 - Evaluation is pure demand. Reflection may inspect evaluation; evaluation
   never observably depends on reflection.
 - Retryable waits and unresolved promises are scheduler states, not errors.
