@@ -1,5 +1,6 @@
 import Base
 import ./parse.bend as G
+import ./effects.bend as EF
 
 # Desugaring (HelloLadder, ladder-lambda.levels): a parsed expression to
 # the few forms the lowering knows, its scope checked on the way.
@@ -1449,15 +1450,23 @@ def bound(bs: List<&2, G.Bd>, +seen: Sc, +scope: Sc, +globals: Sc) -> Maybe<&2, 
         case G.Bd{+l, +n, v}:
           bound.if(u => bound(rest, sc.add(n, seen), scope, globals), sc.has(n, seen), sc.has(n, scope), sc.has(n, globals), n, l)
 
-# both halves desugared: an application (op 0), or an infix operator's
+# both halves desugared: an application (op 0), an effect's operator its
+# helper's call (glam/effects.bend, 20 to 24), or an infix operator's
 # two, its builtin's op (glam/parse.bend's op_code: 4 `++`, 9 to 12 the
 # arithmetic)
+def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
+  match eff:
+    case True{}:
+      DOk{EF.op(op, line, x, y), f}
+    case False{}:
+      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}, f}
+
 def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match op:
     case 0:
       DOk{G.EApp{line, x, y}, f}
     case _:
-      DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}, f}
+      two.b(G.is_eff_op(op), op, line, x, y, f)
 
 def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:

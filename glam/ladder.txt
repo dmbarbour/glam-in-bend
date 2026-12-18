@@ -128,3 +128,11 @@ cells-lazy-data.premerge.scc samples/hello/hello_let_named_twice.g
 cells-freeze.templates.apply.celldata samples/hello/hello_cell_function_data.g
 cells-freeze.templates.apply.thunk.switch.perf.call.linear samples/hello/hello_linear_copy.g
 cells-freeze.templates.apply.copylimit samples/invalid/eval/runaway_recursion.g
+effects-syntax.ops samples/hello/hello_applicative.g
+effects-syntax.ops samples/hello/hello_effect_ops.g
+effects-syntax.do samples/hello/hello_do.g
+effects-syntax.do samples/hello/hello_do_forms.g
+effects-list samples/hello/hello_list_effects.g
+effects-syntax samples/invalid/syntax/effect_forms.g
+effects-syntax.do samples/invalid/syntax/do_scope.g
+effects-syntax.do samples/invalid/syntax/do_value_scope.g

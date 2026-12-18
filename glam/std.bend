@@ -7,7 +7,8 @@ import ../spike/val.bend as V
 # climbed (HelloLadder's ladder-imports.numbers): builtins by name in the
 # Rust bootstrap's layout (its compiler_values.rs), `math.floor`,
 # `math.mod`, `list.slice`, `list.len`, `list.head`, `list.tail`, `anno`
-# (spike/val.bend's ops 14 to 19 and 21), `list.map` a function built from them (std-from-primitives;
+# (spike/val.bend's ops 14 to 19 and 21), `list.map` and `list.pure`, the
+# list monad's handler of effects, functions built from them (std-from-primitives;
 # glam/parse.bend builds it, over op 20, a list's choice), `'std` holding
 # `math` and `list`. A module is its members: `import 'm as name` defines
 # name as their dict, an import with no alias defines each member's name.
@@ -27,7 +28,7 @@ def math() -> List<&2, Mem>:
 
 def list() -> List<&2, Mem>:
   [MVal{[115, 108, 105, 99, 101], fun(16, 3)}, MVal{[108, 101, 110], fun(17, 1)}, MVal{[104, 101, 97, 100], fun(18, 1)},
-    MVal{[116, 97, 105, 108], fun(19, 1)}, MDef{[109, 97, 112]}]
+    MVal{[116, 97, 105, 108], fun(19, 1)}, MDef{[109, 97, 112]}, MDef{[112, 117, 114, 101]}]
 
 def std() -> List<&2, Mem>:
   [MMod{[109, 97, 116, 104], math()}, MMod{[108, 105, 115, 116], list()}, MVal{[97, 110, 110, 111], fun(21, 2)}]

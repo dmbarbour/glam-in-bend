@@ -1,0 +1,9 @@
+error|4|an effect path is `.` before a name
+error|5|an effect path is `.` before a name
+error|6|operators `>>=` and `!>`|no precedence relationship
+error|7|`do {;}` holds no statement
+error|8|braced do block contains an empty statement between semicolons
+error|9|a `do` block cannot end with a binding
+error|12|a `do` statement's pattern is a name or `_`
+error|14|`<-` binds only in a `do` block's statement
+error|15|a `do` block as an argument

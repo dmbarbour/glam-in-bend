@@ -21,12 +21,12 @@ import ./lex.bend as L
 # List.any.if).
 
 # a context: 0 a bracket, 3 an explicit group's `{`, or an implicit
-# group, 1 `let`'s or 2 `where`'s, anchored at a column
+# group, 1 `let`'s, 2 `where`'s or 4 a `do` block's, anchored at a column
 type Cx is Data:
   Cx{+kind: U32, +col: U32}
 
 # the contexts open, the group a keyword left pending (0 none, 1 `let`,
-# 2 `where`), the last token's line, the tokens so far reversed
+# 2 `where`, 4 `do`), the last token's line, the tokens so far reversed
 type Ls is Data:
   Ls{ctx: List<&2, Cx>, +pend: U32, +last: U32, out: List<&2, L.Tok>}
 
@@ -40,7 +40,7 @@ def vclose(+line: U32, +col: U32) -> L.Tok:
   L.TLay{line, col, 2}
 
 def is_implicit(+k: U32) -> Bool:
-  U32.is_eq(k, 1) || U32.is_eq(k, 2)
+  U32.is_eq(k, 1) || U32.is_eq(k, 2) || U32.is_eq(k, 4)
 
 # the contexts and the tokens so far
 type Cs is Data:
@@ -86,21 +86,23 @@ def close_implicit(ctx: List<&2, Cx>, +line: U32, +col: U32, +out: List<&2, L.To
 # Tokens
 # ======
 
-def word_part.k(+is_in: Bool, +is_let: Bool, +is_where: Bool) -> U32:
-  match is_in is_let is_where:
-    case True{} _ _:
+def word_part.k(+is_in: Bool, +is_let: Bool, +is_where: Bool, +is_do: Bool) -> U32:
+  match is_in is_let is_where is_do:
+    case True{} _ _ _:
       1
-    case False{} True{} _:
+    case False{} True{} _ _:
       2
-    case False{} False{} True{}:
+    case False{} False{} True{} _:
       3
-    case False{} False{} False{}:
+    case False{} False{} False{} True{}:
+      7
+    case False{} False{} False{} False{}:
       0
 
-# a token's part in layout: 1 `in`, 2 `let`, 3 `where`, 4 an opening
-# bracket, 5 a closing one, 6 a comma, 0 anything else
+# a token's part in layout: 1 `in`, 2 `let`, 3 `where`, 7 `do`, 4 an
+# opening bracket, 5 a closing one, 6 a comma, 0 anything else
 def word_part(+s: List<&2, U32>) -> U32:
-  word_part.k(L.bytes_is(s, [105, 110]), L.bytes_is(s, [108, 101, 116]), L.bytes_is(s, [119, 104, 101, 114, 101]))
+  word_part.k(L.bytes_is(s, [105, 110]), L.bytes_is(s, [108, 101, 116]), L.bytes_is(s, [119, 104, 101, 114, 101]), L.bytes_is(s, [100, 111]))
 
 def pun_part(+b: U32) -> U32:
   match b:
@@ -198,6 +200,8 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
       emit(Cs{ctx, out}, 1, t)
     case 3:
       emit(Cs{ctx, out}, 2, t)
+    case 7:
+      emit(Cs{ctx, out}, 4, t)
     case 4:
       emit(Cs{Con{Cx{0, 0}, ctx}, out}, 0, t)
     case 5:
@@ -213,7 +217,8 @@ def token(r: Cs, +t: L.Tok) -> Ls:
       token.k(part(t), ctx, out, t)
 
 # a group's first token: a `{` makes it explicit, anything else anchors
-# an implicit one at its column
+# an implicit one at its column; a `do` block's `{` only on the `do`'s
+# line, a later line's beginning a statement (docs/Syntax.md, Effects)
 def opened.k(+brace: Bool, +pend: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
   match brace:
     case True{}:
@@ -235,7 +240,7 @@ def step(st: Ls, +t: L.Tok) -> Ls:
         case 0:
           normal.k(Bool.not(U32.is_eq(L.tok_line(t), last)), ctx, out, t)
         case _:
-          opened.k(is_brace(t), pend, ctx, out, t)
+          opened.k(is_brace(t) && (Bool.not(U32.is_eq(pend, 4)) || U32.is_eq(L.tok_line(t), last)), pend, ctx, out, t)
 
 def finish.k(+pend: U32, +last: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>) -> Cs:
   match pend:
