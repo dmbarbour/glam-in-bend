@@ -131,7 +131,7 @@ def slices(left: Nat, r: C.Run, +count: Bool, +gm: U32, +coll: Bool, gs: C.Gs) -
             case True{}:
               gs.then(C.collect.pace(gm, m, gs), m2 => g2 => slices(more, C.step(m2), count, gm, coll, g2))
             case False{}:
-              slices(more, C.step(m), count, gm, coll, gs)
+              slices(more, C.steps(64n, C.step(m)), count, gm, coll, gs)
 
 def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +lk: Bool, +rf: Bool, +ap: Bool, +cv: Bool, +gm: U32) -> IO(Unit):
   (f, r) = fr

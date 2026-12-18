@@ -2250,6 +2250,22 @@ def step(m: Mv) -> Run:
         case FrD{+k, +nc, +pos, d}:
           frame(FdGo{d}, cx, k, nc, pos, b, c, ss)
 
+# up to n steps run here, the shell's loop entered once for them (the
+# Cells plan's cells-freeze.templates.apply.thunk.switch.perf.call): the
+# same steps in the same order, each a stop of demand's at a call, a
+# splice or a cell's end, where the shell's loop, an IO recursion,
+# matched and bound at every one
+def steps(n: Nat, r: Run) -> Run:
+  match n:
+    case 0n:
+      r
+    case 1n+p:
+      match r:
+        case RMore{m}:
+          steps(p, step(m))
+        case _:
+          r
+
 # Starting
 # ========
 
