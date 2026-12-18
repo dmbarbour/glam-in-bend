@@ -8,7 +8,9 @@
 #     stages FILE STAGE
 #
 # 0 parsed, 2 desugared, 9 put in value form (versions, the float and
-# values passes), 10 parted, 5 started (lowered), 6 run to its end.
+# values passes), 10 parted, 5 started (lowered), 6 run to its end. The
+# tool parses the source to dispatch on it, and 5 and 6 start again from
+# the bytes, so that 5 less 10 is the start's lowering and its own parse.
 import Base
 import ../../glam/core.bend as C
 import ../../glam/parse.bend as G

@@ -1,0 +1,12 @@
+# The ladder's superlinear families (scripts/ladder.py, in the gate; the
+# Cells plan's cells-lazy-data.cheap.superlinear.guard): every family of
+# bench/glam/superlinear.py, each a source grown by one shape, run at 64,
+# 128 and 256 under results/superlinear/ and its instructions fitted to
+# a + b*n^k: k past 1.3 fails, a cost grown faster than its shape (every
+# family the hunt repaired read 1.56 or more at this size before it, a
+# linear one 1.12 or less after, 2026-12-18). Each line names a known
+# loss: its step, the family, and the k it may reach; it fails past that
+# k, or once its k is back within 1.3, until its line is removed.
+cells-lazy-data.cheap.superlinear.hunt.captures cps_sum 2.5
+cells-lazy-data.cheap.superlinear.hunt.groups.live lets_read_all 2.3
+cells-lazy-data.cheap.superlinear.hunt.paths path_long 1.7
