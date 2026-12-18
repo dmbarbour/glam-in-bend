@@ -1441,7 +1441,7 @@ def need.z(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD
 
 def need.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +hb: U32) -> KD.D & U32:
   (h, +pb) = r
-  need.z(P.val_lazy(h, P.form(hb), pb), path, top, depth, n, st)
+  need.z(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, st)
 
 def need.hb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32) -> KD.D & U32:
   (h, +hb) = r

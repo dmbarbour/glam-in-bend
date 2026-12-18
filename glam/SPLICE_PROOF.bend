@@ -189,7 +189,7 @@ def put_f(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +hft: {AD
       case V.VRat{+rq}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VRat{rq}), 0, d, tab_full(t0, ta, V.VRat{rq}, d, hft))
       case V.VLazy{+h}:
-        pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VLazy{h}), 0, d, tab_full(t0, ta, V.VLazy{h}, d, hft))
+        pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VLazy{h}), P.handle_fld(), d, tab_full(t0, ta, V.VLazy{h}, d, hft))
       case V.VList{+xs}:
         pwt_full(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VList{xs}), 0, d, tab_full(t0, ta, V.VList{xs}, d, hft))
       case V.VDict{+es}:

@@ -1,5 +1,5 @@
 # Written by Blend from kdemand.blend; do not edit.
-# blend stamp: f6def9719dcd 47c6567a47f4640e
+# blend stamp: f6def9719dcd ec689845156c3541
 import Base
 import ./val.bend as V
 import ./net.bend as N
@@ -385,7 +385,7 @@ def Demand.nd.lz(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, 
 # blend: kdemand.blend:302
 def Demand.nd.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
   (h, +pb) = r
-  Demand.nd.lz(P.val_lazy(h, P.form(hb), pb), path, top, depth, n, a, b, ha, hb)
+  Demand.nd.lz(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:306
 def Demand.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
@@ -915,7 +915,7 @@ def DemandEv.nd.lz(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32
 # blend: kdemand.blend:302
 def DemandEv.nd.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
   (h, +pb) = r
-  DemandEv.nd.lz(P.val_lazy(h, P.form(hb), pb), path, top, depth, n, a, b, ha, hb)
+  DemandEv.nd.lz(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:306
 def DemandEv.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:

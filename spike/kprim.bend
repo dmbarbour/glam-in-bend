@@ -985,6 +985,18 @@ def apply_fld() -> U32:
 def more_fld() -> U32:
   10
 
+# A handle (V.VLazy) is an entry whose field is 11 (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.call.handle), so that a
+# node's header tells a handle and a call's marker from any other datum:
+# the need test passes only those (need_at), and a marker is known
+# lazy without its entry read (val_lazy), where an application meeting
+# a function value, or a strict operator any datum in the table, read
+# the entry at every meeting to learn it was none. Clear of every other
+# field an entry takes: a builtin's encoding (benc: 0 to 4 with need 0,
+# 256 on), the marker's and the apply family's (8 to 10).
+def handle_fld() -> U32:
+  11
+
 # a field of the apply family: a call's operator, collecting handles
 # unforced
 def apply_fam(+f: U32) -> Bool:
@@ -1071,15 +1083,17 @@ def need_at.k(k: Nk, +hb: U32) -> Bool:
     case NkCopy{}:
       table_data(hb) && U32.is_eq(fld(hb), marker_fld())
     case NkForce{}:
-      table_data(hb)
+      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), handle_fld()))
     case NkOther{}:
       table_data(hb) && U32.is_eq(fld(hb), marker_fld())
 
 # whether a pair needs the core before it can rewrite, its headers' alone
 # (kdemand.blend's walk; HeapModel's "Forcing"): an application or a
-# strict operator meeting data in the table, a handle to force or a call's
-# marker to splice or make a cell (the Cells plan's
-# cells-freeze.templates.apply.thunk.stop, .splice); a copy, a call's
+# strict operator meeting a handle to force or a call's marker to splice
+# or make a cell (the Cells plan's cells-freeze.templates.apply.thunk.stop,
+# .splice), each known by its entry's field, any other datum in the table
+# taken at once, its entry unread (.perf.call.handle; CALL_LAWS.bend's
+# applications_force_handles, operators_force_handles); a copy, a call's
 # operator short of more values, or any other node meeting a call's
 # marker, which the core makes a cell, shared by the copies (.linear.last).
 # A call's operator taking its last value collects every value unforced,
@@ -1121,6 +1135,8 @@ def put(h: H, v: V.Val) -> H & PW:
       put.fun(bfits(op, need), args, h, op, need, V.VFun{op, need, args})
     case V.VP2{+op, +need, +a, +b}:
       put.fun(bfits(op, need), [V.VNum{a}, V.VNum{b}], h, op, need, V.VP2{op, need, a, b})
+    case V.VLazy{+k}:
+      pw.tab(tab_put(h, V.VLazy{k}), handle_fld())
     case _:
       pw.tab(tab_put(h, v), 0)
 
@@ -1268,7 +1284,7 @@ def val_is_fn(h: H, +m: U32, +f: U32, +w: U32) -> H & Bool:
     case 3:
       (h, True{})
     case _:
-      val_is_fn.tab(U32.is_ne(f, 0), h, w)
+      val_is_fn.tab(U32.is_ne(f, 0) && U32.is_ne(f, handle_fld()), h, w)
 
 # a table entry that is a handle, VLazy: a pair meeting it may need
 # another cell's value (HeapModel's "Forcing")
@@ -1288,11 +1304,24 @@ def lazy.fin(r: H & V.Val) -> Lz:
   (h, v) = r
   lazy.v(v, h)
 
-# is the value of form m and word w a handle, and which?
-def val_lazy(h: H, +m: U32, +w: U32) -> Lz:
+# an entry of field f: a call's marker known from its field, a handle's
+# entry read for its handle, any other no handle, unread
+def val_lazy.f(+mk: Bool, +hk: Bool, h: H, +w: U32) -> Lz:
+  match mk:
+    case True{}:
+      Lz{h, True{}, marker_k()}
+    case False{}:
+      match hk:
+        case True{}:
+          lazy.fin(tab_get(h, w))
+        case False{}:
+          Lz{h, False{}, 0}
+
+# is the value of form m, field f and word w a handle, and which?
+def val_lazy(h: H, +m: U32, +f: U32, +w: U32) -> Lz:
   match m:
     case 0:
-      lazy.fin(tab_get(h, w))
+      val_lazy.f(U32.is_eq(f, marker_fld()), U32.is_eq(f, handle_fld()), h, w)
     case _:
       Lz{h, False{}, 0}
 

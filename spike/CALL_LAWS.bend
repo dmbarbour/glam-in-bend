@@ -1,5 +1,7 @@
 import Base
 import ./kprim.bend as P
+import ./val.bend as V
+import ./kmem_grow.bend as KM
 # The laws of calls in demand (functions-applied-by-operator; the Cells
 # plan's cells-freeze.templates.apply.thunk, .splice, .linear and
 # .linear.last): a call's operator never forces a handle it collects; the
@@ -167,4 +169,56 @@ law copies_stop_at_calls:
   for +hr: {P.rk(hb) == 5 : U32}
   for +hm: {P.form(hb) == 0 : U32}
   for +hc: {P.fld(hb) == P.marker_fld() : U32}
+  {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a handle is put marked (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.call.handle): a handle
+# (V.VLazy) is put as an entry whose field is handle_fld, so that a
+# node's header tells a handle from any other datum in the table, which
+# the need test then passes unread (applications_force_handles). Not
+# claimed: that no other value's entry takes the field, which would cost
+# a needless stop, never a wrong value (the walk reads the entry,
+# kprim.bend's val_lazy); nor that a copy keeps the field (knet.bend's
+# pay.use, krules.bend's renodes, which keep a payload's header).
+# Record: split-heap
+# Record: store-pages
+law handles_put_marked:
+  for w: KM.M
+  for a: Array<V.Val>
+  for +k: U32
+  {P.put(P.H{w, a}, V.VLazy{k}) == P.pw.tab(P.tab_put(P.H{w, a}, V.VLazy{k}), P.handle_fld()) : P.H & P.PW}
+
+# LAW: an application forces a handle
+# (cells-freeze.templates.apply.thunk.switch.perf.call.handle): an
+# application meeting data in the table of the handle's field, a handle
+# (handles_put_marked), needs the core, which forces the handle's cell
+# before the application takes its value. Any other datum it meets but a
+# call's marker it takes at once, its entry unread.
+# Record: split-heap
+# Record: functions-applied-by-operator
+law applications_force_handles:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 2 : U32}
+  for +hr: {P.rk(hb) == 5 : U32}
+  for +hm: {P.form(hb) == 0 : U32}
+  for +hc: {P.fld(hb) == P.handle_fld() : U32}
+  {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a strict operator forces a handle
+# (cells-freeze.templates.apply.thunk.switch.perf.call.handle): an
+# operator outside the apply family (kprim.bend's apply_fam), which takes
+# a value at once, meeting a handle needs the core as an application
+# does (applications_force_handles).
+# Record: split-heap
+# Record: functions-applied-by-operator
+law operators_force_handles:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hp: {U32.is_eq(P.fld(ha), P.apply_fld()) == False{} : Bool}
+  for +hq: {U32.is_eq(P.fld(ha), P.more_fld()) == False{} : Bool}
+  for +hr: {P.rk(hb) == 5 : U32}
+  for +hm: {P.form(hb) == 0 : U32}
+  for +hc: {P.fld(hb) == P.handle_fld() : U32}
   {P.need_at(ha, hb) == True{} : Bool}

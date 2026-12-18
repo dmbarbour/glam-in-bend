@@ -316,7 +316,7 @@ def put_k(v: V.Val, +t0: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +d: Nat, +j: U32, 
       case V.VRat{+rq}:
         pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VRat{rq}), 0, t0, j, tab_keeps(t0, ta, V.VRat{rq}, d, j, hft, hd32, hj))
       case V.VLazy{+h}:
-        pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VLazy{h}), 0, t0, j, tab_keeps(t0, ta, V.VLazy{h}, d, j, hft, hd32, hj))
+        pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VLazy{h}), P.handle_fld(), t0, j, tab_keeps(t0, ta, V.VLazy{h}, d, j, hft, hd32, hj))
       case V.VList{+xs}:
         pwt_keeps(P.tab_put(P.H{KM.MG{LAT.fromT(U32, t0)}, LAT.fromT(V.Val, ta)}, V.VList{xs}), 0, t0, j, tab_keeps(t0, ta, V.VList{xs}, d, j, hft, hd32, hj))
       case V.VDict{+es}:

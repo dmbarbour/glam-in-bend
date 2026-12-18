@@ -230,7 +230,7 @@ def lazy.z(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD
 
 def lazy.w(q: P.H & U32, +hb: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & Maybe<&2, U32>:
   (h, +w) = q
-  lazy.z(P.val_lazy(h, P.form(hb), w), path, top, depth, n, st)
+  lazy.z(P.val_lazy(h, P.form(hb), P.fld(hb), w), path, top, depth, n, st)
 
 def lazy.data(+data: Bool, h: P.H, +at: U32, +hb: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & Maybe<&2, U32>:
   match data:
