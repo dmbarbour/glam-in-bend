@@ -463,7 +463,10 @@ named, and marked there when a rung is built.
      definitions once, their templates kept. The maintainer
      (2026-12-14): "We can decide later whether to cache built-in
      imports."
-9. `ladder-effects` — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
+9. `ladder-effects` — built 2026-12-18 (docs/plans/Effects_2026-12-18.md:
+   the forms written as calls of hidden helpers, `list.pure` glam code
+   over primitives, not builtins; a `.r ()` step about 575 K
+   instructions evaluating, `effects-measure`) — `hello_do.g`, `hello_applicative.g`, `hello_std.g`:
    `import 'std`, `.r`, `<-`, `->`, `!>`, `do` blocks; the freer monad
    lowered, `list.head` and `list.pure` as builtins. The first effect
    steps measured, against the Rust bootstrap's "376 K instructions a
