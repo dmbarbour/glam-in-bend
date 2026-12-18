@@ -54,6 +54,8 @@ FAMILIES = {
     'paren_depth': (1, lambda n: HEAD + 'asm.result = [' + '(' * n + '72' + ' + 0)' * n + ']\n'),
     'flat_sum': (1, lambda n: HEAD + 'asm.result = [72' + ' + 0' * n + ']\n'),
     'path_depth': (1, lambda n: HEAD + 'd = ' + '{a: ' * n + '72' + '}' * n + '\nasm.result = [d' + '.a' * n + ']\n'),
+    'dict_nest': (1, lambda n: HEAD + 'd = {v: 72, a: ' + '{a: ' * n + '72' + '}' * n + '}\nasm.result = [d.v]\n'),
+    'path_long': (1, lambda n: HEAD + 'asm.result = [d' + '.a' * n + '.v] where\n  d = {a: d, v: 72}\n'),
     # texts
     'text_long': (16, lambda n: HEAD + 'asm.result = "' + 'H' * n + '"\n'),
     'text_concat': (1, lambda n: HEAD + 'asm.result = ' + ' ++ '.join('"H"' for _ in range(n)) + '\n'),
@@ -83,12 +85,12 @@ def run(glam, path):
     return (r.returncode, r.stdout, r.stderr)
 
 
-def family(glam, name, base, ref=None):
+def family(glam, name, base, ref=None, out=OUT):
     scale, mk = FAMILIES[name]
     n = base * scale
     got = []
     for size in (n, 2 * n, 4 * n):
-        path = os.path.join(OUT, f'{name}_{size}.g')
+        path = os.path.join(out, f'{name}_{size}.g')
         with open(path, 'w') as f:
             f.write(mk(size))
         if ref and run(ref, path) != run(glam, path):
@@ -116,6 +118,45 @@ def store(glam, base, names, res, note):
     return run
 
 
+def jobs():
+    free = int(subprocess.run([sys.executable, '-I', os.path.join(R, 'scripts', 'mem_avail.py')], capture_output=True, text=True).stdout.strip() or 3000)
+    return max(1, min((os.cpu_count() or 2) - 2, free // 2000))
+
+
+# The ladder's guard (the Cells plan's cells-lazy-data.cheap.superlinear.guard):
+# every family at base 64 under out, k past 1.3 failing but for the known
+# losses, losses {name: (step, bar)}, each failing past its bar or once
+# back within 1.3, until its mark is removed. Returns the lines to print
+# and how many failed and how many are known losses.
+def guard(glam, out, losses, base=64):
+    os.makedirs(out, exist_ok=True)
+    with ThreadPoolExecutor(jobs()) as ex:
+        res = list(ex.map(lambda nm: family(glam, nm, base, None, out), list(FAMILIES)))
+    lines, bad, known = [], 0, 0
+    for name, n, cs, k, why in res:
+        ks = f'{k:.2f}' if k is not None and k == k else '-'
+        if k is None or k != k:
+            bad += 1
+            lines.append(f'FAIL superlinear {name}: {why or "no fit"}')
+        elif name in losses:
+            step, bar = losses[name]
+            if k > bar:
+                bad += 1
+                lines.append(f'FAIL superlinear {name} ({step}): k {ks} past its known loss {bar}')
+            elif k <= 1.3:
+                bad += 1
+                lines.append(f'FAIL superlinear {name} ({step}): k {ks}, linear: remove its mark from glam/superlinear.txt')
+            else:
+                known += 1
+                lines.append(f'known loss superlinear {name} ({step}): k {ks} within {bar}')
+        elif k > 1.3:
+            bad += 1
+            lines.append(f'FAIL superlinear {name}: k {ks} past 1.3 ({" ".join(str(c) for c in cs)} instructions at {n}, {2 * n}, {4 * n})')
+        else:
+            lines.append(f'ok superlinear {name}: k {ks}')
+    return lines, bad, known
+
+
 def main(argv):
     note = ref = None
     if '--store' in argv:
@@ -130,8 +171,7 @@ def main(argv):
     base = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 256
     names = [a for a in argv[1:] if not a.isdigit()] or list(FAMILIES)
     os.makedirs(OUT, exist_ok=True)
-    free = int(subprocess.run([sys.executable, '-I', os.path.join(R, 'scripts', 'mem_avail.py')], capture_output=True, text=True).stdout.strip() or 3000)
-    with ThreadPoolExecutor(max(1, min((os.cpu_count() or 2) - 2, free // 2000))) as ex:
+    with ThreadPoolExecutor(jobs()) as ex:
         res = list(ex.map(lambda nm: family(glam, nm, base, ref), names))
     for name, n, cs, k, why in sorted(res, key=lambda r: -(r[3] if r[3] is not None and r[3] == r[3] else -1)):
         flag = '  <-- superlinear' if k is not None and k == k and k > 1.3 else ''

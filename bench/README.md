@@ -16,7 +16,7 @@ Build one natively, then run it:
 | `bend/node_read.bend` | reading a node's four words as four helpers, each carrying a rewrite's context on (mode 0), against one read returning the four (mode 1) | mode, steps |
 | `bend/const_flag/const_flag.bend` | whether a constant `Bool` from another file (`flag.bend`, as a generated file reporting a build's mode would) folds away: steps through a guarded check (mode 0) or none (mode 1); the guarded step from two call sites picked by parity (mode 2) or the same unguarded (mode 3) | mode, steps |
 | `bend/defs_stages.bend` | the assembler's front end on a module of n definitions `xI = "a"`, asm.result naming x0, taken through one stage of the core's start: 0 parsed, 1 its globals, 2 desugared and lifted, 3 versions, 4 parted, 5 started, 6 run, 7 the source alone, 8 lexed; a stage's cost its difference from the one before (`cells-freeze.defs`) | n, stage |
-| `bend/stages.bend` | the assembler's start on any source file, taken through one stage: 0 parsed, 2 desugared, 9 put in value form, 10 parted, 5 started (lowered), 6 run; a stage's cost its difference from the one before (`cells-lazy-data.cheap.superlinear.hunt`) | file, stage |
+| `bend/stages.bend` | the assembler's start on any source file, taken through one stage: 0 parsed, 2 desugared, 9 put in value form, 10 parted, 5 started (lowered), 6 run; a stage's cost its difference from the one before, 5's from 10 the start's parse with its lowering, 5 and 6 starting again from the bytes (`cells-lazy-data.cheap.superlinear.hunt`) | file, stage |
 
 Two scripts drive glam on families of sources (`bench/glam/`):
 
@@ -28,7 +28,9 @@ Two scripts drive glam on families of sources (`bench/glam/`):
   shape. `--store` records the counts in the analysis store
   (`cells-lazy-data.cheap.superlinear.hunt`); `--ref GLAM0` runs every
   source by a reference build too and fails a family whose stdout,
-  stderr or exit differs from it.
+  stderr or exit differs from it. The ladder runs every family at base
+  64 as a guard (`guard`, its known losses in glam/superlinear.txt;
+  `cells-lazy-data.cheap.superlinear.guard`).
 - `glam/stages.py STAGES FAMILY N1,N2,N3 [STAGE,...]`: a family's sources
   taken through bend/stages.bend's stages one at a time, each stage's
   cost fitted alike, so that a superlinear family's growth is placed in

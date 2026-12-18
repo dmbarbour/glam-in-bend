@@ -55,6 +55,13 @@ what they cost from 16 to 32, for a cost growing in work no count sees,
 such as a lookup walking a whole table (cells-freeze.probe); and may be
 marked `loss:N`, a known loss within N.
 
+Then the superlinear families of bench/glam/superlinear.py: each a
+source grown by one shape, run at 64, 128 and 256 under
+results/superlinear/, its instructions fitted to a + b*n^k; k past 1.3
+fails, but for the known losses glam/superlinear.txt names, each within
+its own k, and failing once linear again until its mark is removed
+(cells-lazy-data.cheap.superlinear.guard).
+
 Every hello sample and every size of a sharing family runs a third way,
 with `--refreeze`: each template loaded and frozen back before the run
 (glam/freeze.bend, the Cells plan's cells-freeze.cursors). It must write
@@ -113,6 +120,10 @@ USES = (1, 2, 4, 8)
 GROWTH = os.path.join(ROOT, "glam", "growth.txt")
 GROWN = os.path.join(ROOT, "results", "growth")
 SIZES = (16, 32, 64)
+# superlinear families (bench/glam/superlinear.py), the known losses in
+# glam/superlinear.txt
+SUPERLIN = os.path.join(ROOT, "glam", "superlinear.txt")
+SUPERLIN_OUT = os.path.join(ROOT, "results", "superlinear")
 SLACK_ITRS = 8
 # a sample's operations past 10% must rise by this many instructions too
 SLACK_INS = 5000
@@ -356,6 +367,30 @@ def nested(path, prefix, n):
     with open(out, "w") as f:
         f.write("\n".join(lines))
     return out
+
+
+def superlinears():
+    """the superlinear families run by the built assembler against the
+    known losses of glam/superlinear.txt (`step family k` a line): the
+    lines to print, how many failed, how many are known losses, and how
+    many families"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "superlinear", os.path.join(ROOT, "bench", "glam", "superlinear.py"))
+    sl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sl)
+    losses = {}
+    with open(SUPERLIN) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                step, name, bar = line.split()
+                losses[name] = (step, float(bar))
+    lines, bad, known = sl.guard(EXE, SUPERLIN_OUT, losses)
+    unknown = [n for n in losses if n not in sl.FAMILIES]
+    for n in unknown:
+        lines.append(f"FAIL superlinear {n}: glam/superlinear.txt names no family")
+    return lines, bad + len(unknown), known, len(sl.FAMILIES)
 
 
 def growths():
@@ -698,6 +733,9 @@ def main(args):
         print(said)
         if said.startswith("FAIL"):
             bad_gs += 1
+    sl_lines, bad_sl, sl_losses, n_sl = superlinears()
+    for line in sl_lines:
+        print(line)
     bad_ts = 0
     for t in TESTS:
         said = unit_test(t)
@@ -719,10 +757,11 @@ def main(args):
         print(line)
     print(f"{len(ss)} samples, {failures} failing; {len(fs)} sharing families, "
           f"{bad_fs} failing, {losses} known losses; {len(gs)} growth families, {bad_gs} failing, {g_losses} known losses; "
+          f"{n_sl} superlinear families, {bad_sl} failing, {sl_losses} known losses; "
           f"{len(TESTS)} tests, {bad_ts} failing; "
           f"{len(NO_REWALK)} without walking again, {bad_rw} failing; "
           f"creep {bad_cr} past 10%")
-    return 1 if failures or bad_fs or bad_gs or bad_ts or bad_rw or bad_cr else 0
+    return 1 if failures or bad_fs or bad_gs or bad_sl or bad_ts or bad_rw or bad_cr else 0
 
 
 if __name__ == "__main__":
