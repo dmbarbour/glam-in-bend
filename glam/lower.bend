@@ -41,11 +41,11 @@ import ../vendor/bend-kit-collections/hmap.bend as HM
 type Root is Data:
   REnd{e: T.TEnd}
   # the result is a name's value, used at a depth within boxes
-  RVar{+line: U32, name: List<&2, U32>, +depth: U32, boxes: List<&2, List<&2, U32>>}
+  RVar{+line: U32, name: List<&2, U32>, +depth: U32, boxes: List<&2, List<&2, U32>>, +ap: U32}
 
 # a port waiting for the value of a name
 type Use is Data:
-  Use{name: List<&2, U32>, +line: U32, at: T.TEnd, +depth: U32, boxes: List<&2, List<&2, U32>>}
+  Use{name: List<&2, U32>, +line: U32, at: T.TEnd, +depth: U32, boxes: List<&2, List<&2, U32>>, +ap: U32}
 
 # a net finished: its nodes and links in order, its size, its result and
 # the uses of names it leaves pending, in order
@@ -76,8 +76,8 @@ def split(us: List<&2, Use>, +x: List<&2, U32>) -> Sp:
       Sp{Nil{}, Nil{}}
     case Con{u, rest}:
       match u:
-        case Use{+n, +l, at, +d, bx}:
-          split.k(G.bytes_eq(n, x), Use{n, l, at, d, bx}, split(rest, x))
+        case Use{+n, +l, at, +d, bx, +ap}:
+          split.k(G.bytes_eq(n, x), Use{n, l, at, d, bx, ap}, split(rest, x))
 
 # The pending uses (the Cells plan's
 # cells-lazy-data.cheap.superlinear.split): a list, last first, as they
@@ -124,7 +124,7 @@ def ux.put(m: HM.HMap<List<&2, U32>, List<&2, Use>>, +name: List<&2, U32>, us: L
 
 def uname(+u: Use) -> List<&2, U32>:
   match u:
-    case Use{n, +l, at, +d, bx}:
+    case Use{n, +l, at, +d, bx, +ap}:
       n
 
 # a use put first among its name's, in a trie
@@ -375,8 +375,8 @@ def attach(port: T.TEnd, r: Root) -> At:
   match r:
     case REnd{e}:
       At{[T.TL{port, e}], Nil{}}
-    case RVar{+l, n, +d, bx}:
-      At{Nil{}, [Use{n, l, port, d, bx}]}
+    case RVar{+l, n, +d, bx, +ap}:
+      At{Nil{}, [Use{n, l, port, d, bx, ap}]}
 
 # Applications
 # ============
@@ -465,7 +465,7 @@ def trie_of(us: List<&2, Use>, +nb: Nat, t: Trie) -> Trie:
       t
     case Con{u, rest}:
       match u:
-        case Use{n, +l, at, +d, bx}:
+        case Use{n, +l, at, +d, bx, +ap}:
           trie_of(rest, nb, insert(rel_of(bx, Nat.sub(U32.to_nat(d), nb)), t, at))
 
 # The uses' trie in one pass (the Cells plan's
@@ -598,7 +598,7 @@ def sw.at(+c: Nat, +lc: Nat, +bx: List<&2, List<&2, U32>>, at: T.TEnd, s: Sw) ->
 
 def sw.step(u: Use, +depth: U32, s: Sw) -> Sw:
   match u s:
-    case Use{n, +l, at, +d, +bx} Sw{sp, +cur, +lp, +ok}:
+    case Use{n, +l, at, +d, +bx, +ap} Sw{sp, +cur, +lp, +ok}:
       +lc = Nat.sub(U32.to_nat(d), U32.to_nat(depth))
       +a = List.drop(&2, List<&2, U32>, cur, Nat.sub(lp, lc))
       +b = List.drop(&2, List<&2, U32>, bx, Nat.sub(lc, lp))
@@ -641,7 +641,7 @@ def sw.sum(us: List<&2, Use>, +depth: U32, acc: Nat) -> Nat:
       acc
     case Con{u, rest}:
       match u:
-        case Use{n, +l, at, +d, bx}:
+        case Use{n, +l, at, +d, bx, +ap}:
           sw.sum(rest, depth, Nat.add(acc, Nat.sub(U32.to_nat(d), U32.to_nat(depth))))
 
 def sw.pick(+deep: Bool, +us: List<&2, Use>, +depth: U32, +nb: Nat) -> Trie:
@@ -799,7 +799,7 @@ def fuel(us: List<&2, Use>, acc: Nat) -> Nat:
       Nat.add(acc, 2n)
     case Con{u, rest}:
       match u:
-        case Use{n, +l, at, +d, bx}:
+        case Use{n, +l, at, +d, bx, +ap}:
           fuel(rest, Nat.add(acc, Nat.mul(2n, Nat.add(U32.to_nat(d), 1n))))
 
 # Lambdas
@@ -829,7 +829,7 @@ def lam.em(+more: List<&2, Use>, +u: Use, +nb: Nat, +depth: U32, +k: U32) -> Em:
   match more:
     case Nil{}:
       match u:
-        case Use{n, +l, at, +d, bx}:
+        case Use{n, +l, at, +d, bx, +ap}:
           em_out(emit(2n, Fj{Em{Nil{}, Nil{}, (k + 1 : U32)}, [Job{T.TE{k, 2}, depth, TgUse{at, d}}]}))
     case _:
       em_out(emit(fuel(Con{u, more}, 0n), Fj{Em{Nil{}, Nil{}, (k + 1 : U32)},
@@ -1018,21 +1018,60 @@ def dict(r: Dc, b: B) -> Lw:
     case DcErr{d}:
       LErr{d}
 
-def name(+line: U32, path: List<&2, List<&2, U32>>, +depth: U32, boxes: List<&2, List<&2, U32>>, b: B) -> Lw:
+def name(+line: U32, path: List<&2, List<&2, U32>>, +depth: U32, boxes: List<&2, List<&2, U32>>, +ap: U32, b: B) -> Lw:
   match path:
     case Con{n, rest}:
       match rest:
         case Nil{}:
-          LOk{b, RVar{line, n, depth, boxes}}
+          LOk{b, RVar{line, n, depth, boxes, ap}}
         case _:
           LErr{G.Diag{line, "a field of a name is not supported yet (ladder-lambda.dicts): " ++ G.path_str(Con{n, rest})}}
     case Nil{}:
       LErr{G.Diag{line, "an empty name"}}
 
-# an expression lowered at a depth within boxes (innermost first), at a
-# position, into the net built so far; the line its diagnostics name
-# where it has none
-def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, b: B) -> Lw:
+# The applications a name heads (the Cells plan's
+# cells-freeze.templates.apply.thunk.switch.perf.call.recipes;
+# complete-calls-lowered-as-recipes): ap, the applications above an
+# expression in a spine whose value is taken at once (a net's root, the
+# body a function's leading lambdas give it, a binding group's body taken
+# so), not_once() where it is not (an argument's box, lazy), so that a
+# name heading as many applications as its function's arity, a complete
+# call taken at once, is written as its function's handle, the call's
+# recipe, where any other use is the apply builtin's function value
+# (leaf.u): no operator's gathering, no marker, no stop at it; the
+# handle met by the call's application served as any need of a template
+# is, the function's entry as any use reaches it.
+def not_once() -> U32:
+  4294967295
+
+def ap.u(+none: Bool, +ap: U32) -> U32:
+  match none:
+    case True{}:
+      ap
+    case False{}:
+      (ap + 1 : U32)
+
+def ap.up(+ap: U32) -> U32:
+  ap.u(U32.is_eq(ap, not_once()), ap)
+
+def ap.dn(+none: Bool, +ap: U32) -> U32:
+  match none:
+    case True{}:
+      ap
+    case False{}:
+      (ap - 1 : U32)
+
+def ap.down(+ap: U32) -> U32:
+  match ap:
+    case 0:
+      0
+    case _:
+      ap.dn(U32.is_eq(ap, not_once()), ap)
+
+# an expression lowered at a depth within boxes (innermost first), ap the
+# applications above it in a spine taken at once, into the net built so
+# far; the line its diagnostics name where it has none
+def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +ap: U32, b: B) -> Lw:
   match e:
     case G.EText{s}:
       data(V.VList{codes(s)}, b)
@@ -1055,12 +1094,12 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, b:
     case G.EField{+l, k}:
       data(V.VFun{5, 1, [atom(k)]}, b)
     case G.EName{+l, path}:
-      name(l, path, depth, boxes, b)
+      name(l, path, depth, boxes, ap, b)
     case G.EApp{+l, f, x}:
-      app.f(expr(f, l, depth, boxes, b), depth,
-        bx => bn => expr(x, l, (depth + 1 : U32), Con{bn, boxes}, bx))
+      app.f(expr(f, l, depth, boxes, ap.up(ap), b), depth,
+        bx => bn => expr(x, l, (depth + 1 : U32), Con{bn, boxes}, not_once(), bx))
     case G.ELam{+l, n, body}:
-      lam.go(b, bb => expr(body, l, depth, boxes, bb), depth, U32.to_nat(depth), n)
+      lam.go(b, bb => expr(body, l, depth, boxes, ap.down(ap), bb), depth, U32.to_nat(depth), n)
     case _:
       LErr{G.Diag{line, "this form is not lowered yet"}}
 
@@ -1090,12 +1129,12 @@ def pending(n: List<&2, U32>, +l: U32) -> Top:
 # a use's place in the source: its line, then the port it waits at
 def u.line(+u: Use) -> U32:
   match u:
-    case Use{n, +l, at, +d, bx}:
+    case Use{n, +l, at, +d, bx, +ap}:
       l
 
 def u.port(+u: Use) -> U32:
   match u:
-    case Use{n, +l, at, +d, bx}:
+    case Use{n, +l, at, +d, bx, +ap}:
       match at:
         case T.TE{+node, +port}:
           ((node << 2n : U32) + port : U32)
@@ -1123,7 +1162,7 @@ def u.first(us: List<&2, Use>, +best: Use) -> Use:
 
 def top.p(+u: Use) -> Top:
   match u:
-    case Use{n, +l, at, +d, bx}:
+    case Use{n, +l, at, +d, bx, +ap}:
       pending(n, l)
 
 def top.e(us: List<&2, Use>, t: T.Tpl) -> Top:
@@ -1139,7 +1178,7 @@ def top.s(s: Sub) -> Top:
       match root:
         case REnd{e}:
           top.e(uses, T.Tpl{nodes, links, e, size})
-        case RVar{+l, n, +d, bx}:
+        case RVar{+l, n, +d, bx, +ap}:
           pending(n, l)
 
 def top.w(w: Lw) -> Top:
@@ -1151,7 +1190,7 @@ def top.w(w: Lw) -> Top:
 
 # a desugared expression to its net
 def top(e: G.Expr, +line: U32) -> Top:
-  top.w(expr(e, line, 0, Nil{}, start()))
+  top.w(expr(e, line, 0, Nil{}, 0, start()))
 
 # Templates and their leaves
 # ==========================
@@ -1346,10 +1385,17 @@ type Rs is Data:
   ROk{leaves: List<&2, T.TNode>, links: List<&2, T.TLink>, +size: U32}
   RErr{d: G.Diag}
 
-def res.k(m: Maybe<&2, Ref>, at: T.TEnd, +n: List<&2, U32>, +l: U32, +gm: Gm, r: Rs) -> Rs:
+# a use's leaf: its function's handle where the use heads a complete
+# call taken at once, else as leaf.r writes it
+def leaf.u(r: Ref, +ap: U32) -> T.TNode:
+  match r:
+    case Ref{m, +id, +ar}:
+      leaf.a(U32.is_eq(ar, 0) || U32.is_eq(ap, ar), id, ar)
+
+def res.k(m: Maybe<&2, Ref>, at: T.TEnd, +n: List<&2, U32>, +l: U32, +ap: U32, +gm: Gm, r: Rs) -> Rs:
   match m r:
     case Some{rf} ROk{leaves, links, +size}:
-      ROk{Con{leaf.r(rf), leaves}, Con{T.TL{T.TE{size, 0}, at}, links}, (size + 1 : U32)}
+      ROk{Con{leaf.u(rf, ap), leaves}, Con{T.TL{T.TE{size, 0}, at}, links}, (size + 1 : U32)}
     case None{} ROk{leaves, links, +size}:
       RErr{unres(gm.val(gm, n), n, l)}
     case _ RErr{d}:
@@ -1362,8 +1408,8 @@ def res(us: List<&2, Use>, +gm: Gm, r: Rs) -> Rs:
       r
     case Con{u, rest}:
       match u:
-        case Use{+n, +l, at, +d, bx}:
-          res(rest, gm, res.k(gm.ref(gm, n), at, n, l, gm, r))
+        case Use{+n, +l, at, +d, bx, +ap}:
+          res(rest, gm, res.k(gm.ref(gm, n), at, n, l, ap, gm, r))
 
 # the earliest use naming no function: the uses come by name (Ux), and
 # the name reported is the one met first
@@ -1389,7 +1435,7 @@ def unres.d(m: Maybe<&2, Use>, +gm: Gm, d: G.Diag) -> G.Diag:
   match m:
     case Some{u}:
       match u:
-        case Use{+n, +l, at, +dd, bx}:
+        case Use{+n, +l, at, +dd, bx, +ap}:
           unres(gm.val(gm, n), n, l)
     case None{}:
       d
@@ -1415,7 +1461,7 @@ def tg.s(s: Sub, +gm: Gm) -> Top:
       match root:
         case REnd{e}:
           tg.done(res(uses, gm, ROk{Nil{}, Nil{}, size}), nodes, links, e, uses, gm)
-        case RVar{+l, +n, +d, bx}:
+        case RVar{+l, +n, +d, bx, +ap}:
           tg.var(gm.ref(gm, n), n, l, gm)
 
 def tg.w(w: Lw, +gm: Gm) -> Top:
@@ -1429,4 +1475,4 @@ def tg.w(w: Lw, +gm: Gm) -> Top:
 # leaf holding its handle; a value definition's name reported as needing
 # cells; gm the module's names (gm.of)
 def top_g(e: G.Expr, +line: U32, +gm: Gm) -> Top:
-  tg.w(expr(e, line, 0, Nil{}, start()), gm)
+  tg.w(expr(e, line, 0, Nil{}, 0, start()), gm)

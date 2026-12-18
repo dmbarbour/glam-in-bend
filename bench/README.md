@@ -31,6 +31,12 @@ Two scripts drive glam on families of sources (`bench/glam/`):
   stderr or exit differs from it. The ladder runs every family at base
   64 as a guard (`guard`, its known losses in glam/superlinear.txt;
   `cells-lazy-data.cheap.superlinear.guard`).
+- `glam/calls.py GLAM [--store NOTE]`: a call's price, instructions a
+  call step by default and under `--no-apply`, on the Church workload
+  (calls through a parameter, the dearest case) and a first-order family
+  (named functions calling `step`, the like-for-like measure), each a
+  difference between two sizes of a fixed source
+  (`cells-freeze.templates.apply.thunk.switch.perf.call.first`).
 - `glam/stages.py STAGES FAMILY N1,N2,N3 [STAGE,...]`: a family's sources
   taken through bend/stages.bend's stages one at a time, each stage's
   cost fitted alike, so that a superlinear family's growth is placed in
