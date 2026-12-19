@@ -53,6 +53,9 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Active Plans
 
+- [`Effects_2026-12-18.md`](Effects_2026-12-18.md): `effects-*` steps,
+  the ladder's effect rung: effect paths, `do` blocks and the bind
+  operators parsed and lowered, application's ad hoc cases, `list.pure`.
 - [`Inlining_2026-12-18.md`](Inlining_2026-12-18.md): `inline-*` steps,
   known functions inlined where every override is kept: the forwarder's
   mark at lowering, its use where a template enters the arena.

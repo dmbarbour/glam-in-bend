@@ -548,10 +548,27 @@ since 2026-12-11.
   function inside the continuation run after that function's lowering
   made the lowering walk a shared expression tree, every hello sample 1%
   to 3% dearer; the head read first, the copy dropped before the
-  lowering starts, none dearer.
+  lowering starts, none dearer. Again 2026-12-18 (the Effects plan's
+  `effects-list.reach`), across callers: Bend borrows a parameter a
+  function only inspects (`term_peek` in its C) only while every caller
+  keeps the value it passes; the reach pass's calls of glam/parse.bend's
+  `bytes_eq` on names they did not keep made Bend take its first
+  parameter (`ctr_take`, `span_fade`) for every caller, and the lookups
+  by name the parser and the core make (`lt_find`, `lt_get`, `vc_get`)
+  walk shared names: the samples evaluating most 6% to 8% dearer, their
+  interactions alike, the forced-inline build too. A comparison of the
+  pass's own, and the operator's code read by its bytes' shape where it
+  had called `bytes_eq` on a cloned operator, restored every borrow,
+  none dearer past 1.3%. `spike/tools/borrows.py BASE.c NEW.c` lists the
+  functions and segments whose borrowed reads fell between two emitted
+  programs.
 - **Workaround:** take a value's cheap reads first, in a `let` before
   the walk, so that the walk takes it last and alone; where a value must
-  be shared, prefer that its consumers read it shallowly.
+  be shared, prefer that its consumers read it shallowly. A helper many
+  callers share keeps its borrow only while each keeps what it passes:
+  a new caller handing over a value it does not keep gets a helper of
+  its own; check the emitted C with `spike/tools/borrows.py` when a
+  change rises on samples whose interactions are alike.
 - **Revisit:** if Bend gains borrowed parameters or orders a call's
   arguments by their cost.
 

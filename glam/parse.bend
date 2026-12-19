@@ -165,7 +165,7 @@ def tok_show(t: L.Tok) -> String:
   match t:
     case L.TWord{+line, +col, s}:
       str(s)
-    case L.TDot{+line, +col}:
+    case L.TDot{+line, +col, +jl}:
       "."
     case L.TEq{+line, +col}:
       "="
@@ -443,6 +443,20 @@ type Fr is Data:
   # an open `{` of a dict literal: its line, its members so far reversed,
   # and how it stands, as a list's `[` does
   FDict{+line: U32, ms: List<&2, Expr>, +sep: U32}
+  # an effect path, `.name` (docs/Syntax.md, Do notation: `.name` is
+  # `eff:(\api -> api.name)`), awaiting its name, its path's further
+  # names and the arguments it is applied to, all folded where an
+  # operator, a closer or the end follows (eff.of)
+  FEffP{+line: U32}
+  # a `do` block (docs/Syntax.md, Effects; the Effects plan's
+  # effects-syntax): braced or laid out, its statements so far reversed
+  FDo{+line: U32, +brace: Bool, ss: List<&2, Sm>}
+  # a statement's name bound, `x <-` or `x =`, awaiting its operation or
+  # its value
+  FDoBind{+line: U32, name: List<&2, U32>}
+  FDoEq{+line: U32, name: List<&2, U32>}
+  # `op ->`, awaiting the pattern op's result binds
+  FDoArrow{+line: U32, op: Expr}
   # a tag awaiting its payload: joint, the next operand alone, done as an
   # application is; spaced, the rest of its item, a tail
   FTagJ{+line: U32, key: Expr}
@@ -456,11 +470,29 @@ type Fr is Data:
   # is
   FEsc{+line: U32}
 
+# a `do` block's statement: an operation, a name bound to its result
+# (`x <- op`, `op -> x`), or a name bound to a value (`x = e`); `_`
+# binds none
+type Sm is Data:
+  SOp{+line: U32, op: Expr}
+  SBind{+line: U32, name: List<&2, U32>, op: Expr}
+  SEq{+line: U32, name: List<&2, U32>, v: Expr}
+
 type Pm is Data:
   MWant{st: List<&2, Fr>}
   MHave{st: List<&2, Fr>, e: Expr}
   # after an operand and `.`: a field's name or an index wanted
-  MDot{st: List<&2, Fr>, +line: U32, e: Expr}
+  MDot{st: List<&2, Fr>, +line: U32, +col: U32, e: Expr}
+  # after `.` where an operand is wanted: an effect path's first name
+  MEff{st: List<&2, Fr>, +line: U32, +col: U32}
+  # after a `.` an operand and a blank precede: the name it would read
+  # wanted, for the refusal to name (docs/Syntax.md, Paths)
+  MSpDot{st: List<&2, Fr>, +line: U32}
+  # after `do`: its block's open, virtual or `{`; after `do {`: a
+  # statement, `}` (`do {}`) or one leading `;`; after `do {;`
+  MDoOpen{st: List<&2, Fr>, +line: U32}
+  MDoBrace{st: List<&2, Fr>, +line: U32}
+  MDoSemi{st: List<&2, Fr>, +line: U32}
   # after `key:` at a column: the payload, joint or spaced, or the
   # section's close
   MTag{st: List<&2, Fr>, +line: U32, +col: U32, key: Expr}
@@ -487,6 +519,225 @@ type Ex is Data:
 
 def fail(+line: U32, msg: String) -> Pm:
   MFail{Diag{line, msg}}
+
+# Effect paths (docs/plans/Effects_2026-12-18.md, How they are lowered):
+# `.p.q` written as `$eff_path ['p, 'q]`, and applied, `.p x`, as
+# `$eff_ap ($eff_path ['p]) x`, hidden helpers glam/effects.bend supplies
+def eff.path_name() -> List<&2, U32>:
+  [36, 101, 102, 102, 95, 112, 97, 116, 104]
+
+def eff.ap_name() -> List<&2, U32>:
+  [36, 101, 102, 102, 95, 97, 112]
+
+# `$eff_bind` and `$eff_then`, what a `do` block's statements are written
+# as (glam/effects.bend)
+def eff.bind_name() -> List<&2, U32>:
+  [36, 101, 102, 102, 95, 98, 105, 110, 100]
+
+def eff.then_name() -> List<&2, U32>:
+  [36, 101, 102, 102, 95, 116, 104, 101, 110]
+
+def eff.keys(path: List<&2, List<&2, U32>>) -> List<&2, Expr>:
+  match path:
+    case Nil{}:
+      Nil{}
+    case Con{k, rest}:
+      Con{EAtom{k}, eff.keys(rest)}
+
+# an effect path's spine: its head a name's path, its arguments applied
+def eff.of(+line: U32, e: Expr) -> Expr:
+  match e:
+    case EApp{+l, f, x}:
+      EApp{l, EApp{l, EName{l, [eff.ap_name()]}, eff.of(line, f)}, x}
+    case EName{+l, path}:
+      EApp{l, EName{l, [eff.path_name()]}, EList{eff.keys(path)}}
+    case _:
+      e
+
+# whether an effect path's spine is one: a name's path at its head
+def eff.ok(e: Expr) -> Bool:
+  match e:
+    case EApp{+l, f, x}:
+      eff.ok(f)
+    case EName{+l, path}:
+      True{}
+    case _:
+      False{}
+
+# Do blocks
+# =========
+#
+# A `do` block's statements, last first, written as the helpers' calls
+# (docs/plans/Effects_2026-12-18.md, How they are lowered): `x <- op`
+# and `op -> x` as `$eff_bind op (\\x -> rest)`, `x = e` as
+# `(\\x -> rest) e` (its value outside its name's scope), a bare
+# operation as `$eff_then op rest`, `_` binding none. The last statement
+# is the block's effect; where none before it is an operation, it is run
+# after `.r ()` (`do X` is `.r () >>= \\_ -> X`), so that a block whose
+# last statement is no effect fails when it runs.
+
+def do.app2(+l: U32, +f: List<&2, U32>, a: Expr, b: Expr) -> Expr:
+  EApp{l, EApp{l, EName{l, [f]}, a}, b}
+
+def do.under(+n: List<&2, U32>) -> Bool:
+  bytes_eq(n, [95])
+
+def do.bind.k(+skip: Bool, +l: U32, n: List<&2, U32>, op: Expr, e: Expr) -> Expr:
+  match skip:
+    case True{}:
+      do.app2(l, eff.then_name(), op, e)
+    case False{}:
+      do.app2(l, eff.bind_name(), op, ELam{l, n, e})
+
+def do.eq.k(+skip: Bool, +l: U32, n: List<&2, U32>, v: Expr, e: Expr) -> Expr:
+  match skip:
+    case True{}:
+      e
+    case False{}:
+      EApp{l, ELam{l, n, e}, v}
+
+def do.one(s: Sm, e: Expr) -> Expr:
+  match s:
+    case SOp{+l, op}:
+      do.app2(l, eff.then_name(), op, e)
+    case SBind{+l, +n, op}:
+      do.bind.k(do.under(n), l, n, op, e)
+    case SEq{+l, +n, v}:
+      do.eq.k(do.under(n), l, n, v, e)
+
+# the statements before the last, last first, around it
+def do.fold(ss: List<&2, Sm>, acc: Expr) -> Expr:
+  match ss:
+    case Nil{}:
+      acc
+    case Con{s, rest}:
+      do.fold(rest, do.one(s, acc))
+
+# whether no statement is an operation
+def do.pure(ss: List<&2, Sm>) -> Bool:
+  match ss:
+    case Nil{}:
+      True{}
+    case Con{s, rest}:
+      match s:
+        case SEq{+l, n, v}:
+          do.pure(rest)
+        case _:
+          False{}
+
+# `.r ()`
+def do.unit(+l: U32) -> Expr:
+  eff.of(l, EApp{l, EName{l, [[114]]}, EConst{V.VUnit{}}})
+
+def do.lone.k(+pure: Bool, +l: U32, e: Expr) -> Expr:
+  match pure:
+    case True{}:
+      do.app2(l, eff.then_name(), do.unit(l), e)
+    case False{}:
+      e
+
+def do.last.msg() -> String:
+  "a `do` block cannot end with a binding: its last statement is its effect"
+
+def do.close.k(s: Sm, +rest: List<&2, Sm>, st: List<&2, Fr>, +line: U32) -> Pm:
+  match s:
+    case SOp{+l, op}:
+      MHave{st, do.lone.k(do.pure(rest), l, do.fold(rest, op))}
+    case SBind{+l, n, op}:
+      fail(line, do.last.msg())
+    case SEq{+l, n, v}:
+      fail(line, do.last.msg())
+
+# the block closed, at its line: its statements, last first
+def do.close(ss: List<&2, Sm>, st: List<&2, Fr>, +line: U32) -> Pm:
+  match ss:
+    case Nil{}:
+      fail(line, "a `do` block holds no statement")
+    case Con{s, rest}:
+      do.close.k(s, rest, st, line)
+
+# after a statement: the next, or the block's close, by what came (1 a
+# virtual separator, 2 a virtual close, 3 a `;`, 4 a `}`)
+def do.next(+how: U32, +brace: Bool, +l: U32, ss: List<&2, Sm>, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match how brace:
+    case 1 False{}:
+      MWant{Con{FDo{l, brace, ss}, rest}}
+    case 2 False{}:
+      do.close(ss, rest, l)
+    case 3 False{}:
+      fail(line, "naked semicolon-separated `do` statements: use `do { ... }`")
+    case 3 True{}:
+      MWant{Con{FDo{l, brace, ss}, rest}}
+    case 4 True{}:
+      do.close(ss, rest, l)
+    case _ _:
+      fail(line, "a `do` block's statements end in a mismatched delimiter")
+
+# a statement made, the block's frame below it
+def do.stmt(st: List<&2, Fr>, s: Sm, +how: U32, +line: U32) -> Pm:
+  match st:
+    case Nil{}:
+      fail(line, "a `do` statement outside its block")
+    case Con{f, rest}:
+      match f:
+        case FDo{+l, +brace, ss}:
+          do.next(how, brace, l, Con{s, ss}, rest, line)
+        case _:
+          fail(line, "a `do` statement outside its block")
+
+# a statement's pattern: a name, parenthesized or not, or `_`; the
+# others docs/Syntax.md lists are not supported yet
+def do.pat.k(+ok: Bool, n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
+  match ok:
+    case True{}:
+      Some{n}
+    case False{}:
+      None{}
+
+def do.pat.n(+n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
+  do.pat.k(do.under(n) || (name_ok(n) && U32.is_eq(Y.word_part(n), 0)), n)
+
+def do.pat.p(path: List<&2, List<&2, U32>>) -> Maybe<&2, List<&2, U32>>:
+  match path:
+    case Con{+n, rest}:
+      match rest:
+        case Nil{}:
+          do.pat.n(n)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def do.pat(e: Expr) -> Maybe<&2, List<&2, U32>>:
+  match e:
+    case EName{+l, path}:
+      do.pat.p(path)
+    case _:
+      None{}
+
+def do.pat.msg() -> String:
+  "a `do` statement's pattern is a name or `_`; other patterns are not supported yet"
+
+def do.arrow.end(m: Maybe<&2, List<&2, U32>>, +bl: U32, op: Expr, rest: List<&2, Fr>, +how: U32, +line: U32) -> Pm:
+  match m:
+    case Some{n}:
+      do.stmt(rest, SBind{bl, n, op}, how, line)
+    case None{}:
+      fail(bl, do.pat.msg())
+
+def do.bind.pat(m: Maybe<&2, List<&2, U32>>, +line: U32, st: List<&2, Fr>) -> Pm:
+  match m:
+    case Some{n}:
+      MWant{Con{FDoBind{line, n}, st}}
+    case None{}:
+      fail(line, do.pat.msg())
+
+def do.eq.pat(m: Maybe<&2, List<&2, U32>>, +line: U32, st: List<&2, Fr>) -> Pm:
+  match m:
+    case Some{n}:
+      MWant{Con{FDoEq{line, n}, st}}
+    case None{}:
+      fail(line, do.pat.msg())
 
 def no_right(+line: U32) -> Pm:
   fail(line, "an infix operator requires a right operand")
@@ -712,6 +963,8 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
       fail(line, "expected an expression, found in")
     case 3:
       fail(line, "expected an expression, found where")
+    case 7:
+      MDoOpen{st, line}
     case _:
       MHave{st, EName{line, [s]}}
 
@@ -772,10 +1025,11 @@ def want.close.tup(+round: Bool, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: 
     case False{}:
       mismatch(line, ")", b)
 
-def want.close.paren(+round: Bool, +line: U32, +b: U32) -> Pm:
+# `()`, unit, the built-in atom (docs/Syntax.md, Atoms)
+def want.close.paren(+round: Bool, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match round:
     case True{}:
-      fail(line, "this form is not supported yet: ()")
+      MHave{rest, EConst{V.VUnit{}}}
     case False{}:
       mismatch(line, ")", b)
 
@@ -790,6 +1044,13 @@ def want.close.dict(+cu: Bool, +sep: U32, ms: List<&2, Expr>, rest: List<&2, Fr>
     case True{} _:
       MHave{rest, EDict{l, mems(ms, EMemEnd{})}}
 
+def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +line: U32, +b: U32) -> Pm:
+  match ok:
+    case True{}:
+      do.close(ss, rest, l)
+    case False{}:
+      fail(line, "a `do` block's statements end in a mismatched delimiter")
+
 def want.close(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match st:
     case Nil{}:
@@ -801,7 +1062,9 @@ def want.close(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
         case FDict{+l, ms, +sep}:
           want.close.dict(U32.is_eq(b, 125), sep, ms, rest, line, l, b)
         case FParen{+l}:
-          want.close.paren(U32.is_eq(b, 41), line, b)
+          want.close.paren(U32.is_eq(b, 41), rest, line, b)
+        case FDo{+l, +brace, ss}:
+          want.close.do(U32.is_eq(b, 125) && brace, ss, rest, l, line, b)
         case FTup{+l, xs, +sep}:
           want.close.tup(U32.is_eq(b, 41), xs, rest, line, b)
         case FOp{+l, op, a}:
@@ -842,6 +1105,51 @@ def want.comma(st: List<&2, Fr>, +line: U32) -> Pm:
         case _:
           fail(line, "expected an expression before `,`")
 
+# an operand wanted and missing in a `do` block's statement, by what came
+# instead (1 `<-`, 2 `->`, 3 `=`, 4 the statement's end, 5 a `;`): a
+# pattern or an operation missing from a binding, an empty statement
+# between semicolons (docs/Syntax.md, Effects: one leading and one
+# trailing `;` only); else msg
+def want.miss.do(+what: U32, +l: U32, +line: U32, msg: String) -> Pm:
+  match what:
+    case 1:
+      fail(line, "a `do` binding requires a pattern before `<-`")
+    case 2:
+      fail(line, "a `do` binding requires an operation before `->`")
+    case 3:
+      fail(line, "a `do` binding requires a pattern before `=`")
+    case 5:
+      fail(l, "braced do block contains an empty statement between semicolons")
+    case _:
+      fail(line, msg)
+
+def want.miss.end(+end: Bool, +l: U32, +line: U32, msg: String, mine: String) -> Pm:
+  match end:
+    case True{}:
+      fail(l, mine)
+    case False{}:
+      fail(line, msg)
+
+def want.missing(st: List<&2, Fr>, +line: U32, +what: U32, msg: String) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FDo{+l, +brace, ss}:
+          want.miss.do(what, l, line, msg)
+        case FDoBind{+l, n}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires an operation after `<-`")
+        case FDoEq{+l, n}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a value after `=`")
+        case FDoArrow{+l, op}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a pattern after `->`")
+        case _:
+          fail(line, msg)
+    case Nil{}:
+      fail(line, msg)
+
+def want.semi(st: List<&2, Fr>, +line: U32) -> Pm:
+  want.missing(st, line, 5, "this form is not supported yet: ;")
+
 def want.pun(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match b:
     case 91:
@@ -858,6 +1166,8 @@ def want.pun(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
       want.close(st, line, 41)
     case 44:
       want.comma(st, line)
+    case 59:
+      want.semi(st, line)
     case _:
       fail(line, "this form is not supported yet: " ++ str([b]))
 
@@ -879,7 +1189,16 @@ def op_kind(+s: List<&2, U32>) -> U32:
 
 # an operator where an operand is wanted: `\` begins a lambda, `:` a pun,
 # `^` an escape
-def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, s: List<&2, U32>) -> Pm:
+def want.arrow(+left: Bool, +right: Bool) -> U32:
+  match left right:
+    case True{} _:
+      1
+    case False{} True{}:
+      2
+    case False{} False{}:
+      0
+
+def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
   match kind:
     case 1:
       MLam{st, line, Nil{}}
@@ -888,7 +1207,7 @@ def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, s: List<&2, U32
     case 3:
       MWant{Con{FEsc{line}, st}}
     case _:
-      fail(line, "expected an expression before " ++ str(s))
+      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
 
 # a byte no token reads, named; a multi-line text's fault, where the
 # lexer marked one (glam/lex.bend's text_mark)
@@ -915,13 +1234,13 @@ def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
     case L.TOp{+l, +c, +s, +jl}:
       want.op(op_kind(s), st, l, c, s)
     case L.TEq{+l, +c}:
-      fail(l, "expected an expression, found =")
-    case L.TDot{+l, +c}:
-      fail(l, "expected an expression, found .")
+      want.missing(st, l, 3, "expected an expression, found =")
+    case L.TDot{+l, +c, +jl}:
+      MEff{st, l, c}
     case L.TOther{+l, +c, +b}:
       fail(l, other.msg(b))
     case L.TLay{+l, +c, +k}:
-      fail(l, "expected an expression")
+      want.missing(st, l, 4, "expected an expression")
 
 # Operators, commas and closers after an operand
 # ----------------------------------------------
@@ -956,6 +1275,8 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, path.read(line, x, e))
         case FEsc{+line}:
           reduce(rest, EEsc{e})
+        case FEffP{+line}:
+          reduce(rest, eff.of(line, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -976,12 +1297,26 @@ def pick(+hit: Bool, +a: U32, +b: U32) -> U32:
 def op_code.one(+b: U32) -> U32:
   pick(U32.is_eq(b, 43), 9, pick(U32.is_eq(b, 45), 10, pick(U32.is_eq(b, 42), 11, pick(U32.is_eq(b, 47), 12, 0))))
 
+# an effect's operator (docs/Syntax.md, Do notation, Applicatives; the
+# Effects plan's effects-syntax): 20 `>>=`, 21 `=>>`, 22 `>=>`, 23 `!>`,
+# 24 `<!`; read by its bytes as the others are, so that the operator
+# stays borrowed by every caller (docs/BendIssues.md, A value named twice)
+def op_code.three(+b: U32, +b2: U32, +b3: U32, r: List<&2, U32>) -> U32:
+  match r:
+    case Nil{}:
+      pick(U32.is_eq(b, 62) && U32.is_eq(b2, 62) && U32.is_eq(b3, 61), 20,
+        pick(U32.is_eq(b, 61) && U32.is_eq(b2, 62) && U32.is_eq(b3, 62), 21,
+          pick(U32.is_eq(b, 62) && U32.is_eq(b2, 61) && U32.is_eq(b3, 62), 22, 0)))
+    case _:
+      0
+
 def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
   match r:
     case Nil{}:
-      pick(Bool.and(U32.is_eq(b, 43), U32.is_eq(b2, 43)), 4, 0)
-    case _:
-      0
+      pick(Bool.and(U32.is_eq(b, 43), U32.is_eq(b2, 43)), 4,
+        pick(U32.is_eq(b, 33) && U32.is_eq(b2, 62), 23, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 33), 24, 0)))
+    case Con{+b3, r2}:
+      op_code.three(b, b2, b3, r2)
 
 def op_code.r(+b: U32, rest: List<&2, U32>) -> U32:
   match rest:
@@ -991,8 +1326,9 @@ def op_code.r(+b: U32, rest: List<&2, U32>) -> U32:
       op_code.two(b, b2, r)
 
 # an operator's code, the builtin it lowers to (glam/desugar.bend): 4
-# `++`, 9 `+`, 10 `-`, 11 `*`, 12 `/`, 0 one not supported yet; read by
-# its bytes' shape, a few comparisons
+# `++`, 9 `+`, 10 `-`, 11 `*`, 12 `/`, an effect's 20 to 24
+# (op_code.three), 0 one not supported yet; read by its bytes' shape, a
+# few comparisons
 def op_code(op: List<&2, U32>) -> U32:
   match op:
     case Con{+b, rest}:
@@ -1000,20 +1336,38 @@ def op_code(op: List<&2, U32>) -> U32:
     case Nil{}:
       0
 
+def is_eff_op(+c: U32) -> Bool:
+  U32.is_ge(c, 20) && U32.is_le(c, 24)
+
+# the effects' operators the loosest, below `++`
 def op_prec(+c: U32) -> U32:
-  pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8))
+  pick(is_eff_op(c), 3, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))
 
 def is_arith(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
+
+# a bind's operator, `>>=` or `=>>`: a chain of either or both groups to
+# the left, as Haskell's infixl 1 has them
+def is_bind_op(+c: U32) -> Bool:
+  U32.is_eq(c, 20) || U32.is_eq(c, 21)
+
+# a chain of one effect operator: `!>` and `>=>` group to the right,
+# `<!` and the binds to the left; two distinct effect operators but the
+# binds have no precedence relationship (docs/Syntax.md, Applicatives:
+# the opposing directions mixed want parentheses)
+def op_rel.eff(+p: U32, +n: U32) -> U32:
+  pick(is_bind_op(p) && is_bind_op(n), 1,
+    pick(U32.is_eq(p, n), pick(U32.is_eq(n, 24), 1, 0), 3))
 
 # how an operator meets the one before it, waiting: 0 it waits on it, 1
 # that one takes its right operand first, 2 a non-associative chain, 3
 # no precedence relationship
 def op_rel(+p: U32, +n: U32) -> U32:
+  pick(is_eff_op(p) && is_eff_op(n), op_rel.eff(p, n),
   pick(U32.is_eq(p, n), pick(Bool.or(U32.is_eq(n, 10), U32.is_eq(n, 12)), 2, 0),
     pick(Bool.and(is_arith(p), is_arith(n)), 3,
       pick(U32.is_gt(op_prec(p), op_prec(n)), 1,
-        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3))))
+        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3)))))
 
 def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
   MWant{Con{FOp{line, op, e}, st}}
@@ -1062,10 +1416,48 @@ def have.op.at(st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>, +c: U3
     case Nil{}:
       op.wait(Nil{}, e, line, op)
 
+def do.arrow.k(+left: Bool, e: Expr, +line: U32, st: List<&2, Fr>) -> Pm:
+  match left:
+    case True{}:
+      do.bind.pat(do.pat(e), line, st)
+    case False{}:
+      MWant{Con{FDoArrow{line, e}, st}}
+
+def do.arrow.msg(+left: Bool) -> String:
+  match left:
+    case True{}:
+      "`<-` binds only in a `do` block's statement"
+    case False{}:
+      "`->` binds only in a `do` block's statement, or ends a lambda's parameters"
+
+# `<-` or `->` after an operand: a statement's bind, its operand's open
+# tails ended (docs/Syntax.md, Effects: `->` a separator keyword)
+def do.arrow(r: Rd, +line: U32, +left: Bool) -> Pm:
+  match r:
+    case Rd{st, e}:
+      match st:
+        case Nil{}:
+          fail(line, do.arrow.msg(left))
+        case Con{f, rest}:
+          match f:
+            case FDo{+l, +brace, ss}:
+              do.arrow.k(left, e, line, Con{FDo{l, brace, ss}, rest})
+            case _:
+              fail(line, do.arrow.msg(left))
+
+def have.op.none(+arrow: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  match arrow:
+    case 1:
+      do.arrow(reduce(st, e), line, True{})
+    case 2:
+      do.arrow(reduce(st, e), line, False{})
+    case _:
+      fail(line, "the operator " ++ str(op) ++ " is not supported yet")
+
 def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match c:
     case 0:
-      fail(line, "the operator " ++ str(op) ++ " is not supported yet")
+      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, 0)), st, e, line, op)
     case _:
       have.op.at(st, e, line, op, c)
 
@@ -1200,6 +1592,14 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
           match f:
             case FBind{+bl, name, ps}:
               bind_add(rest, Bd{bl, name, lams(ps, bl, e)}, how, line)
+            case FDo{+l, +brace, ss}:
+              do.next(how, brace, l, Con{SOp{l, e}, ss}, rest, line)
+            case FDoBind{+bl, name}:
+              do.stmt(rest, SBind{bl, name, e}, how, line)
+            case FDoEq{+bl, name}:
+              do.stmt(rest, SEq{bl, name, e}, how, line)
+            case FDoArrow{+bl, op}:
+              do.arrow.end(do.pat(e), bl, op, rest, how, line)
             case FList{+l, xs, +sep}:
               fail(l, "unclosed delimiter: expected `]`")
             case FParen{+l}:
@@ -1245,6 +1645,8 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
       fail(line, "unexpected in")
     case 2:
       fail(line, "a `let` as an argument: write `(let ...)`")
+    case 7:
+      fail(line, "a `do` block as an argument: write `f (do ...)`")
     case _:
       want(Con{FApp{line, e}, st}, L.TWord{line, col, s})
 
@@ -1289,7 +1691,7 @@ def have.pun(st: List<&2, Fr>, e: Expr, +line: U32, +b: U32) -> Pm:
 
 # `=` after an operand: a binding left of its group's anchor, where a
 # `let`'s body has just begun
-def have.eq(st: List<&2, Fr>, +line: U32) -> Pm:
+def have.eq(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
   match st:
     case Nil{}:
       fail(line, "unexpected =")
@@ -1297,12 +1699,30 @@ def have.eq(st: List<&2, Fr>, +line: U32) -> Pm:
       match f:
         case FLetBody{+l, +anchor, bs}:
           fail(line, "multi-line let binding: expected sibling indentation " ++ U32.show(anchor))
+        case FDo{+l, +brace, ss}:
+          do.eq.pat(do.pat(e), line, Con{FDo{l, brace, ss}, rest})
         case _:
           fail(line, "unexpected =")
 
-# `.` after an operand: a field's name or an index next
-def have.dot(e: Expr, st: List<&2, Fr>, +line: U32) -> Pm:
-  MDot{st, line, e}
+# `.` after an operand: a field's name or an index next, where the dot is
+# joint to it; a blank before it, an effect path as an argument, which
+# wants parentheses (docs/Syntax.md, Paths)
+def have.dot.j(+jl: Bool, e: Expr, st: List<&2, Fr>, +line: U32, +col: U32) -> Pm:
+  match jl:
+    case True{}:
+      MDot{st, line, col, e}
+    case False{}:
+      MSpDot{st, line}
+
+def sp.dot.msg(+n: String) -> String:
+  "dot-leading application arguments must be parenthesized: `f (." ++ n ++ ")`, or applied with `<|`"
+
+def sp.dot(+line: U32, t: L.Tok) -> Pm:
+  match t:
+    case L.TWord{+l, +c, s}:
+      fail(line, sp.dot.msg(str(s)))
+    case _:
+      fail(line, sp.dot.msg("name"))
 
 # a tag's key: a name's atom, or a one-member list's member
 def key_of(e: Expr) -> Maybe<&2, Expr>:
@@ -1361,8 +1781,8 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
       have.top(bytes_eq(s, [58]), jl, st, e, l, c, s)
     case L.TPun{+l, +c, +b}:
       have.pun(st, e, l, b)
-    case L.TDot{+l, +c}:
-      have.dot(e, st, l)
+    case L.TDot{+l, +c, +jl}:
+      have.dot.j(jl, e, st, l, c)
     case L.TWord{+l, +c, s}:
       have.word(st, e, l, c, s)
     case L.TText{+l, +c, s}:
@@ -1370,7 +1790,7 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
     case L.TOpen{+l, +c}:
       fail(l, "a text is not closed on its line")
     case L.TEq{+l, +c}:
-      have.eq(st, l)
+      have.eq(st, e, l)
     case L.TOther{+l, +c, +b}:
       fail(l, other.msg(b))
     case L.TLay{+l, +c, +k}:
@@ -1378,7 +1798,7 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
 
 def is_dot(t: L.Tok) -> Bool:
   match t:
-    case L.TDot{+l, +c}:
+    case L.TDot{+l, +c, +jl}:
       True{}
     case _:
       False{}
@@ -1394,7 +1814,7 @@ def have.app.if(more: Unit -> Pm, +dot: Bool, +l: U32, f: Expr, rest: List<&2, F
 # of it, so that an application or a joint tag awaiting it waits
 def postfix(t: L.Tok) -> Bool:
   match t:
-    case L.TDot{+l, +c}:
+    case L.TDot{+l, +c, +jl}:
       True{}
     case L.TOp{+l, +c, s, +jl}:
       bytes_eq(s, [58])
@@ -1407,6 +1827,57 @@ def have.tag.if(more: Unit -> Pm, +keep: Bool, +l: U32, k: Expr, rest: List<&2, 
       have.t(Con{FTagJ{l, k}, rest}, e, t)
     case False{}:
       more(Unit{})
+
+# a token that goes on an effect path's application: an operand's start
+# as have.t takes one (a word, a text, a bracket's open) or a postfix `.`;
+# any other folds it
+def eff.goes_on(t: L.Tok) -> Bool:
+  match t:
+    case L.TWord{+l, +c, s}:
+      True{}
+    case L.TText{+l, +c, s}:
+      True{}
+    case L.TDot{+l, +c, +jl}:
+      True{}
+    case L.TPun{+l, +c, +b}:
+      U32.is_eq(b, 40) || U32.is_eq(b, 91) || U32.is_eq(b, 123)
+    case _:
+      False{}
+
+def eff.msg() -> String:
+  "an effect path is `.` before a name or a dotted path of names, `.name`, its arguments after it"
+
+# after `.` where an operand is wanted: the path's first name
+def eff.word(+ok: Bool, st: List<&2, Fr>, +line: U32, +l: U32, s: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MHave{Con{FEffP{line}, st}, EName{l, [s]}}
+    case False{}:
+      fail(line, eff.msg())
+
+def eff.next(st: List<&2, Fr>, +line: U32, +col: U32, t: L.Tok) -> Pm:
+  match t:
+    case L.TWord{+l, +c, +s}:
+      eff.word(name_ok(s) && U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), st, line, l, s)
+    case _:
+      fail(line, eff.msg())
+
+def have.eff.go(more: Unit -> Pm, +keep: Bool, +l: U32, rest: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
+  match keep:
+    case True{}:
+      have.t(Con{FEffP{l}, rest}, e, t)
+    case False{}:
+      more(Unit{})
+
+# an effect path's operand checked at each token, so that its spine is
+# one where reduce folds it too: a path's index or keys read, `.p.[k]`,
+# refused
+def have.eff.if(more: Unit -> Pm, +ok: Bool, +keep: Bool, +l: U32, rest: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
+  match ok:
+    case True{}:
+      have.eff.go(more, keep, l, rest, e, t)
+    case False{}:
+      fail(l, eff.msg())
 
 def have.esc.if(more: Unit -> Pm, +keep: Bool, +l: U32, rest: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
   match keep:
@@ -1433,6 +1904,8 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have(rest, path.read(l, x, e), t)
         case FEsc{+l}:
           have.esc.if(u => have(rest, EEsc{e}, t), postfix(t), l, rest, e, t)
+        case FEffP{+l}:
+          have.eff.if(u => have(rest, eff.of(l, e), t), eff.ok(e), eff.goes_on(t), l, rest, e, t)
         case _:
           have.t(Con{f, rest}, e, t)
 
@@ -1451,7 +1924,7 @@ def dot.word(+ok: Bool, st: List<&2, Fr>, +line: U32, e: Expr, s: List<&2, U32>)
     case False{}:
       fail(line, "a field's name begins with a letter: " ++ str(s))
 
-def dot.pun(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
+def dot.pun.k(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
   match b:
     case 91:
       want.pun(Con{FIdx{line, e}, st}, line, 91)
@@ -1460,11 +1933,31 @@ def dot.pun(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
     case _:
       fail(line, "expected a field's name, `[` or `(` after `.`")
 
+# an index or a path's keys read after an operand; on an effect path's
+# own names, `.p.[k]` or `.p.(ks)`, refused (an effect path is names)
+def dot.pun(+b: U32, st: List<&2, Fr>, +line: U32, e: Expr) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FEffP{+l}:
+          fail(l, eff.msg())
+        case _:
+          dot.pun.k(b, Con{f, rest}, line, e)
+    case Nil{}:
+      dot.pun.k(b, Nil{}, line, e)
+
 # after `.`: a field's name, `[` an index's key, or `(` a path's keys
-def dot(st: List<&2, Fr>, +line: U32, e: Expr, t: L.Tok) -> Pm:
+def dot.adj(+adj: Bool, more: Unit -> Pm, +line: U32, s: List<&2, U32>) -> Pm:
+  match adj:
+    case True{}:
+      more(Unit{})
+    case False{}:
+      fail(line, "a field's name must be adjacent to `.`, found `" ++ str(s) ++ "`")
+
+def dot(st: List<&2, Fr>, +line: U32, +col: U32, e: Expr, t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
-      dot.word(name_ok(s), st, line, e, s)
+      dot.adj(U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), u => dot.word(name_ok(s), st, line, e, s), line, s)
     case L.TPun{+l, +c, +b}:
       dot.pun(b, st, line, e)
     case _:
@@ -1714,6 +2207,61 @@ def pun_next(st: List<&2, Fr>, +line: U32, +col: U32, +t: L.Tok) -> Pm:
     case _:
       fail(line, "a pun's name must be adjacent to `:`, found `" ++ tok_show(t) ++ "`")
 
+# after `do`: its block's open
+def do.open.k(+k: U32, st: List<&2, Fr>, +line: U32) -> Pm:
+  match k:
+    case 0:
+      MWant{Con{FDo{line, False{}, Nil{}}, st}}
+    case _:
+      fail(line, "a `do` block's statements are missing")
+
+def do.open.b(+brace: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
+  match brace:
+    case True{}:
+      MDoBrace{st, line}
+    case False{}:
+      fail(line, "a `do` block's statements are missing")
+
+def do.open(st: List<&2, Fr>, +line: U32, t: L.Tok) -> Pm:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      do.open.k(k, st, line)
+    case L.TPun{+l, +c, +b}:
+      do.open.b(U32.is_eq(b, 123), st, line)
+    case _:
+      fail(line, "a `do` block's statements are missing")
+
+# after `do {`: `do {}` is `.r ()`; one leading `;` is passed over
+def do.brace.b(+b: U32, st: List<&2, Fr>, +line: U32, +t: L.Tok) -> Pm:
+  match b:
+    case 125:
+      MHave{st, do.unit(line)}
+    case 59:
+      MDoSemi{st, line}
+    case _:
+      want(Con{FDo{line, True{}, Nil{}}, st}, t)
+
+def do.brace(st: List<&2, Fr>, +line: U32, +t: L.Tok) -> Pm:
+  match t:
+    case L.TPun{+l, +c, +b}:
+      do.brace.b(b, st, line, t)
+    case _:
+      want(Con{FDo{line, True{}, Nil{}}, st}, t)
+
+def do.semi.b(+close: Bool, st: List<&2, Fr>, +line: U32, +t: L.Tok) -> Pm:
+  match close:
+    case True{}:
+      fail(line, "`do {;}` holds no statement: `do {}` is `.r ()`")
+    case False{}:
+      want(Con{FDo{line, True{}, Nil{}}, st}, t)
+
+def do.semi(st: List<&2, Fr>, +line: U32, +t: L.Tok) -> Pm:
+  match t:
+    case L.TPun{+l, +c, +b}:
+      do.semi.b(U32.is_eq(b, 125), st, line, t)
+    case _:
+      want(Con{FDo{line, True{}, Nil{}}, st}, t)
+
 def step(m: Pm, +t: L.Tok) -> Pm:
   match m:
     case MFail{d}:
@@ -1722,8 +2270,18 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       want(st, t)
     case MHave{st, e}:
       have(st, e, t)
-    case MDot{st, +line, e}:
-      dot(st, line, e, t)
+    case MDot{st, +line, +col, e}:
+      dot(st, line, col, e, t)
+    case MEff{st, +line, +col}:
+      eff.next(st, line, col, t)
+    case MSpDot{st, +line}:
+      sp.dot(line, t)
+    case MDoOpen{st, +line}:
+      do.open(st, line, t)
+    case MDoBrace{st, +line}:
+      do.brace(st, line, t)
+    case MDoSemi{st, +line}:
+      do.semi(st, line, t)
     case MTag{st, +line, +col, k}:
       tag_next(st, line, col, k, t)
     case MPun{st, +line, +col}:
@@ -1783,6 +2341,16 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a path's keys are missing: `e.(keys)`"}}
     case FEsc{+l}:
       XErr{Diag{l, "an escape requires an operand: `^name` or `^(e)`"}}
+    case FEffP{+l}:
+      XErr{Diag{l, eff.msg()}}
+    case FDo{+l, +brace, ss}:
+      XErr{Diag{l, "a `do` block is not closed"}}
+    case FDoBind{+l, n}:
+      XErr{Diag{l, "a `do` binding's operation is missing"}}
+    case FDoEq{+l, n}:
+      XErr{Diag{l, "a `do` binding's value is missing"}}
+    case FDoArrow{+l, op}:
+      XErr{Diag{l, "a `do` binding's pattern is missing after `->`"}}
 
 def end.want(st: List<&2, Fr>, +line: U32) -> Ex:
   match st:
@@ -1800,20 +2368,58 @@ def end.have(r: Rd) -> Ex:
         case Con{f, rest}:
           unclosed(f)
 
+def eff.bad.k(+ok: Bool, +l: U32) -> Maybe<&2, U32>:
+  match ok:
+    case True{}:
+      None{}
+    case False{}:
+      Some{l}
+
+# an effect path's operand at the declaration's end, which no token
+# checks (have's FEffP case): its line where it is no spine, a path's
+# index or keys read, `.p.[k]`
+def eff.bad(st: List<&2, Fr>, e: Expr) -> Maybe<&2, U32>:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FEffP{+l}:
+          eff.bad.k(eff.ok(e), l)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def end.eff(m: Maybe<&2, U32>, more: Unit -> Ex) -> Ex:
+  match m:
+    case Some{l}:
+      XErr{Diag{l, eff.msg()}}
+    case None{}:
+      more(Unit{})
+
 def end(m: Pm, +line: U32) -> Ex:
   match m:
     case MFail{d}:
       XErr{d}
-    case MDot{st, +l, e}:
+    case MDot{st, +l, +c, e}:
       XErr{Diag{l, "expected a field's name or `[` after `.`"}}
+    case MEff{st, +l, +c}:
+      XErr{Diag{l, eff.msg()}}
+    case MSpDot{st, +l}:
+      XErr{Diag{l, sp.dot.msg("name")}}
+    case MDoOpen{st, +l}:
+      XErr{Diag{l, "a `do` block's statements are missing"}}
+    case MDoBrace{st, +l}:
+      XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
+    case MDoSemi{st, +l}:
+      XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
     case MTag{st, +l, +c, k}:
       XErr{Diag{l, "a tag requires a payload; its constructor is the section `(path:)`"}}
     case MPun{st, +l, +c}:
       XErr{Diag{l, "a pun is `:name`: a name must follow `:`"}}
     case MWant{st}:
       end.want(st, line)
-    case MHave{st, e}:
-      end.have(reduce(st, e))
+    case MHave{+st, +e}:
+      end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
     case MWhereDone{st, e, +anchor}:
       end.have(reduce(st, e))
     case MLetAfter{st, +l, +anchor, +brace, bs}:
@@ -1878,7 +2484,7 @@ def tok_kind(t: L.Tok) -> U32:
   match t:
     case L.TWord{+line, +col, s}:
       1
-    case L.TDot{+line, +col}:
+    case L.TDot{+line, +col, +jl}:
       2
     case L.TEq{+line, +col}:
       3
@@ -2333,6 +2939,63 @@ def imp.map(+self: List<&2, U32>, +line: U32) -> Expr:
         EApp{line, EApp{line, EName{line, [self]}, EName{line, [[36, 102]]}}, EApp{line, EBuiltin{19, 1}, EName{line, [[36, 120, 115]]}}}}}},
       ENum{N.NSmall{0}}}}}
 
+# `list.pure e`, the list monad's handler of effects (docs/Design.md,
+# Standard Effects; the Effects plan's effects-list), built from
+# primitives: the effect's function given an api whose `r` makes one
+# outcome, `seq m k` continues each of m's outcomes and joins their
+# lists, `alt a b` joins a's and b's, `fail` none, `cut c` the first of
+# c's; `cm f xs`, the joining map, a definition of its own, `$...$pure_cm`.
+# Each name hidden, `$e`, `$x` and so on.
+def ip.n(+c: U32) -> List<&2, U32>:
+  [36, c]
+
+def ip.r(+l: U32, +c: U32) -> Expr:
+  EName{l, [ip.n(c)]}
+
+def ip.lam(+l: U32, +c: U32, b: Expr) -> Expr:
+  ELam{l, ip.n(c), b}
+
+def ip.app(+l: U32, f: Expr, x: Expr) -> Expr:
+  EApp{l, f, x}
+
+def ip.tag(+l: U32, k: List<&2, U32>, v: Expr, rest: Expr) -> Expr:
+  EMem{ETag{l, EAtom{k}, v}, rest}
+
+def imp.cm(+self: List<&2, U32>, +line: U32) -> Expr:
+  ip.lam(line, 102, ip.lam(line, 120,
+    EApp{line, EApp{line, EApp{line, EApp{line, EBuiltin{20, 3}, ip.r(line, 120)},
+      ip.lam(line, 117, EList{Nil{}})},
+      ip.lam(line, 117, EOp2{line, [43, 43],
+        ip.app(line, ip.r(line, 102), EApp{line, EBuiltin{18, 1}, ip.r(line, 120)}),
+        EApp{line, EApp{line, EName{line, [self]}, ip.r(line, 102)}, EApp{line, EBuiltin{19, 1}, ip.r(line, 120)}}})},
+      ENum{N.NSmall{0}}}))
+
+def imp.pure(+self: List<&2, U32>, +cm: List<&2, U32>, +line: U32) -> Expr:
+  ip.lam(line, 101, EApp{line, EApp{line, EField{line, [101, 102, 102]}, ip.r(line, 101)},
+    EDict{line,
+      ip.tag(line, [114], ip.lam(line, 120, EApp{line, EBuiltin{13, 1}, ip.r(line, 120)}),
+      ip.tag(line, [115, 101, 113], ip.lam(line, 109, ip.lam(line, 107,
+        EApp{line, EApp{line, EName{line, [cm]}, ip.lam(line, 121, ip.app(line, EName{line, [self]}, ip.app(line, ip.r(line, 107), ip.r(line, 121))))},
+          ip.app(line, EName{line, [self]}, ip.r(line, 109))})),
+      ip.tag(line, [97, 108, 116], ip.lam(line, 97, ip.lam(line, 98,
+        EOp2{line, [43, 43], ip.app(line, EName{line, [self]}, ip.r(line, 97)), ip.app(line, EName{line, [self]}, ip.r(line, 98))})),
+      ip.tag(line, [102, 97, 105, 108], EList{Nil{}},
+      ip.tag(line, [99, 117, 116], ip.lam(line, 99,
+        EApp{line, EApp{line, EApp{line, EBuiltin{16, 3}, ENum{N.NSmall{0}}}, ENum{N.NSmall{1}}}, ip.app(line, EName{line, [self]}, ip.r(line, 99))}),
+      EMemEnd{})))))}})
+
+def imp.cm_name(+self: List<&2, U32>) -> List<&2, U32>:
+  List.append(&2, U32, self, [95, 99, 109])
+
+# a member built from primitives: `pure` and the joining map its own,
+# any other `map`
+def imp.def.k(+pure: Bool, +dn: List<&2, U32>, +line: U32, rest: List<&2, Def>) -> List<&2, Def>:
+  match pure:
+    case True{}:
+      Con{Def{line, [dn], imp.pure(dn, imp.cm_name(dn), line)}, Con{Def{line, [imp.cm_name(dn)], imp.cm(imp.cm_name(dn), line)}, rest}}
+    case False{}:
+      Con{Def{line, [dn], imp.map(dn, line)}, rest}
+
 # the hidden definitions a module's members need, its modules' too
 def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, Def>:
   match ms:
@@ -2341,7 +3004,7 @@ def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, 
         case S.MVal{n, v}:
           imp.defs(rest, line, base)
         case S.MDef{+n}:
-          Con{Def{line, [imp.dn(base, n)], imp.map(imp.dn(base, n), line)}, imp.defs(rest, line, base)}
+          imp.def.k(bytes_eq(n, [112, 117, 114, 101]), imp.dn(base, n), line, imp.defs(rest, line, base))
         case S.MMod{+n, +ms2}:
           Con{Def{line, [imp.dn(base, n)], EDict{line, imp.mems(ms2, line, imp.dn(base, n))}},
             List.append(&2, Def, imp.defs(ms2, line, imp.dn(base, n)), imp.defs(rest, line, base))}

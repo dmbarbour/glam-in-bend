@@ -96,6 +96,16 @@ def mrw.mode(+al: List<&2, U32>, +l: U32, +x: List<&2, U32>) -> G.Expr:
     case Con{a, rest}:
       mrw.alias(l, x, Con{a, rest})
 
+# a hidden name, `$...`, no source writes and no member is: the front
+# end's (an import's, an effect's helper, glam/effects.bend), the
+# module's wherever it is written
+def hidden(+x: List<&2, U32>) -> Bool:
+  match x:
+    case Con{+b, rest}:
+      U32.is_eq(b, 36)
+    case Nil{}:
+      False{}
+
 def mrw.free(+b: Bool, +al: List<&2, U32>, +l: U32, +x: List<&2, U32>) -> G.Expr:
   match b:
     case True{}:
@@ -108,7 +118,7 @@ def mrw.name(+bound: List<&2, List<&2, U32>>, +al: List<&2, U32>, +l: U32, path:
     case Con{+x, rest}:
       match rest:
         case Nil{}:
-          mrw.free(W.has_key(x, bound), al, l, x)
+          mrw.free(W.has_key(x, bound) || hidden(x), al, l, x)
         case Con{y, more}:
           G.EName{l, Con{x, Con{y, more}}}
     case Nil{}:

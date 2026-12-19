@@ -30,6 +30,8 @@ import ../spike/nets.bend as X
 import ../spike/rules.bend as RU
 import ./collect.bend as GC
 import ./inline.bend as IN
+import ./effects.bend as EF
+import ./reach.bend as RC
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -4002,14 +4004,21 @@ def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, 
   +gs = D.sc.of(gl)
   start.d(dall.s(defs, gs, Dd{Nil{}, Nil{}}), ext.all(exts, gs, ob.all(objs, gs, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
+# the module's definitions, effects' hidden helpers among them where it
+# uses them (glam/effects.bend); its names reckoned from them all, the
+# generated ones no other reaches then dropped (glam/reach.bend), so that
+# a local named as a dropped one is refused as before
+def start.ef(+defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+  start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), RC.reached(defs, objs, exts), objs, exts, lk, ap, cv)
+
 def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match p:
     case G.PErr{ds}:
       RDone{OErrs{ds}}
     case G.POk{m}:
       match m:
-        case G.Mod{+utf8, +defs, +objs, exts}:
-          start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), defs, objs, exts, lk, ap, cv)
+        case G.Mod{+utf8, defs, +objs, +exts}:
+          start.ef(EF.with_helpers(defs, objs, exts), objs, exts, lk, ap, cv)
 
 # a ".g" source's bytes to its assembly, begun: parsed and lowered, its
 # evaluation not yet stepped; lk links every definition statically
