@@ -236,6 +236,10 @@ def bname(+op: U32) -> String:
       "a comparison"
     case 25:
       "a pattern's test"
+    case 26:
+      "a dict member's introduction"
+    case 27:
+      "an optional dict member's introduction"
     case 8:
       "a call"
     case _:
@@ -1847,7 +1851,10 @@ def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
 # (`k?:p`); 7 to 9: a unit check, a, the continuation, where b is unit,
 # else the error saying b's result is dropped (7 a bare statement's or
 # `=>>`'s, 8 a guard's, 9 `not`'s operand's), so that a check and its
-# continuation are one step. An error b is answered as itself.
+# continuation are one step; 10: no test, the dict b without the path a
+# (a list of keys), the dicts it empties pruned, a dict pattern's take
+# (docs/Syntax.md, Pattern-bearing statements). An error b is answered
+# as itself.
 def kind(v: Val) -> U32:
   match v:
     case VUnit{}:
@@ -1954,6 +1961,94 @@ def tst.unit(+ok: Bool, +mode: U32, a: Val) -> Val:
     case False{}:
       unit.msg(mode)
 
+# the take of a path: the dict d without it, the dicts it empties pruned;
+# absent, d as it is (unit below the top, for nothing taken); a member
+# not yet computed on the way an error until a walker forces it
+# (cells-lazy-data.walkers)
+def take.empty(v: Val) -> Bool:
+  match v:
+    case VDict{es}:
+      match es:
+        case HM.HNil{}:
+          True{}
+        case _:
+          False{}
+    case _:
+      False{}
+
+def take.child.v(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{x}:
+      match x:
+        case VDict{es}:
+          VDict{es}
+        case VTag{+h, k, v}:
+          VTag{h, k, v}
+        case VLazy{+h}:
+          err("a dict pattern's path runs through a member not yet computed: not supported yet")
+        case _:
+          VUnit{}
+    case None{}:
+      VUnit{}
+
+def take.child.m(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
+  match m:
+    case Some{es}:
+      take.child.v(dfind.m(es, k))
+    case None{}:
+      VUnit{}
+
+def take.child(+d: Val, +k: Val) -> Val:
+  take.child.m(udict(d), k)
+
+def take.last(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val, d: Val) -> Val:
+  match m:
+    case Some{es}:
+      dict_of(ents.drop(dents(es, Nil{}), k))
+    case None{}:
+      d
+
+def take.set(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val, nd: Val, d: Val) -> Val:
+  match m:
+    case Some{es}:
+      dnorm(tput(es, k, nd))
+    case None{}:
+      d
+
+def take.put(+empty: Bool, +d: Val, +k: Val, nd: Val) -> Val:
+  match empty:
+    case True{}:
+      take.last(udict(d), k, d)
+    case False{}:
+      take.set(udict(d), k, nd, d)
+
+def take.mid(+d: Val, +k: Val, +nd: Val) -> Val:
+  match nd:
+    case VErr{e}:
+      VErr{e}
+    case VUnit{}:
+      d
+    case _:
+      take.put(take.empty(nd), d, k, nd)
+
+def take.go(ks: List<&2, Val>, +d: Val) -> Val:
+  match ks:
+    case Nil{}:
+      d
+    case Con{+k, rest}:
+      match rest:
+        case Nil{}:
+          take.last(udict(d), k, d)
+        case _:
+          take.mid(d, k, take.go(rest, take.child(d, k)))
+
+def tst.take(a: Val, +b: Val) -> Val:
+  match a:
+    case VList{ks}:
+      take.go(ks, b)
+    case _:
+      err("a dict pattern's path is a list of keys")
+
 def tst.k2(+u: Bool, +mode: U32, a: Val, b: Val) -> Val:
   match u:
     case True{}:
@@ -1971,6 +2066,8 @@ def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
       tst.without(udict(b), a)
     case 6:
       tst.opt(udict(b), a)
+    case 10:
+      tst.take(a, b)
     case _:
       tst.k2(U32.is_ge(mode, 7) && U32.is_le(mode, 9), mode, a, b)
 
@@ -2006,6 +2103,105 @@ def tst.mode(m: Maybe<&2, U32>, +a: Val, b: Val) -> Val:
     case None{}:
       err("a pattern's test's mode is no count")
 
+# Ops 26 and 27, a dict literal's member introduced (dict-literals-
+# introduce-in-order; the Conditionals plan's cond-pattern.paths): `26
+# path v d` puts v at path in the dict d, the dicts on the way made where
+# absent, its payload lazy as a tag's is; `27 path l d` puts v where the
+# list l is `[v]`, and nothing where `[]`. An error where the path is
+# defined already, or runs through what is no dict; a member not yet
+# computed on the way an error until a walker forces it
+# (cells-lazy-data.walkers).
+type Ich is Data:
+  IchOk{m: HM.HMap<Val, Val>}
+  IchErr{e: Val}
+
+def intro.ch.v(x: Val) -> Ich:
+  match x:
+    case VDict{es}:
+      IchOk{es}
+    case VTag{+h, k, v}:
+      IchOk{HM.HLeaf{h, [HM.Entry{k, v}]}}
+    case VLazy{+h}:
+      IchErr{err("a dict literal's path runs through a member not yet computed: not supported yet")}
+    case VErr{e}:
+      IchErr{VErr{e}}
+    case _:
+      IchErr{err("a dict literal's path runs through what is no dict")}
+
+# the dict under key k on the path, made empty where absent
+def intro.child(m: Maybe<&2, Val>) -> Ich:
+  match m:
+    case Some{x}:
+      intro.ch.v(x)
+    case None{}:
+      IchOk{HM.HNil{}}
+
+def intro.put(+m: HM.HMap<Val, Val>, +k: Val, r: Val) -> Val:
+  match r:
+    case VErr{e}:
+      VErr{e}
+    case _:
+      dnorm(tput(m, k, r))
+
+def intro.last(+found: Bool, +m: HM.HMap<Val, Val>, +k: Val, v: Val) -> Val:
+  match found:
+    case True{}:
+      err("a dict literal introduces a path defined already")
+    case False{}:
+      dnorm(tput(m, k, v))
+
+def intro.go(ks: List<&2, Val>, v: Val, ch: Ich) -> Val:
+  match ks:
+    case Nil{}:
+      err("a dict member's path holds no key")
+    case Con{+k, rest}:
+      match rest:
+        case Nil{}:
+          match ch:
+            case IchErr{e}:
+              e
+            case IchOk{+m}:
+              intro.last(dfind.some(dfind.m(m, k)), m, k, v)
+        case _:
+          match ch:
+            case IchErr{e}:
+              e
+            case IchOk{+m}:
+              intro.put(m, k, intro.go(rest, v, intro.child(dfind.m(m, k))))
+
+def intro.top(path: Val, v: Val, d: Val) -> Val:
+  match path:
+    case VList{ks}:
+      intro.go(ks, v, intro.ch.v(d))
+    case VErr{e}:
+      VErr{e}
+    case _:
+      err("a dict member's path is a list of keys")
+
+def intro.opt(path: Val, l: Val, d: Val) -> Val:
+  match l:
+    case VList{xs}:
+      match xs:
+        case Nil{}:
+          d
+        case Con{x, rest}:
+          match rest:
+            case Nil{}:
+              intro.top(path, x, d)
+            case _:
+              err("an optional member's value is `[v]` or `[]`")
+    case VErr{e}:
+      VErr{e}
+    case _:
+      err("an optional member's value is `[v]` or `[]`")
+
+def intro.k(+opt: Bool, a: Val, c: Val, d: Val) -> Val:
+  match opt:
+    case True{}:
+      intro.opt(a, c, d)
+    case False{}:
+      intro.top(a, c, d)
+
 def std.three.k(+sl: Bool, +cm: Bool, +ts: Bool, a: Val, c: Val, d: Val) -> Val:
   match sl cm ts:
     case True{} _ _:
@@ -2017,6 +2213,13 @@ def std.three.k(+sl: Bool, +cm: Bool, +ts: Bool, a: Val, c: Val, d: Val) -> Val:
     case False{} False{} False{}:
       std.ifnil(a, c, d)
 
+def std.three.j(+it: Bool, +opt: Bool, +sl: Bool, +cm: Bool, +ts: Bool, a: Val, c: Val, d: Val) -> Val:
+  match it:
+    case True{}:
+      member(intro.k(opt, a, c, d))
+    case False{}:
+      std.three.k(sl, cm, ts, a, c, d)
+
 def std.three(+op: U32, args: List<&2, Val>) -> Val:
   match args:
     case Con{a, t}:
@@ -2024,7 +2227,7 @@ def std.three(+op: U32, args: List<&2, Val>) -> Val:
         case Con{c, u}:
           match u:
             case Con{d, w}:
-              std.three.k(U32.is_eq(op, 16), U32.is_eq(op, 24), U32.is_eq(op, 25), a, c, d)
+              std.three.j(U32.is_eq(op, 26) || U32.is_eq(op, 27), U32.is_eq(op, 27), U32.is_eq(op, 16), U32.is_eq(op, 24), U32.is_eq(op, 25), a, c, d)
             case Nil{}:
               nocase(op)
         case Nil{}:
@@ -2042,7 +2245,7 @@ def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), Bool.or(U32.is_eq(op, 20), Bool.or(U32.is_eq(op, 24), U32.is_eq(op, 25)))), op, args)
+  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), Bool.or(U32.is_eq(op, 20), Bool.or(U32.is_eq(op, 24), Bool.or(U32.is_eq(op, 25), U32.is_ge(op, 26))))), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -2059,7 +2262,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 25))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 27))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

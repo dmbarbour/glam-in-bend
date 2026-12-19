@@ -1093,9 +1093,10 @@ def hd.code(+kind: U32, +op: U32, +need: U32) -> U32:
 
 # whether argument n of a spine headed by code c is a strict builtin's
 # operand: a builtin's or a field reader's argument within its need, not
-# the tag's payload nor the apply builtin's
+# the tag's payload, a member's introduced at a path (op 26), nor the
+# apply builtin's
 def st.op(+op: U32, +need: U32, +n: U32) -> Bool:
-  U32.is_lt(n, need) && Bool.not(U32.is_eq(op, 7) && U32.is_eq(n, 1)) && U32.is_ne(op, 8)
+  U32.is_lt(n, need) && Bool.not((U32.is_eq(op, 7) || U32.is_eq(op, 26)) && U32.is_eq(n, 1)) && U32.is_ne(op, 8)
 
 def st.code(+c: U32, +n: U32) -> Bool:
   U32.is_ne((c / 16777216 : U32), 0) && st.op(((c / 65536 : U32) % 256 : U32), (c % 65536 : U32), n)

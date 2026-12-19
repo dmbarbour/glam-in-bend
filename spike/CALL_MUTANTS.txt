@@ -131,6 +131,17 @@ so that a dict's member is forced with its dict
 >>> witness tag_payload_entry
 need = 1
 
+=== intro_payload_forced intro_payload_entry
+the introduction at a path taking its payload held as a plain entry, its
+operator strict, so that a member introduced at a path is forced with its
+dict
+--- kprim.bend
+  entry_fld.i(U32.is_eq(op, 26) && U32.is_eq(need, 2), op, need)
++++
+  entry_fld.i(U32.is_eq(op, 266) && U32.is_eq(need, 2), op, need)
+>>> witness intro_payload_entry
+need = 2
+
 === key_lazy tag_key_strict
 the tag taking its key held as one short of more, so that a dict's key
 is collected unforced, a handle where a key must be compared

@@ -279,6 +279,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_residual.g",
     "samples/hello/hello_match_lists.g",
     "samples/hello/hello_match_views.g",
+    "samples/hello/hello_match_paths.g",
 }
 
 
@@ -302,6 +303,7 @@ NO_APPLY_STRICT = {
     "samples/hello/hello_let_components.g",
     "samples/invalid/eval/lazy_path.g",
     "samples/hello/hello_let_named_twice.g",
+    "samples/hello/hello_dict_paths.g",
 }
 
 

@@ -195,14 +195,15 @@ def es.name(+x: List<&2, U32>, +path: List<&2, List<&2, U32>>) -> Es:
     case Nil{}:
       Es{False{}, False{}}
 
-# the tag applied to its key, its payload next: a dict's member, which
-# the tag collects lazily (cells-lazy-data.payload)
+# the tag applied to its key, or an introduction to its path (op 26), its
+# payload next: a dict's member, which they collect lazily
+# (cells-lazy-data.payload)
 def tag_head(+f: G.Expr) -> Bool:
   match f:
     case G.EApp{+l, +g, +k}:
       match g:
         case G.EBuiltin{+op, +need}:
-          U32.is_eq(op, 7)
+          U32.is_eq(op, 7) || U32.is_eq(op, 26)
         case _:
           False{}
     case _:
@@ -312,7 +313,7 @@ def dict_head(+e: G.Expr) -> Bool:
     case G.EApp{+l, f, x}:
       dict_head(f)
     case G.EBuiltin{+op, +need}:
-      U32.is_eq(op, 6) || U32.is_eq(op, 7)
+      U32.is_eq(op, 6) || U32.is_eq(op, 7) || U32.is_eq(op, 26) || U32.is_eq(op, 27)
     case _:
       False{}
 

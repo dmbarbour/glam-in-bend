@@ -980,10 +980,105 @@ def dict.k(+c: Bool, +line: U32, ms: G.Expr) -> G.Expr:
     case False{}:
       ufold(ms, line)
 
+# A member introduced at a path, `path:V`, or optional, `path?:L`
+# (dict-literals-introduce-in-order; the Conditionals plan's
+# cond-pattern.paths): an introduction into `{}` (spike/val.bend's ops 26
+# and 27), which a literal holding one folds in written order, each
+# introduced into what those before it made, its other members joined by
+# union
+def intro.e(+op: U32, +line: U32, p: G.Expr, v: G.Expr, d: G.Expr) -> G.Expr:
+  G.EApp{line, G.EApp{line, G.EApp{line, G.EBuiltin{op, 3}, p}, v}, d}
+
+def intro.three(+op: U32, +line: U32, a: Ds, b: Ds) -> Ds:
+  match a b:
+    case DOk{p, fp} DOk{v, fv2}:
+      DOk{intro.e(op, line, p, v, G.EDict{line, G.EMemEnd{}}), fs.cat(fp, fv2)}
+    case DErr{d} _:
+      DErr{d}
+    case DOk{p, fp} DErr{d}:
+      DErr{d}
+
+# an optional member's list `[v]` written out introduces v, its payload
+# lazy as any member's, where the list's builder would force it; any
+# other list is the optional introduction's (op 27)
+def opt.one(+one: Bool, +line: U32, x: G.Expr, +v: G.Expr, +y: G.Expr) -> G.Expr:
+  match one:
+    case True{}:
+      intro.e(26, line, x, v, G.EDict{line, G.EMemEnd{}})
+    case False{}:
+      intro.e(27, line, x, y, G.EDict{line, G.EMemEnd{}})
+
+def opt.lower(+line: U32, x: G.Expr, y: G.Expr) -> G.Expr:
+  match y:
+    case G.EApp{+l, f, +v}:
+      match f:
+        case G.EBuiltin{+op, +need}:
+          opt.one(U32.is_eq(op, 13) && U32.is_eq(need, 1), line, x, v, G.EApp{l, G.EBuiltin{op, need}, v})
+        case _:
+          intro.e(27, line, x, G.EApp{l, f, v}, G.EDict{line, G.EMemEnd{}})
+    case _:
+      intro.e(27, line, x, y, G.EDict{line, G.EMemEnd{}})
+
+# a member that is an introduction into `{}`: its op, 0 for any other
+def intro.of(m: G.Expr) -> U32:
+  match m:
+    case G.EApp{+l, f, d}:
+      match f:
+        case G.EApp{+l2, g, v}:
+          match g:
+            case G.EApp{+l3, b, p}:
+              match b:
+                case G.EBuiltin{+op, +need}:
+                  pick3(U32.is_eq(op, 26) || U32.is_eq(op, 27), op, 0)
+                case _:
+                  0
+            case _:
+              0
+        case _:
+          0
+    case _:
+      0
+
+def intro.any(ms: G.Expr) -> Bool:
+  match ms:
+    case G.EMem{m, rest}:
+      U32.is_ne(intro.of(m), 0) || intro.any(rest)
+    case _:
+      False{}
+
+# an introduction into `{}` made one into acc
+def intro.re(m: G.Expr, acc: G.Expr) -> G.Expr:
+  match m:
+    case G.EApp{+l, f, d}:
+      G.EApp{l, f, acc}
+    case _:
+      m
+
+def intro.step(+op: U32, +line: U32, m: G.Expr, acc: G.Expr) -> G.Expr:
+  match op:
+    case 0:
+      G.EApp{line, G.EApp{line, G.EBuiltin{6, 2}, acc}, m}
+    case _:
+      intro.re(m, acc)
+
+def intro.fold(ms: G.Expr, +line: U32, acc: G.Expr) -> G.Expr:
+  match ms:
+    case G.EMem{+m, rest}:
+      intro.fold(rest, line, intro.step(intro.of(m), line, m, acc))
+    case _:
+      acc
+
+def dict.f(+fold: Bool, +line: U32, +ms: G.Expr) -> G.Expr:
+  match fold:
+    case True{}:
+      intro.fold(ms, line, G.EDict{line, G.EMemEnd{}})
+    case False{}:
+      dict.k(cmems(ms), line, ms)
+
 def dict_one(a: Ds, +line: U32) -> Ds:
   match a:
     case DOk{+ms, f}:
-      DOk{dict.k(cmems(ms), line, ms), f}
+      DOk{dict.f(intro.any(ms), line, ms), f}
     case DErr{d}:
       DErr{d}
 
@@ -1463,8 +1558,9 @@ def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
 
 # an operator the parser leaves for a guard (glam/parse.bend's gd.is), an
 # `and` of clauses that bind or `_`, met outside one (1); a pattern's
-# `as` (2) met outside a pattern; an optional member, `k?:p` (3), which a
-# dict literal takes too (docs/Syntax.md, Dicts), not yet
+# `as` (2) met outside a pattern; an optional member, `k?:L` (3), there an
+# introduction into `{}` (docs/Syntax.md, Dicts), which a dict literal
+# folds into its others (dict_one)
 def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match bad:
     case 1:
@@ -1472,7 +1568,7 @@ def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
     case 2:
       DErr{G.Diag{line, "`as` views a value in a pattern alone: `match E as P as Q => R`"}}
     case 3:
-      DErr{G.Diag{line, "an optional member, `k?:[v]`, is not supported yet outside a dict pattern"}}
+      DOk{opt.lower(line, x, y), f}
     case 4:
       DErr{G.Diag{line, "`(P when G)`, a local guard, stands in a pattern alone"}}
     case _:
@@ -1550,7 +1646,11 @@ def expr(e: G.Expr, +scope: Sc, +globals: Sc, +ing: Bool) -> Ds:
         case Nil{}:
           DOk{G.EName{l, Nil{}}, FNil{}}
     case G.ETag{+l, k, v}:
-      tag_two(expr(k, scope, globals, ing), expr(v, scope, globals, ing), l)
+      match k:
+        case G.ESection{+l2, p}:
+          intro.three(26, l, expr(p, scope, globals, ing), expr(v, scope, globals, ing))
+        case _:
+          tag_two(expr(k, scope, globals, ing), expr(v, scope, globals, ing), l)
     case G.ESection{+l, k}:
       section_one(expr(k, scope, globals, ing), l)
     case G.EIndex{+l, x, k}:

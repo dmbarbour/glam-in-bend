@@ -174,10 +174,13 @@ cond-try samples/invalid/syntax/try_forms.g
 cond-match.open samples/hello/hello_match_open.g
 cond-match.open samples/invalid/syntax/as_stray.g
 cond-match.keys samples/hello/hello_match_keys.g
-cond-match.keys samples/invalid/syntax/optional_stray.g
 cond-match.open samples/hello/hello_underscore_names.g
 cond-match.keys samples/hello/hello_match_residual.g
 cond-pattern.lists samples/hello/hello_match_lists.g
 cond-pattern.views samples/hello/hello_match_views.g
 cond-pattern.views samples/invalid/syntax/view_forms.g
 cond-pattern.views samples/invalid/syntax/local_guard_stray.g
+cond-pattern.paths samples/hello/hello_dict_paths.g
+cond-pattern.paths samples/invalid/eval/dict_path_twice.g
+cond-pattern.paths samples/invalid/eval/dict_path_through.g
+cond-pattern.paths samples/hello/hello_match_paths.g

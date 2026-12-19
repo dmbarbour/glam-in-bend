@@ -1026,11 +1026,20 @@ def entry_fld.k(+mk: Bool, +op: U32, +need: U32) -> U32:
     case False{}:
       entry_fld.t(U32.is_eq(op, 7) && U32.is_eq(need, 1), op, need)
 
+# a member's introduction at a path (val.bend's op 26) taking its payload
+# a more entry, as the tag taking its payload is (dict-members-lazy)
+def entry_fld.i(+intro: Bool, +op: U32, +need: U32) -> U32:
+  match intro:
+    case True{}:
+      more_fld()
+    case False{}:
+      entry_fld.k(is_marker(op, need), op, need)
+
 # the field of a builtin held as an entry: 0, but a call's marker's, a
 # function value's taking its last value, one's short of more, and the
-# tag's taking its payload (more's)
+# tag's and the introduction's taking their payload (more's)
 def entry_fld(+op: U32, +need: U32) -> U32:
-  entry_fld.k(is_marker(op, need), op, need)
+  entry_fld.i(U32.is_eq(op, 26) && U32.is_eq(need, 2), op, need)
 
 # What meets a value, for the need test: a call's operator taking its
 # last value, collecting it unforced, a call's marker among them; one
