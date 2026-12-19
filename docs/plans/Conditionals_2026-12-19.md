@@ -175,7 +175,8 @@ one before it failed.
     `$cond_and`, each run only where those before it held; its names
     bound to the projections. The arms in order, each the next arm's
     binding group name where a test or its guard fails; past the last,
-    "no arm of the match took its subject". Samples hello_match.g,
+    "match exhausted on line N" (docs/Syntax.md, Exhaustion; at first
+    "no arm of the match took its subject"). Samples hello_match.g,
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
@@ -257,6 +258,24 @@ one before it failed.
     frames with List.length on a list it rebuilt, which cost
     List.length and nine more functions their borrows, every sample 1.5%
     (spike/tools/borrows.py; docs/BendIssues.md, A value named twice).
+- `cond-pattern` — active — the pattern forms docs/Syntax.md lists
+  past `cond-match`'s (Pattern Matching, View Patterns, Predicate
+  Pattern): the maintainer's choice, with general comparisons
+  (2026-12-19).
+  - `cond-pattern.lists` — built 2026-12-19 — a list's pattern with one
+    rest and an exact suffix, `xs ++ [x]`, `[a] ++ mid ++ [z]`,
+    `[a] ++ ([b] ++ bs) ++ [z]` (`++` groups to the right): a list of k
+    members at least, its middle and suffix slices from its length
+    (glam/parse.bend's PSuf); a text in a list's pattern the chain of its
+    characters, `"say-" ++ w`, `name ++ ".g"`; two rests, `xs ++ ys`,
+    refused. Sample hello_match_lists.g.
+  - `cond-pattern.views` — planned — view patterns `(View -> P)`,
+    `(P <- View)`, predicate patterns `(Pred P)` and local guards
+    `(P when G)`: effect clauses an arm's pattern adds to its guard.
+  - `cond-pattern.paths` — planned — a key's path, `{foo.bar: p, _}`,
+    `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`.
+  - `cond-pattern.captures` — planned — a computed key reading a
+    capture made before it, `{selector: key, [key]: p}`.
 - `cond-try` — built 2026-12-19 — the try variants (docs/Syntax.md, Try
   Variants): `try C then A else B`, `try_match E as`, `try_match when`,
   effects whose choice tree is under one root `.cut` the host's handler

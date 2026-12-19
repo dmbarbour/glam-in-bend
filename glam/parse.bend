@@ -1356,6 +1356,9 @@ type Pt is Data:
   PUnit{}
   PNil{}
   PCons{p: Pt, rest: Pt}
+  # a list's middle, then an exact suffix of k members: `xs ++ [x]`,
+  # `[x0] ++ xs ++ [xN]` (docs/Syntax.md, Pattern Matching)
+  PSuf{mid: Pt, suf: Pt, +k: U32}
   PDict{ms: Pt}
   PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
   # a computed key, `[k]: p` (docs/Syntax.md, Pattern Matching)
@@ -1453,15 +1456,63 @@ def pt.snoc(c: Pt, p: Pt) -> Pt:
     case _:
       PBad{}
 
-# an exact list's chain, its end the pattern r: `[a, b] ++ r`
-def pt.cat(c: Pt, r: Pt) -> Pt:
+# a text as the chain of its characters, as a list it is
+def text.chain(t: List<&2, U32>) -> Pt:
+  match t:
+    case Nil{}:
+      PNil{}
+    case Con{+c, rest}:
+      PCons{PLit{1, ENum{N.NSmall{c}}}, text.chain(rest)}
+
+def pt.chain(p: Pt) -> Pt:
+  match p:
+    case PLit{+k, v}:
+      match v:
+        case EText{t}:
+          text.chain(t)
+        case _:
+          PLit{k, v}
+    case _:
+      p
+
+def pd.inc(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match m:
+    case Some{+n}:
+      Some{(n + 1 : U32)}
+    case None{}:
+      None{}
+
+# an exact chain's length; none where it ends in a rest
+def pt.len(p: Pt) -> Maybe<&2, U32>:
+  match p:
+    case PNil{}:
+      Some{0}
+    case PCons{x, rest}:
+      pd.inc(pt.len(rest))
+    case _:
+      None{}
+
+def pt.suf(m: Maybe<&2, U32>, c: Pt, r: Pt) -> Pt:
+  match m:
+    case Some{+k}:
+      PSuf{c, r, k}
+    case None{}:
+      PBad{}
+
+def pt.cat.k(c: Pt, +r: Pt) -> Pt:
   match c:
     case PNil{}:
       r
     case PCons{x, rest}:
-      PCons{x, pt.cat(rest, r)}
+      PCons{x, pt.cat.k(rest, r)}
     case _:
-      PBad{}
+      pt.suf(pt.len(r), c, r)
+
+# a list's pattern `c ++ r`: an exact chain's end the pattern r (`[a, b] ++
+# r`), or a middle and an exact suffix (`xs ++ [x]`); a text a chain of
+# its characters; two rests, `xs ++ ys`, none
+def pt.cat(c: Pt, r: Pt) -> Pt:
+  pt.cat.k(pt.chain(c), pt.chain(r))
 
 def pat.app(f: Pt, x: Pt) -> Pt:
   pt.snoc(f, x)
@@ -1632,6 +1683,8 @@ def pt.ok(p: Pt) -> Bool:
       False{}
     case PCons{x, rest}:
       pt.ok(x) && pt.ok(rest)
+    case PSuf{m, x, +k}:
+      pt.ok(m) && pt.ok(x)
     case PDict{ms}:
       pt.ok(ms)
     case PDMem{k, x, rest}:
@@ -1650,13 +1703,6 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x) && pt.ok(y)
     case _:
       True{}
-
-def pd.inc(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match m:
-    case Some{+n}:
-      Some{(n + 1 : U32)}
-    case None{}:
-      None{}
 
 # a dict pattern's count of keys, none where it is open; its optional
 # keys not counted (pd.opt)
@@ -1720,6 +1766,16 @@ def gn.dict.k(m: Maybe<&2, U32>, +opt: Bool, ks: List<&2, Expr>, +l: U32, +e: Ex
 def pt.count(+p: Pt) -> Maybe<&2, U32>:
   pd.count(p)
 
+# a list's slice, and its length less k: a suffix pattern's projections
+def slice.e(+l: U32, a: Expr, b: Expr, e: Expr) -> Expr:
+  EApp{l, EApp{l, EApp{l, EBuiltin{16, 3}, a}, b}, e}
+
+def len.e(+l: U32, e: Expr) -> Expr:
+  EApp{l, EBuiltin{17, 1}, e}
+
+def len.less(+l: U32, e: Expr, +k: U32) -> Expr:
+  EOp2{l, [45], len.e(l, e), num.e(k)}
+
 def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
   match p:
     case PName{n}:
@@ -1732,6 +1788,8 @@ def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
       gn.test(gn.test(a, shape(l, 0, num.e(2), e)), cond.cmp(30, l, EApp{l, EBuiltin{17, 1}, e}, num.e(0)))
     case PCons{x, rest}:
       gen(rest, EApp{l, EBuiltin{19, 1}, e}, l, gen(x, EApp{l, EBuiltin{18, 1}, e}, l, gn.test(a, shape(l, 3, num.e(1), e))))
+    case PSuf{m, x, +k}:
+      gen(x, slice.e(l, len.less(l, e, k), len.e(l, e), e), l, gen(m, slice.e(l, num.e(0), len.less(l, e, k), e), l, gn.test(gn.test(a, shape(l, 0, num.e(2), e)), shape(l, 3, num.e(k), e))))
     case PDict{+ms}:
       gen(ms, e, l, gn.dict.k(pt.count(ms), pd.opt(ms), pd.keys(ms), l, e, a))
     case PDMem{+k, x, rest}:
@@ -1897,7 +1955,7 @@ def gd.of(+e: Expr) -> Gdr:
   gd.of.k(gd.is(e), e)
 
 def gd.msg() -> String:
-  "a guard's pattern is not supported yet: names, `_`, literals, unit, lists, `[p] ++ rest`, tuples, dicts and tags are"
+  "a guard's pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
 
 # whether a guard's clauses hold an effect, run then under the local
 # handler; else chosen on directly
@@ -2124,9 +2182,10 @@ def arm(a: Am, +s: List<&2, U32>, +d: U32, +i: U32, +k: List<&2, U32>) -> Expr:
     case Am{+l, p, g, r, +nest}:
       arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, arm.r(nest, l, r, EName{l, [k]}), EName{l, [k]})
 
-# "no arm of the match took its subject"
+# "match exhausted on line N", N the line where the `match` begins
+# (docs/Syntax.md, Exhaustion)
 def match.fault(+l: U32) -> Expr:
-  shape(l, 4, EText{[110, 111, 32, 97, 114, 109, 32, 111, 102, 32, 116, 104, 101, 32, 109, 97, 116, 99, 104, 32, 116, 111, 111, 107, 32, 105, 116, 115, 32, 115, 117, 98, 106, 101, 99, 116]}, EConst{V.VUnit{}})
+  shape(l, 4, EText{List.append(&2, U32, [109, 97, 116, 99, 104, 32, 101, 120, 104, 97, 117, 115, 116, 101, 100, 32, 111, 110, 32, 108, 105, 110, 101, 32], digits.go(12n, l, True{}, Nil{}))}, EConst{V.VUnit{}})
 
 # the arms, the last first, each bound before the one before it
 def match.arms(as: List<&2, Am>, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>, acc: Expr) -> Expr:
@@ -2337,7 +2396,7 @@ def do.pat(e: Expr) -> Dp:
       do.pat.o(pat(e))
 
 def do.pat.msg() -> String:
-  "this pattern is not supported yet in a `do` statement: names, `_`, literals, unit, lists, `[p] ++ rest`, tuples, dicts and tags are"
+  "this pattern is not supported yet in a `do` statement: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
 
 # the frame depth and the statement's place in its block, which name a
 # refutable pattern's subject apart from any other
@@ -3038,7 +3097,7 @@ def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm
     case True{} False{}:
       MWant{Con{FArmRes{l, p, None{}}, rest}}
     case False{} _:
-      fail(l, "this pattern is not supported yet: names, `_`, literals, unit, lists, `[p] ++ rest`, tuples, dicts and tags are")
+      fail(l, "this pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are")
 
 def arm.pat(+p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   arm.pat.k(pt.ok(p), p, l, guard, rest)
