@@ -472,6 +472,8 @@ type Fr is Data:
   FMatch{+line: U32, +d: U32}
   FArms{+line: U32, +d: U32, +brace: Bool, subj: Expr, arms: List<&2, Am>}
   FArmPat{+line: U32}
+  # `P as`, awaiting the second view
+  FArmAs{+line: U32, a: Expr}
   FArmGuard{+line: U32, pat: Pt}
   FArmRes{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
   # a tag awaiting its payload: joint, the next operand alone, done as an
@@ -1161,6 +1163,8 @@ type Pt is Data:
   PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
+  # `P as Q`: both views of one value
+  PBoth{a: Pt, b: Pt}
   PBad{}
 
 # an arm: its pattern, its guard if any, its result
@@ -1250,11 +1254,13 @@ def pat.b(+op: U32) -> Pt:
     case _:
       PBad{}
 
-def pat.op(+cat: Bool, a: Pt, b: Pt) -> Pt:
-  match cat:
-    case True{}:
+def pat.op2(+cat: Bool, +as: Bool, a: Pt, b: Pt) -> Pt:
+  match cat as:
+    case True{} _:
       pt.cat(a, b)
-    case False{}:
+    case False{} True{}:
+      PBoth{a, b}
+    case False{} False{}:
       PBad{}
 
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
@@ -1290,8 +1296,8 @@ def pat(e: Expr) -> Pt:
       pat.app(pat(f), pat(x))
     case EBuiltin{+op, +need}:
       pat.b(op)
-    case EOp2{+l, op, a, b}:
-      pat.op(cond.eq(op, [43, 43]), pat(a), pat(b))
+    case EOp2{+l, +op, a, b}:
+      pat.op2(cond.eq(op, [43, 43]), cond.eq(op, [97, 115]), pat(a), pat(b))
     case ETag{+l, k, v}:
       PDict{pat.key(k, pat(v), PDEnd{})}
     case EDict{+l, ms}:
@@ -1319,6 +1325,8 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
       pt.ok(rest)
+    case PBoth{x, y}:
+      pt.ok(x) && pt.ok(y)
     case _:
       True{}
 
@@ -1389,6 +1397,8 @@ def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
       gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
     case PDRest{rest}:
       gen(rest, e, l, a)
+    case PBoth{x, y}:
+      gen(y, e, l, gen(x, e, l, a))
     case _:
       a
 
@@ -2172,6 +2182,10 @@ def match.as(r: Rd, +line: U32) -> Pm:
           match f:
             case FMatch{+l, +d}:
               MArmsOpen{Con{FArms{l, d, False{}, e, Nil{}}, rest}, line}
+            case FArmPat{+l}:
+              MWant{Con{FArmAs{line, e}, Con{FArmPat{l}, rest}}}
+            case FArmAs{+l, a}:
+              MWant{Con{FArmAs{line, EOp2{l, [97, 115], a, e}}, rest}}
             case _:
               fail(line, "`as` without its `match`")
         case Nil{}:
@@ -2189,6 +2203,18 @@ def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm
 def arm.pat(+p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   arm.pat.k(pt.ok(p), p, l, guard, rest)
 
+# `P as Q` ended by `=>` or `when`: the arm's pattern below it
+def arm.as(st: List<&2, Fr>, e: Expr, +guard: Bool, +line: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArmPat{+l}:
+          arm.pat(pat(e), l, guard, rest)
+        case _:
+          fail(line, "`as` outside a `match`'s arm")
+    case Nil{}:
+      fail(line, "`as` outside a `match`'s arm")
+
 # `when` after an arm's pattern: its guard next
 def arm.when(r: Rd, +line: U32) -> Pm:
   match r:
@@ -2198,6 +2224,8 @@ def arm.when(r: Rd, +line: U32) -> Pm:
           match f:
             case FArmPat{+l}:
               arm.pat(pat(e), l, True{}, rest)
+            case FArmAs{+l, a}:
+              arm.as(rest, EOp2{l, [97, 115], a, e}, True{}, line)
             case _:
               fail(line, "`when` outside a `match`'s arm")
         case Nil{}:
@@ -2212,6 +2240,8 @@ def arm.arrow(r: Rd, +line: U32) -> Pm:
           match f:
             case FArmPat{+l}:
               arm.pat(pat(e), l, False{}, rest)
+            case FArmAs{+l, a}:
+              arm.as(rest, EOp2{l, [97, 115], a, e}, False{}, line)
             case FArmGuard{+l, p}:
               MWant{Con{FArmRes{l, p, Some{cond.gd(e)}}, rest}}
             case _:
@@ -3275,6 +3305,8 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a `match`'s arms are not closed"}}
     case FArmPat{+l}:
       XErr{Diag{l, "a `match` arm requires `=>`"}}
+    case FArmAs{+l, a}:
+      XErr{Diag{l, "a pattern's `as` requires its second view"}}
     case FArmGuard{+l, p}:
       XErr{Diag{l, "a `match` arm requires `=>` after its guard"}}
     case FArmRes{+l, p, g}:

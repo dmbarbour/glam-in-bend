@@ -17,8 +17,13 @@ mark = \n -> match n as
   k when k > 1 => "!"
   _ => "."
 
+# `P as Q`: both views of one value
+first = \xs -> match xs as
+  [x] ++ _ as whole when whole == xs => x
+  _ => ""
+
 word = match (1, ok:"Hello, World") as { (0, _) => "no"; (1, ok:w) => w; _ => "none" }
 
 asm.result = match [greeting {greeting: "Hello", target: "World", extra: ()}, mark 2] as
-  [g, m] when g == word => join [g, m]
+  [g, m] when g == word => join [first [g], m]
   _ => "no arm"
