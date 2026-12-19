@@ -82,7 +82,17 @@ one before it failed.
   - `cond-compare.lazy` — planned — a value holding a member not yet
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
-    without forcing them and equal keys should force their members.
+    without forcing them and equal keys should force their members
+    (only-comparables-compare; dict-members-lazy: comparing forces a
+    value whole). A builtin cannot force a handle nested in a value,
+    which the core's book alone reaches. The maintainer chose (2026-12-19)
+    the core walker (the Cells plan's cells-lazy-data.walkers): the
+    comparison stops at the nested handle it needs, the core forces that
+    cell, writes its value into the operand and runs the comparison again;
+    over a glam walker the comparison would hand the core as a call
+    (as op 23, fix, returns one), which every module comparing anything
+    would carry. The literal's introduction at a path (ops 26, 27) meets
+    the same handles and would take the walker too.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before
@@ -208,11 +218,12 @@ one before it failed.
     past its keys (its size unknown), a dict pattern's rest its keys
     dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
     pd.keys as expressions). `?:` an operator of its own (42), the
-    tightest; outside a pattern refused as not supported yet, where a
-    dict literal takes it too, `{opt?:[x], none?:[]}` `{opt:x}`
-    (docs/Syntax.md, Dicts; a first version's message said it stood in
-    a pattern alone). Samples
-    hello_match_keys.g, optional_stray.g; costs alike, the kernel's
+    tightest; outside a pattern an optional member's introduction
+    (`cond-pattern.paths.literals`), `{opt?:[x], none?:[]}` `{opt:x}`
+    (docs/Syntax.md, Dicts; a first version refused it, saying it stood
+    in a pattern alone). Samples
+    hello_match_keys.g, optional_stray.g (retired once optional members
+    were a literal's too); costs alike, the kernel's
     workloads alike in the four builds (store run 473, against 472).
     A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
     pattern's keys matched by it (PDRestP), and puns, `{:x}`, which the
@@ -290,13 +301,33 @@ one before it failed.
     match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
     Not yet: views in a `do`
     statement's or a guard's pattern (refused), `(p as Nat n)`.
-  - `cond-pattern.paths` — planned — a key's path, `{foo.bar: p, _}`,
+  - `cond-pattern.paths` — active — a key's path, `{foo.bar: p, _}`,
     `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
     dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
     `{a:{b:1, c:2}}`, an optional member `k?:[v]`), which is not built
     either: a pattern's entries takes in written order, deeper paths
     first, the dicts a take empties pruned, so that an exact pattern
     leaves nothing (Syntax.md's Effects, Pattern-bearing statements).
+    - `cond-pattern.paths.literals` — built 2026-12-19 — the literal's:
+      a tag's path, `a.b:`, `[k1, k2]:`, `a.[k]:`, `(PathExpr):`, its
+      keys' list marked as a tag's section (glam/parse.bend's key_of,
+      path.mark); an optional member's key its path's list (opt.key).
+      A member at a path or optional, `k?:L`, an introduction into
+      `{}` (spike/val.bend's ops 26 and 27, intro.top, intro.opt: the
+      dicts on the way made, an error where the path is defined or runs
+      through what is no dict, a member not yet computed on the way an
+      error until a walker forces it), which a literal holding one folds
+      in written order, its other members joined by union
+      (glam/desugar.bend's intro.fold); `k?:[v]` written out introduces
+      v (opt.lower). The payload lazy as a tag's: the lowering's strict
+      operands (glam/lower.bend's st.op), the values pass's tag_head and
+      dict_head, and the kernel's entry field, a more entry
+      (spike/kprim.bend's entry_fld.i; CALL_LAWS.bend's
+      intro_payload_entry, a law added). Plain literals as before. A
+      parenthesized member `{(a.b: 1)}` is introduced, where Syntax.md
+      makes it a union's: they differ only where another member
+      introduces under `a`. Samples hello_dict_paths.g,
+      dict_path_twice.g, dict_path_through.g.
   - `cond-pattern.captures` — planned — a computed path reading a
     capture made before it, `{selector: key, root.[key]: p}`: its
     entries evaluated once in source order, where a pattern's tests now

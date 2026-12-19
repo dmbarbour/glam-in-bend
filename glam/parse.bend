@@ -1289,6 +1289,23 @@ def mk.op2.k(+cmp: Bool, +c: U32, +l: U32, op: List<&2, U32>, +a: Expr, +b: Expr
     case False{}:
       mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37), U32.is_eq(c, 36), l, op, a, b)
 
+# an optional member's key as its path's list (`k?:L`, docs/Syntax.md,
+# Dicts): a name's or a dotted path's atoms, a list's own, so that no key
+# is read as a name
+def opt.atoms(ns: List<&2, List<&2, U32>>) -> List<&2, Expr>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{n, rest}:
+      Con{EAtom{n}, opt.atoms(rest)}
+
+def opt.key(e: Expr) -> Expr:
+  match e:
+    case EName{+l, path}:
+      EList{opt.atoms(path)}
+    case _:
+      e
+
 # a comparison chain's join (op 38, bytes 0 and `&`, which no source
 # writes): an `and` of its links, at the comparisons' precedence
 def mk.op2.j(+ch: Bool, +c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
@@ -1298,8 +1315,15 @@ def mk.op2.j(+ch: Bool, +c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -
     case False{}:
       mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
 
+def mk.op2.o(+opt: Bool, +c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
+  match opt:
+    case True{}:
+      EOp2{l, op, opt.key(a), b}
+    case False{}:
+      mk.op2.j(U32.is_eq(c, 38), c, l, op, a, b)
+
 def mk.op2.c(+c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
-  mk.op2.j(U32.is_eq(c, 38), c, l, op, a, b)
+  mk.op2.o(U32.is_eq(c, 42), c, l, op, a, b)
 
 # an operator applied, as the parser makes it
 def mk.op2(+l: U32, +op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
@@ -1555,11 +1579,14 @@ def pat.op2(+cat: Bool, +as: Bool, a: Pt, b: Pt) -> Pt:
     case False{} False{}:
       PBad{}
 
-# a member's key: a name's atom, or computed, `[k]:`
+# a member's key: a name's atom, or computed, `[k]:`; a path not yet
+# (cond-pattern.paths)
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
   match k:
     case EAtom{n}:
       PDMem{n, v, rest}
+    case ESection{+l, p}:
+      PBad{}
     case _:
       PDMemC{k, v, rest}
 
@@ -1574,19 +1601,30 @@ def pat.rest(m: Pt, rest: Pt) -> Pt:
     case _:
       PBad{}
 
-# `k?: p`, its key a name
+# `k?: p`, its key a name, which the parser writes as its path's list of
+# one atom (opt.key); a longer path not yet
+def opt.name.x(+one: Bool, x: Expr) -> Maybe<&2, List<&2, U32>>:
+  match one:
+    case True{}:
+      match x:
+        case EAtom{n}:
+          Some{n}
+        case _:
+          None{}
+    case False{}:
+      None{}
+
+def opt.name.l(xs: List<&2, Expr>) -> Maybe<&2, List<&2, U32>>:
+  match xs:
+    case Con{x, rest}:
+      opt.name.x(List.is_empty(&2, Expr, rest), x)
+    case Nil{}:
+      None{}
+
 def opt.name(e: Expr) -> Maybe<&2, List<&2, U32>>:
   match e:
-    case EName{+l, path}:
-      match path:
-        case Con{n, rest}:
-          match rest:
-            case Nil{}:
-              Some{n}
-            case _:
-              None{}
-        case Nil{}:
-          None{}
+    case EList{xs}:
+      opt.name.l(xs)
     case _:
       None{}
 
@@ -3916,7 +3954,68 @@ def sp.dot(+line: U32, t: L.Tok) -> Pm:
     case _:
       fail(line, sp.dot.msg("name"))
 
-# a tag's key: a name's atom, or a one-member list's member
+# A tag's path (docs/Syntax.md, Dicts; the Conditionals plan's
+# cond-pattern.paths): `a.b:`, `[k1, k2]:`, `root.[key]:` or a computed
+# path, `(PathExpr):`, its keys a list's expression marked so that no
+# single computed key, `[k]:`, reads as one: a tag's section, which keys
+# no tag else, holding it (glam/desugar.bend's expr, ETag)
+def path.mark(+l: U32, p: Expr) -> Expr:
+  ESection{l, p}
+
+def path.atoms(ns: List<&2, List<&2, U32>>) -> List<&2, Expr>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{n, rest}:
+      Con{EAtom{n}, path.atoms(rest)}
+
+def path.of.k(m: Maybe<&2, List<&2, Expr>>, k: Expr) -> Maybe<&2, List<&2, Expr>>:
+  match m:
+    case Some{ks}:
+      Some{List.append(&2, Expr, ks, [k])}
+    case None{}:
+      None{}
+
+# a path read's components, `a.b.[k].c`: names and indices
+def path.of(e: Expr) -> Maybe<&2, List<&2, Expr>>:
+  match e:
+    case EName{+l, path}:
+      Some{path.atoms(path)}
+    case EIndex{+l, x, k}:
+      path.of.k(path.of(x), k)
+    case EApp{+l, f, x}:
+      match f:
+        case EField{+l2, n}:
+          path.of.k(path.of(x), EAtom{n})
+        case _:
+          None{}
+    case _:
+      None{}
+
+def path.key(m: Maybe<&2, List<&2, Expr>>, +l: U32) -> Maybe<&2, Expr>:
+  match m:
+    case Some{+ks}:
+      Some{path.mark(l, list.app(ks, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ks))}, l))}
+    case None{}:
+      None{}
+
+# an application as a tag's key: a one-member list's, its member; a path
+# read's, `a.[k].b`, its components; any other a computed path
+def key.app.p(m: Maybe<&2, List<&2, Expr>>, +l: U32, e: Expr) -> Maybe<&2, Expr>:
+  match m:
+    case Some{+ks}:
+      Some{path.mark(l, list.app(ks, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ks))}, l))}
+    case None{}:
+      Some{path.mark(l, e)}
+
+def key.app(m: Maybe<&2, Expr>, +l: U32, +f: Expr, +k: Expr) -> Maybe<&2, Expr>:
+  match m:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      key.app.p(path.of(EApp{l, f, k}), l, EApp{l, f, k})
+
+# a tag's key: a name's atom, a one-member list's member, or a path
 def key_of(e: Expr) -> Maybe<&2, Expr>:
   match e:
     case EName{+l, path}:
@@ -3926,7 +4025,7 @@ def key_of(e: Expr) -> Maybe<&2, Expr>:
             case Nil{}:
               Some{EAtom{n}}
             case _:
-              None{}
+              path.key(Some{path.atoms(Con{n, rest})}, l)
         case Nil{}:
           None{}
     case EList{xs}:
@@ -3936,11 +4035,15 @@ def key_of(e: Expr) -> Maybe<&2, Expr>:
             case Nil{}:
               Some{k}
             case _:
-              None{}
+              Some{path.mark(0, EList{Con{k, rest}})}
         case Nil{}:
           None{}
-    case EApp{+l, f, k}:
-      list.one.f(f, k)
+    case EApp{+l, +f, +k}:
+      key.app(list.one.f(f, k), l, f, k)
+    case EIndex{+l, x, k}:
+      path.key(path.of(EIndex{l, x, k}), l)
+    case EOp2{+l, op, a, b}:
+      Some{path.mark(l, EOp2{l, op, a, b})}
     case _:
       None{}
 

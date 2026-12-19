@@ -302,6 +302,7 @@ NO_APPLY_STRICT = {
     "samples/hello/hello_let_components.g",
     "samples/invalid/eval/lazy_path.g",
     "samples/hello/hello_let_named_twice.g",
+    "samples/hello/hello_dict_paths.g",
 }
 
 

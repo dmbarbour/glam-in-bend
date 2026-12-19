@@ -58,6 +58,10 @@ def Laws.tag_payload_entry(need, hn):
   %Equal.sym(U32, need, 1, hn) : {P.entry_fld(7, _) == P.more_fld() : U32}
   {==}
 
+def Laws.intro_payload_entry(need, hn):
+  %Equal.sym(U32, need, 2, hn) : {P.entry_fld(26, _) == P.more_fld() : U32}
+  {==}
+
 def Laws.tag_key_strict(need, h1):
   %Equal.sym(Bool, U32.is_eq(need, 1), False{}, h1) : {P.entry_fld.t(U32.is_eq(7, 7) && _, 7, need) == 0 : U32}
   {==}

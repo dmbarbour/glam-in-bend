@@ -79,6 +79,17 @@ law tag_payload_entry:
   for +hn: {need == 1 : U32}
   {P.entry_fld(7, need) == P.more_fld() : U32}
 
+# LAW: a member introduced at a path takes its payload as the tag does
+# (cells-lazy-data.payload; the Conditionals plan's cond-pattern.paths):
+# the introduction (op 26) needing two values more, its payload next, the
+# value a dict's member holds, is held as an entry whose field is
+# more_fld: a member collected lazily, a call in it made a cell.
+# Record: dict-members-lazy
+law intro_payload_entry:
+  for +need: U32
+  for +hn: {need == 2 : U32}
+  {P.entry_fld(26, need) == P.more_fld() : U32}
+
 # LAW: the tag taking its key is a plain entry (cells-lazy-data.payload):
 # the tag needing any other number of values, its key next, is held as
 # an entry of field 0, its operator a strict one, so that a dict's keys
