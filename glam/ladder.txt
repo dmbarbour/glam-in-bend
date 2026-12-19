@@ -139,3 +139,5 @@ effects-syntax.do samples/invalid/syntax/do_value_scope.g
 effects-syntax.paths samples/invalid/syntax/path_whitespace.g
 effects-apply samples/hello/hello_effect_value.g
 effects-apply samples/hello/hello_method_object.g
+effects-apply.objects samples/hello/hello_object_member_function_data.g
+effects-apply.objects samples/hello/hello_object_do.g

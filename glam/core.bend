@@ -4140,8 +4140,129 @@ def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
 def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)
 
+# Object members in value form (the Effects plan's effects-apply.objects):
+# a member's template passes the values pass the module's definitions
+# pass (vforms), so that a lambda its body holds in data is lifted into
+# a function of its own, as a module definition's is, and stores no
+# lambda in the net, which would stick the builtin storing it; the
+# lifted functions join the module's, the templates stay the members'.
+
+type Mvs is Data:
+  Mvs{mts: List<&2, G.Def>, lifted: List<&2, G.Def>}
+
+def mv.k(+mine: Bool, d: G.Def, r: Mvs) -> Mvs:
+  match mine r:
+    case True{} Mvs{ms, ls}:
+      Mvs{Con{d, ms}, ls}
+    case False{} Mvs{ms, ls}:
+      Mvs{ms, Con{d, ls}}
+
+def mv.name(d: G.Def) -> List<&2, U32>:
+  match d:
+    case G.Def{+l, p, b}:
+      RC.head(p)
+
+# the pass's output told apart: a member's template by its name, else a
+# function the pass lifted
+def mv.split(ds: List<&2, G.Def>, +keys: D.Sc) -> Mvs:
+  match ds:
+    case Nil{}:
+      Mvs{Nil{}, Nil{}}
+    case Con{+d, rest}:
+      mv.k(D.sc.has(mv.name(d), keys), d, mv.split(rest, keys))
+
+# whether an expression holds a lambda anywhere
+def mv.inner(e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, n, b}:
+      True{}
+    case G.EOp2{+l, op, a, b}:
+      mv.inner(a) || mv.inner(b)
+    case G.ELet{+l, g}:
+      mv.inner(g)
+    case G.EBind{+l, n, v, rest}:
+      mv.inner(v) || mv.inner(rest)
+    case G.EIn{b}:
+      mv.inner(b)
+    case G.EApp{+l, f, x}:
+      mv.inner(f) || mv.inner(x)
+    case G.EDict{+l, ms}:
+      mv.inner(ms)
+    case G.EMem{m, rest}:
+      mv.inner(m) || mv.inner(rest)
+    case G.ETag{+l, k, v}:
+      mv.inner(k) || mv.inner(v)
+    case G.EIndex{+l, x, k}:
+      mv.inner(x) || mv.inner(k)
+    case _:
+      False{}
+
+# a member's template, `\self -> \_self -> body`, whose body holds a
+# lambda: the members the pass is for, a lambda the only form it lifts
+# that stuck a member before it (the others stay as they were)
+def mv.needs.b(b: G.Expr) -> Bool:
+  match b:
+    case G.ELam{+l, x, b2}:
+      match b2:
+        case G.ELam{+l2, y, b3}:
+          mv.inner(b3)
+        case _:
+          mv.inner(b2)
+    case _:
+      mv.inner(b)
+
+def mv.needs(+d: G.Def) -> Bool:
+  match d:
+    case G.Def{+l, p, b}:
+      mv.needs.b(b)
+
+def mv.any(ds: List<&2, G.Def>) -> Bool:
+  match ds:
+    case Nil{}:
+      False{}
+    case Con{+d, rest}:
+      mv.needs(d) || mv.any(rest)
+
+def mv.cat(a: Mvs, b: Mvs) -> Mvs:
+  match a b:
+    case Mvs{ma, la} Mvs{mb, lb}:
+      Mvs{List.append(&2, G.Def, ma, mb), List.append(&2, G.Def, la, lb)}
+
+def mv.one(+need: Bool, +d: G.Def, +fns: List<&2, LF.Ar>) -> Mvs:
+  match need:
+    case True{}:
+      mv.split(VF.defs([d], fns), D.sc.of([mv.name(d)]))
+    case False{}:
+      Mvs{[d], Nil{}}
+
+# each member in order, those holding a lambda passed one by one
+def mv.each(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> Mvs:
+  match ds:
+    case Nil{}:
+      Mvs{Nil{}, Nil{}}
+    case Con{+d, rest}:
+      mv.cat(mv.one(mv.needs(d), d, fns), mv.each(rest, fns))
+
+def start.mv.r(r: Mvs, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  match r:
+    case Mvs{ms, ls}:
+      start.mt(ms, List.append(&2, G.Def, fs, ls), vs, obs, ap)
+
+def start.mv(+pass: Bool, +ap: Bool, +mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+  match pass:
+    case True{}:
+      start.mv.r(mv.each(mts, List.append(&2, LF.Ar, FL.ars(fs), VF.fnames(fs))), fs, vs, obs, ap)
+    case False{}:
+      start.mt(mts, fs, vs, obs, ap)
+
+# a module with no member holding a lambda passes none: the module's
+# functions not read for their arities, so that nothing shares them
+# before lowering (docs/BendIssues.md, A value named twice)
+def start.fv.m(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.mv(ap && mv.any(mts), ap, mts, fs, vs, obs)
+
 def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
-  start.mt(mt.all(obs, Nil{}), fs, vs, obs, ap)
+  start.fv.m(mt.all(obs, Nil{}), fs, vs, obs, ap)
 
 def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
