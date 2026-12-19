@@ -465,17 +465,31 @@ type Fr is Data:
   # depth, naming the branches' parameter apart from a nested `if`'s
   FIf{+line: U32, +d: U32}
   FIfThen{+line: U32, +d: U32, g: Gd}
+  # `then?`, tentative choice (docs/Syntax.md, Tentative Choice): the
+  # branch an effect the guard's handler runs
+  FIfThenT{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
+  # `A if`, the postfix form, awaiting its guard, then `else`
+  FPIf{+line: U32, +d: U32, a: Expr}
   # `match`, awaiting its subject, then `as`; its arms so far, the latest
   # first; an arm's pattern, its guard after `when`, its result after
   # `=>` (the Conditionals plan's cond-match)
   FMatch{+line: U32, +d: U32}
-  FArms{+line: U32, +d: U32, +brace: Bool, subj: Expr, arms: List<&2, Am>}
+  # gm: guards alone, `match when` (each arm `G => R`)
+  FArms{+line: U32, +d: U32, +brace: Bool, +gm: Bool, subj: Expr, arms: List<&2, Am>}
   FArmPat{+line: U32}
   # `P as`, awaiting the second view
   FArmAs{+line: U32, a: Expr}
   FArmGuard{+line: U32, pat: Pt}
   FArmRes{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  # after `=>?`, a tentative result
+  FArmResT{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  # an arm whose `when` heads nested arms (docs/Syntax.md, Match; the
+  # Conditionals plan's cond-match.nested): its pattern and guard, the
+  # nested arms' frame above it; then its result, the nested arms, which
+  # end it
+  FArmNest{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  FArmResN{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
   # a tag awaiting its payload: joint, the next operand alone, done as an
   # application is; spaced, the rest of its item, a tail
   FTagJ{+line: U32, key: Expr}
@@ -526,6 +540,8 @@ type Pm is Data:
   MDoSemi{st: List<&2, Fr>, +line: U32}
   # after a `match`'s `as`: its arms' open, virtual or `{`
   MArmsOpen{st: List<&2, Fr>, +line: U32}
+  # after an arm's `when`: nested arms, or its guard where not must
+  MWhen{st: List<&2, Fr>, +line: U32, +must: Bool}
   # after `key:` at a column: the payload, joint or spaced, or the
   # section's close
   MTag{st: List<&2, Fr>, +line: U32, +col: U32, key: Expr}
@@ -821,6 +837,19 @@ def word_kind(s: List<&2, U32>) -> U32:
 def if.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FIf{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
 
+# `when` where an operand is wanted, after `match`: guards alone, `match
+# when` (docs/Syntax.md, Match), its subject unit
+def match.when(st: List<&2, Fr>, +line: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FMatch{+l, +d}:
+          MArmsOpen{Con{FArms{l, d, False{}, True{}, EConst{V.VUnit{}}, Nil{}}, rest}, line}
+        case _:
+          fail(line, "expected an expression, found when")
+    case Nil{}:
+      fail(line, "expected an expression, found when")
+
 # `match` where an operand is wanted: its subject next
 def match.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FMatch{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
@@ -844,7 +873,7 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
     case 14:
       fail(line, "expected an expression, found as")
     case 15:
-      fail(line, "expected an expression, found when")
+      match.when(st, line)
     case 9:
       fail(line, "expected an expression, found then")
     case 10:
@@ -922,6 +951,13 @@ def op_code.three(+b: U32, +b2: U32, +b3: U32, r: List<&2, U32>) -> U32:
     case _:
       0
 
+# a guard's binding clause, as the parser marks it (bytes 0 and `=`, `<`
+# or `>`, which no source writes; the Conditionals plan's
+# cond-guards.patterns): 39 `P = E`, 40 `P <- E`, 41 `E -> P`; 38 a
+# comparison chain's join
+def op_code.z(+b2: U32) -> U32:
+  pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, 0))))
+
 def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
   match r:
     case Nil{}:
@@ -929,7 +965,7 @@ def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
         pick(U32.is_eq(b, 33) && U32.is_eq(b2, 62), 23, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 33), 24,
           pick(U32.is_eq(b, 61) && U32.is_eq(b2, 61), 30, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 62), 31,
             pick(U32.is_eq(b, 61) && U32.is_eq(b2, 60), 34, pick(U32.is_eq(b, 62) && U32.is_eq(b2, 61), 35,
-              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, 0))))))))
+              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, pick(U32.is_eq(b, 0), op_code.z(b2), 0)))))))))
     case Con{+b3, r2}:
       op_code.three(b, b2, b3, r2)
 
@@ -950,6 +986,9 @@ def op_code(op: List<&2, U32>) -> U32:
       op_code.r(b, rest)
     case Nil{}:
       0
+
+def is_gbind(+c: U32) -> Bool:
+  U32.is_ge(c, 39) && U32.is_le(c, 41)
 
 # Conditionals (the Conditionals plan's cond-compare, cond-if)
 # ============
@@ -996,6 +1035,12 @@ def cond_or_name() -> List<&2, U32>:
 # (the Conditionals plan's cond-guards): the guard run under the local
 # handler (glam/effects.bend's cond.helpers), the `then` branch taken at
 # its first success, the `else` branch where it fails
+def cond_ifv_name() -> List<&2, U32>:
+  [36, 99, 111, 110, 100, 95, 105, 102, 118]
+
+def cond_unit_name() -> List<&2, U32>:
+  [36, 99, 111, 110, 100, 95, 117, 110, 105, 116]
+
 def cond_if_name() -> List<&2, U32>:
   [36, 99, 111, 110, 100, 95, 105, 102]
 
@@ -1036,6 +1081,29 @@ def cond.ans(e: Expr) -> Maybe<&2, Expr>:
 type Gd is Data:
   GAns{x: Expr}
   GEff{x: Expr}
+  # clauses of which one binds, in order (cond-guards.patterns)
+  GSeq{items: List<&2, Gi>}
+
+# a guard's clause (docs/Syntax.md, Guard Clauses): an answer, an effect,
+# `P = E`, `P <- E` or `E -> P` (GiFrom), `_`; a pattern this compiler
+# does not read, its line
+type Gi is Data:
+  GiAns{t: Expr}
+  GiEff{e: Expr}
+  GiEq{+line: U32, p: Pt, e: Expr}
+  GiFrom{+line: U32, p: Pt, e: Expr}
+  GiPass{}
+  GiBad{+line: U32}
+
+# a guard read, or the line of a pattern it holds that is none
+type Gdr is Data:
+  GdOk{g: Gd}
+  GdBad{+line: U32}
+
+# whether the frames are a guard's: its clauses' operators waiting on an
+# `if`'s, a postfix `if`'s or an arm's guard frame; the frames given back
+type Gc is Data:
+  Gc{+ok: Bool, st: List<&2, Fr>}
 
 def cond.gd.k(m: Maybe<&2, Expr>, +g: Expr) -> Gd:
   match m:
@@ -1077,10 +1145,70 @@ def cond.join(ma: Maybe<&2, Expr>, mb: Maybe<&2, Expr>, +l: U32, +and: Bool, a: 
 def cond.cmp(+c: U32, +l: U32, a: Expr, b: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EBuiltin{24, 3}, ENum{N.NSmall{(c - 30 : U32)}}}, a}, b}
 
+# a chain folded: its links applied to its middle; an answer still one,
+# so that an `if` chooses on it directly
+def chain.k(m: Maybe<&2, Expr>, +l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  match m:
+    case Some{ans}:
+      cond.eff(l, EApp{l, ELam{l, n, ans}, mid})
+    case None{}:
+      EApp{l, ELam{l, n, e}, mid}
+
+def chain.fold(+l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  chain.k(cond.ans(e), l, n, mid, e)
+
+# the chain's join (op 38): its left operand the first link under the
+# middle's name, applied to the middle, `(\$y -> a < $y) m`; the second
+# link joined to the first by `and` under that name
+def chain.join.k(+l: U32, +n: List<&2, U32>, mid: Expr, +x: Expr, +y: Expr) -> Expr:
+  chain.fold(l, n, mid, cond.join(cond.ans(x), cond.ans(y), l, True{}, x, y))
+
+def chain.join(+l: U32, ch: Expr, +y: Expr) -> Expr:
+  match ch:
+    case EApp{+l2, f, mid}:
+      match f:
+        case ELam{+l3, n, x}:
+          chain.join.k(l2, n, mid, x, y)
+        case _:
+          EOp2{l, [97, 110, 100], EApp{l2, f, mid}, y}
+    case _:
+      EOp2{l, [97, 110, 100], ch, y}
+
+# whether e is a guard's clause that binds, an `and` of clauses holding
+# one (the parser's marks, op_code.z), or `_`, which mk.op2 leaves
+# unjoined under `and` for the guard to lower (gd.of); one outside a
+# guard the desugarer refuses (glam/desugar.bend's two.k)
+def gd.is.c(+c: U32) -> Bool:
+  is_gbind(c) || U32.is_eq(c, 36)
+
+def gd.is(e: Expr) -> Bool:
+  match e:
+    case EOp2{+l, op, a, b}:
+      gd.is.c(op_code(op))
+    case EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          match rest:
+            case Nil{}:
+              cond.eq(n, [95])
+            case _:
+              False{}
+        case Nil{}:
+          False{}
+    case _:
+      False{}
+
+def mk.op2.g(+g: Bool, +and: Bool, +l: U32, op: List<&2, U32>, +x: Expr, +y: Expr) -> Expr:
+  match g:
+    case True{}:
+      EOp2{l, op, x, y}
+    case False{}:
+      cond.join(cond.ans(x), cond.ans(y), l, and, x, y)
+
 def mk.op2.b(+b: Bool, +and: Bool, +l: U32, op: List<&2, U32>, +x: Expr, +y: Expr) -> Expr:
   match b:
     case True{}:
-      cond.join(cond.ans(x), cond.ans(y), l, and, x, y)
+      mk.op2.g((gd.is(x) || gd.is(y)) && and, and, l, op, x, y)
     case False{}:
       EOp2{l, op, x, y}
 
@@ -1091,8 +1219,17 @@ def mk.op2.k(+cmp: Bool, +c: U32, +l: U32, op: List<&2, U32>, +a: Expr, +b: Expr
     case False{}:
       mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37), U32.is_eq(c, 36), l, op, a, b)
 
+# a comparison chain's join (op 38, bytes 0 and `&`, which no source
+# writes): an `and` of its links, at the comparisons' precedence
+def mk.op2.j(+ch: Bool, +c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
+  match ch:
+    case True{}:
+      chain.join(l, a, b)
+    case False{}:
+      mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
+
 def mk.op2.c(+c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
-  mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
+  mk.op2.j(U32.is_eq(c, 38), c, l, op, a, b)
 
 # an operator applied, as the parser makes it
 def mk.op2(+l: U32, +op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
@@ -1128,13 +1265,6 @@ def if.effect(+l: U32, +c: U32, g: Expr, a: Expr, b: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EName{l, [cond_if_name()]}, g}, ELam{l, if.name(l, c), a}}, ELam{l, if.name(l, c), b}}
 
 # the guard an answer, chosen on; else an effect, run
-def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
-  match g:
-    case GAns{x}:
-      if.answer(l, c, x, a, b)
-    case GEff{x}:
-      if.effect(l, c, x, a, b)
-
 
 # Match (docs/Syntax.md, Match, Pattern Matching; the Conditionals plan's
 # cond-match)
@@ -1163,13 +1293,17 @@ type Pt is Data:
   PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
+  # a dict pattern's rest named, `{k: p, rest}`: the dict without the
+  # pattern's keys; then bound to the projection that computes it
+  PDRestN{n: List<&2, U32>, ks: List<&2, List<&2, U32>>, rest: Pt}
   # `P as Q`: both views of one value
   PBoth{a: Pt, b: Pt}
   PBad{}
 
 # an arm: its pattern, its guard if any, its result
 type Am is Data:
-  Am{+line: U32, pat: Pt, guard: Maybe<&2, Gd>, res: Expr}
+  # nest: res nested arms, a function of the arm's next arm
+  Am{+line: U32, pat: Pt, guard: Maybe<&2, Gd>, res: Expr, +nest: Bool}
 
 def pat.name.k(+ok: Bool, n: List<&2, U32>) -> Pt:
   match ok:
@@ -1274,8 +1408,45 @@ def pat.rest(m: Pt, rest: Pt) -> Pt:
   match m:
     case PAny{}:
       PDRest{rest}
+    case PName{n}:
+      PDRestN{n, Nil{}, rest}
     case _:
       PBad{}
+
+# a dict pattern's keys
+def pd.keys(p: Pt) -> List<&2, List<&2, U32>>:
+  match p:
+    case PDMem{k, x, rest}:
+      Con{k, pd.keys(rest)}
+    case PDRest{rest}:
+      pd.keys(rest)
+    case PDRestN{n, ks, rest}:
+      pd.keys(rest)
+    case _:
+      Nil{}
+
+# the dict e without each of the keys (op 25's mode 5)
+def pd.without(ks: List<&2, List<&2, U32>>, +l: U32, e: Expr) -> Expr:
+  match ks:
+    case Nil{}:
+      e
+    case Con{k, rest}:
+      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{5}}}, EAtom{k}}, e})
+
+# a named rest given the pattern's keys, which its projection drops
+def pd.fill(p: Pt, +ks: List<&2, List<&2, U32>>) -> Pt:
+  match p:
+    case PDMem{k, x, rest}:
+      PDMem{k, x, pd.fill(rest, ks)}
+    case PDRest{rest}:
+      PDRest{pd.fill(rest, ks)}
+    case PDRestN{n, k0, rest}:
+      PDRestN{n, ks, pd.fill(rest, ks)}
+    case _:
+      p
+
+def pd.of(+ms: Pt) -> Pt:
+  PDict{pd.fill(ms, pd.keys(ms))}
 
 # an arm's pattern, read from the expression it parses as
 def pat(e: Expr) -> Pt:
@@ -1301,7 +1472,7 @@ def pat(e: Expr) -> Pt:
     case ETag{+l, k, v}:
       PDict{pat.key(k, pat(v), PDEnd{})}
     case EDict{+l, ms}:
-      PDict{pat(ms)}
+      pd.of(pat(ms))
     case EMem{m, rest}:
       match m:
         case ETag{+l, k, v}:
@@ -1324,6 +1495,8 @@ def pt.ok(p: Pt) -> Bool:
     case PDMem{k, x, rest}:
       pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
+      pt.ok(rest)
+    case PDRestN{n, ks, rest}:
       pt.ok(rest)
     case PBoth{x, y}:
       pt.ok(x) && pt.ok(y)
@@ -1397,6 +1570,8 @@ def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
       gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
     case PDRest{rest}:
       gen(rest, e, l, a)
+    case PDRestN{n, ks, rest}:
+      gen(rest, e, l, gn.bind(a, Bd{l, n, pd.without(ks, l, e)}))
     case PBoth{x, y}:
       gen(y, e, l, gen(x, e, l, a))
     case _:
@@ -1433,6 +1608,249 @@ def arm.binds(bs: List<&2, Bd>, body: Expr) -> Expr:
 def choose(+l: U32, t: Expr, +u: List<&2, U32>, no: Expr, yes: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EApp{l, EBuiltin{20, 3}, t}, ELam{l, u, no}}, ELam{l, u, yes}}, num.e(0)}
 
+# a guard `_`, a pass
+def arm.gd.u(e: Expr) -> Bool:
+  match e:
+    case EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          match rest:
+            case Nil{}:
+              cond.eq(n, [95])
+            case _:
+              False{}
+        case Nil{}:
+          False{}
+    case _:
+      False{}
+
+# a guard's clauses read from the `and` chain the parser left unjoined
+def gd.leaf.k(+pass: Bool, m: Maybe<&2, Expr>, e: Expr) -> Gi:
+  match pass:
+    case True{}:
+      GiPass{}
+    case False{}:
+      match m:
+        case Some{t}:
+          GiAns{t}
+        case None{}:
+          GiEff{e}
+
+def gd.leaf(+e: Expr) -> Gi:
+  gd.leaf.k(arm.gd.u(e), cond.ans(e), e)
+
+def gd.bind(+ok: Bool, +from: Bool, +l: U32, p: Pt, e: Expr) -> Gi:
+  match ok from:
+    case False{} _:
+      GiBad{l}
+    case True{} True{}:
+      GiFrom{l, p, e}
+    case True{} False{}:
+      GiEq{l, p, e}
+
+def gd.bind.p(+from: Bool, +l: U32, +p: Pt, e: Expr) -> Gi:
+  gd.bind(pt.ok(p), from, l, p, e)
+
+# a binding clause by its mark's second byte: `=`, `<` (`P <- E`), `>`
+# (`E -> P`)
+def gd.mark(+b: U32, +l: U32, a: Expr, b2: Expr) -> Gi:
+  match b:
+    case 61:
+      gd.bind.p(False{}, l, pat(a), b2)
+    case 60:
+      gd.bind.p(True{}, l, pat(a), b2)
+    case _:
+      gd.bind.p(True{}, l, pat(b2), a)
+
+def gd.flat(e: Expr, acc: List<&2, Gi>) -> List<&2, Gi>:
+  match e:
+    case EOp2{+l, op, a, b}:
+      match op:
+        case Con{+x, r}:
+          match x:
+            case 97:
+              gd.flat(a, gd.flat(b, acc))
+            case 0:
+              match r:
+                case Con{+y, r2}:
+                  Con{gd.mark(y, l, a, b), acc}
+                case Nil{}:
+                  Con{gd.leaf(EOp2{l, [0], a, b}), acc}
+            case _:
+              Con{gd.leaf(EOp2{l, Con{x, r}, a, b}), acc}
+        case Nil{}:
+          Con{gd.leaf(EOp2{l, Nil{}, a, b}), acc}
+    case _:
+      Con{gd.leaf(e), acc}
+
+def gd.badl(cl: List<&2, Gi>) -> U32:
+  match cl:
+    case Nil{}:
+      0
+    case Con{i, rest}:
+      match i:
+        case GiBad{+l}:
+          (l + 1 : U32)
+        case _:
+          gd.badl(rest)
+
+def gd.seq.k(+bad: U32, cl: List<&2, Gi>) -> Gdr:
+  match bad:
+    case 0:
+      GdOk{GSeq{cl}}
+    case _:
+      GdBad{(bad - 1 : U32)}
+
+def gd.seq(+cl: List<&2, Gi>) -> Gdr:
+  gd.seq.k(gd.badl(cl), cl)
+
+def gd.one(+pass: Bool, +e: Expr) -> Gdr:
+  match pass:
+    case True{}:
+      GdOk{GSeq{[GiPass{}]}}
+    case False{}:
+      GdOk{cond.gd(e)}
+
+def gd.of.k(+binds: Bool, +e: Expr) -> Gdr:
+  match binds:
+    case True{}:
+      gd.seq(gd.flat(e, Nil{}))
+    case False{}:
+      gd.one(arm.gd.u(e), e)
+
+# a guard read: its clauses where one binds, else an answer or an effect
+def gd.of(+e: Expr) -> Gdr:
+  gd.of.k(gd.is(e), e)
+
+def gd.msg() -> String:
+  "a guard's pattern is not supported yet: names, `_`, literals, unit, lists, `[p] ++ rest`, tuples, dicts and tags are"
+
+# whether a guard's clauses hold an effect, run then under the local
+# handler; else chosen on directly
+def gd.effful(cl: List<&2, Gi>) -> Bool:
+  match cl:
+    case Nil{}:
+      False{}
+    case Con{i, rest}:
+      match i:
+        case GiEff{e}:
+          True{}
+        case GiFrom{+l, p, e}:
+          True{}
+        case _:
+          gd.effful(rest)
+
+# A guard's clauses lowered (the Conditionals plan's cond-guards.patterns).
+# Its hidden names a letter, the guard's line and depth, its arm (0 an
+# `if`'s, an arm's its place and 1) and the clause's place: `$q` a
+# clause's subject, `$v` its tests' branches, `$z` the branches of an
+# effect guard's choice, `$e` an `if`'s `else` branch, named once
+def nm2(+c: U32, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, U32>:
+  List.append(&2, U32, nm.mk(c, l, d, a), Con{95, digits.go(12n, j, True{}, Nil{})})
+
+def gd.test(m: Maybe<&2, Expr>, +l: U32, +u: List<&2, U32>, +no: Expr, body: Expr) -> Expr:
+  match m:
+    case Some{t}:
+      choose(l, t, u, no, body)
+    case None{}:
+      body
+
+# a clause's pattern on its subject: its tests, then its names bound
+def gd.pat(g: Gn, +l: U32, +u: List<&2, U32>, +no: Expr, body: Expr) -> Expr:
+  match g:
+    case Gn{ts, bs}:
+      gd.test(and.fold(l, List.reverse(&2, Expr, ts)), l, u, no, arm.binds(bs, body))
+
+def gd.fail(+l: U32) -> Expr:
+  eff.of(l, EName{l, [[102, 97, 105, 108]]})
+
+# answers and `P = E` alone: chosen on directly, each clause's failure
+# `no`, the success s in the scope of every name the clauses bind
+def gd.pure(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, +j: U32, s: Expr, +no: Expr) -> Expr:
+  match cl:
+    case Nil{}:
+      s
+    case Con{i, rest}:
+      match i:
+        case GiAns{t}:
+          choose(l, t, nm2(118, l, d, a, j), no, gd.pure(rest, l, d, a, (j + 1 : U32), s, no))
+        case GiEq{+l2, p, e}:
+          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), no, gd.pure(rest, l, d, a, (j + 1 : U32), s, no))}, e}
+        case _:
+          gd.pure(rest, l, d, a, (j + 1 : U32), s, no)
+
+# with an effect among them: one effect, run by the local handler, a
+# mismatch its `.fail`, so that an alternative an effect offered is tried
+# next (`and` is `.seq`); an effect clause's result unit (`$cond_unit`);
+# its success s
+def gd.eff(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, +j: U32, s: Expr) -> Expr:
+  match cl:
+    case Nil{}:
+      s
+    case Con{i, rest}:
+      match i:
+        case GiAns{t}:
+          choose(l, t, nm2(118, l, d, a, j), gd.fail(l), gd.eff(rest, l, d, a, (j + 1 : U32), s))
+        case GiEff{e}:
+          EApp{l, EApp{l, EName{l, [cond_unit_name()]}, e}, gd.eff(rest, l, d, a, (j + 1 : U32), s)}
+        case GiEq{+l2, p, e}:
+          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}, e}
+        case GiFrom{+l2, p, e}:
+          EApp{l2, EApp{l2, EName{l2, [eff.bind_name()]}, e}, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}}
+        case _:
+          gd.eff(rest, l, d, a, (j + 1 : U32), s)
+
+# the choice of an effect guard whose clauses bind: its success `.r` of
+# the chosen branch under the names bound, `\$z -> r`, which `$cond_ifv`
+# applies; its failure `no`
+def gd.run(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, r: Expr, no: Expr) -> Expr:
+  EApp{l, EApp{l, EName{l, [cond_ifv_name()]}, gd.eff(cl, l, d, a, 0, eff.of(l, EApp{l, EName{l, [[114]]}, ELam{l, nm2(122, l, d, a, 0), r}}))}, ELam{l, nm2(122, l, d, a, 0), no}}
+
+def arm.seq(+eff: Bool, +l: U32, +d: U32, +i: U32, cl: List<&2, Gi>, r: Expr, +next: Expr) -> Expr:
+  match eff:
+    case True{}:
+      gd.run(cl, l, d, (i + 1 : U32), r, next)
+    case False{}:
+      gd.pure(cl, l, d, (i + 1 : U32), 0, r, next)
+
+# an `if` whose guard binds: its `else` branch named once, `$e`, where
+# the clauses are chosen on directly
+# a tentative branch (`then?`, `=>?`; docs/Syntax.md, Tentative Choice):
+# an effect run as the guard's last clause, under the guard's handler,
+# its result the branch's, `$t` (n); a `.fail` there the guard's failure,
+# so that the next alternative is tried
+def gd.items(m: Maybe<&2, Gd>) -> List<&2, Gi>:
+  match m:
+    case Some{g}:
+      match g:
+        case GAns{x}:
+          [GiAns{x}]
+        case GEff{x}:
+          [GiEff{x}]
+        case GSeq{cl}:
+          cl
+    case None{}:
+      Nil{}
+
+def gd.tent(m: Maybe<&2, Gd>, +l: U32, +n: List<&2, U32>, e: Expr) -> Gd:
+  GSeq{List.append(&2, Gi, gd.items(m), [GiFrom{l, PName{n}, e}])}
+
+def if.seq(+eff: Bool, +l: U32, +c: U32, cl: List<&2, Gi>, a: Expr, b: Expr) -> Expr:
+  match eff:
+    case True{}:
+      gd.run(cl, l, c, 0, a, b)
+    case False{}:
+      ELet{l, EBind{l, nm2(101, l, c, 0, 0), b, EIn{gd.pure(cl, l, c, 0, 0, a, EName{l, [nm2(101, l, c, 0, 0)]})}}}
+
+def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
+  match g:
+    case GAns{x}:
+      if.answer(l, c, x, a, b)
+    case GEff{x}:
+      if.effect(l, c, x, a, b)
+    case GSeq{+cl}:
+      if.seq(gd.effful(cl), l, c, cl, a, b)
+
 def arm.guard(m: Maybe<&2, Gd>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr) -> Expr:
   match m:
     case Some{g}:
@@ -1441,6 +1859,8 @@ def arm.guard(m: Maybe<&2, Gd>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr)
           choose(l, x, nm.mk(103, l, d, i), next, r)
         case GEff{x}:
           EApp{l, EApp{l, EApp{l, EName{l, [cond_if_name()]}, x}, ELam{l, nm.mk(103, l, d, i), r}}, ELam{l, nm.mk(103, l, d, i), next}}
+        case GSeq{+cl}:
+          arm.seq(gd.effful(cl), l, d, i, cl, r, next)
     case None{}:
       r
 
@@ -1457,10 +1877,19 @@ def arm.gn(g: Gn, +l: U32, +d: U32, +i: U32, guard: Maybe<&2, Gd>, r: Expr, +nex
       arm.test(and.fold(l, List.reverse(&2, Expr, ts)), l, d, i, next, arm.binds(bs, arm.guard(guard, l, d, i, r, next)))
 
 # arm i, the subject's name s, the next arm's k
+# nested arms' result given the arm's next arm, taken where none of them
+# takes
+def arm.r(+nest: Bool, +l: U32, r: Expr, next: Expr) -> Expr:
+  match nest:
+    case True{}:
+      EApp{l, r, next}
+    case False{}:
+      r
+
 def arm(a: Am, +s: List<&2, U32>, +d: U32, +i: U32, +k: List<&2, U32>) -> Expr:
   match a:
-    case Am{+l, p, g, r}:
-      arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, r, EName{l, [k]})
+    case Am{+l, p, g, r, +nest}:
+      arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, arm.r(nest, l, r, EName{l, [k]}), EName{l, [k]})
 
 # "no arm of the match took its subject"
 def match.fault(+l: U32) -> Expr:
@@ -1784,10 +2213,28 @@ def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +lin
     case False{}:
       fail(line, "a `do` block's statements end in a mismatched delimiter")
 
+# nested arms (docs/Syntax.md, Match): guards alone, as `match when`'s,
+# a function of their fallthrough, `$n` and the arms' line and depth:
+# the enclosing arm's next arm, taken where none of them takes
+def nest.build(+l: U32, +d: U32, as: List<&2, Am>) -> Expr:
+  ELam{l, nm.mk(110, l, d, 0), match.arms(as, l, d, 0, nm.mk(115, l, d, 0), EName{l, [nm.mk(110, l, d, 0)]})}
+
+# a match's arms closed: the match, or nested arms their arm's result
+def arms.close(rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Pm:
+  match rest:
+    case Con{f, more}:
+      match f:
+        case FArmNest{+l2, p, g}:
+          MHave{Con{FArmResN{l2, p, g}, more}, nest.build(l, d, as)}
+        case _:
+          MHave{Con{f, more}, match.build(l, d, subj, as)}
+    case Nil{}:
+      MHave{Nil{}, match.build(l, d, subj, as)}
+
 def want.close.arms.k(+ok: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
   match ok:
     case True{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case False{}:
       fail(line, "a `match` arm's pattern is missing")
 
@@ -1795,7 +2242,7 @@ def want.close.arms(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
   match cu st:
     case True{} Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, +as}:
+        case FArms{+l, +d, +brace, +gm, subj, +as}:
           want.close.arms.k(brace && Bool.not(List.is_empty(&2, Am, as)), l, d, subj, as, rest, line)
         case _:
           fail(line, "a `match` arm's pattern is missing")
@@ -1888,7 +2335,7 @@ def want.miss.arm(+semi: Bool, st: List<&2, Fr>, +line: U32, msg: String) -> Pm:
   match semi st:
     case True{} Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, as}:
+        case FArms{+l, +d, +brace, +gm, subj, as}:
           fail(l, "match body contains an empty member between semicolons")
         case _:
           fail(line, msg)
@@ -1965,6 +2412,25 @@ def want.arrow(+left: Bool, +right: Bool) -> U32:
     case False{} False{}:
       0
 
+# `?` right after `then`: `then?`, the tentative branch
+def then.t(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FIfThen{+l, +d, g}:
+          MWant{Con{FIfThenT{l, d, g}, rest}}
+        case _:
+          want.missing(Con{f, rest}, line, 0, "expected an expression before " ++ str(s))
+    case Nil{}:
+      want.missing(Nil{}, line, 0, "expected an expression before " ++ str(s))
+
+def want.op.q(+q: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match q:
+    case True{}:
+      then.t(st, line, s)
+    case False{}:
+      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
+
 def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
   match kind:
     case 1:
@@ -1974,7 +2440,7 @@ def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U3
     case 3:
       MWant{Con{FEsc{line}, st}}
     case _:
-      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
+      want.op.q(bytes_eq(s, [63]), st, line, s)
 
 # a byte no token reads, named; a multi-line text's fault, where the
 # lexer marked one (glam/lex.bend's text_mark)
@@ -2049,6 +2515,35 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
         case _:
           Rd{Con{f, rest}, e}
 
+# before a postfix `if`, the loosest operator (docs/Syntax.md, Tail
+# Position: postfix `if` is an operator): the frames an operator folds,
+# the tighter forms and the operators waiting; a lambda's body, a `let`'s,
+# a spaced tag's payload and an `else` branch extend over it, so that
+# `\v -> A if C else B` is the lambda's body and `A if C else B if D else
+# E` groups to the right
+def reduce.post(st: List<&2, Fr>, e: Expr) -> Rd:
+  match st:
+    case Nil{}:
+      Rd{Nil{}, e}
+    case Con{f, rest}:
+      match f:
+        case FOp{+line, op, a}:
+          reduce.post(rest, mk.op2(line, op, a, e))
+        case FApp{+line, g}:
+          reduce.post(rest, EApp{line, g, e})
+        case FTagJ{+line, k}:
+          reduce.post(rest, ETag{line, k, e})
+        case FIdx{+line, x}:
+          reduce.post(rest, index(line, x, e))
+        case FPath{+line, x}:
+          reduce.post(rest, path.read(line, x, e))
+        case FEsc{+line}:
+          reduce.post(rest, EEsc{e})
+        case FEffP{+line}:
+          reduce.post(rest, eff.of(line, e))
+        case _:
+          Rd{Con{f, rest}, e}
+
 def is_eff_op(+c: U32) -> Bool:
   U32.is_ge(c, 20) && U32.is_le(c, 24)
 
@@ -2065,7 +2560,7 @@ def is_bool_op(+c: U32) -> Bool:
 # them, the comparisons above those (docs/Syntax.md, Operators:
 # arithmetic within a comparison, comparisons within a boolean chain)
 def op_prec(+c: U32) -> U32:
-  pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))
+  pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))
 
 def is_arith(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
@@ -2086,14 +2581,21 @@ def op_rel.eff(+p: U32, +n: U32) -> U32:
 # how an operator meets the one before it, waiting: 0 it waits on it, 1
 # that one takes its right operand first, 2 a non-associative chain, 3
 # no precedence relationship
+# a guard's binding clause against another operator: looser than any but
+# `and`, which separates the clauses; under `or`, or binding again,
+# refused
+def op_rel.g(+p: U32, +n: U32) -> U32:
+  pick(is_gbind(n), pick(U32.is_eq(p, 36), 0, pick(U32.is_eq(p, 37) || is_gbind(p), 3, 1)), pick(U32.is_eq(n, 36), 1, 0))
+
 def op_rel(+p: U32, +n: U32) -> U32:
+  pick(is_gbind(p) || is_gbind(n), op_rel.g(p, n),
   pick(is_cmp_op(p) && is_cmp_op(n), 4,
   pick(is_bool_op(p) && is_bool_op(n), pick(U32.is_eq(p, n), 0, 3),
   pick(is_eff_op(p) && is_eff_op(n), op_rel.eff(p, n),
   pick(U32.is_eq(p, n), pick(Bool.or(U32.is_eq(n, 10), U32.is_eq(n, 12)), 2, 0),
     pick(Bool.and(is_arith(p), is_arith(n)), 3,
       pick(U32.is_gt(op_prec(p), op_prec(n)), 1,
-        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3)))))))
+        pick(U32.is_lt(op_prec(p), op_prec(n)), 0, 3))))))))
 
 def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
   MWant{Con{FOp{line, op, e}, st}}
@@ -2102,6 +2604,28 @@ def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
 # frames below it the rest: the new one waits on it, or that one takes
 # the operand in hand (and the next operator waiting is met in turn), or
 # an error
+# `a op2 m op b`, a comparison chain: `(a op2 m) and (m op b)`, m named
+# once, `$y` and the chain's line and frame depth, so that it is computed
+# once; the chain's join waits as an operator of the comparisons'
+# precedence would, its left operand the first link under m's name
+# applied to m (mk.op2's chain.join), so that a looser operator meets it
+# and then what waits below it, as it meets any operator:
+# `p and a < b < c or q` refused as `p and b or q` is
+def op.chain.n(+n: List<&2, U32>, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  op.wait(Con{FOp{line, [0, 38], EApp{l, ELam{l, n, mk.op2(l, op2, a, EName{l, [n]})}, e}}, below}, EName{line, [n]}, line, op)
+
+def op.chain(+l: U32, +op2: List<&2, U32>, a: Expr, +below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  op.chain.n(nm.mk(121, line, do.nfr(below, 0), 0), l, op2, a, below, e, line, op)
+
+def op.norel(+k: U32, +op2: List<&2, U32>, +op: List<&2, U32>) -> String:
+  match k:
+    case 2:
+      "a guard's clause binds one pattern: `P = E`, `P <- E` or `E -> P`"
+    case 1:
+      "a guard that binds is a clause of an `and` chain, never an operand of `or`: parenthesize the `or`"
+    case _:
+      "operators `" ++ str(op2) ++ "` and `" ++ str(op) ++ "` have no precedence relationship; parenthesize to disambiguate"
+
 def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match rel:
     case 0:
@@ -2111,9 +2635,9 @@ def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>
     case 2:
       fail(line, "operator `" ++ str(op) ++ "` is non-associative; parenthesize this chain")
     case 4:
-      fail(line, "comparison chains, `" ++ str(op2) ++ "` then `" ++ str(op) ++ "`, are not supported yet: join the comparisons with `and`")
+      op.chain(l, op2, a, below, e, line, op)
     case _:
-      fail(line, "operators `" ++ str(op2) ++ "` and `" ++ str(op) ++ "` have no precedence relationship; parenthesize to disambiguate")
+      fail(line, op.norel(pick(is_gbind(op_code(op2)) && is_gbind(op_code(op)), 2, pick(is_gbind(op_code(op2)) || is_gbind(op_code(op)), 1, 0)), op2, op))
 
 def op.meet(below: List<&2, Fr>, +rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, e: Expr, +line: U32, +op: List<&2, U32>, +c: U32) -> Pm:
   match below:
@@ -2181,7 +2705,7 @@ def match.as(r: Rd, +line: U32) -> Pm:
         case Con{f, rest}:
           match f:
             case FMatch{+l, +d}:
-              MArmsOpen{Con{FArms{l, d, False{}, e, Nil{}}, rest}, line}
+              MArmsOpen{Con{FArms{l, d, False{}, False{}, e, Nil{}}, rest}, line}
             case FArmPat{+l}:
               MWant{Con{FArmAs{line, e}, Con{FArmPat{l}, rest}}}
             case FArmAs{+l, a}:
@@ -2194,7 +2718,7 @@ def match.as(r: Rd, +line: U32) -> Pm:
 def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   match ok guard:
     case True{} True{}:
-      MWant{Con{FArmGuard{l, p}, rest}}
+      MWhen{Con{FArmGuard{l, p}, rest}, l, False{}}
     case True{} False{}:
       MWant{Con{FArmRes{l, p, None{}}, rest}}
     case False{} _:
@@ -2216,6 +2740,14 @@ def arm.as(st: List<&2, Fr>, e: Expr, +guard: Bool, +line: U32) -> Pm:
       fail(line, "`as` outside a `match`'s arm")
 
 # `when` after an arm's pattern: its guard next
+# `when` after an arm's guard: nested arms under it, which must follow
+def when.guard(r: Gdr, +l: U32, p: Pt, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match r:
+    case GdOk{g}:
+      MWhen{Con{FArmNest{l, p, Some{g}}, rest}, line, True{}}
+    case GdBad{+bl}:
+      fail(bl, gd.msg())
+
 def arm.when(r: Rd, +line: U32) -> Pm:
   match r:
     case Rd{st, e}:
@@ -2226,10 +2758,31 @@ def arm.when(r: Rd, +line: U32) -> Pm:
               arm.pat(pat(e), l, True{}, rest)
             case FArmAs{+l, a}:
               arm.as(rest, EOp2{l, [97, 115], a, e}, True{}, line)
+            case FArmGuard{+l, p}:
+              when.guard(gd.of(e), l, p, rest, line)
             case _:
               fail(line, "`when` outside a `match`'s arm")
         case Nil{}:
           fail(line, "`when` outside a `match`'s arm")
+
+
+def arm.res.g(r: Gdr, +l: U32, p: Pt, rest: List<&2, Fr>) -> Pm:
+  match r:
+    case GdOk{g}:
+      MWant{Con{FArmRes{l, p, Some{g}}, rest}}
+    case GdBad{+bl}:
+      fail(bl, gd.msg())
+
+# an arm's guard; `_` none, a pass
+def arm.res(+any: Bool, +e: Expr, +l: U32, p: Pt, rest: List<&2, Fr>) -> Pm:
+  match any:
+    case True{}:
+      MWant{Con{FArmRes{l, p, None{}}, rest}}
+    case False{}:
+      arm.res.g(gd.of(e), l, p, rest)
+
+def arm.res.e(+e: Expr, +l: U32, p: Pt, rest: List<&2, Fr>) -> Pm:
+  arm.res(arm.gd.u(e), e, l, p, rest)
 
 # `=>` after an arm's pattern or its guard: its result next
 def arm.arrow(r: Rd, +line: U32) -> Pm:
@@ -2243,27 +2796,83 @@ def arm.arrow(r: Rd, +line: U32) -> Pm:
             case FArmAs{+l, a}:
               arm.as(rest, EOp2{l, [97, 115], a, e}, False{}, line)
             case FArmGuard{+l, p}:
-              MWant{Con{FArmRes{l, p, Some{cond.gd(e)}}, rest}}
+              arm.res.e(e, l, p, rest)
             case _:
               fail(line, "`=>` outside a `match`'s arm")
         case Nil{}:
           fail(line, "`=>` outside a `match`'s arm")
 
+def gd.scan.k(f: Fr, g: Gc) -> Gc:
+  match g:
+    case Gc{+ok, st}:
+      Gc{ok, Con{f, st}}
+
+def gd.scan(st: List<&2, Fr>) -> Gc:
+  match st:
+    case Nil{}:
+      Gc{False{}, Nil{}}
+    case Con{f, rest}:
+      match f:
+        case FOp{+l, op, a}:
+          gd.scan.k(FOp{l, op, a}, gd.scan(rest))
+        case FIf{+l, +d}:
+          Gc{True{}, Con{FIf{l, d}, rest}}
+        case FPIf{+l, +d, a}:
+          Gc{True{}, Con{FPIf{l, d, a}, rest}}
+        case FArmGuard{+l, p}:
+          Gc{True{}, Con{FArmGuard{l, p}, rest}}
+        case _:
+          Gc{False{}, Con{f, rest}}
+
+# `<-` or `->` in a guard: a binding clause, an operator the parser marks
+# (op_code.z); elsewhere a `do` statement's
+def gd.arrow.k(+ok: Bool, st: List<&2, Fr>, e: Expr, +line: U32, +left: Bool) -> Pm:
+  match ok left:
+    case True{} True{}:
+      have.op.at(st, e, line, [0, 60], 40)
+    case True{} False{}:
+      have.op.at(st, e, line, [0, 62], 41)
+    case False{} _:
+      do.arrow(reduce(st, e), line, left)
+
+def gd.arrow(g: Gc, e: Expr, +line: U32, +left: Bool) -> Pm:
+  match g:
+    case Gc{+ok, st}:
+      gd.arrow.k(ok, st, e, line, left)
+
+# `=>?` after an arm's pattern or guard: as `=>`, its result tentative
+def arm.tent(m: Pm) -> Pm:
+  match m:
+    case MWant{st}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FArmRes{+l, p, g}:
+              MWant{Con{FArmResT{l, p, g}, rest}}
+            case _:
+              MWant{Con{f, rest}}
+        case Nil{}:
+          MWant{Nil{}}
+    case _:
+      m
+
 def have.op.none(+arrow: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match arrow:
     case 1:
-      do.arrow(reduce(st, e), line, True{})
+      gd.arrow(gd.scan(st), e, line, True{})
     case 2:
-      do.arrow(reduce(st, e), line, False{})
+      gd.arrow(gd.scan(st), e, line, False{})
     case 3:
       arm.arrow(reduce(st, e), line)
+    case 4:
+      arm.tent(arm.arrow(reduce(st, e), line))
     case _:
       fail(line, "the operator " ++ str(op) ++ " is not supported yet")
 
 def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match c:
     case 0:
-      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, pick(bytes_eq(op, [61, 62]), 3, 0))), st, e, line, op)
+      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, pick(bytes_eq(op, [61, 62]), 3, pick(bytes_eq(op, [61, 62, 63]), 4, 0)))), st, e, line, op)
     case _:
       have.op.at(st, e, line, op, c)
 
@@ -2378,16 +2987,25 @@ def group_next(+how: U32, +kind: U32, +gl: U32, +anchor: U32, +brace: Bool, bs: 
 
 # after an arm: the next, or the match closed, by what came (1 a virtual
 # separator, 2 a virtual close, 3 a `;`, 4 a `}`)
-def arms.next(+how: U32, +brace: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
+# an arm's first frame: its pattern's, or with guards alone its guard's,
+# its pattern `_`
+def arm.start(+gm: Bool, +line: U32) -> Fr:
+  match gm:
+    case True{}:
+      FArmGuard{line, PAny{}}
+    case False{}:
+      FArmPat{line}
+
+def arms.next(+how: U32, +brace: Bool, +gm: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
   match how brace:
     case 1 False{}:
-      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+      MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 2 False{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case 3 True{}:
-      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+      MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 4 True{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case 3 False{}:
       fail(line, "naked semicolon-separated `match` arms: use `match E as { ... }`")
     case _ _:
@@ -2397,8 +3015,8 @@ def arm.done(st: List<&2, Fr>, a: Am, +how: U32, +line: U32) -> Pm:
   match st:
     case Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, as}:
-          arms.next(how, brace, l, d, subj, Con{a, as}, rest, line)
+        case FArms{+l, +d, +brace, +gm, subj, as}:
+          arms.next(how, brace, gm, l, d, subj, Con{a, as}, rest, line)
         case _:
           fail(line, "a `match` arm outside its `match`")
     case Nil{}:
@@ -2439,7 +3057,11 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
             case FDoArrow{+bl, op}:
               do.arrow.end(do.pat(e), bl, op, rest, how, line)
             case FArmRes{+bl, p, g}:
-              arm.done(rest, Am{bl, p, g, e}, how, line)
+              arm.done(rest, Am{bl, p, g, e, False{}}, how, line)
+            case FArmResN{+bl, p, g}:
+              arm.done(rest, Am{bl, p, g, e, True{}}, how, line)
+            case FArmResT{+bl, p, g}:
+              arm.done(rest, Am{bl, p, Some{gd.tent(g, bl, nm2(116, bl, 0, 1, 0), e)}, EName{bl, [nm2(116, bl, 0, 1, 0)]}, False{}}, how, line)
             case FArmPat{+bl}:
               fail(bl, "a `match` arm requires `=>`")
             case FArmGuard{+bl, p}:
@@ -2481,6 +3103,31 @@ def where_start(r: Rd, +line: U32) -> Pm:
             case _:
               MGroup{Con{FGroup{2, line, 0, False{}, Nil{}, e}, Con{f, rest}}}
 
+# `if` after an operand: the postfix form, `A if C else B`, A the
+# operand and the tighter forms before it reduced (reduce.post;
+# docs/Syntax.md, If Then Else)
+def if.post.d(+st: List<&2, Fr>, +line: U32, a: Expr) -> Pm:
+  MWant{Con{FPIf{line, do.nfr(st, 0), a}, st}}
+
+def if.post(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      if.post.d(st, line, e)
+
+def if.then.g(r: Gdr, +l: U32, +d: U32, rest: List<&2, Fr>) -> Pm:
+  match r:
+    case GdOk{g}:
+      MWant{Con{FIfThen{l, d, g}, rest}}
+    case GdBad{+bl}:
+      fail(bl, gd.msg())
+
+def if.else.g(r: Gdr, +l: U32, +d: U32, a: Expr, rest: List<&2, Fr>) -> Pm:
+  match r:
+    case GdOk{g}:
+      MWant{Con{FIfElse{l, d, g, a}, rest}}
+    case GdBad{+bl}:
+      fail(bl, gd.msg())
+
 # `then` after the guard: its answer kept, the `then` branch next
 def if.then(r: Rd, +line: U32) -> Pm:
   match r:
@@ -2489,7 +3136,9 @@ def if.then(r: Rd, +line: U32) -> Pm:
         case Con{f, rest}:
           match f:
             case FIf{+l, +d}:
-              MWant{Con{FIfThen{l, d, cond.gd(e)}, rest}}
+              if.then.g(gd.of(e), l, d, rest)
+            case FPIf{+l, +d, a}:
+              fail(line, "a postfix `if` takes `else`, not `then`: `A if C else B`")
             case _:
               fail(line, "`then` without its `if`")
         case Nil{}:
@@ -2504,6 +3153,10 @@ def if.else(r: Rd, +line: U32) -> Pm:
           match f:
             case FIfThen{+l, +d, g}:
               MWant{Con{FIfElse{l, d, g, e}, rest}}
+            case FIfThenT{+l, +d, g}:
+              MWant{Con{FIfElse{l, d, gd.tent(Some{g}, l, nm2(116, l, d, 0, 0), e), EName{l, [nm2(116, l, d, 0, 0)]}}, rest}}
+            case FPIf{+l, +d, a}:
+              if.else.g(gd.of(e), l, d, a, rest)
             case _:
               fail(line, "`else` without its `if ... then`")
         case Nil{}:
@@ -2520,7 +3173,7 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
     case 7:
       fail(line, "a `do` block as an argument: write `f (do ...)`")
     case 8:
-      fail(line, "a postfix `if` is not supported yet; an `if` as an argument is parenthesized, `f (if C then A else B)`")
+      if.post(reduce.post(st, e), line)
     case 9:
       if.then(reduce(st, e), line)
     case 10:
@@ -2594,7 +3247,7 @@ def have.eq.r(r: Rd, +line: U32) -> Pm:
         case Nil{}:
           fail(line, "unexpected =")
 
-def have.eq(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
+def have.eq.n(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
   match st:
     case Nil{}:
       fail(line, "unexpected =")
@@ -2604,6 +3257,20 @@ def have.eq(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
           fail(line, "multi-line let binding: expected sibling indentation " ++ U32.show(anchor))
         case _:
           have.eq.r(reduce(Con{f, rest}, e), line)
+
+# `=` in a guard: `P = E`, a binding clause (op_code.z); elsewhere a `do`
+# statement's
+def have.eq.g(g: Gc, e: Expr, +line: U32) -> Pm:
+  match g:
+    case Gc{+ok, st}:
+      match ok:
+        case True{}:
+          have.op.at(st, e, line, [0, 61], 39)
+        case False{}:
+          have.eq.n(st, e, line)
+
+def have.eq(st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
+  have.eq.g(gd.scan(st), e, line)
 
 # `.` after an operand: a field's name or an index next, where the dot is
 # joint to it; a blank before it, an effect path as an argument, which
@@ -2732,10 +3399,12 @@ def have.tag.if(more: Unit -> Pm, +keep: Bool, +l: U32, k: Expr, rest: List<&2, 
 # a token that goes on an effect path's application: an operand's start
 # as have.t takes one (a word, a text, a bracket's open) or a postfix `.`;
 # any other folds it
+# a word goes on as an argument, but `and` and `or`, operators, end the
+# path as `>>=` does: `.r () and .r x` sequences two effects
 def eff.goes_on(t: L.Tok) -> Bool:
   match t:
     case L.TWord{+l, +c, s}:
-      True{}
+      Bool.not(is_bool_op(op_code(s)))
     case L.TText{+l, +c, s}:
       True{}
     case L.TDot{+l, +c, +jl}:
@@ -2787,6 +3456,23 @@ def have.esc.if(more: Unit -> Pm, +keep: Bool, +l: U32, rest: List<&2, Fr>, e: E
     case False{}:
       more(Unit{})
 
+# after nested arms: only their arm's end, a separator or a closer
+def armn.end(t: L.Tok) -> Bool:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      True{}
+    case L.TPun{+l, +c, +b}:
+      U32.is_eq(b, 59) || U32.is_eq(b, 125)
+    case _:
+      False{}
+
+def armn.have(+ok: Bool, +l: U32, p: Pt, g: Maybe<&2, Gd>, rest: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
+  match ok:
+    case True{}:
+      have.t(Con{FArmResN{l, p, g}, rest}, e, t)
+    case False{}:
+      fail(l, "nested arms end their arm: nothing may follow them in it")
+
 # an operand in hand: the application, joint tag or escape awaiting it
 # done first, unless the operand goes on; an index's bracket done at once
 def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
@@ -2807,6 +3493,8 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.esc.if(u => have(rest, EEsc{e}, t), postfix(t), l, rest, e, t)
         case FEffP{+l}:
           have.eff.if(u => have(rest, eff.of(l, e), t), eff.ok(e), eff.goes_on(t), l, rest, e, t)
+        case FArmResN{+l, p, g}:
+          armn.have(armn.end(t), l, p, g, rest, e, t)
         case _:
           have.t(Con{f, rest}, e, t)
 
@@ -3167,17 +3855,28 @@ def arms.brace(st: List<&2, Fr>, +line: U32) -> Pm:
   match st:
     case Con{f, rest}:
       match f:
-        case FArms{+l, +d, +b, subj, as}:
-          MWant{Con{FArmPat{line}, Con{FArms{l, d, True{}, subj, as}, rest}}}
+        case FArms{+l, +d, +b, +gm, subj, as}:
+          MWant{Con{arm.start(gm, line), Con{FArms{l, d, True{}, gm, subj, as}, rest}}}
         case _:
           fail(line, "a `match`'s frame lost")
     case Nil{}:
       fail(line, "a `match`'s frame lost")
 
+def arms.first(st: List<&2, Fr>, +l: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArms{+fl, +d, +b, +gm, subj, as}:
+          MWant{Con{arm.start(gm, l), Con{FArms{fl, d, b, gm, subj, as}, rest}}}
+        case _:
+          MWant{Con{FArmPat{l}, Con{f, rest}}}
+    case Nil{}:
+      MWant{Con{FArmPat{l}, Nil{}}}
+
 def arms.open.k(+k: U32, st: List<&2, Fr>, +line: U32, +l: U32) -> Pm:
   match k:
     case 0:
-      MWant{Con{FArmPat{l}, st}}
+      arms.first(st, l)
     case _:
       fail(line, "a `match`'s arms are missing")
 
@@ -3187,6 +3886,45 @@ def arms.open.b(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
       arms.brace(st, line)
     case False{}:
       fail(line, "a `match`'s arms are missing")
+
+# after an arm's `when` (docs/Syntax.md, Match): a group, virtual (the
+# layout opens one where the `when` ends its line) or `{`, heads nested
+# arms, guards alone; anything else begins the arm's guard, but after a
+# guard, where a second `when` must head nested arms
+def when.arms.d(+d: U32, st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  MWant{Con{FArmGuard{line, PAny{}}, Con{FArms{line, d, brace, True{}, EConst{V.VUnit{}}, Nil{}}, st}}}
+
+def when.arms(+st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  when.arms.d(do.nfr(st, 0), st, line, brace)
+
+def when.nest(st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArmGuard{+l, p}:
+          when.arms(Con{FArmNest{l, p, None{}}, rest}, line, brace)
+        case _:
+          when.arms(Con{f, rest}, line, brace)
+    case Nil{}:
+      fail(line, "`when` outside a `match`'s arm")
+
+def when.open.k(+open: Bool, +must: Bool, st: List<&2, Fr>, +line: U32, +brace: Bool, t: L.Tok) -> Pm:
+  match open must:
+    case True{} _:
+      when.nest(st, line, brace)
+    case False{} True{}:
+      fail(line, "a second `when` heads nested arms: end its line, or follow it with `{`")
+    case False{} False{}:
+      want(st, t)
+
+def when.open(st: List<&2, Fr>, +line: U32, +must: Bool, t: L.Tok) -> Pm:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      when.open.k(U32.is_eq(k, 0), must, st, line, False{}, L.TLay{l, c, k})
+    case L.TPun{+l, +c, +b}:
+      when.open.k(U32.is_eq(b, 123), must, st, line, True{}, L.TPun{l, c, b})
+    case _:
+      when.open.k(False{}, must, st, line, False{}, t)
 
 # after `as`: the arms' open, virtual or `{`
 def arms.open(st: List<&2, Fr>, +line: U32, t: L.Tok) -> Pm:
@@ -3220,6 +3958,8 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       do.semi(st, line, t)
     case MArmsOpen{st, +line}:
       arms.open(st, line, t)
+    case MWhen{st, +line, +must}:
+      when.open(st, line, must, t)
     case MTag{st, +line, +col, k}:
       tag_next(st, line, col, k, t)
     case MPun{st, +line, +col}:
@@ -3297,11 +4037,15 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `then`"}}
     case FIfThen{+l, +d, g}:
       XErr{Diag{l, "an `if` requires `else`"}}
+    case FIfThenT{+l, +d, g}:
+      XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
+    case FPIf{+l, +d, a}:
+      XErr{Diag{l, "a postfix `if` requires `else`"}}
     case FMatch{+l, +d}:
       XErr{Diag{l, "a `match` requires `as`"}}
-    case FArms{+l, +d, +brace, subj, as}:
+    case FArms{+l, +d, +brace, +gm, subj, as}:
       XErr{Diag{l, "a `match`'s arms are not closed"}}
     case FArmPat{+l}:
       XErr{Diag{l, "a `match` arm requires `=>`"}}
@@ -3311,6 +4055,12 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a `match` arm requires `=>` after its guard"}}
     case FArmRes{+l, p, g}:
       XErr{Diag{l, "a `match` arm's result is missing"}}
+    case FArmNest{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
+    case FArmResT{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's result is missing"}}
+    case FArmResN{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
 
 def end.want(st: List<&2, Fr>, +line: U32) -> Ex:
   match st:
@@ -3374,6 +4124,8 @@ def end(m: Pm, +line: U32) -> Ex:
       XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
     case MArmsOpen{st, +l}:
       XErr{Diag{l, "a `match`'s arms are missing"}}
+    case MWhen{st, +l, +must}:
+      XErr{Diag{l, "an arm's `when` requires its guard or nested arms"}}
     case MTag{st, +l, +c, k}:
       XErr{Diag{l, "a tag requires a payload; its constructor is the section `(path:)`"}}
     case MPun{st, +l, +c}:

@@ -27,7 +27,9 @@ type Cx is Data:
   Cx{+kind: U32, +col: U32}
 
 # the contexts open, the group a keyword left pending (0 none, 1 `let`,
-# 2 `where`, 4 `do`), the last token's line, the tokens so far reversed
+# 2 `where`, 4 `do`, 5 a match's arms, 7 an arm's `when`: nested arms
+# where it ends its line), the last token's line, the tokens so far
+# reversed
 type Ls is Data:
   Ls{ctx: List<&2, Cx>, +pend: U32, +last: U32, out: List<&2, L.Tok>}
 
@@ -247,21 +249,23 @@ def closed(r: Cs, +pop: Bool, +t: L.Tok) -> Ls:
         case False{}:
           Ls{ctx, 0, L.tok_line(t), Con{t, out}}
 
-def as.m(+m: Bool, +k: U32, +a: U32, rest: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+def as.m(+m: Bool, +k: U32, +a: U32, rest: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok, +other: U32) -> Ls:
   match m:
     case True{}:
       emit(Cs{rest, out}, 5, t)
     case False{}:
-      emit(Cs{Con{Cx{k, a}, rest}, out}, 0, t)
+      emit(Cs{Con{Cx{k, a}, rest}, out}, other, t)
 
-# `as`: a `match`'s, its arms an implicit group pending; any other as
-# it is
-def as.k(ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+# `as`, or `when` right after a match's subject (`match when`): a
+# `match`'s, its arms an implicit group pending; any other `as` as it is,
+# any other `when` an arm's, its nested arms pending where it ends its
+# line (other 7, step's when.k)
+def as.k(ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok, +other: U32) -> Ls:
   match ctx:
     case Con{c, rest}:
       match c:
         case Cx{+k, +a}:
-          as.m(U32.is_eq(k, 6), k, a, rest, out, t)
+          as.m(U32.is_eq(k, 6), k, a, rest, out, t, other)
     case Nil{}:
       emit(Cs{Nil{}, out}, 0, t)
 
@@ -279,7 +283,9 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
     case 13:
       emit(Cs{Con{Cx{6, 0}, ctx}, out}, 0, t)
     case 14:
-      as.k(ctx, out, t)
+      as.k(ctx, out, t, 0)
+    case 15:
+      as.k(ctx, out, t, 7)
     case 4:
       emit(Cs{Con{Cx{0, 0}, ctx}, out}, 0, t)
     case 5:
@@ -311,12 +317,31 @@ def normal.k(+first: Bool, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -
     case False{}:
       token(Cs{ctx, out}, t)
 
+# after an arm's `when` (docs/Syntax.md, Match): on its line a `{` opens
+# its nested arms and anything else is its guard; a later line's token
+# anchors its nested arms, a match's arms' group (kind 5)
+def when.same(+brace: Bool, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+  match brace:
+    case True{}:
+      Ls{Con{Cx{3, 0}, ctx}, 0, L.tok_line(t), Con{t, out}}
+    case False{}:
+      normal.k(False{}, ctx, out, t)
+
+def when.k(+same: Bool, +brace: Bool, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+  match same:
+    case True{}:
+      when.same(brace, ctx, out, t)
+    case False{}:
+      opened.k(False{}, 5, ctx, out, t)
+
 def step(st: Ls, +t: L.Tok) -> Ls:
   match st:
     case Ls{ctx, +pend, +last, out}:
       match pend:
         case 0:
           normal.k(Bool.not(U32.is_eq(L.tok_line(t), last)), ctx, out, t)
+        case 7:
+          when.k(U32.is_eq(L.tok_line(t), last), is_brace(t), ctx, out, t)
         case _:
           opened.k(is_brace(t) && (Bool.not(U32.is_eq(pend, 4) || U32.is_eq(pend, 5)) || U32.is_eq(L.tok_line(t), last)), pend, ctx, out, t)
 

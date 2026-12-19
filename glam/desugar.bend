@@ -1461,12 +1461,21 @@ def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
     case False{}:
       DOk{G.EApp{line, G.EApp{line, G.EBuiltin{op, 2}, x}, y}, f}
 
+# an operator the parser leaves for a guard (glam/parse.bend's gd.is), an
+# `and` of clauses that bind or `_`, met outside one
+def two.g(+bad: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
+  match bad:
+    case True{}:
+      DErr{G.Diag{line, "a pattern binds, and `_` passes, only in a guard: `if P = E then A else B`"}}
+    case False{}:
+      two.b(G.is_eff_op(op), op, line, x, y, f)
+
 def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match op:
     case 0:
       DOk{G.EApp{line, x, y}, f}
     case _:
-      two.b(G.is_eff_op(op), op, line, x, y, f)
+      two.g(U32.is_ge(op, 36) && U32.is_le(op, 41), op, line, x, y, f)
 
 def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:

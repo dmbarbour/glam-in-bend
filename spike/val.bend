@@ -1841,7 +1841,8 @@ def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
 # holds the key a, `[]` where b is no dict; 2: whether the dict b holds
 # a entries; 3: whether the list b holds a members at least; 4: no test,
 # the error whose diagnostic is the text a, a match none of whose arms
-# took its subject. An error b is answered as itself.
+# took its subject; 5: no test either, the dict b without the key a, a
+# dict pattern's rest. An error b is answered as itself.
 def kind(v: Val) -> U32:
   match v:
     case VUnit{}:
@@ -1894,12 +1895,38 @@ def tst.fault(a: Val) -> Val:
     case _:
       err("a pattern's fault without its text")
 
+# a dict's entries but those keyed k
+def ents.drop.k(+hit: Bool, key: Val, v: Val, rest: List<&2, Ent>) -> List<&2, Ent>:
+  match hit:
+    case True{}:
+      rest
+    case False{}:
+      Con{Ent{key, v}, rest}
+
+def ents.drop(es: List<&2, Ent>, +k: Val) -> List<&2, Ent>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, rest}:
+      match e:
+        case Ent{+key, v}:
+          ents.drop.k(veq(key, k), key, v, ents.drop(rest, k))
+
+def tst.without(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
+  match m:
+    case Some{es}:
+      dict_of(ents.drop(dents(es, Nil{}), k))
+    case None{}:
+      err("a dict pattern's rest read from what is no dict")
+
 def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
   match mode:
     case 1:
       tst.has.m(udict(b), a)
     case 4:
       tst.fault(a)
+    case 5:
+      tst.without(udict(b), a)
     case _:
       err("a pattern's test met arguments it has no case for")
 

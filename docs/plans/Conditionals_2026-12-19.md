@@ -67,24 +67,45 @@ one before it failed.
   `if` on comparisons alone needs none; with `--no-apply`
   an answer's choice sticks on its branches' lambdas (NO_APPLY_STICKS,
   invalid samples too).
-  - `cond-compare.chains` — planned — `x < y =< z` as `(x < y) and
-    (y =< z)`, `y` computed once; refused for now.
+  - `cond-compare.chains` — built 2026-12-19 — `x < y =< z` as
+    `(x < y) and (y =< z)`, `y` named once (`$y` and the chain's line and
+    frame depth, glam/parse.bend's op.chain, FChain), the chain's join an
+    `and` at the comparisons' precedence (op 38, bytes no source writes),
+    so that a following `and` or `or` takes the whole chain; a chain of
+    answers an answer still, an `if` choosing on it directly. Sample
+    hello_compare_chains.g. A first version held the middle in a frame
+    of its own below the join, which a looser operator did not pass, so
+    that `p and a < b < c or q` was taken as `p and (… or q)`; the join's
+    left operand now carries the middle, `(\$y -> a < $y) m`
+    (chain.join), so that a looser operator meets it and then what waits
+    below it (compare_forms.g, line 8).
   - `cond-compare.lazy` — planned — a value holding a member not yet
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
     without forcing them and equal keys should force their members.
   - `cond-compare.not` — planned — `not` (Syntax.md's staged effect).
 - `cond-logic` — built 2026-12-19 — with `cond-compare`: `and`, `or` of
-  answers joined lazily, of effects sequenced and alternated.
+  answers joined lazily, of effects sequenced and alternated. An effect
+  path took `and` and `or` as its arguments, any word going on
+  (glam/parse.bend's eff.goes_on), so that `.r () and .r x` read `r` as
+  a name; they end it now as `>>=` does (hello_if_patterns.g).
 - `cond-if` — built 2026-12-19 — `if C then A else B`, prefix, its guard
   an answer (comparisons, `and` and `or` of them): the kernel's list
   choice on it, the branches lambdas of a parameter they ignore, named
   for the `if`'s line and the frame stack's depth, so that nested `if`s
   bind no name twice; recursion through the `else` branch runs
-  (hello_if.g). The postfix `A if C else B` refused as not supported
-  yet.
-- `cond-guards` — active — the guard clauses that bind, the local
-  handler for guards that are effects.
+  (hello_if.g). The postfix `A if C else B` (2026-12-19), the loosest
+  operator (docs/Syntax.md, Tail Position): A the operand before `if`
+  and the tighter forms before it reduced, the operators waiting among
+  them (glam/parse.bend's reduce.post), a lambda's body, a `let`'s, a
+  spaced tag's payload and an `else` branch extending over it, so that
+  chained postfix `if`s group to the right; its guard ended by `else`
+  (`then` refused there), lowered as the prefix form is. A first
+  version reduced every frame before it, `\v -> A if C else B` then
+  reading `v` outside its lambda (hello_if_postfix.g). Captures from a
+  pattern guard visible in A wait for `cond-guards.patterns`.
+- `cond-guards` — built 2026-12-19 — the guard clauses that bind, the
+  local handler for guards that are effects.
   - `cond-guards.effects` — built 2026-12-19 — an `if` whose guard is an
     effect other than an answer: `$cond_if` runs it under `$cond_run`, a
     local handler of the stateless standard effects with a success and a
@@ -93,10 +114,39 @@ one before it failed.
     taking the `then` branch, no alternative after it tried (the outer
     cut), its failure the `else` one; an effect the handler lacks an
     error reading it (`.get 1`: "the dict has no field get"). Sample
-    hello_if_effects.g.
-  - `cond-guards.patterns` — planned — `Pattern = Expr`,
-    `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards, their
-    names bound in the `then` branch, with `cond-match`'s patterns.
+    hello_if_effects.g. Its success unit, `.r` of anything else an
+    error (glam/effects.bend's guard_msg; guard_not_unit.g), which a
+    first version left unchecked. The check costs each effect guard 35
+    interactions, 5 splices and a value forced (`ok 1`, ok a function of
+    a comparison: 181 interactions, now 216): hello_if_effects.g 5.9%
+    dearer, hello_compare_chains.g 10.3%, its arms' guards calls of a
+    function; the other samples alike. A cheaper check, a kernel mode
+    answering its value where unit and the error otherwise, in one step,
+    is for `cond-measure`.
+  - `cond-guards.patterns` — built 2026-12-19 — `Pattern = Expr`,
+    `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards of an
+    `if`, a postfix `if` and an arm, their names bound in the later
+    clauses and the branch chosen, a postfix `if`'s result too, never the
+    `else`. Parsed where a guard's frame lies below the clause's
+    operators (glam/parse.bend's gd.scan): `=`, `<-` and `->` operators
+    the parser marks (op_code.z, bytes 0 and `=`, `<`, `>`), looser than
+    any but `and`, which separates the clauses (op_rel.g); under `or`,
+    or binding twice, refused; `mk.op2` leaves an `and` holding a binding
+    clause or `_` unjoined, the guard reading its clauses from it
+    (gd.of, Gi), so that a guard with none lowers as before. Answers and
+    `P = E` alone are chosen on directly, the clauses' tests and
+    bindings a match arm's (gen), the `else` branch named once
+    (`$e`, gd.pure); with an effect among them one effect the local
+    handler runs (gd.eff, `$cond_ifv`), a mismatch its `.fail`, so that
+    an alternative `.alt` offered is tried next, an effect clause's
+    result unit (`$cond_unit`). The guard's hidden names its line, depth,
+    arm and clause (nm2), so that nested guards bind none twice. A stray
+    mark outside a guard, `y = _ and c`, the desugarer refuses. Samples
+    hello_if_patterns.g, guard_forms.g, guard_scope.g. Costs: five
+    conditionals samples 0.5% to 1.4% dearer (an `and`'s operands read
+    for a guard's marks, an operator's meeting checked for them), the
+    others alike. Not yet: `_` joined to a clause by `or`, a
+    parenthesized binding clause.
 - `cond-match` — active — `match` with patterns, names, literals,
   lists, dicts, tags and tuples first, `when`, nested arms, `=>?`.
   - `cond-match.first` — built 2026-12-19 — `match E as` with arms laid
@@ -116,9 +166,38 @@ one before it failed.
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
-    in hello_match.g). Not yet: `{k: p, rest}` binding the rest,
-    `k?:p`, computed keys, `match when`, nested `when` arms, `=>?`,
-    `_name`, `P as Q` in a `do` statement.
+    in hello_match.g). Not yet:
+    `k?:p`, computed keys, `_name`, `P as Q` in a `do` statement.
+  - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
+    `{k: p, rest}`, bound to the dict without the pattern's keys (op
+    25's mode 5, a projection: spike/val.bend's tst.without; its keys
+    filled in when the dict pattern is read, pd.fill). Sample
+    hello_match_rest.g, with the postfix `if`. The kernel's workloads
+    alike in the four builds (store run 472, against 471).
+  - `cond-match.nested` — built 2026-12-19 — nested arms
+    (docs/Syntax.md, Match): a `when` that ends its line, or that a `{`
+    follows on its line, heads arms of guards alone (glam/layout.bend's
+    pend 7, when.k: a later line's token anchors them as a match's arms;
+    glam/parse.bend's MWhen, FArmNest), at any depth, after an arm's
+    pattern or its guard; any other `when` after a pattern begins the
+    guard, after a guard one refused. They end their arm (FArmResN:
+    anything but a separator or a closer after them refused) and lower
+    as `match when`'s arms do, a function of their fallthrough, `$n`
+    (nest.build), which the arm applies to its next arm (Am's nest), so
+    that where none takes, the arm's next arm is tried, as Haskell's
+    guards fall through. Samples hello_match_nested.g, nested_forms.g.
+  - `cond-match.tentative` — built 2026-12-19 — tentative choice,
+    `then?` and `=>?` (docs/Syntax.md, Tentative Choice): the branch an
+    effect run as the guard's last clause, `E -> $t`, under the guard's
+    handler, its result `$t` the branch's, its `.fail` the guard's, so
+    that the next alternative is tried (glam/parse.bend's gd.tent;
+    FIfThenT, `?` met right after `then`; FArmResT, arm.tent). The
+    doc's refactoring example runs as written (hello_tentative.g). The
+    host's variants, `try ... then?`, wait for `cond-try`.
+  - `cond-match.when` — built 2026-12-19 — `match when`, guards alone
+    (docs/Syntax.md, Match): each arm `G => R`, its pattern `_`, the
+    layout taking `when` after `match` as it takes `as`; a guard `_`
+    passes (hello_compare_chains.g).
   - `cond-match.do` — built 2026-12-19 — a `do` statement's pattern
     other than a name, in `P <- op`, `op -> P` and `P = e`: its subject
     named for the frame depth and the statement's place, its tests

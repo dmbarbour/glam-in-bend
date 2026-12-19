@@ -157,3 +157,13 @@ cond-match samples/invalid/syntax/match_forms.g
 cond-match samples/invalid/eval/match_exhausted.g
 effects-syntax.unit samples/invalid/eval/do_bare_not_unit.g
 cond-match.do samples/hello/hello_do_patterns.g
+cond-compare.chains samples/hello/hello_compare_chains.g
+cond-match.rest samples/hello/hello_match_rest.g
+cond-if samples/hello/hello_if_postfix.g
+cond-guards.effects samples/invalid/eval/guard_not_unit.g
+cond-guards.patterns samples/hello/hello_if_patterns.g
+cond-guards.patterns samples/invalid/syntax/guard_forms.g
+cond-guards.patterns samples/invalid/syntax/guard_scope.g
+cond-match.nested samples/hello/hello_match_nested.g
+cond-match.nested samples/invalid/syntax/nested_forms.g
+cond-match.tentative samples/hello/hello_tentative.g

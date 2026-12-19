@@ -263,6 +263,13 @@ NO_APPLY_STICKS = {
     "samples/invalid/eval/compare_order_kinds.g",
     "samples/hello/hello_match.g",
     "samples/invalid/eval/match_exhausted.g",
+    "samples/hello/hello_compare_chains.g",
+    "samples/hello/hello_match_rest.g",
+    "samples/hello/hello_if_postfix.g",
+    "samples/invalid/eval/guard_not_unit.g",
+    "samples/hello/hello_if_patterns.g",
+    "samples/hello/hello_match_nested.g",
+    "samples/hello/hello_tentative.g",
 }
 
 

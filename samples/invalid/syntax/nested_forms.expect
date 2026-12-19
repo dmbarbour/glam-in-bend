@@ -1,0 +1,2 @@
+error|4|a second `when` heads nested arms
+error|7|nested arms end their arm
