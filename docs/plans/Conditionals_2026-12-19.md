@@ -92,7 +92,26 @@ one before it failed.
     over a glam walker the comparison would hand the core as a call
     (as op 23, fix, returns one), which every module comparing anything
     would carry. The literal's introduction at a path (ops 26, 27) meets
-    the same handles and would take the walker too.
+    the same handles and would take the walker too. Waypoints:
+    - `cond-compare.lazy.need` — built 2026-12-19 — the value model's
+      part: the handle a comparison needs (spike/val.bend's cmp.need):
+      for equality none where two parts differ outside any handle, its
+      answer false whatever they hold, else the first handle met; for
+      ordering the first met before the first difference. `cmpable` no
+      longer bars a handle; a comparison needing one an error until the
+      kernel stops at it, one needing none answering (`{a: f} == {b: g}`
+      false, f and g unforced). Sample hello_compare_lazy.g.
+    - `cond-compare.lazy.kernel` — planned — a comparison taking its
+      last value an entry of a field of its own, so that the need test
+      knows it from headers as it knows the tag's payload; the demand
+      loop's need (spike/kdemand.blend) running cmp.need on both
+      operands, and the core's need (spike/kstrat.bend's need) finding
+      the same handle.
+    - `cond-compare.lazy.core` — planned — the core's resume writing the
+      forced value into the operand that held the handle, then the need
+      test again; laws for the new class.
+    - `cond-compare.lazy.dicts` — planned — the take and the introduction
+      meeting a member not yet computed, through the same stop.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before

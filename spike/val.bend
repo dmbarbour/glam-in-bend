@@ -1612,8 +1612,9 @@ def std.two(+op: U32, args: List<&2, Val>) -> Val:
 # comparison can force it (cond-compare.lazy).
 
 # what a value holds that keeps it from comparing: 0 nothing, 1 a
-# function, 2 a value not yet computed, 3 an error; a work list under
-# fuel, as settled's
+# function, 3 an error, 2 too deep to scan; a work list under fuel, as
+# settled's. A value not yet computed is no bar: the comparison needs
+# it, or not (cmp.need)
 def cmpable.go(k: Nat, xs: List<&2, Val>) -> U32:
   match k:
     case 0n:
@@ -1625,7 +1626,7 @@ def cmpable.go(k: Nat, xs: List<&2, Val>) -> U32:
         case Con{x, rest}:
           match x:
             case VLazy{+h}:
-              2
+              cmpable.go(p, rest)
             case VFun{+op, +need, args}:
               1
             case VP2{+op, +need, +a, +b}:
@@ -1830,10 +1831,125 @@ def cmp.ok(+ok: Bool, +ka: U32, +kb: U32, +mode: U32, a: Val, b: Val) -> Val:
     case False{}:
       cmp.why(ka, kb)
 
+# The handle a comparison needs before it can answer (the Conditionals
+# plan's cond-compare.lazy; dict-members-lazy: comparing forces a value
+# whole, only-comparables-compare: a dict's members compare only where
+# its keys match): for equality, none where two parts differ outside any
+# handle, its answer then false whatever they hold, else the first handle
+# met; for ordering, the first handle met before the first difference.
+# None needed, the comparison answers, handles where it never looks.
+type Nd is Data:
+  NdOn{ps: List<&2, Pq>, first: Maybe<&2, U32>}
+  NdAt{m: Maybe<&2, U32>}
+
+def nd.first(m: Maybe<&2, U32>, +h: U32) -> Maybe<&2, U32>:
+  match m:
+    case Some{+x}:
+      Some{x}
+    case None{}:
+      Some{h}
+
+def nd.keep(m: Maybe<&2, List<&2, Pq>>, first: Maybe<&2, U32>) -> Nd:
+  match m:
+    case Some{ps}:
+      NdOn{ps, first}
+    case None{}:
+      NdAt{None{}}
+
+def ord.lz(a: Val, b: Val) -> Maybe<&2, U32>:
+  match a:
+    case VLazy{+h}:
+      Some{h}
+    case _:
+      match b:
+        case VLazy{+h}:
+          Some{h}
+        case _:
+          None{}
+
+# a pair, where neither side is a handle, compared as equality's step does
+def eq.need.k(m: Maybe<&2, U32>, a: Val, b: Val, rest: List<&2, Pq>, first: Maybe<&2, U32>) -> Nd:
+  match m:
+    case Some{+h}:
+      NdOn{rest, nd.first(first, h)}
+    case None{}:
+      nd.keep(veq.step(Pq{a, b}, rest), first)
+
+def eq.need.step(q: Pq, rest: List<&2, Pq>, first: Maybe<&2, U32>) -> Nd:
+  match q:
+    case Pq{+a, +b}:
+      eq.need.k(ord.lz(a, b), a, b, rest, first)
+
+def eq.need.go(k: Nat, s: Nd) -> Maybe<&2, U32>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match s:
+        case NdAt{m}:
+          m
+        case NdOn{ps, first}:
+          match ps:
+            case Nil{}:
+              first
+            case Con{q, rest}:
+              eq.need.go(p, eq.need.step(q, rest, first))
+
+type Ons is Data:
+  OnNeed{+h: U32}
+  OnOs{s: Os}
+
+def ord.need.k(m: Maybe<&2, U32>, +a: Val, +b: Val, rest: List<&2, Pq>) -> Ons:
+  match m:
+    case Some{+h}:
+      OnNeed{h}
+    case None{}:
+      OnOs{ord.pair(ord.kind(a), ord.kind(b), a, b, rest)}
+
+def ord.need.go(k: Nat, s: Ons) -> Maybe<&2, U32>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match s:
+        case OnNeed{+h}:
+          Some{h}
+        case OnOs{os}:
+          match os:
+            case OsAt{o}:
+              None{}
+            case OsOn{ps}:
+              match ps:
+                case Nil{}:
+                  None{}
+                case Con{q, rest}:
+                  match q:
+                    case Pq{+a, +b}:
+                      ord.need.go(p, ord.need.k(ord.lz(a, b), a, b, rest))
+
+def cmp.need.k(+eq: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
+  match eq:
+    case True{}:
+      eq.need.go(1048576n, NdOn{[Pq{a, b}], None{}})
+    case False{}:
+      ord.need.go(1048576n, OnOs{OsOn{[Pq{a, b}]}})
+
+def cmp.need(+mode: U32, +a: Val, +b: Val) -> Maybe<&2, U32>:
+  cmp.need.k(U32.is_lt(mode, 2), a, b)
+
+# a needed handle the comparison cannot force yet: an error until the
+# kernel stops at it for the core to force (cond-compare.lazy.kernel)
+def cmp.lz(m: Maybe<&2, U32>, +mode: U32, +a: Val, +b: Val) -> Val:
+  match m:
+    case Some{+h}:
+      err("comparing a value not yet computed is not supported yet")
+    case None{}:
+      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
+
 def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
   match m:
     case Some{+mode}:
-      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
+      cmp.lz(cmp.need(mode, a, b), mode, a, b)
     case None{}:
       err("a comparison's mode is no count")
 
