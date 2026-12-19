@@ -179,8 +179,7 @@ one before it failed.
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
-    in hello_match.g). Not yet:
-    `k?:p`, computed keys, `_name`, `P as Q` in a `do` statement.
+    in hello_match.g).
   - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
     `{k: p, rest}`, bound to the dict without the pattern's keys (op
     25's mode 5, a projection: spike/val.bend's tst.without; its keys
@@ -199,6 +198,43 @@ one before it failed.
     (nest.build), which the arm applies to its next arm (Am's nest), so
     that where none takes, the arm's next arm is tried, as Haskell's
     guards fall through. Samples hello_match_nested.g, nested_forms.g.
+  - `cond-match.keys` — built 2026-12-19 — a dict pattern's computed key,
+    `[k]: p`, its key the expression's value (a test that the dict holds
+    it, op 25's mode 1, and an index), and optional key, `k?: p`, p
+    matching `[v]` where the dict holds k and `[]` where it does not
+    (op 25's mode 6, the member as a list, a projection: spike/val.bend's
+    tst.opt); an exact dict pattern with an optional key holds nothing
+    past its keys (its size unknown), a dict pattern's rest its keys
+    dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
+    pd.keys as expressions). `?:` an operator of its own (42), the
+    tightest, which the desugarer refuses outside a pattern. Samples
+    hello_match_keys.g, optional_stray.g; costs alike, the kernel's
+    workloads alike in the four builds (store run 473, against 472).
+    A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
+    pattern's keys matched by it (PDRestP), and puns, `{:x}`, which the
+    parser read already (hello_match_residual.g). Not yet: a key's path,
+    `{foo.bar:p}`, `{(Expr):p}`, and a computed key reading a capture
+    made before it, `{selector:key, [key]:p}`, its tests coming before
+    any binding.
+  - `cond-match.open` — built 2026-12-19 — `match*` (docs/Syntax.md,
+    Open Matches): the lazy list of every arm's outcomes in order, `[]`
+    where none takes, the arms lowered as `try_match*`'s and run by the
+    stateless list handler, `list.pure`'s own built as a helper, `$all`,
+    a family of its own (glam/effects.bend's helpers.all), so that it
+    needs no import: among the conditionals' helpers it cost every
+    module using them 0.5% to 2.5%, generated and dropped unread.
+    `_name` binds `name` (the maintainer's, underscore-name-binds-name;
+    a first build took it for a wildcard binding none): in a pattern, a
+    `do` statement, a `let`'s binding and a lambda's or a definition's
+    parameter (glam/parse.bend's un.ok, un.name). In an object or a
+    module override `_name` defines nothing but names the prior
+    definition of `name` (the maintainer's, in the same record): not
+    built, the objects' and overrides' work's. `P as
+    Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
+    code of its own, 43, which the desugarer refuses: a stray `as` in a
+    bare statement, `f 1 as y`, was read as `f 1 y`. Samples
+    hello_match_open.g, as_stray.g; costs alike; nested arms in `match*`
+    with `cond-try`'s.
   - `cond-match.tentative` — built 2026-12-19 — tentative choice,
     `then?` and `=>?` (docs/Syntax.md, Tentative Choice): the branch an
     effect run as the guard's last clause, `E -> $t`, under the guard's
@@ -231,9 +267,11 @@ one before it failed.
   clauses, then .r A) (.r B))`, a `try_match` its arms' alternatives in
   order, each its pattern's tests, its guard, then `.r R`, an exhausted
   one `.fail`; `then?` and `=>?` as in the pure forms. Layout: `try_match`
-  opens its arms as `match` does. Not yet: nested arms in a
-  `try_match`, refused; `match*`, the open match through the list
-  handler, refused. `list.pure`'s `.cut` of a failure was an error, a
+  opens its arms as `match` does. Nested arms there (2026-12-19) their
+  arm's alternatives, an effect its success runs, so that where none
+  takes, the next arm is tried, `match*` collecting each
+  (glam/parse.bend's try.ctx, nest.k). A `try` without `else` is
+  reported as an `if`'s, its frame's diagnostic seeing the `if` alone. `list.pure`'s `.cut` of a failure was an error, a
   slice past an empty list; it chooses on the list now, its outcomes
   bound once (glam/parse.bend's imp.pure): the samples using
   `list.pure` 3.7% to 5.7% dearer, about 400 K instructions each, its
@@ -248,6 +286,22 @@ one before it failed.
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a
   value's kind rather than `==`, which would report a result holding a
-  function incomparable where it is only no unit.
-- `cond-measure` — planned — a guard's price: comparisons chosen on
-  directly against effect guards, at n, 2n and 4n.
+  function incomparable where it is only no unit; one step since
+  `cond-measure`, the check answering its continuation.
+- `cond-measure` — built 2026-12-19 — a guard's price (store run 474;
+  results/cond/measure/gen.py, a countdown of n steps, 0 to 400, linear
+  in each), per step: a comparison chosen on directly 92.8 K
+  instructions and 36 interactions, a match's arms 189 K and 75, an
+  effect guard (a function's comparison) 410 K and 157, an effect guard
+  that binds, `m <- .r n and m > 0`, 838 K and 319, `(a, b) = (n, 0) and
+  a > b` chosen on directly 940 K and 349 (a tuple built and taken
+  apart), `not (n == 0)` 1.55 M and 558. The unit check made one step:
+  the kernel's pattern test's modes 7 to 9 answer the continuation where
+  the value is unit and the error else (spike/val.bend's tst.unit), where
+  a kind test and a list choice between two lambdas were, for a bare
+  statement's and `=>>`'s, a guard's and `not`'s operand's (store run
+  475): an effect guard 13.9% cheaper, `not` 4.3%, nine samples 1.3% to
+  11.2%, none dearer; the kernel's workloads alike in the four builds
+  (store run 476, against 473). Not done: `not` of a comparison as its answer
+  reversed (`not` a function the parser cannot tell from another of its
+  name), a binding guard against a literal taken apart when compiled.
