@@ -180,7 +180,7 @@ one before it failed.
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
     in hello_match.g). Not yet:
-    `k?:p`, computed keys, `_name`, `P as Q` in a `do` statement.
+    `k?:p`, computed keys.
   - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
     `{k: p, rest}`, bound to the dict without the pattern's keys (op
     25's mode 5, a projection: spike/val.bend's tst.without; its keys
@@ -199,6 +199,20 @@ one before it failed.
     (nest.build), which the arm applies to its next arm (Am's nest), so
     that where none takes, the arm's next arm is tried, as Haskell's
     guards fall through. Samples hello_match_nested.g, nested_forms.g.
+  - `cond-match.open` — built 2026-12-19 — `match*` (docs/Syntax.md,
+    Open Matches): the lazy list of every arm's outcomes in order, `[]`
+    where none takes, the arms lowered as `try_match*`'s and run by the
+    stateless list handler, `list.pure`'s own built as a helper, `$all`,
+    a family of its own (glam/effects.bend's helpers.all), so that it
+    needs no import: among the conditionals' helpers it cost every
+    module using them 0.5% to 2.5%, generated and dropped unread.
+    A named wildcard, `_name`, binds none, a name beginning with a
+    letter (glam/parse.bend's under.led; in a `do` statement `_`). `P as
+    Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
+    code of its own, 43, which the desugarer refuses: a stray `as` in a
+    bare statement, `f 1 as y`, was read as `f 1 y`. Samples
+    hello_match_open.g, as_stray.g; costs alike. Not yet: nested arms
+    in `match*`.
   - `cond-match.tentative` — built 2026-12-19 — tentative choice,
     `then?` and `=>?` (docs/Syntax.md, Tentative Choice): the branch an
     effect run as the guard's last clause, `E -> $t`, under the guard's

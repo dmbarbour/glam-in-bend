@@ -1,3 +1,2 @@
 error|4|a `try` as an argument
-error|5|`match*`, an open match through the list handler, is not supported yet
-error|6|nested arms in a `try_match` are not supported yet
+error|5|nested arms in a `try_match` or `match*` are not supported yet

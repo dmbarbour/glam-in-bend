@@ -169,6 +169,12 @@ def cond.helpers() -> List<&2, G.Def>:
    def1(G.cond_and_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([120])), ref(0, nm([121])))))),
    def1(G.cond_or_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([121])), ref(0, nm([120]))))))]
 
+# `match*`'s outcomes a list: `$all` the stateless list handler,
+# `list.pure`'s own (glam/parse.bend's imp.pure), its joining map `$all_cm`
+def helpers.all() -> List<&2, G.Def>:
+  [def1(G.cond_all_name(), G.imp.pure(G.cond_all_name(), G.cond_all_cm_name(), 0)),
+   def1(G.cond_all_cm_name(), G.imp.cm(G.cond_all_cm_name(), 0))]
+
 def helpers.eff() -> List<&2, G.Def>:
   [def1(n.path(), lam(0, nm([107]), eff(0, app2(0, G.EBuiltin{22, 2}, ref(0, nm([107])), api(0))))),
    def1(n.ap(), lam(0, nm([101]), lam(0, nm([120]), eff(0, app2(0, G.EApp{0, G.EField{0, eff_key()}, ref(0, nm([101]))}, api(0), ref(0, nm([120]))))))),
@@ -234,11 +240,11 @@ def bit.b(+t: Bool, +k: U32) -> U32:
 def name.bits.k(+hid: Bool, +n: List<&2, U32>) -> U32:
   match hid:
     case True{}:
-      or2(bit.b(prefix([36, 101, 102, 102, 95], n), 1), bit.b(prefix([36, 99, 109, 112, 95], n) || prefix([36, 99, 111, 110, 100, 95], n), 2))
+      or3(bit.b(prefix([36, 101, 102, 102, 95], n), 1), bit.b(prefix([36, 99, 109, 112, 95], n) || prefix([36, 99, 111, 110, 100, 95], n), 2), bit.b(prefix([36, 97, 108, 108], n), 4))
     case False{}:
       0
 
-# a hidden name's family, by its prefix: `$eff_`, `$cmp_` or `$cond_`; a
+# a hidden name's family, by its prefix: `$eff_`, `$cmp_` or `$cond_`, `$all`; a
 # name not hidden tells at its first byte
 def name.bits(path: List<&2, List<&2, U32>>) -> U32:
   match path:
@@ -316,12 +322,19 @@ def with.c(+cond: Bool, ds: List<&2, G.Def>) -> List<&2, G.Def>:
     case False{}:
       ds
 
+def with.a(+all: Bool, ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match all:
+    case True{}:
+      List.append(&2, G.Def, ds, helpers.all())
+    case False{}:
+      ds
+
 def with.k(+bits: U32, ds: List<&2, G.Def>) -> List<&2, G.Def>:
   match bits:
     case 0:
       ds
     case _:
-      with.c(U32.is_ne((bits .&. 2 : U32), 0), List.append(&2, G.Def, ds, helpers.eff()))
+      with.a(U32.is_ne((bits .&. 4 : U32), 0), with.c(U32.is_ne((bits .&. 2 : U32), 0), List.append(&2, G.Def, ds, helpers.eff())))
 
 # a module's definitions, the helpers' added where it, an object or an
 # `extend` uses them
