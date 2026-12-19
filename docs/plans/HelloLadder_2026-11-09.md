@@ -365,7 +365,10 @@ named, and marked there when a rung is built.
    parents, so multiple inheritance reaches module and project scope,
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
-   compiler's (`builtin-imports-compiler-local`).
+   compiler's (`builtin-imports-compiler-local`). The maintainer
+   (2026-12-19) is considering a major overhaul of the module system's
+   design: imports wait for it, and hello samples not primarily for
+   modularity may lean on it less meanwhile.
    - `ladder-imports.numbers` — built 2026-12-14 — what `ladder-numbers` left to
      `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
      floor and mod as builtins over numbers (spike/num.bend's `floor`
