@@ -126,7 +126,10 @@ one before it failed.
       resumes at once (needed.e's EValue). The resume sites in
       glam/core.bend (needed.e, frame.need.e, finished.v) given the
       handle; laws for the new class (CALL_LAWS.bend: the comparison
-      meeting a handle or a marker directly still needs it).
+      meeting a handle or a marker directly still needs it). Built so
+      far (2026-12-19): the value model's part, the handle's path
+      (spike/val.bend's hpath) and the value put along it (put.path,
+      put.handle), tried by results/walker/t_put.bend.
     - `cond-compare.lazy.dicts` — planned — the take and the introduction
       meeting a member not yet computed, through the same stop.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`

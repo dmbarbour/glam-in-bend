@@ -1937,6 +1937,164 @@ def cmp.need.k(+eq: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
 def cmp.need(+mode: U32, +a: Val, +b: Val) -> Maybe<&2, U32>:
   cmp.need.k(U32.is_lt(mode, 2), a, b)
 
+# A handle's place in a value, and a value put there
+# (cond-compare.lazy.core): once a comparison needs a handle and the core
+# has forced its cell, its value is put where the handle stood, along the
+# handle's path, list indices and dict keys; Bend admitting no mutual
+# recursion between a value and its parts, the path found by a search
+# under fuel (a work list of values and their paths) and the value put by
+# a recursion on the path alone
+type St is Data:
+  SIdx{+i: U32}
+  SKey{k: Val}
+
+type Hw is Data:
+  Hw{v: Val, p: List<&2, St>}
+
+type Hs is Data:
+  HsOn{ws: List<&2, Hw>}
+  HsAt{p: List<&2, St>}
+
+def hpath.items(xs: List<&2, Val>, +i: U32, +p: List<&2, St>, rest: List<&2, Hw>) -> List<&2, Hw>:
+  match xs:
+    case Nil{}:
+      rest
+    case Con{x, more}:
+      Con{Hw{x, Con{SIdx{i}, p}}, hpath.items(more, (i + 1 : U32), p, rest)}
+
+def hpath.ents(es: List<&2, Ent>, +p: List<&2, St>, rest: List<&2, Hw>) -> List<&2, Hw>:
+  match es:
+    case Nil{}:
+      rest
+    case Con{e, more}:
+      match e:
+        case Ent{k, v}:
+          Con{Hw{v, Con{SKey{k}, p}}, hpath.ents(more, p, rest)}
+
+def hpath.lz(+hit: Bool, p: List<&2, St>, rest: List<&2, Hw>) -> Hs:
+  match hit:
+    case True{}:
+      HsAt{List.reverse(&2, St, p)}
+    case False{}:
+      HsOn{rest}
+
+def hpath.step(w: Hw, rest: List<&2, Hw>, +h: U32) -> Hs:
+  match w:
+    case Hw{v, +p}:
+      match v:
+        case VLazy{+h2}:
+          hpath.lz(U32.is_eq(h, h2), p, rest)
+        case VList{xs}:
+          HsOn{hpath.items(xs, 0, p, rest)}
+        case VDict{es}:
+          HsOn{hpath.ents(dents(es, Nil{}), p, rest)}
+        case VTag{+hh, k, x}:
+          HsOn{Con{Hw{x, Con{SKey{k}, p}}, rest}}
+        case _:
+          HsOn{rest}
+
+def hpath.go(f: Nat, s: Hs, +h: U32) -> Maybe<&2, List<&2, St>>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+q:
+      match s:
+        case HsAt{p}:
+          Some{p}
+        case HsOn{ws}:
+          match ws:
+            case Nil{}:
+              None{}
+            case Con{w, rest}:
+              hpath.go(q, hpath.step(w, rest, h), h)
+
+# the path of the handle h in v, none where v holds it nowhere
+def hpath(v: Val, +h: U32) -> Maybe<&2, List<&2, St>>:
+  hpath.go(1048576n, HsOn{[Hw{v, Nil{}}]}, h)
+
+def list.at(xs: List<&2, Val>, +i: U32) -> Val:
+  match xs:
+    case Nil{}:
+      VUnit{}
+    case Con{x, rest}:
+      match i:
+        case 0:
+          x
+        case _:
+          list.at(rest, (i - 1 : U32))
+
+def list.put(xs: List<&2, Val>, +i: U32, x: Val) -> List<&2, Val>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{y, rest}:
+      match i:
+        case 0:
+          Con{x, rest}
+        case _:
+          Con{y, list.put(rest, (i - 1 : U32), x)}
+
+def put.get.d(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{x}:
+      x
+    case None{}:
+      VUnit{}
+
+# a step's part of v, and v with that part made x
+def put.get(s: St, v: Val) -> Val:
+  match s:
+    case SIdx{+i}:
+      match v:
+        case VList{xs}:
+          list.at(xs, i)
+        case _:
+          VUnit{}
+    case SKey{+k}:
+      match v:
+        case VDict{es}:
+          put.get.d(dfind.m(es, k))
+        case VTag{+h, k2, x}:
+          x
+        case _:
+          VUnit{}
+
+def put.set(s: St, v: Val, x: Val) -> Val:
+  match s:
+    case SIdx{+i}:
+      match v:
+        case VList{xs}:
+          VList{list.put(xs, i, x)}
+        case _:
+          v
+    case SKey{+k}:
+      match v:
+        case VDict{es}:
+          dnorm(tput(es, k, x))
+        case VTag{+h, k2, y}:
+          VTag{h, k2, x}
+        case _:
+          v
+
+def put.path(p: List<&2, St>, +v: Val, x: Val) -> Val:
+  match p:
+    case Nil{}:
+      x
+    case Con{+s, rest}:
+      put.set(s, v, put.path(rest, put.get(s, v), x))
+
+def put.at(m: Maybe<&2, List<&2, St>>, +v: Val, x: Val) -> Val:
+  match m:
+    case Some{p}:
+      put.path(p, v, x)
+    case None{}:
+      v
+
+# v with the handle h's value x put where h stands, v as it is where it
+# holds no h
+def put.handle(+v: Val, +h: U32, x: Val) -> Val:
+  put.at(hpath(v, h), v, x)
+
 # a needed handle the comparison cannot force yet: an error until the
 # kernel stops at it for the core to force (cond-compare.lazy.kernel)
 def cmp.lz(m: Maybe<&2, U32>, +mode: U32, +a: Val, +b: Val) -> Val:
