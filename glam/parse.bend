@@ -479,6 +479,12 @@ type Fr is Data:
   FArmAs{+line: U32, a: Expr}
   FArmGuard{+line: U32, pat: Pt}
   FArmRes{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  # an arm whose `when` heads nested arms (docs/Syntax.md, Match; the
+  # Conditionals plan's cond-match.nested): its pattern and guard, the
+  # nested arms' frame above it; then its result, the nested arms, which
+  # end it
+  FArmNest{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  FArmResN{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
   # a tag awaiting its payload: joint, the next operand alone, done as an
   # application is; spaced, the rest of its item, a tail
   FTagJ{+line: U32, key: Expr}
@@ -529,6 +535,8 @@ type Pm is Data:
   MDoSemi{st: List<&2, Fr>, +line: U32}
   # after a `match`'s `as`: its arms' open, virtual or `{`
   MArmsOpen{st: List<&2, Fr>, +line: U32}
+  # after an arm's `when`: nested arms, or its guard where not must
+  MWhen{st: List<&2, Fr>, +line: U32, +must: Bool}
   # after `key:` at a column: the payload, joint or spaced, or the
   # section's close
   MTag{st: List<&2, Fr>, +line: U32, +col: U32, key: Expr}
@@ -1289,7 +1297,8 @@ type Pt is Data:
 
 # an arm: its pattern, its guard if any, its result
 type Am is Data:
-  Am{+line: U32, pat: Pt, guard: Maybe<&2, Gd>, res: Expr}
+  # nest: res nested arms, a function of the arm's next arm
+  Am{+line: U32, pat: Pt, guard: Maybe<&2, Gd>, res: Expr, +nest: Bool}
 
 def pat.name.k(+ok: Bool, n: List<&2, U32>) -> Pt:
   match ok:
@@ -1843,10 +1852,19 @@ def arm.gn(g: Gn, +l: U32, +d: U32, +i: U32, guard: Maybe<&2, Gd>, r: Expr, +nex
       arm.test(and.fold(l, List.reverse(&2, Expr, ts)), l, d, i, next, arm.binds(bs, arm.guard(guard, l, d, i, r, next)))
 
 # arm i, the subject's name s, the next arm's k
+# nested arms' result given the arm's next arm, taken where none of them
+# takes
+def arm.r(+nest: Bool, +l: U32, r: Expr, next: Expr) -> Expr:
+  match nest:
+    case True{}:
+      EApp{l, r, next}
+    case False{}:
+      r
+
 def arm(a: Am, +s: List<&2, U32>, +d: U32, +i: U32, +k: List<&2, U32>) -> Expr:
   match a:
-    case Am{+l, p, g, r}:
-      arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, r, EName{l, [k]})
+    case Am{+l, p, g, r, +nest}:
+      arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, arm.r(nest, l, r, EName{l, [k]}), EName{l, [k]})
 
 # "no arm of the match took its subject"
 def match.fault(+l: U32) -> Expr:
@@ -2170,10 +2188,28 @@ def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +lin
     case False{}:
       fail(line, "a `do` block's statements end in a mismatched delimiter")
 
+# nested arms (docs/Syntax.md, Match): guards alone, as `match when`'s,
+# a function of their fallthrough, `$n` and the arms' line and depth:
+# the enclosing arm's next arm, taken where none of them takes
+def nest.build(+l: U32, +d: U32, as: List<&2, Am>) -> Expr:
+  ELam{l, nm.mk(110, l, d, 0), match.arms(as, l, d, 0, nm.mk(115, l, d, 0), EName{l, [nm.mk(110, l, d, 0)]})}
+
+# a match's arms closed: the match, or nested arms their arm's result
+def arms.close(rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Pm:
+  match rest:
+    case Con{f, more}:
+      match f:
+        case FArmNest{+l2, p, g}:
+          MHave{Con{FArmResN{l2, p, g}, more}, nest.build(l, d, as)}
+        case _:
+          MHave{Con{f, more}, match.build(l, d, subj, as)}
+    case Nil{}:
+      MHave{Nil{}, match.build(l, d, subj, as)}
+
 def want.close.arms.k(+ok: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
   match ok:
     case True{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case False{}:
       fail(line, "a `match` arm's pattern is missing")
 
@@ -2638,7 +2674,7 @@ def match.as(r: Rd, +line: U32) -> Pm:
 def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   match ok guard:
     case True{} True{}:
-      MWant{Con{FArmGuard{l, p}, rest}}
+      MWhen{Con{FArmGuard{l, p}, rest}, l, False{}}
     case True{} False{}:
       MWant{Con{FArmRes{l, p, None{}}, rest}}
     case False{} _:
@@ -2660,6 +2696,14 @@ def arm.as(st: List<&2, Fr>, e: Expr, +guard: Bool, +line: U32) -> Pm:
       fail(line, "`as` outside a `match`'s arm")
 
 # `when` after an arm's pattern: its guard next
+# `when` after an arm's guard: nested arms under it, which must follow
+def when.guard(r: Gdr, +l: U32, p: Pt, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match r:
+    case GdOk{g}:
+      MWhen{Con{FArmNest{l, p, Some{g}}, rest}, line, True{}}
+    case GdBad{+bl}:
+      fail(bl, gd.msg())
+
 def arm.when(r: Rd, +line: U32) -> Pm:
   match r:
     case Rd{st, e}:
@@ -2670,6 +2714,8 @@ def arm.when(r: Rd, +line: U32) -> Pm:
               arm.pat(pat(e), l, True{}, rest)
             case FArmAs{+l, a}:
               arm.as(rest, EOp2{l, [97, 115], a, e}, True{}, line)
+            case FArmGuard{+l, p}:
+              when.guard(gd.of(e), l, p, rest, line)
             case _:
               fail(line, "`when` outside a `match`'s arm")
         case Nil{}:
@@ -2893,11 +2939,11 @@ def arms.next(+how: U32, +brace: Bool, +gm: Bool, +l: U32, +d: U32, subj: Expr, 
     case 1 False{}:
       MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 2 False{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case 3 True{}:
       MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 4 True{}:
-      MHave{rest, match.build(l, d, subj, as)}
+      arms.close(rest, l, d, subj, as)
     case 3 False{}:
       fail(line, "naked semicolon-separated `match` arms: use `match E as { ... }`")
     case _ _:
@@ -2949,7 +2995,9 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
             case FDoArrow{+bl, op}:
               do.arrow.end(do.pat(e), bl, op, rest, how, line)
             case FArmRes{+bl, p, g}:
-              arm.done(rest, Am{bl, p, g, e}, how, line)
+              arm.done(rest, Am{bl, p, g, e, False{}}, how, line)
+            case FArmResN{+bl, p, g}:
+              arm.done(rest, Am{bl, p, g, e, True{}}, how, line)
             case FArmPat{+bl}:
               fail(bl, "a `match` arm requires `=>`")
             case FArmGuard{+bl, p}:
@@ -3342,6 +3390,23 @@ def have.esc.if(more: Unit -> Pm, +keep: Bool, +l: U32, rest: List<&2, Fr>, e: E
     case False{}:
       more(Unit{})
 
+# after nested arms: only their arm's end, a separator or a closer
+def armn.end(t: L.Tok) -> Bool:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      True{}
+    case L.TPun{+l, +c, +b}:
+      U32.is_eq(b, 59) || U32.is_eq(b, 125)
+    case _:
+      False{}
+
+def armn.have(+ok: Bool, +l: U32, p: Pt, g: Maybe<&2, Gd>, rest: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
+  match ok:
+    case True{}:
+      have.t(Con{FArmResN{l, p, g}, rest}, e, t)
+    case False{}:
+      fail(l, "nested arms end their arm: nothing may follow them in it")
+
 # an operand in hand: the application, joint tag or escape awaiting it
 # done first, unless the operand goes on; an index's bracket done at once
 def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
@@ -3362,6 +3427,8 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.esc.if(u => have(rest, EEsc{e}, t), postfix(t), l, rest, e, t)
         case FEffP{+l}:
           have.eff.if(u => have(rest, eff.of(l, e), t), eff.ok(e), eff.goes_on(t), l, rest, e, t)
+        case FArmResN{+l, p, g}:
+          armn.have(armn.end(t), l, p, g, rest, e, t)
         case _:
           have.t(Con{f, rest}, e, t)
 
@@ -3754,6 +3821,45 @@ def arms.open.b(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
     case False{}:
       fail(line, "a `match`'s arms are missing")
 
+# after an arm's `when` (docs/Syntax.md, Match): a group, virtual (the
+# layout opens one where the `when` ends its line) or `{`, heads nested
+# arms, guards alone; anything else begins the arm's guard, but after a
+# guard, where a second `when` must head nested arms
+def when.arms.d(+d: U32, st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  MWant{Con{FArmGuard{line, PAny{}}, Con{FArms{line, d, brace, True{}, EConst{V.VUnit{}}, Nil{}}, st}}}
+
+def when.arms(+st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  when.arms.d(do.nfr(st, 0), st, line, brace)
+
+def when.nest(st: List<&2, Fr>, +line: U32, +brace: Bool) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArmGuard{+l, p}:
+          when.arms(Con{FArmNest{l, p, None{}}, rest}, line, brace)
+        case _:
+          when.arms(Con{f, rest}, line, brace)
+    case Nil{}:
+      fail(line, "`when` outside a `match`'s arm")
+
+def when.open.k(+open: Bool, +must: Bool, st: List<&2, Fr>, +line: U32, +brace: Bool, t: L.Tok) -> Pm:
+  match open must:
+    case True{} _:
+      when.nest(st, line, brace)
+    case False{} True{}:
+      fail(line, "a second `when` heads nested arms: end its line, or follow it with `{`")
+    case False{} False{}:
+      want(st, t)
+
+def when.open(st: List<&2, Fr>, +line: U32, +must: Bool, t: L.Tok) -> Pm:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      when.open.k(U32.is_eq(k, 0), must, st, line, False{}, L.TLay{l, c, k})
+    case L.TPun{+l, +c, +b}:
+      when.open.k(U32.is_eq(b, 123), must, st, line, True{}, L.TPun{l, c, b})
+    case _:
+      when.open.k(False{}, must, st, line, False{}, t)
+
 # after `as`: the arms' open, virtual or `{`
 def arms.open(st: List<&2, Fr>, +line: U32, t: L.Tok) -> Pm:
   match t:
@@ -3786,6 +3892,8 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       do.semi(st, line, t)
     case MArmsOpen{st, +line}:
       arms.open(st, line, t)
+    case MWhen{st, +line, +must}:
+      when.open(st, line, must, t)
     case MTag{st, +line, +col, k}:
       tag_next(st, line, col, k, t)
     case MPun{st, +line, +col}:
@@ -3879,6 +3987,10 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a `match` arm requires `=>` after its guard"}}
     case FArmRes{+l, p, g}:
       XErr{Diag{l, "a `match` arm's result is missing"}}
+    case FArmNest{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
+    case FArmResN{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
 
 def end.want(st: List<&2, Fr>, +line: U32) -> Ex:
   match st:
@@ -3942,6 +4054,8 @@ def end(m: Pm, +line: U32) -> Ex:
       XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
     case MArmsOpen{st, +l}:
       XErr{Diag{l, "a `match`'s arms are missing"}}
+    case MWhen{st, +l, +must}:
+      XErr{Diag{l, "an arm's `when` requires its guard or nested arms"}}
     case MTag{st, +l, +c, k}:
       XErr{Diag{l, "a tag requires a payload; its constructor is the section `(path:)`"}}
     case MPun{st, +l, +c}:

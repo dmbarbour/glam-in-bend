@@ -167,13 +167,26 @@ one before it failed.
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
     in hello_match.g). Not yet:
-    `k?:p`, computed keys, nested `when` arms, `=>?`, `_name`, `P as Q`
-    in a `do` statement.
+    `k?:p`, computed keys, `=>?`, `_name`, `P as Q` in a `do`
+    statement.
   - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
     `{k: p, rest}`, bound to the dict without the pattern's keys (op
     25's mode 5, a projection: spike/val.bend's tst.without; its keys
     filled in when the dict pattern is read, pd.fill). Sample
-    hello_match_rest.g, with the postfix `if`.
+    hello_match_rest.g, with the postfix `if`. The kernel's workloads
+    alike in the four builds (store run 472, against 471).
+  - `cond-match.nested` — built 2026-12-19 — nested arms
+    (docs/Syntax.md, Match): a `when` that ends its line, or that a `{`
+    follows on its line, heads arms of guards alone (glam/layout.bend's
+    pend 7, when.k: a later line's token anchors them as a match's arms;
+    glam/parse.bend's MWhen, FArmNest), at any depth, after an arm's
+    pattern or its guard; any other `when` after a pattern begins the
+    guard, after a guard one refused. They end their arm (FArmResN:
+    anything but a separator or a closer after them refused) and lower
+    as `match when`'s arms do, a function of their fallthrough, `$n`
+    (nest.build), which the arm applies to its next arm (Am's nest), so
+    that where none takes, the arm's next arm is tried, as Haskell's
+    guards fall through. Samples hello_match_nested.g, nested_forms.g.
   - `cond-match.when` — built 2026-12-19 — `match when`, guards alone
     (docs/Syntax.md, Match): each arm `G => R`, its pattern `_`, the
     layout taking `when` after `match` as it takes `as`; a guard `_`
