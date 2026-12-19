@@ -255,6 +255,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_method_object.g",
     "samples/hello/hello_object_member_function_data.g",
     "samples/hello/hello_object_extend_lambdas.g",
+    "samples/hello/hello_method_object_effect.g",
 }
 
 

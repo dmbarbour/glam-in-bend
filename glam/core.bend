@@ -1965,8 +1965,10 @@ def frame.need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx:
 # effects.bend) applied to the dict spliced where the dict was, so that
 # the application takes x as it took the dict; a method object,
 # `{apply:f, _}`, applied to x is `f x`, its `apply` read where the dict
-# was. A dict holding `apply` is a method object, one holding `eff` and
-# no `apply` an effect. Any other stuck pair ends as it did. The call
+# was. The effect applied is the singleton `eff:f` alone; any other dict
+# applies by its `apply` (effects-apply-as-singletons): a dict holding
+# `eff` and more is an effect to a handler but no effect to apply. Any
+# other stuck pair ends as it did. The call
 # spliced is a recipe's, a function's value applied to one value
 # (S.splice.call), three nodes made.
 
@@ -1980,13 +1982,14 @@ def adhoc.some(m: Maybe<&2, V.Val>) -> Bool:
 def adhoc.key(+es: HM.HMap<V.Val, V.Val>, +k: List<&2, U32>) -> Bool:
   adhoc.some(V.dfind.m(es, V.atom(k)))
 
-# 1 an effect, 2 a method object, 0 neither
+# 1 an effect, 2 a method object, 3 a dict holding `eff` and more but no
+# `apply`, 0 any other
 def adhoc.kd(+app: Bool, +eff: Bool) -> U32:
   match app eff:
     case True{} _:
       2
     case False{} True{}:
-      1
+      3
     case False{} False{}:
       0
 
@@ -1997,9 +2000,24 @@ def adhoc.um(m: Maybe<&2, HM.HMap<V.Val, V.Val>>) -> U32:
     case None{}:
       0
 
+# a one-entry dict's key `eff`: the effect applied
+def adhoc.tag(+eff: Bool, +v: V.Val) -> U32:
+  match eff:
+    case True{}:
+      1
+    case False{}:
+      adhoc.um(V.udict(v))
+
+def adhoc.tag.k(+v: V.Val) -> Bool:
+  match v:
+    case V.VTag{+h, +k, x}:
+      V.veq(k, V.atom([101, 102, 102]))
+    case _:
+      False{}
+
 # a dict's kind, a dict of one entry (VTag) among them
 def adhoc.kind(+v: V.Val) -> U32:
-  adhoc.um(V.udict(v))
+  adhoc.tag(adhoc.tag.k(v), v)
 
 
 # a module entry's name, a template's or a live function's
@@ -2093,6 +2111,8 @@ def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
       adhoc.eff(adhoc.find(U32.to_nat(book_n0(b)), b, book_n0(b), G.eff.ap_name()), v, d)
     case 2:
       AhOk{S.splice.call(adhoc.unerr(d), V.VFun{5, 1, [V.atom([97, 112, 112, 108, 121])]}, [v], 1)}
+    case 3:
+      AhNotFn{"a dict holding `eff` and more: only `eff:f` alone applies as an effect, any other dict by its `apply`"}
     case _:
       AhNotFn{adhoc.what(v)}
 

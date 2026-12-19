@@ -175,6 +175,9 @@ docs cite them. The rest remain in the Rust decision log
   `alias` and `let` are declarations inside bodies, not header clauses.
 - [`lone-do-statements-run-as-effects`](decisions/lone-do-statements-run-as-effects.md):
   a lone `do` statement lowers as `.r () >>= \_ -> X`.
+- [`effects-apply-as-singletons`](decisions/effects-apply-as-singletons.md):
+  only the singleton `eff:f` applies as an effect; any other dict by its
+  `apply`.
 
 ## Values and representation
 
