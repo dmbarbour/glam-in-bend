@@ -73,7 +73,12 @@ one before it failed.
     `and` at the comparisons' precedence (op 38, bytes no source writes),
     so that a following `and` or `or` takes the whole chain; a chain of
     answers an answer still, an `if` choosing on it directly. Sample
-    hello_compare_chains.g.
+    hello_compare_chains.g. A first version held the middle in a frame
+    of its own below the join, which a looser operator did not pass, so
+    that `p and a < b < c or q` was taken as `p and (… or q)`; the join's
+    left operand now carries the middle, `(\$y -> a < $y) m`
+    (chain.join), so that a looser operator meets it and then what waits
+    below it (compare_forms.g, line 8).
   - `cond-compare.lazy` — planned — a value holding a member not yet
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
@@ -106,7 +111,15 @@ one before it failed.
     taking the `then` branch, no alternative after it tried (the outer
     cut), its failure the `else` one; an effect the handler lacks an
     error reading it (`.get 1`: "the dict has no field get"). Sample
-    hello_if_effects.g.
+    hello_if_effects.g. Its success unit, `.r` of anything else an
+    error (glam/effects.bend's guard_msg; guard_not_unit.g), which a
+    first version left unchecked. The check costs each effect guard 35
+    interactions, 5 splices and a value forced (`ok 1`, ok a function of
+    a comparison: 181 interactions, now 216): hello_if_effects.g 5.9%
+    dearer, hello_compare_chains.g 10.3%, its arms' guards calls of a
+    function; the other samples alike. A cheaper check, a kernel mode
+    answering its value where unit and the error otherwise, in one step,
+    is for `cond-measure`.
   - `cond-guards.patterns` — planned — `Pattern = Expr`,
     `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards, their
     names bound in the `then` branch, with `cond-match`'s patterns.

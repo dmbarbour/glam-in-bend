@@ -3,3 +3,4 @@ error|4|operators `and` and `or` have no precedence relationship
 error|5|an `if` requires `else`
 error|6|expected an expression, found then
 error|7|a postfix `if` takes `else`, not `then`
+error|8|operators `and` and `or` have no precedence relationship

@@ -101,6 +101,12 @@ def op(+c: U32, +l: U32, a: G.Expr, b: G.Expr) -> G.Expr:
 def unit_msg() -> List<&2, U32>:
   [97, 32, 98, 97, 114, 101, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 39, 115, 32, 114, 101, 115, 117, 108, 116, 32, 105, 115, 32, 117, 110, 105, 116, 44, 32, 96, 61, 62, 62, 96, 39, 115, 32, 108, 101, 102, 116, 32, 111, 110, 101, 39, 115, 32, 116, 111, 111, 58, 32, 100, 114, 111, 112, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 119, 105, 116, 104, 32, 96, 111, 112, 32, 45, 62, 32, 95, 96]
 
+# "a guard's effect returns unit, `.r ()`: bind any other result with `Effect -> Pattern`"
+# (docs/Syntax.md, Guard Clauses: `.r` of anything but unit an error, its
+# result else lost)
+def guard_msg() -> List<&2, U32>:
+  [97, 32, 103, 117, 97, 114, 100, 39, 115, 32, 101, 102, 102, 101, 99, 116, 32, 114, 101, 116, 117, 114, 110, 115, 32, 117, 110, 105, 116, 44, 32, 96, 46, 114, 32, 40, 41, 96, 58, 32, 98, 105, 110, 100, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 114, 101, 115, 117, 108, 116, 32, 119, 105, 116, 104, 32, 96, 69, 102, 102, 101, 99, 116, 32, 45, 62, 32, 80, 97, 116, 116, 101, 114, 110, 96]
+
 def def1(n: List<&2, U32>, body: G.Expr) -> G.Def:
   G.Def{0, [n], body}
 
@@ -123,7 +129,8 @@ def choose(r: G.Expr, nil: G.Expr, con: G.Expr) -> G.Expr:
 # the outer cut. `.r x` calls the success with x and the failure; `.fail`
 # the failure; `.seq m k` runs m, k of its result on success; `.alt a b`
 # runs a, and b on its failure; `.cut m` runs m, its success given the
-# failure from before it.
+# failure from before it. A guard's success is unit, any other result an
+# error (guard_msg).
 def app3(+l: U32, f: G.Expr, x: G.Expr, y: G.Expr, z: G.Expr) -> G.Expr:
   G.EApp{l, app2(l, f, x, y), z}
 
@@ -148,7 +155,9 @@ def cr.api() -> G.Expr:
 def cond.helpers() -> List<&2, G.Def>:
   [def1(cond_run_name(), lam(0, nm([101]), G.EApp{0, G.EApp{0, G.EField{0, eff_key()}, ref(0, nm([101]))}, cr.api()})),
    def1(G.cond_if_name(), lam(0, nm([99]), lam(0, nm([116]), lam(0, nm([102]),
-     app2(0, cr(ref(0, nm([99]))), lam(0, nm([120]), lam(0, nm([102, 107]), G.EApp{0, ref(0, nm([116])), G.ENum{N.NSmall{0}}})), lam(0, nm([117]), G.EApp{0, ref(0, nm([102])), G.ENum{N.NSmall{0}}})))))),
+     app2(0, cr(ref(0, nm([99]))), lam(0, nm([120]), lam(0, nm([102, 107]),
+       choose(G.shape(0, 0, G.num.e(0), ref(0, nm([120]))), G.shape(0, 4, G.EText{guard_msg()}, G.EConst{V.VUnit{}}), G.EApp{0, ref(0, nm([116])), G.ENum{N.NSmall{0}}}))),
+       lam(0, nm([117]), G.EApp{0, ref(0, nm([102])), G.ENum{N.NSmall{0}}})))))),
    def1(G.cmp_eff_name(), lam(0, nm([114]), choose(ref(0, nm([114])), path(0, [[102, 97, 105, 108]]), ret(G.EConst{V.VUnit{}})))),
    def1(G.cond_and_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([120])), ref(0, nm([121])))))),
    def1(G.cond_or_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([121])), ref(0, nm([120]))))))]

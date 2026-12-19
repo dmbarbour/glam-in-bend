@@ -468,9 +468,6 @@ type Fr is Data:
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
   # `A if`, the postfix form, awaiting its guard, then `else`
   FPIf{+line: U32, +d: U32, a: Expr}
-  # a comparison chain's middle operand, named once (the Conditionals
-  # plan's cond-compare.chains): what the chain folds to applied to it
-  FChain{+line: U32, name: List<&2, U32>, mid: Expr}
   # `match`, awaiting its subject, then `as`; its arms so far, the latest
   # first; an arm's pattern, its guard after `when`, its result after
   # `=>` (the Conditionals plan's cond-match)
@@ -1096,6 +1093,35 @@ def cond.join(ma: Maybe<&2, Expr>, mb: Maybe<&2, Expr>, +l: U32, +and: Bool, a: 
 def cond.cmp(+c: U32, +l: U32, a: Expr, b: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EBuiltin{24, 3}, ENum{N.NSmall{(c - 30 : U32)}}}, a}, b}
 
+# a chain folded: its links applied to its middle; an answer still one,
+# so that an `if` chooses on it directly
+def chain.k(m: Maybe<&2, Expr>, +l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  match m:
+    case Some{ans}:
+      cond.eff(l, EApp{l, ELam{l, n, ans}, mid})
+    case None{}:
+      EApp{l, ELam{l, n, e}, mid}
+
+def chain.fold(+l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  chain.k(cond.ans(e), l, n, mid, e)
+
+# the chain's join (op 38): its left operand the first link under the
+# middle's name, applied to the middle, `(\$y -> a < $y) m`; the second
+# link joined to the first by `and` under that name
+def chain.join.k(+l: U32, +n: List<&2, U32>, mid: Expr, +x: Expr, +y: Expr) -> Expr:
+  chain.fold(l, n, mid, cond.join(cond.ans(x), cond.ans(y), l, True{}, x, y))
+
+def chain.join(+l: U32, ch: Expr, +y: Expr) -> Expr:
+  match ch:
+    case EApp{+l2, f, mid}:
+      match f:
+        case ELam{+l3, n, x}:
+          chain.join.k(l2, n, mid, x, y)
+        case _:
+          EOp2{l, [97, 110, 100], EApp{l2, f, mid}, y}
+    case _:
+      EOp2{l, [97, 110, 100], ch, y}
+
 def mk.op2.b(+b: Bool, +and: Bool, +l: U32, op: List<&2, U32>, +x: Expr, +y: Expr) -> Expr:
   match b:
     case True{}:
@@ -1108,13 +1134,19 @@ def mk.op2.k(+cmp: Bool, +c: U32, +l: U32, op: List<&2, U32>, +a: Expr, +b: Expr
     case True{}:
       cond.eff(l, cond.cmp(c, l, a, b))
     case False{}:
-      mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37) || U32.is_eq(c, 38), U32.is_eq(c, 36) || U32.is_eq(c, 38), l, op, a, b)
-
-def mk.op2.c(+c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
-  mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
+      mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37), U32.is_eq(c, 36), l, op, a, b)
 
 # a comparison chain's join (op 38, bytes 0 and `&`, which no source
 # writes): an `and` of its links, at the comparisons' precedence
+def mk.op2.j(+ch: Bool, +c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
+  match ch:
+    case True{}:
+      chain.join(l, a, b)
+    case False{}:
+      mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
+
+def mk.op2.c(+c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
+  mk.op2.j(U32.is_eq(c, 38), c, l, op, a, b)
 
 # an operator applied, as the parser makes it
 def mk.op2(+l: U32, +op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
@@ -2084,18 +2116,6 @@ type Rd is Data:
 # the frames that end where their expression ends applied, the latest
 # first: an operator waiting, so that a chain of one operator groups to
 # the right, and a `let`'s body, a tail form (tail-forms-end-at-separators)
-# a chain folded: its links applied to its middle; an answer still one,
-# so that an `if` chooses on it directly
-def chain.k(m: Maybe<&2, Expr>, +l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
-  match m:
-    case Some{ans}:
-      cond.eff(l, EApp{l, ELam{l, n, ans}, mid})
-    case None{}:
-      EApp{l, ELam{l, n, e}, mid}
-
-def chain.fold(+l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
-  chain.k(cond.ans(e), l, n, mid, e)
-
 def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
   match st:
     case Nil{}:
@@ -2124,8 +2144,6 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, eff.of(line, e))
         case FIfElse{+line, +d, g, a}:
           reduce(rest, if.build(line, d, g, a, e))
-        case FChain{+line, n, mid}:
-          reduce(rest, chain.fold(line, n, mid, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -2155,8 +2173,6 @@ def reduce.post(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce.post(rest, EEsc{e})
         case FEffP{+line}:
           reduce.post(rest, eff.of(line, e))
-        case FChain{+line, n, mid}:
-          reduce.post(rest, chain.fold(line, n, mid, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -2216,9 +2232,12 @@ def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
 # `a op2 m op b`, a comparison chain: `(a op2 m) and (m op b)`, m named
 # once, `$y` and the chain's line and frame depth, so that it is computed
 # once; the chain's join waits as an operator of the comparisons'
-# precedence would, and m's name with it
+# precedence would, its left operand the first link under m's name
+# applied to m (mk.op2's chain.join), so that a looser operator meets it
+# and then what waits below it, as it meets any operator:
+# `p and a < b < c or q` refused as `p and b or q` is
 def op.chain.n(+n: List<&2, U32>, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
-  op.wait(Con{FOp{line, [0, 38], mk.op2(l, op2, a, EName{l, [n]})}, Con{FChain{l, n, e}, below}}, EName{line, [n]}, line, op)
+  op.wait(Con{FOp{line, [0, 38], EApp{l, ELam{l, n, mk.op2(l, op2, a, EName{l, [n]})}, e}}, below}, EName{line, [n]}, line, op)
 
 def op.chain(+l: U32, +op2: List<&2, U32>, a: Expr, +below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   op.chain.n(nm.mk(121, line, do.nfr(below, 0), 0), l, op2, a, below, e, line, op)
@@ -3481,8 +3500,6 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
-    case FChain{+l, n, m}:
-      XErr{Diag{l, "a comparison chain's frame lost"}}
     case FPIf{+l, +d, a}:
       XErr{Diag{l, "a postfix `if` requires `else`"}}
     case FMatch{+l, +d}:
