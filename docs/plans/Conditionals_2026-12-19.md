@@ -175,7 +175,8 @@ one before it failed.
     `$cond_and`, each run only where those before it held; its names
     bound to the projections. The arms in order, each the next arm's
     binding group name where a test or its guard fails; past the last,
-    "no arm of the match took its subject". Samples hello_match.g,
+    "match exhausted on line N" (docs/Syntax.md, Exhaustion; at first
+    "no arm of the match took its subject"). Samples hello_match.g,
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
@@ -207,7 +208,10 @@ one before it failed.
     past its keys (its size unknown), a dict pattern's rest its keys
     dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
     pd.keys as expressions). `?:` an operator of its own (42), the
-    tightest, which the desugarer refuses outside a pattern. Samples
+    tightest; outside a pattern refused as not supported yet, where a
+    dict literal takes it too, `{opt?:[x], none?:[]}` `{opt:x}`
+    (docs/Syntax.md, Dicts; a first version's message said it stood in
+    a pattern alone). Samples
     hello_match_keys.g, optional_stray.g; costs alike, the kernel's
     workloads alike in the four builds (store run 473, against 472).
     A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
@@ -257,6 +261,46 @@ one before it failed.
     frames with List.length on a list it rebuilt, which cost
     List.length and nine more functions their borrows, every sample 1.5%
     (spike/tools/borrows.py; docs/BendIssues.md, A value named twice).
+- `cond-pattern` — active — the pattern forms docs/Syntax.md lists
+  past `cond-match`'s (Pattern Matching, View Patterns, Predicate
+  Pattern): the maintainer's choice, with general comparisons
+  (2026-12-19).
+  - `cond-pattern.lists` — built 2026-12-19 — a list's pattern with one
+    rest and an exact suffix, `xs ++ [x]`, `[a] ++ mid ++ [z]`,
+    `[a] ++ ([b] ++ bs) ++ [z]` (`++` groups to the right): a list of k
+    members at least, its middle and suffix slices from its length
+    (glam/parse.bend's PSuf); a text in a list's pattern the chain of its
+    characters, `"say-" ++ w`, `name ++ ".g"`; two rests, `xs ++ ys`,
+    refused. Sample hello_match_lists.g.
+  - `cond-pattern.views` — built 2026-12-19 — view patterns `View -> P`
+    and `P <- View`, predicate patterns `Pred P` (an application whose
+    head is no list's, its last argument the pattern) and local guards
+    `(P when G)`, in a match's arms and the try variants', parenthesized
+    within a pattern or filling an arm's head. Parsed in an arm's
+    pattern (glam/parse.bend's pt.scan: past its operators, brackets and
+    tags, an arm's pattern frame) as the guards' binding marks are, a
+    local guard `when` in parentheses (FPatWhen, op 44, refused outside
+    a pattern). Before an arm is built each view or predicate is a fresh
+    name, `$w` and its count among them (px.p, px.count: no pair
+    returned), its effect a clause the arm's guard runs first (px.v): a
+    view `f s -> P`, a predicate `Pred s`, its result unit, then `P = s`,
+    so that the predicate runs first; a local guard its clause after its
+    pattern's. An arm with one runs under the local handler. Samples
+    hello_match_views.g, view_forms.g, local_guard_stray.g;
+    match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
+    Not yet: views in a `do`
+    statement's or a guard's pattern (refused), `(p as Nat n)`.
+  - `cond-pattern.paths` — planned — a key's path, `{foo.bar: p, _}`,
+    `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
+    dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
+    `{a:{b:1, c:2}}`, an optional member `k?:[v]`), which is not built
+    either: a pattern's entries takes in written order, deeper paths
+    first, the dicts a take empties pruned, so that an exact pattern
+    leaves nothing (Syntax.md's Effects, Pattern-bearing statements).
+  - `cond-pattern.captures` — planned — a computed path reading a
+    capture made before it, `{selector: key, root.[key]: p}`: its
+    entries evaluated once in source order, where a pattern's tests now
+    come before any binding; with `cond-pattern.paths`.
 - `cond-try` — built 2026-12-19 — the try variants (docs/Syntax.md, Try
   Variants): `try C then A else B`, `try_match E as`, `try_match when`,
   effects whose choice tree is under one root `.cut` the host's handler
