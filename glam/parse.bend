@@ -4701,14 +4701,56 @@ def imp.pure(+self: List<&2, U32>, +cm: List<&2, U32>, +line: U32) -> Expr:
 def imp.cm_name(+self: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, self, [95, 99, 109])
 
-# a member built from primitives: `pure` and the joining map its own,
-# any other `map`
-def imp.def.k(+pure: Bool, +dn: List<&2, U32>, +line: U32, rest: List<&2, Def>) -> List<&2, Def>:
-  match pure:
-    case True{}:
-      Con{Def{line, [dn], imp.pure(dn, imp.cm_name(dn), line)}, Con{Def{line, [imp.cm_name(dn)], imp.cm(imp.cm_name(dn), line)}, rest}}
-    case False{}:
-      Con{Def{line, [dn], imp.map(dn, line)}, rest}
+# `not c` (docs/Syntax.md, Guard Clauses; not-commits), negation:
+# `.cut (.alt (c =>> .r (.fail)) (.r (.r ()))) >>= \op -> op`, c's first
+# success cut, so that one makes `not c` fail and none makes it succeed
+# with unit, no alternative of c's tried after the first; the staged
+# result a list, `[]` where c succeeded, chosen on (op 20). Its effects
+# written as `eff:` values of the handler's api (ie), as an effect path
+# writes them, so that it needs none of the effects' helpers: the effect
+# it makes is run, never applied, and its body is written only where
+# reached (imp.expand), after the helpers a module needs are reckoned.
+# Its names hidden, `$c`, `$k`, `$u`, `$v`, and the apis' `$a` to `$j`.
+# an effect value, `eff:(\$x -> $x.k a b)`, the api's operation k on its
+# arguments, as an effect path writes one (`.k a b`)
+def ie.args(xs: List<&2, Expr>, +l: U32, f: Expr) -> Expr:
+  match xs:
+    case Nil{}:
+      f
+    case Con{x, rest}:
+      ie.args(rest, l, EApp{l, f, x})
+
+def ie(+l: U32, +c: U32, +k: List<&2, U32>, xs: List<&2, Expr>) -> Expr:
+  ETag{l, EAtom{[101, 102, 102]}, ip.lam(l, c, ie.args(xs, l, EApp{l, EField{l, k}, ip.r(l, c)}))}
+
+def imp.not.msg() -> List<&2, U32>:
+  [96, 110, 111, 116, 96, 39, 115, 32, 111, 112, 101, 114, 97, 110, 100, 32, 114, 101, 116, 117, 114, 110, 115, 32, 117, 110, 105, 116, 44, 32, 96, 46, 114, 32, 40, 41, 96, 58, 32, 98, 105, 110, 100, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 114, 101, 115, 117, 108, 116, 32, 119, 105, 116, 104, 32, 96, 69, 102, 102, 101, 99, 116, 32, 45, 62, 32, 80, 97, 116, 116, 101, 114, 110, 96]
+
+def imp.not(+line: U32) -> Expr:
+  ip.lam(line, 99, ETag{line, EAtom{[101, 102, 102]}, ip.lam(line, 97,
+    EApp{line, EApp{line, EApp{line, EField{line, [115, 101, 113]}, ip.r(line, 97)},
+      ie(line, 98, [99, 117, 116], [ie(line, 100, [97, 108, 116], [
+        ie(line, 101, [115, 101, 113], [ip.r(line, 99), ip.lam(line, 117,
+          choose(line, shape(line, 0, num.e(0), ip.r(line, 117)), [36, 118], shape(line, 4, EText{imp.not.msg()}, EConst{V.VUnit{}}), ie(line, 103, [114], [EList{Nil{}}])))]),
+        ie(line, 104, [114], [EApp{line, EBuiltin{13, 1}, EConst{V.VUnit{}}}])])])},
+      ip.lam(line, 107, choose(line, ip.r(line, 107), [36, 118], ie(line, 105, [102, 97, 105, 108], Nil{}), ie(line, 106, [114], [EConst{V.VUnit{}}])))})})
+
+# a member built from primitives, at first its mark, a name no source
+# writes, `[0, k]`: 1 `map`, 2 `pure`, its joining map's 3, 4 `not`;
+# `pure`'s mark reads its joining map's name, so that the one reached
+# reaches the other; only the members reached are written
+# (imp.expand), so that an import costs what its program reads of it
+def imp.mark(+line: U32, +k: U32) -> Expr:
+  EName{line, [[0, k]]}
+
+def imp.def.k(+kind: U32, +dn: List<&2, U32>, +line: U32, rest: List<&2, Def>) -> List<&2, Def>:
+  match kind:
+    case 1:
+      Con{Def{line, [dn], EApp{line, imp.mark(line, 2), EName{line, [imp.cm_name(dn)]}}}, Con{Def{line, [imp.cm_name(dn)], imp.mark(line, 3)}, rest}}
+    case 2:
+      Con{Def{line, [dn], imp.mark(line, 4)}, rest}
+    case _:
+      Con{Def{line, [dn], imp.mark(line, 1)}, rest}
 
 # the hidden definitions a module's members need, its modules' too
 def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, Def>:
@@ -4718,12 +4760,96 @@ def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, 
         case S.MVal{n, v}:
           imp.defs(rest, line, base)
         case S.MDef{+n}:
-          imp.def.k(bytes_eq(n, [112, 117, 114, 101]), imp.dn(base, n), line, imp.defs(rest, line, base))
+          imp.def.k(pick(bytes_eq(n, [112, 117, 114, 101]), 1, pick(bytes_eq(n, [110, 111, 116]), 2, 0)), imp.dn(base, n), line, imp.defs(rest, line, base))
         case S.MMod{+n, +ms2}:
           Con{Def{line, [imp.dn(base, n)], EDict{line, imp.mems(ms2, line, imp.dn(base, n))}},
             List.append(&2, Def, imp.defs(ms2, line, imp.dn(base, n)), imp.defs(rest, line, base))}
     case Nil{}:
       Nil{}
+
+# a member's mark, its kind; 0 any other body
+def mark.end(+k: U32, r: List<&2, U32>) -> U32:
+  match r:
+    case Nil{}:
+      k
+    case _:
+      0
+
+def mark.z(+z: U32, r: List<&2, U32>) -> U32:
+  match z:
+    case 0:
+      match r:
+        case Con{+k, r2}:
+          mark.end(k, r2)
+        case Nil{}:
+          0
+    case _:
+      0
+
+def mark.name(n: List<&2, U32>) -> U32:
+  match n:
+    case Con{+z, r}:
+      mark.z(z, r)
+    case Nil{}:
+      0
+
+def mark.one(+k: U32, rest: List<&2, List<&2, U32>>) -> U32:
+  match rest:
+    case Nil{}:
+      k
+    case _:
+      0
+
+def mark.n(path: List<&2, List<&2, U32>>) -> U32:
+  match path:
+    case Con{n, rest}:
+      mark.one(mark.name(n), rest)
+    case Nil{}:
+      0
+
+def mark.of(b: Expr) -> U32:
+  match b:
+    case EName{+l, path}:
+      mark.n(path)
+    case EApp{+l, f, x}:
+      match f:
+        case EName{+l2, path}:
+          mark.n(path)
+        case _:
+          0
+    case _:
+      0
+
+def imp.exp.k(+k: U32, +l: U32, +dn: List<&2, U32>, b: Expr) -> Expr:
+  match k:
+    case 1:
+      imp.map(dn, l)
+    case 2:
+      imp.pure(dn, imp.cm_name(dn), l)
+    case 3:
+      imp.cm(dn, l)
+    case 4:
+      imp.not(l)
+    case _:
+      b
+
+def imp.exp.p(p: List<&2, List<&2, U32>>, +l: U32, +b: Expr) -> Def:
+  match p:
+    case Con{+dn, rest}:
+      Def{l, Con{dn, rest}, imp.exp.k(mark.of(b), l, dn, b)}
+    case Nil{}:
+      Def{l, Nil{}, b}
+
+# the members reached written (glam/core.bend's start.ef): each mark's
+# definition built from primitives
+def imp.expand(ds: List<&2, Def>) -> List<&2, Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case Def{+l, p, b}:
+          Con{imp.exp.p(p, l, b), imp.expand(rest)}
 
 def imp.as(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, +alias: List<&2, U32>, name: List<&2, U32>) -> Dc:
   match m:

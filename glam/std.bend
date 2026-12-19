@@ -8,7 +8,8 @@ import ../spike/val.bend as V
 # Rust bootstrap's layout (its compiler_values.rs), `math.floor`,
 # `math.mod`, `list.slice`, `list.len`, `list.head`, `list.tail`, `anno`
 # (spike/val.bend's ops 14 to 19 and 21), `list.map` and `list.pure`, the
-# list monad's handler of effects, functions built from them (std-from-primitives;
+# list monad's handler of effects, and `not`, negation as a staged effect
+# (not-commits), functions built from them (std-from-primitives;
 # glam/parse.bend builds it, over op 20, a list's choice), `'std` holding
 # `math` and `list`. A module is its members: `import 'm as name` defines
 # name as their dict, an import with no alias defines each member's name.
@@ -31,7 +32,7 @@ def list() -> List<&2, Mem>:
     MVal{[116, 97, 105, 108], fun(19, 1)}, MDef{[109, 97, 112]}, MDef{[112, 117, 114, 101]}]
 
 def std() -> List<&2, Mem>:
-  [MMod{[109, 97, 116, 104], math()}, MMod{[108, 105, 115, 116], list()}, MVal{[97, 110, 110, 111], fun(21, 2)}]
+  [MMod{[109, 97, 116, 104], math()}, MMod{[108, 105, 115, 116], list()}, MVal{[97, 110, 110, 111], fun(21, 2)}, MDef{[110, 111, 116]}]
 
 def bytes_is(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
   match a b:

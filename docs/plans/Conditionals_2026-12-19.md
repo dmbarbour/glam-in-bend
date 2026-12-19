@@ -83,7 +83,20 @@ one before it failed.
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
     without forcing them and equal keys should force their members.
-  - `cond-compare.not` — planned — `not` (Syntax.md's staged effect).
+  - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
+    (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
+    op`, the cut the maintainer's (not-commits), Syntax.md's text before
+    it succeeding whatever C did under a handler that backtracks. Built
+    from primitives (glam/parse.bend's imp.not), its effects `eff:`
+    values of the handler's api, so that it needs none of the effects'
+    helpers: written with them, every module importing `'std` was given
+    the helpers, twice the cost of the smallest samples. An import's
+    members built from primitives are now marks until reached
+    (imp.mark, imp.expand), so that an import costs what its program
+    reads of it: fifteen samples 0.8% to 6.4% cheaper, `not` added. A
+    comparison's `not` is an effect run, not its answer reversed: a
+    cheaper form is for `cond-measure`. Samples hello_not.g,
+    not_not_unit.g.
 - `cond-logic` — built 2026-12-19 — with `cond-compare`: `and`, `or` of
   answers joined lazily, of effects sequenced and alternated. An effect
   path took `and` and `or` as its arguments, any word going on
