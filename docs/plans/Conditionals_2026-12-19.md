@@ -102,14 +102,31 @@ one before it failed.
       kernel stops at it, one needing none answering (`{a: f} == {b: g}`
       false, f and g unforced). Sample hello_compare_lazy.g.
     - `cond-compare.lazy.kernel` — planned — a comparison taking its
-      last value an entry of a field of its own, so that the need test
-      knows it from headers as it knows the tag's payload; the demand
-      loop's need (spike/kdemand.blend) running cmp.need on both
-      operands, and the core's need (spike/kstrat.bend's need) finding
-      the same handle.
+      last value an entry of a field of its own (spike/kprim.bend's
+      entry_fld, op 24 needing 1: a new wrapper level, so that the lines
+      the existing mutants patch stay as written), and a class of its own
+      in the need test (nk, need_at: it needs where it meets data), so
+      that the need test knows it from headers as it knows the tag's
+      payload; the demand loop's need (spike/kdemand.blend's nd.go, then
+      `cd spike && blend emit --force kdemand.blend`) reading both
+      entries, the comparison's collected arguments and its last value,
+      and running cmp.need on them, a handle or a call's marker met
+      directly as before (val_lazy); the core's need (spike/kstrat.bend's
+      need, which reads the stopped pair's data node, d.at) finding the
+      same handle by the same test.
     - `cond-compare.lazy.core` — planned — the core's resume writing the
-      forced value into the operand that held the handle, then the need
-      test again; laws for the new class.
+      forced value where the handle stood, then the need test again.
+      Bend admits no mutual recursion, so no deep rebuild of a value:
+      only when cmp.need finds a handle, a search under fuel (a work list
+      of values and their paths, list indices and dict keys) finds its
+      path in the operand that holds it, and the value is put along that
+      path alone, a recursion on the path (a list's member set at an
+      index, a dict's by tput). The same handle met again, in the other
+      operand say, finds its cell forced already, a value the core
+      resumes at once (needed.e's EValue). The resume sites in
+      glam/core.bend (needed.e, frame.need.e, finished.v) given the
+      handle; laws for the new class (CALL_LAWS.bend: the comparison
+      meeting a handle or a marker directly still needs it).
     - `cond-compare.lazy.dicts` — planned — the take and the introduction
       meeting a member not yet computed, through the same stop.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
