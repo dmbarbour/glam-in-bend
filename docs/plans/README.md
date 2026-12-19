@@ -53,6 +53,9 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Active Plans
 
+- [`Conditionals_2026-12-19.md`](Conditionals_2026-12-19.md): `cond-*`
+  steps: comparisons as pass/fail effects, `and`/`or`/`not`, `if` and
+  `match` with guards under a local handler, `try`.
 - [`Effects_2026-12-18.md`](Effects_2026-12-18.md): `effects-*` steps,
   the ladder's effect rung: effect paths, `do` blocks and the bind
   operators parsed and lowered, application's ad hoc cases, `list.pure`.

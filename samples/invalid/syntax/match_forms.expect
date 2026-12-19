@@ -1,0 +1,4 @@
+error|3|a `match` requires `as`
+error|5|a `match` arm requires `=>`
+error|7|this pattern is not supported yet
+error|8|match body contains an empty member between semicolons

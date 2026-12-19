@@ -146,3 +146,14 @@ effects-apply samples/invalid/eval/apply_number.g
 effects-apply.objects samples/hello/hello_object_extend_lambdas.g
 effects-apply.decisions samples/invalid/eval/apply_eff_more.g
 effects-apply.decisions samples/hello/hello_method_object_effect.g
+cond-if samples/hello/hello_if.g
+cond-compare samples/hello/hello_compare_effects.g
+cond-compare samples/invalid/syntax/compare_forms.g
+cond-compare samples/invalid/eval/compare_function.g
+cond-compare samples/invalid/eval/compare_order_kinds.g
+cond-guards samples/hello/hello_if_effects.g
+cond-match samples/hello/hello_match.g
+cond-match samples/invalid/syntax/match_forms.g
+cond-match samples/invalid/eval/match_exhausted.g
+effects-syntax.unit samples/invalid/eval/do_bare_not_unit.g
+cond-match.do samples/hello/hello_do_patterns.g
