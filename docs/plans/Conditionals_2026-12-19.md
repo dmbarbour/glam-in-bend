@@ -328,10 +328,29 @@ one before it failed.
       makes it a union's: they differ only where another member
       introduces under `a`. Samples hello_dict_paths.g,
       dict_path_twice.g, dict_path_through.g.
-  - `cond-pattern.captures` — planned — a computed path reading a
-    capture made before it, `{selector: key, root.[key]: p}`: its
-    entries evaluated once in source order, where a pattern's tests now
-    come before any binding; with `cond-pattern.paths`.
+    - `cond-pattern.paths.patterns` — built 2026-12-19 — a pattern's:
+      a path member, `a.b: p`, `a.[k]: p`, its first key's test and
+      read, the rest of its path nested open dict patterns over p
+      (glam/parse.bend's PDPath, path.sub); the pattern's take, its
+      members' paths dropped from the dict and the dicts they empty
+      pruned (spike/val.bend's op 25 mode 10, tst.take), its rest and,
+      where exact with a path or an optional key, the test that nothing
+      remains, after its members; every rest so taken now, single keys
+      as paths of one. A member not yet computed met by a take an error
+      until the walker. Not yet: a computed path, `(PathExpr): p`; a
+      member taken whole and by a path under it, `{a: x, a.b: y}`, whose
+      written order Syntax.md gives (deeper first), read as two separate
+      reads. Sample hello_match_paths.g. Costs: hello_match_keys.g
+      1.7% dearer (its rests' take, a path's list for each key), six
+      samples 0.5%, the rest alike.
+  - `cond-pattern.captures` — built 2026-12-19 — a computed key or path
+    reading a capture made before it, `{selector: key, root.[key]: p}`:
+    a pattern's bindings are applications in member order, a later one's
+    value in the earlier ones' scope already, so that its reads see
+    them; its tests, outside the bindings, taken under the bindings made
+    so far where a key that is no literal follows them (glam/parse.bend's
+    gen's flag w, gn.tw, gn.cap), and an exact dict's take after its
+    members, so that it reads them too.
 - `cond-try` — built 2026-12-19 — the try variants (docs/Syntax.md, Try
   Variants): `try C then A else B`, `try_match E as`, `try_match when`,
   effects whose choice tree is under one root `.cut` the host's handler

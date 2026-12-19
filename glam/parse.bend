@@ -1393,6 +1393,10 @@ type Pt is Data:
   # an optional key, `k?: p`: p matches `[v]` where the dict holds k, its
   # value v, and `[]` where it does not
   PDOpt{k: List<&2, U32>, p: Pt, rest: Pt}
+  # a key's path, `a.b.c: p` (cond-pattern.paths): its first key, the
+  # rest of it nested open dict patterns over p, and the path's list,
+  # which the pattern's take drops
+  PDPath{k: Expr, sub: Pt, path: Expr, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
   # a dict pattern's rest named, `{k: p, rest}`: the dict without the
@@ -1579,14 +1583,64 @@ def pat.op2(+cat: Bool, +as: Bool, a: Pt, b: Pt) -> Pt:
     case False{} False{}:
       PBad{}
 
-# a member's key: a name's atom, or computed, `[k]:`; a path not yet
-# (cond-pattern.paths)
+def pat.some(+ok: Bool, xs: List<&2, Expr>) -> Maybe<&2, List<&2, Expr>>:
+  match ok:
+    case True{}:
+      Some{xs}
+    case False{}:
+      None{}
+
+# a path's keys, written out: a list's literal or its builder's
+# application; a path computed, `(PathExpr): p`, none (not yet)
+def path.args(e: Expr, acc: List<&2, Expr>) -> Maybe<&2, List<&2, Expr>>:
+  match e:
+    case EApp{+l, f, x}:
+      path.args(f, Con{x, acc})
+    case EBuiltin{+op, +need}:
+      pat.some(U32.is_eq(op, 13), acc)
+    case _:
+      None{}
+
+def path.keys(e: Expr) -> Maybe<&2, List<&2, Expr>>:
+  match e:
+    case EList{xs}:
+      Some{xs}
+    case _:
+      path.args(e, Nil{})
+
+def pd.mem(k: Expr, x: Pt, rest: Pt) -> Pt:
+  match k:
+    case EAtom{n}:
+      PDMem{n, x, rest}
+    case _:
+      PDMemC{k, x, rest}
+
+# a path's keys past its first, nested open dict patterns over v
+def path.sub(ks: List<&2, Expr>, v: Pt) -> Pt:
+  match ks:
+    case Nil{}:
+      v
+    case Con{k, more}:
+      PDict{pd.mem(k, path.sub(more, v), PDRest{PDEnd{}})}
+
+def path.pat(m: Maybe<&2, List<&2, Expr>>, p: Expr, v: Pt, rest: Pt) -> Pt:
+  match m:
+    case Some{ks}:
+      match ks:
+        case Con{k, more}:
+          PDPath{k, path.sub(more, v), p, rest}
+        case Nil{}:
+          PBad{}
+    case None{}:
+      PBad{}
+
+# a member's key: a name's atom, computed, `[k]:`, or a path
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
   match k:
     case EAtom{n}:
       PDMem{n, v, rest}
-    case ESection{+l, p}:
-      PBad{}
+    case ESection{+l, +p}:
+      path.pat(path.keys(p), p, v, rest)
     case _:
       PDMemC{k, v, rest}
 
@@ -1652,15 +1706,18 @@ def pat.op3(+opt: Bool, k: Maybe<&2, List<&2, U32>>, +cat: Bool, +vw: Bool, a: P
     case False{}:
       pat.op2(cat, vw, a, b)
 
-# a dict pattern's keys, as expressions
+# a dict pattern's members' paths, as lists' expressions, which its take
+# drops (op 25's mode 10)
 def pd.keys(p: Pt) -> List<&2, Expr>:
   match p:
     case PDMem{k, x, rest}:
-      Con{EAtom{k}, pd.keys(rest)}
+      Con{EList{[EAtom{k}]}, pd.keys(rest)}
     case PDMemC{kx, x, rest}:
-      Con{kx, pd.keys(rest)}
+      Con{EApp{0, EBuiltin{13, 1}, kx}, pd.keys(rest)}
     case PDOpt{k, x, rest}:
-      Con{EAtom{k}, pd.keys(rest)}
+      Con{EList{[EAtom{k}]}, pd.keys(rest)}
+    case PDPath{k, x, pa, rest}:
+      Con{pa, pd.keys(rest)}
     case PDRest{rest}:
       pd.keys(rest)
     case PDRestN{n, ks, rest}:
@@ -1670,13 +1727,14 @@ def pd.keys(p: Pt) -> List<&2, Expr>:
     case _:
       Nil{}
 
-# the dict e without each of the keys (op 25's mode 5)
+# the dict e without each of the paths, the dicts they empty pruned (op
+# 25's mode 10, a take)
 def pd.without(ks: List<&2, Expr>, +l: U32, e: Expr) -> Expr:
   match ks:
     case Nil{}:
       e
     case Con{k, rest}:
-      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{5}}}, k}, e})
+      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{10}}}, k}, e})
 
 # a named rest given the pattern's keys, which its projection drops
 def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
@@ -1687,6 +1745,8 @@ def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
       PDMemC{kx, x, pd.fill(rest, ks)}
     case PDOpt{k, x, rest}:
       PDOpt{k, x, pd.fill(rest, ks)}
+    case PDPath{k, x, pa, rest}:
+      PDPath{k, x, pa, pd.fill(rest, ks)}
     case PDRest{rest}:
       PDRest{pd.fill(rest, ks)}
     case PDRestN{n, k0, rest}:
@@ -1766,6 +1826,8 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x) && pt.ok(rest)
     case PDOpt{k, x, rest}:
       pt.ok(x) && pt.ok(rest)
+    case PDPath{k, x, pa, rest}:
+      pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
       pt.ok(rest)
     case PDRestN{n, ks, rest}:
@@ -1805,6 +1867,8 @@ def pt.view(p: Pt) -> Bool:
       pt.view(x) || pt.view(rest)
     case PDOpt{k, x, rest}:
       pt.view(x) || pt.view(rest)
+    case PDPath{k, x, pa, rest}:
+      pt.view(x) || pt.view(rest)
     case PDRest{rest}:
       pt.view(rest)
     case PDRestN{n, ks, rest}:
@@ -1826,16 +1890,20 @@ def pd.count(p: Pt) -> Maybe<&2, U32>:
       pd.inc(pd.count(rest))
     case PDOpt{k, x, rest}:
       pd.count(rest)
+    case PDPath{k, x, pa, rest}:
+      pd.count(rest)
     case PDEnd{}:
       Some{0}
     case _:
       None{}
 
-# whether a dict pattern has an optional key: exact, its size then
-# unknown, it holds nothing past its keys
+# whether a dict pattern has an optional key or a path: exact, its size
+# then unknown, nothing remains after its take
 def pd.opt(p: Pt) -> Bool:
   match p:
     case PDOpt{k, x, rest}:
+      True{}
+    case PDPath{k, x, pa, rest}:
       True{}
     case PDMem{k, x, rest}:
       pd.opt(rest)
@@ -1866,17 +1934,99 @@ def shape(+l: U32, +mode: U32, a: Expr, e: Expr) -> Expr:
 def num.e(+n: U32) -> Expr:
   ENum{N.NSmall{n}}
 
-def gn.dict.k(m: Maybe<&2, U32>, +opt: Bool, ks: List<&2, Expr>, +l: U32, +e: Expr, a: Gn) -> Gn:
+def arm.binds(bs: List<&2, Bd>, body: Expr) -> Expr:
+  match bs:
+    case Nil{}:
+      body
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, n, v}:
+          arm.binds(rest, EApp{l, ELam{l, n, body}, v})
+
+# a test reading the captures made before it (cond-pattern.captures):
+# under their bindings, so that a key `[key]` after `selector: key` reads
+# the capture; none made, the test as it is
+def gn.test.b(a: Gn, t: Expr) -> Gn:
+  match a:
+    case Gn{ts, +bs}:
+      Gn{Con{arm.binds(bs, t), ts}, bs}
+
+def gn.bs(a: Gn) -> List<&2, Bd>:
+  match a:
+    case Gn{ts, bs}:
+      bs
+
+# a test, under the captures made before it where w (a key read after
+# them may read one)
+def gn.tw(+w: Bool, a: Gn, t: Expr) -> Gn:
+  match w:
+    case True{}:
+      gn.test.b(a, t)
+    case False{}:
+      gn.test(a, t)
+
+# whether a key may read a capture: one made before it, and the key no
+# literal
+def gn.lit(k: Expr) -> Bool:
+  match k:
+    case EAtom{n}:
+      True{}
+    case ENum{n}:
+      True{}
+    case EText{t}:
+      True{}
+    case EConst{v}:
+      True{}
+    case _:
+      False{}
+
+def gn.cap(a: Gn, +k: Expr) -> Bool:
+  Bool.not(List.is_empty(&2, Bd, gn.bs(a))) && Bool.not(gn.lit(k))
+
+# whether a dict pattern's take holds a computed key: its members' paths
+# not all of names
+def pd.comp.p(pa: Expr) -> Bool:
+  match pa:
+    case EList{xs}:
+      False{}
+    case _:
+      True{}
+
+def pd.comp(p: Pt) -> Bool:
+  match p:
+    case PDMemC{kx, x, rest}:
+      True{}
+    case PDPath{k, x, pa, rest}:
+      pd.comp.p(pa) || pd.comp(rest)
+    case PDMem{k, x, rest}:
+      pd.comp(rest)
+    case PDOpt{k, x, rest}:
+      pd.comp(rest)
+    case _:
+      False{}
+
+# a dict pattern's size, after its members, so that its take reads their
+# captures: its count where exact, else nothing left after its take (an
+# optional key or a path), none where open
+def gn.dict.post(m: Maybe<&2, U32>, +opt: Bool, +w: Bool, ks: List<&2, Expr>, +l: U32, +e: Expr, a: Gn) -> Gn:
   match m opt:
     case Some{+n} False{}:
-      gn.test(gn.test(a, shape(l, 0, num.e(3), e)), shape(l, 2, num.e(n), e))
+      gn.test(a, shape(l, 2, num.e(n), e))
     case Some{+n} True{}:
-      gn.test(gn.test(a, shape(l, 0, num.e(3), e)), shape(l, 2, num.e(0), pd.without(ks, l, e)))
+      gn.tw(w, a, shape(l, 2, num.e(0), pd.without(ks, l, e)))
     case None{} _:
-      gn.test(a, shape(l, 0, num.e(3), e))
+      a
 
 def pt.count(+p: Pt) -> Maybe<&2, U32>:
   pd.count(p)
+
+# a member's read: a name's field, a computed key's index
+def pd.proj(+l: U32, k: Expr, e: Expr) -> Expr:
+  match k:
+    case EAtom{n}:
+      EApp{l, EField{l, n}, e}
+    case _:
+      EIndex{l, e, k}
 
 # a list's slice, and its length less k: a suffix pattern's projections
 def slice.e(+l: U32, a: Expr, b: Expr, e: Expr) -> Expr:
@@ -1888,36 +2038,38 @@ def len.e(+l: U32, e: Expr) -> Expr:
 def len.less(+l: U32, e: Expr, +k: U32) -> Expr:
   EOp2{l, [45], len.e(l, e), num.e(k)}
 
-def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
+def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
   match p:
     case PName{n}:
       gn.bind(a, Bd{l, n, e})
     case PLit{+k, v}:
-      gn.test(gn.test(a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
+      gn.tw(w, gn.tw(w, a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
     case PUnit{}:
-      gn.test(a, shape(l, 0, num.e(0), e))
+      gn.tw(w, a, shape(l, 0, num.e(0), e))
     case PNil{}:
-      gn.test(gn.test(a, shape(l, 0, num.e(2), e)), cond.cmp(30, l, EApp{l, EBuiltin{17, 1}, e}, num.e(0)))
+      gn.tw(w, gn.tw(w, a, shape(l, 0, num.e(2), e)), cond.cmp(30, l, EApp{l, EBuiltin{17, 1}, e}, num.e(0)))
     case PCons{x, rest}:
-      gen(rest, EApp{l, EBuiltin{19, 1}, e}, l, gen(x, EApp{l, EBuiltin{18, 1}, e}, l, gn.test(a, shape(l, 3, num.e(1), e))))
+      gen(rest, EApp{l, EBuiltin{19, 1}, e}, l, gen(x, EApp{l, EBuiltin{18, 1}, e}, l, gn.tw(w, a, shape(l, 3, num.e(1), e)), w), w)
     case PSuf{m, x, +k}:
-      gen(x, slice.e(l, len.less(l, e, k), len.e(l, e), e), l, gen(m, slice.e(l, num.e(0), len.less(l, e, k), e), l, gn.test(gn.test(a, shape(l, 0, num.e(2), e)), shape(l, 3, num.e(k), e))))
+      gen(x, slice.e(l, len.less(l, e, k), len.e(l, e), e), l, gen(m, slice.e(l, num.e(0), len.less(l, e, k), e), l, gn.tw(w, gn.tw(w, a, shape(l, 0, num.e(2), e)), shape(l, 3, num.e(k), e)), w), w)
     case PDict{+ms}:
-      gen(ms, e, l, gn.dict.k(pt.count(ms), pd.opt(ms), pd.keys(ms), l, e, a))
+      gn.dict.post(pt.count(ms), pd.opt(ms), w || pd.comp(ms), pd.keys(ms), l, e, gen(ms, e, l, gn.tw(w, a, shape(l, 0, num.e(3), e)), w))
     case PDMem{+k, x, rest}:
-      gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
+      gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.tw(w, a, shape(l, 1, EAtom{k}, e)), w), w)
     case PDMemC{+kx, x, rest}:
-      gen(rest, e, l, gen(x, EIndex{l, e, kx}, l, gn.test(a, shape(l, 1, kx, e))))
+      gen(rest, e, l, gen(x, EIndex{l, e, kx}, l, gn.tw(w || gn.cap(a, kx), a, shape(l, 1, kx, e)), w || gn.cap(a, kx)), w)
     case PDOpt{+k, x, rest}:
-      gen(rest, e, l, gen(x, shape(l, 6, EAtom{k}, e), l, a))
+      gen(rest, e, l, gen(x, shape(l, 6, EAtom{k}, e), l, a, w), w)
+    case PDPath{+k, x, +pa, rest}:
+      gen(rest, e, l, gen(x, pd.proj(l, k, e), l, gn.tw(w || gn.cap(a, k), a, shape(l, 1, k, e)), w || gn.cap(a, k) || pd.comp.p(pa)), w)
     case PDRest{rest}:
-      gen(rest, e, l, a)
+      gen(rest, e, l, a, w)
     case PDRestN{n, ks, rest}:
-      gen(rest, e, l, gn.bind(a, Bd{l, n, pd.without(ks, l, e)}))
+      gen(rest, e, l, gn.bind(a, Bd{l, n, pd.without(ks, l, e)}), w)
     case PDRestP{p, ks, rest}:
-      gen(rest, e, l, gen(p, pd.without(ks, l, e), l, a))
+      gen(rest, e, l, gen(p, pd.without(ks, l, e), l, a, w), w)
     case PBoth{x, y}:
-      gen(y, e, l, gen(x, e, l, a))
+      gen(y, e, l, gen(x, e, l, a, w), w)
     case _:
       a
 
@@ -1939,15 +2091,6 @@ def and.fold(+l: U32, ts: List<&2, Expr>) -> Maybe<&2, Expr>:
 # `$` and a letter, then a line, a depth and a place, apart
 def nm.mk(+c: U32, +l: U32, +d: U32, +i: U32) -> List<&2, U32>:
   Con{36, Con{c, List.append(&2, U32, digits.go(12n, l, True{}, Nil{}), Con{95, List.append(&2, U32, digits.go(12n, d, True{}, Nil{}), Con{95, digits.go(12n, i, True{}, Nil{})})})}}
-
-def arm.binds(bs: List<&2, Bd>, body: Expr) -> Expr:
-  match bs:
-    case Nil{}:
-      body
-    case Con{b, rest}:
-      match b:
-        case Bd{+l, n, v}:
-          arm.binds(rest, EApp{l, ELam{l, n, body}, v})
 
 def choose(+l: U32, t: Expr, +u: List<&2, U32>, no: Expr, yes: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EApp{l, EBuiltin{20, 3}, t}, ELam{l, u, no}}, ELam{l, u, yes}}, num.e(0)}
@@ -2119,7 +2262,7 @@ def gd.pure(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, +j: U32, s: Expr, +no: 
         case GiAns{t}:
           choose(l, t, nm2(118, l, d, a, j), no, gd.pure(rest, l, d, a, (j + 1 : U32), s, no))
         case GiEq{+l2, p, e}:
-          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), no, gd.pure(rest, l, d, a, (j + 1 : U32), s, no))}, e}
+          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(118, l, d, a, j), no, gd.pure(rest, l, d, a, (j + 1 : U32), s, no))}, e}
         case _:
           gd.pure(rest, l, d, a, (j + 1 : U32), s, no)
 
@@ -2138,9 +2281,9 @@ def gd.eff(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, +j: U32, s: Expr) -> Exp
         case GiEff{e}:
           EApp{l, EApp{l, EName{l, [cond_unit_name()]}, e}, gd.eff(rest, l, d, a, (j + 1 : U32), s)}
         case GiEq{+l2, p, e}:
-          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}, e}
+          EApp{l2, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}, e}
         case GiFrom{+l2, p, e}:
-          EApp{l2, EApp{l2, EName{l2, [eff.bind_name()]}, e}, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}}
+          EApp{l2, EApp{l2, EName{l2, [eff.bind_name()]}, e}, ELam{l2, nm2(113, l, d, a, j), gd.pat(gen(p, EName{l2, [nm2(113, l, d, a, j)]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(118, l, d, a, j), gd.fail(l2), gd.eff(rest, l, d, a, (j + 1 : U32), s))}}
         case _:
           gd.eff(rest, l, d, a, (j + 1 : U32), s)
 
@@ -2221,6 +2364,8 @@ def px.count(p: Pt) -> U32:
       (px.count(x) + px.count(rest) : U32)
     case PDOpt{k, x, rest}:
       (px.count(x) + px.count(rest) : U32)
+    case PDPath{k, x, pa, rest}:
+      (px.count(x) + px.count(rest) : U32)
     case PDRest{rest}:
       px.count(rest)
     case PDRestN{n, ks, rest}:
@@ -2253,6 +2398,8 @@ def px.p(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> Pt:
       PDMemC{kx, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDOpt{k, +x, rest}:
       PDOpt{k, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
+    case PDPath{k, +x, pa, rest}:
+      PDPath{k, px.p(x, l, d, a, j), pa, px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDRest{rest}:
       PDRest{px.p(rest, l, d, a, j)}
     case PDRestN{n, ks, rest}:
@@ -2284,6 +2431,8 @@ def px.v(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, Gi>:
     case PDMemC{kx, +x, rest}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDOpt{k, +x, rest}:
+      List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
+    case PDPath{k, +x, pa, rest}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDRest{rest}:
       px.v(rest, l, d, a, j)
@@ -2333,7 +2482,7 @@ def tm.res(+nest: Bool, +l: U32, r: Expr) -> Expr:
 def tm.arm(a: Am, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
   match a:
     case Am{+l2, +p, g, r, +nest}:
-      gd.pat(gen(px.p(p, l2, d, (i + 1 : U32), 0), EName{l2, [s]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(117, l, d, (i + 1 : U32), 0), gd.fail(l2), gd.eff(List.append(&2, Gi, px.v(p, l2, d, (i + 1 : U32), 0), gd.items(g)), l, d, (i + 1 : U32), 0, tm.res(nest, l2, r)))
+      gd.pat(gen(px.p(p, l2, d, (i + 1 : U32), 0), EName{l2, [s]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(117, l, d, (i + 1 : U32), 0), gd.fail(l2), gd.eff(List.append(&2, Gi, px.v(p, l2, d, (i + 1 : U32), 0), gd.items(g)), l, d, (i + 1 : U32), 0, tm.res(nest, l2, r)))
 
 # the arms in order, each the next's alternative
 def tm.alts(as: List<&2, Am>, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
@@ -2401,7 +2550,7 @@ def arm.r(+nest: Bool, +l: U32, r: Expr, next: Expr) -> Expr:
 def arm(a: Am, +s: List<&2, U32>, +d: U32, +i: U32, +k: List<&2, U32>) -> Expr:
   match a:
     case Am{+l, +p, g, r, +nest}:
-      arm.gn(gen(px.p(p, l, d, (i + 1 : U32), 0), EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, arm.vg(px.v(p, l, d, (i + 1 : U32), 0), g), arm.r(nest, l, r, EName{l, [k]}), EName{l, [k]})
+      arm.gn(gen(px.p(p, l, d, (i + 1 : U32), 0), EName{l, [s]}, l, Gn{Nil{}, Nil{}}, False{}), l, d, i, arm.vg(px.v(p, l, d, (i + 1 : U32), 0), g), arm.r(nest, l, r, EName{l, [k]}), EName{l, [k]})
 
 # "match exhausted on line N", N the line where the `match` begins
 # (docs/Syntax.md, Exhaustion)
@@ -2459,7 +2608,7 @@ def do.fail(+l: U32) -> Expr:
   eff.of(l, EName{l, [[102, 97, 105, 108]]})
 
 def do.pt(+l: U32, +d: U32, +i: U32, p: Pt, e: Expr) -> Expr:
-  ELam{l, nm.mk(116, l, d, i), arm.gn(gen(p, EName{l, [nm.mk(116, l, d, i)]}, l, Gn{Nil{}, Nil{}}), l, d, i, None{}, e, do.fail(l))}
+  ELam{l, nm.mk(116, l, d, i), arm.gn(gen(p, EName{l, [nm.mk(116, l, d, i)]}, l, Gn{Nil{}, Nil{}}, False{}), l, d, i, None{}, e, do.fail(l))}
 
 def do.one(s: Sm, e: Expr) -> Expr:
   match s:

@@ -279,6 +279,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_residual.g",
     "samples/hello/hello_match_lists.g",
     "samples/hello/hello_match_views.g",
+    "samples/hello/hello_match_paths.g",
 }
 
 

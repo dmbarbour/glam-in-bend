@@ -183,3 +183,4 @@ cond-pattern.views samples/invalid/syntax/local_guard_stray.g
 cond-pattern.paths samples/hello/hello_dict_paths.g
 cond-pattern.paths samples/invalid/eval/dict_path_twice.g
 cond-pattern.paths samples/invalid/eval/dict_path_through.g
+cond-pattern.paths samples/hello/hello_match_paths.g
