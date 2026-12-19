@@ -1,1 +1,1 @@
-error|4|`k?:p`, an optional key, stands in a dict pattern alone
+error|5|an optional member, `k?:[v]`, is not supported yet outside a dict pattern

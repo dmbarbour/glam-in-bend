@@ -1463,7 +1463,8 @@ def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
 
 # an operator the parser leaves for a guard (glam/parse.bend's gd.is), an
 # `and` of clauses that bind or `_`, met outside one (1); a pattern's
-# `as` (2) or an optional key, `k?:p` (3), met outside a pattern
+# `as` (2) met outside a pattern; an optional member, `k?:p` (3), which a
+# dict literal takes too (docs/Syntax.md, Dicts), not yet
 def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match bad:
     case 1:
@@ -1471,7 +1472,7 @@ def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
     case 2:
       DErr{G.Diag{line, "`as` views a value in a pattern alone: `match E as P as Q => R`"}}
     case 3:
-      DErr{G.Diag{line, "`k?:p`, an optional key, stands in a dict pattern alone"}}
+      DErr{G.Diag{line, "an optional member, `k?:[v]`, is not supported yet outside a dict pattern"}}
     case 4:
       DErr{G.Diag{line, "`(P when G)`, a local guard, stands in a pattern alone"}}
     case _:

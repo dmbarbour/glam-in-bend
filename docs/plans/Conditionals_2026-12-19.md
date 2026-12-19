@@ -208,7 +208,10 @@ one before it failed.
     past its keys (its size unknown), a dict pattern's rest its keys
     dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
     pd.keys as expressions). `?:` an operator of its own (42), the
-    tightest, which the desugarer refuses outside a pattern. Samples
+    tightest; outside a pattern refused as not supported yet, where a
+    dict literal takes it too, `{opt?:[x], none?:[]}` `{opt:x}`
+    (docs/Syntax.md, Dicts; a first version's message said it stood in
+    a pattern alone). Samples
     hello_match_keys.g, optional_stray.g; costs alike, the kernel's
     workloads alike in the four builds (store run 473, against 472).
     A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
@@ -288,9 +291,16 @@ one before it failed.
     Not yet: views in a `do`
     statement's or a guard's pattern (refused), `(p as Nat n)`.
   - `cond-pattern.paths` — planned — a key's path, `{foo.bar: p, _}`,
-    `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`.
-  - `cond-pattern.captures` — planned — a computed key reading a
-    capture made before it, `{selector: key, [key]: p}`.
+    `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
+    dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
+    `{a:{b:1, c:2}}`, an optional member `k?:[v]`), which is not built
+    either: a pattern's entries takes in written order, deeper paths
+    first, the dicts a take empties pruned, so that an exact pattern
+    leaves nothing (Syntax.md's Effects, Pattern-bearing statements).
+  - `cond-pattern.captures` — planned — a computed path reading a
+    capture made before it, `{selector: key, root.[key]: p}`: its
+    entries evaluated once in source order, where a pattern's tests now
+    come before any binding; with `cond-pattern.paths`.
 - `cond-try` — built 2026-12-19 — the try variants (docs/Syntax.md, Try
   Variants): `try C then A else B`, `try_match E as`, `try_match when`,
   effects whose choice tree is under one root `.cut` the host's handler
