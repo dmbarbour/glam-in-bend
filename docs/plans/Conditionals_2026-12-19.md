@@ -269,9 +269,24 @@ one before it failed.
     (glam/parse.bend's PSuf); a text in a list's pattern the chain of its
     characters, `"say-" ++ w`, `name ++ ".g"`; two rests, `xs ++ ys`,
     refused. Sample hello_match_lists.g.
-  - `cond-pattern.views` — planned — view patterns `(View -> P)`,
-    `(P <- View)`, predicate patterns `(Pred P)` and local guards
-    `(P when G)`: effect clauses an arm's pattern adds to its guard.
+  - `cond-pattern.views` — built 2026-12-19 — view patterns `View -> P`
+    and `P <- View`, predicate patterns `Pred P` (an application whose
+    head is no list's, its last argument the pattern) and local guards
+    `(P when G)`, in a match's arms and the try variants', parenthesized
+    within a pattern or filling an arm's head. Parsed in an arm's
+    pattern (glam/parse.bend's pt.scan: past its operators, brackets and
+    tags, an arm's pattern frame) as the guards' binding marks are, a
+    local guard `when` in parentheses (FPatWhen, op 44, refused outside
+    a pattern). Before an arm is built each view or predicate is a fresh
+    name, `$w` and its count among them (px.p, px.count: no pair
+    returned), its effect a clause the arm's guard runs first (px.v): a
+    view `f s -> P`, a predicate `Pred s`, its result unit, then `P = s`,
+    so that the predicate runs first; a local guard its clause after its
+    pattern's. An arm with one runs under the local handler. Samples
+    hello_match_views.g, view_forms.g, local_guard_stray.g;
+    match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
+    Not yet: views in a `do`
+    statement's or a guard's pattern (refused), `(p as Nat n)`.
   - `cond-pattern.paths` — planned — a key's path, `{foo.bar: p, _}`,
     `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`.
   - `cond-pattern.captures` — planned — a computed key reading a

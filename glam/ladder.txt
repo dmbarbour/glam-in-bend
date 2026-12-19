@@ -178,3 +178,6 @@ cond-match.keys samples/invalid/syntax/optional_stray.g
 cond-match.open samples/hello/hello_underscore_names.g
 cond-match.keys samples/hello/hello_match_residual.g
 cond-pattern.lists samples/hello/hello_match_lists.g
+cond-pattern.views samples/hello/hello_match_views.g
+cond-pattern.views samples/invalid/syntax/view_forms.g
+cond-pattern.views samples/invalid/syntax/local_guard_stray.g
