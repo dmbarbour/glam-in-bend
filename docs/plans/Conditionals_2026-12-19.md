@@ -226,9 +226,10 @@ one before it failed.
     `_name` binds `name` (the maintainer's, underscore-name-binds-name;
     a first build took it for a wildcard binding none): in a pattern, a
     `do` statement, a `let`'s binding and a lambda's or a definition's
-    parameter (glam/parse.bend's un.ok, un.name); a definition's own
-    name, in a module, an object or an override, waits for the
-    maintainer's word on `_name` there. `P as
+    parameter (glam/parse.bend's un.ok, un.name). In an object or a
+    module override `_name` defines nothing but names the prior
+    definition of `name` (the maintainer's, in the same record): not
+    built, the objects' and overrides' work's. `P as
     Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
     code of its own, 43, which the desugarer refuses: a stray `as` in a
     bare statement, `f 1 as y`, was read as `f 1 y`. Samples
