@@ -208,7 +208,9 @@ one before it failed.
     dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
     pd.keys as expressions). `?:` an operator of its own (42), the
     tightest, which the desugarer refuses outside a pattern. Samples
-    hello_match_keys.g, optional_stray.g. Not yet: a key's path,
+    hello_match_keys.g, optional_stray.g; costs alike, the kernel's
+    workloads alike in the four builds (store run 473, against 472).
+    Not yet: a key's path,
     `{foo.bar:p}`, `{(Expr):p}`, puns `{:x}`, a residual dict's pattern
     `{x:p, {y:q}}`.
   - `cond-match.open` — built 2026-12-19 — `match*` (docs/Syntax.md,
