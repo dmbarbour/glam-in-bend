@@ -234,6 +234,8 @@ def bname(+op: U32) -> String:
       "a path's read"
     case 24:
       "a comparison"
+    case 25:
+      "a pattern's test"
     case 8:
       "a call"
     case _:
@@ -1831,13 +1833,117 @@ def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
     case None{}:
       err("a comparison's mode is no count")
 
-def std.three.k(+sl: Bool, +cm: Bool, a: Val, c: Val, d: Val) -> Val:
-  match sl cm:
-    case True{} _:
+# Op 25, a pattern's test (the Conditionals plan's cond-match): its mode
+# and two values, answered as a comparison is, `[()]` or `[]`, so that a
+# match chooses on its arms' tests lazily, each projection read only
+# where the tests before it held. Mode 0: whether b is of kind a (0 unit,
+# 1 a number, 2 a list, 3 a dict, 4 any other); 1: whether the dict b
+# holds the key a, `[]` where b is no dict; 2: whether the dict b holds
+# a entries; 3: whether the list b holds a members at least; 4: no test,
+# the error whose diagnostic is the text a, a match none of whose arms
+# took its subject. An error b is answered as itself.
+def kind(v: Val) -> U32:
+  match v:
+    case VUnit{}:
+      0
+    case VNum{+n}:
+      1
+    case VRat{r}:
+      1
+    case VList{xs}:
+      2
+    case VDict{es}:
+      3
+    case VTag{+h, k, x}:
+      3
+    case _:
+      4
+
+def dfind.some(m: Maybe<&2, Val>) -> Bool:
+  match m:
+    case Some{v}:
+      True{}
+    case None{}:
+      False{}
+
+def tst.has.m(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
+  match m:
+    case Some{es}:
+      cmp.ans(dfind.some(dfind.m(es, k)))
+    case None{}:
+      cmp.ans(False{})
+
+def tst.size.m(m: Maybe<&2, HM.HMap<Val, Val>>, +n: U32) -> Val:
+  match m:
+    case Some{es}:
+      cmp.ans(U32.is_eq(U32.from_nat(List.length(&2, Ent, dents(es, Nil{}))), n))
+    case None{}:
+      cmp.ans(False{})
+
+def tst.least(+n: U32, b: Val) -> Val:
+  match b:
+    case VList{xs}:
+      cmp.ans(U32.is_ge(U32.from_nat(List.length(&2, Val, xs)), n))
+    case _:
+      cmp.ans(False{})
+
+def tst.fault(a: Val) -> Val:
+  match a:
+    case VList{xs}:
+      VErr{VList{xs}}
+    case _:
+      err("a pattern's fault without its text")
+
+def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
+  match mode:
+    case 1:
+      tst.has.m(udict(b), a)
+    case 4:
+      tst.fault(a)
+    case _:
+      err("a pattern's test met arguments it has no case for")
+
+def tst.n(+mode: U32, +n: U32, a: Val, b: Val) -> Val:
+  match mode:
+    case 0:
+      cmp.ans(U32.is_eq(kind(b), n))
+    case 2:
+      tst.size.m(udict(b), n)
+    case 3:
+      tst.least(n, b)
+    case _:
+      tst.k(mode, a, b)
+
+def tst.count(m: Maybe<&2, U32>, +mode: U32, a: Val, b: Val) -> Val:
+  match m:
+    case Some{+n}:
+      tst.n(mode, n, a, b)
+    case None{}:
+      tst.k(mode, a, b)
+
+def tst.e(b: Val, +mode: U32, +a: Val) -> Val:
+  match b:
+    case VErr{e}:
+      VErr{e}
+    case _:
+      tst.count(count(a), mode, a, b)
+
+def tst.mode(m: Maybe<&2, U32>, +a: Val, b: Val) -> Val:
+  match m:
+    case Some{+mode}:
+      tst.e(b, mode, a)
+    case None{}:
+      err("a pattern's test's mode is no count")
+
+def std.three.k(+sl: Bool, +cm: Bool, +ts: Bool, a: Val, c: Val, d: Val) -> Val:
+  match sl cm ts:
+    case True{} _ _:
       std.slice.m(count(a), count(c), d)
-    case False{} True{}:
+    case False{} True{} _:
       member(cmp.mode(count(a), c, d))
-    case False{} False{}:
+    case False{} False{} True{}:
+      member(tst.mode(count(a), c, d))
+    case False{} False{} False{}:
       std.ifnil(a, c, d)
 
 def std.three(+op: U32, args: List<&2, Val>) -> Val:
@@ -1847,7 +1953,7 @@ def std.three(+op: U32, args: List<&2, Val>) -> Val:
         case Con{c, u}:
           match u:
             case Con{d, w}:
-              std.three.k(U32.is_eq(op, 16), U32.is_eq(op, 24), a, c, d)
+              std.three.k(U32.is_eq(op, 16), U32.is_eq(op, 24), U32.is_eq(op, 25), a, c, d)
             case Nil{}:
               nocase(op)
         case Nil{}:
@@ -1865,7 +1971,7 @@ def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), Bool.or(U32.is_eq(op, 20), U32.is_eq(op, 24))), op, args)
+  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), Bool.or(U32.is_eq(op, 20), Bool.or(U32.is_eq(op, 24), U32.is_eq(op, 25)))), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -1882,7 +1988,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 24))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 25))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

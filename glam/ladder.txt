@@ -152,3 +152,6 @@ cond-compare samples/invalid/syntax/compare_forms.g
 cond-compare samples/invalid/eval/compare_function.g
 cond-compare samples/invalid/eval/compare_order_kinds.g
 cond-guards samples/hello/hello_if_effects.g
+cond-match samples/hello/hello_match.g
+cond-match samples/invalid/syntax/match_forms.g
+cond-match samples/invalid/eval/match_exhausted.g

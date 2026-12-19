@@ -464,6 +464,14 @@ type Fr is Data:
   FIf{+line: U32, +d: U32}
   FIfThen{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
+  # `match`, awaiting its subject, then `as`; its arms so far, the latest
+  # first; an arm's pattern, its guard after `when`, its result after
+  # `=>` (the Conditionals plan's cond-match)
+  FMatch{+line: U32, +d: U32}
+  FArms{+line: U32, +d: U32, +brace: Bool, subj: Expr, arms: List<&2, Am>}
+  FArmPat{+line: U32}
+  FArmGuard{+line: U32, pat: Pt}
+  FArmRes{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
   # a tag awaiting its payload: joint, the next operand alone, done as an
   # application is; spaced, the rest of its item, a tail
   FTagJ{+line: U32, key: Expr}
@@ -500,6 +508,8 @@ type Pm is Data:
   MDoOpen{st: List<&2, Fr>, +line: U32}
   MDoBrace{st: List<&2, Fr>, +line: U32}
   MDoSemi{st: List<&2, Fr>, +line: U32}
+  # after a `match`'s `as`: its arms' open, virtual or `{`
+  MArmsOpen{st: List<&2, Fr>, +line: U32}
   # after `key:` at a column: the payload, joint or spaced, or the
   # section's close
   MTag{st: List<&2, Fr>, +line: U32, +col: U32, key: Expr}
@@ -965,6 +975,10 @@ def word_kind(s: List<&2, U32>) -> U32:
 def if.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FIf{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
 
+# `match` where an operand is wanted: its subject next
+def match.open(+st: List<&2, Fr>, +line: U32) -> Pm:
+  MWant{Con{FMatch{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
+
 # a name where an operand is wanted: `let` opens a group; `in` and
 # `where` belong after one
 def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
@@ -979,6 +993,12 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
       MDoOpen{st, line}
     case 8:
       if.open(st, line)
+    case 13:
+      match.open(st, line)
+    case 14:
+      fail(line, "expected an expression, found as")
+    case 15:
+      fail(line, "expected an expression, found when")
     case 9:
       fail(line, "expected an expression, found then")
     case 10:
@@ -1023,246 +1043,6 @@ def word(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
 
 # Closers and commas where an operand is wanted
 # ---------------------------------------------
-
-def mismatch(+line: U32, want: String, +b: U32) -> Pm:
-  fail(line, "mismatched closing delimiter: expected `" ++ want ++ "`, found `" ++ str([b]) ++ "`")
-
-# `]` or `)` facing an open `[`: an empty list, a trailing comma's end, or
-# an empty member after a lone leading comma
-def want.close.list(+sq: Bool, +sep: U32, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
-  match sq sep:
-    case False{} _:
-      mismatch(line, "]", b)
-    case True{} 1:
-      fail(line, "a list holds an empty member between separators")
-    case True{} _:
-      MHave{rest, list.close(line, List.reverse(&2, Expr, xs))}
-
-# `)` closing a tuple, its members reversed: `tuple:[...]`, the tag of
-# the list of them (docs/Syntax.md, Tuples)
-def want.close.tup(+round: Bool, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
-  match round:
-    case True{}:
-      MHave{rest, ETag{line, EAtom{[116, 117, 112, 108, 101]}, list.close(line, List.reverse(&2, Expr, xs))}}
-    case False{}:
-      mismatch(line, ")", b)
-
-# `()`, unit, the built-in atom (docs/Syntax.md, Atoms)
-def want.close.paren(+round: Bool, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
-  match round:
-    case True{}:
-      MHave{rest, EConst{V.VUnit{}}}
-    case False{}:
-      mismatch(line, ")", b)
-
-# `}` or another closer facing an open `{`: an empty dict, a trailing
-# comma's end, or an empty member after a lone leading comma
-def want.close.dict(+cu: Bool, +sep: U32, ms: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +l: U32, +b: U32) -> Pm:
-  match cu sep:
-    case False{} _:
-      mismatch(line, "}", b)
-    case True{} 1:
-      fail(line, "a dict holds an empty member between separators")
-    case True{} _:
-      MHave{rest, EDict{l, mems(ms, EMemEnd{})}}
-
-def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +line: U32, +b: U32) -> Pm:
-  match ok:
-    case True{}:
-      do.close(ss, rest, l)
-    case False{}:
-      fail(line, "a `do` block's statements end in a mismatched delimiter")
-
-def want.close(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
-  match st:
-    case Nil{}:
-      fail(line, "unbalanced closing delimiter `" ++ str([b]) ++ "`")
-    case Con{f, rest}:
-      match f:
-        case FList{+l, xs, +sep}:
-          want.close.list(U32.is_eq(b, 93), sep, xs, rest, line, b)
-        case FDict{+l, ms, +sep}:
-          want.close.dict(U32.is_eq(b, 125), sep, ms, rest, line, l, b)
-        case FParen{+l}:
-          want.close.paren(U32.is_eq(b, 41), rest, line, b)
-        case FDo{+l, +brace, ss}:
-          want.close.do(U32.is_eq(b, 125) && brace, ss, rest, l, line, b)
-        case FTup{+l, xs, +sep}:
-          want.close.tup(U32.is_eq(b, 41), xs, rest, line, b)
-        case FOp{+l, op, a}:
-          no_right(l)
-        case _:
-          fail(line, "expected an expression before `" ++ str([b]) ++ "`")
-
-def want.comma.k(+sep: U32, +l: U32, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32) -> Pm:
-  match sep:
-    case 0:
-      MWant{Con{FList{l, xs, 1}, rest}}
-    case _:
-      fail(line, "a list holds an empty member between separators")
-
-def want.comma.d(+sep: U32, +l: U32, ms: List<&2, Expr>, rest: List<&2, Fr>, +line: U32) -> Pm:
-  match sep:
-    case 0:
-      MWant{Con{FDict{l, ms, 1}, rest}}
-    case _:
-      fail(line, "a dict holds an empty member between separators")
-
-def want.comma(st: List<&2, Fr>, +line: U32) -> Pm:
-  match st:
-    case Nil{}:
-      fail(line, "a comma outside brackets")
-    case Con{f, rest}:
-      match f:
-        case FList{+l, xs, +sep}:
-          want.comma.k(sep, l, xs, rest, line)
-        case FDict{+l, ms, +sep}:
-          want.comma.d(sep, l, ms, rest, line)
-        case FParen{+l}:
-          MWant{Con{FTup{l, Nil{}, 1}, rest}}
-        case FTup{+l, xs, +sep}:
-          fail(line, "a tuple holds an empty member between separators")
-        case FOp{+l, op, a}:
-          no_right(l)
-        case _:
-          fail(line, "expected an expression before `,`")
-
-# an operand wanted and missing in a `do` block's statement, by what came
-# instead (1 `<-`, 2 `->`, 3 `=`, 4 the statement's end, 5 a `;`): a
-# pattern or an operation missing from a binding, an empty statement
-# between semicolons (docs/Syntax.md, Effects: one leading and one
-# trailing `;` only); else msg
-def want.miss.do(+what: U32, +l: U32, +line: U32, msg: String) -> Pm:
-  match what:
-    case 1:
-      fail(line, "a `do` binding requires a pattern before `<-`")
-    case 2:
-      fail(line, "a `do` binding requires an operation before `->`")
-    case 3:
-      fail(line, "a `do` binding requires a pattern before `=`")
-    case 5:
-      fail(l, "braced do block contains an empty statement between semicolons")
-    case _:
-      fail(line, msg)
-
-def want.miss.end(+end: Bool, +l: U32, +line: U32, msg: String, mine: String) -> Pm:
-  match end:
-    case True{}:
-      fail(l, mine)
-    case False{}:
-      fail(line, msg)
-
-def want.missing(st: List<&2, Fr>, +line: U32, +what: U32, msg: String) -> Pm:
-  match st:
-    case Con{f, rest}:
-      match f:
-        case FDo{+l, +brace, ss}:
-          want.miss.do(what, l, line, msg)
-        case FDoBind{+l, n}:
-          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires an operation after `<-`")
-        case FDoEq{+l, n}:
-          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a value after `=`")
-        case FDoArrow{+l, op}:
-          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a pattern after `->`")
-        case _:
-          fail(line, msg)
-    case Nil{}:
-      fail(line, msg)
-
-def want.semi(st: List<&2, Fr>, +line: U32) -> Pm:
-  want.missing(st, line, 5, "this form is not supported yet: ;")
-
-def want.pun(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
-  match b:
-    case 91:
-      MWant{Con{FList{line, Nil{}, 0}, st}}
-    case 123:
-      MWant{Con{FDict{line, Nil{}, 0}, st}}
-    case 125:
-      want.close(st, line, 125)
-    case 40:
-      MWant{Con{FParen{line}, st}}
-    case 93:
-      want.close(st, line, 93)
-    case 41:
-      want.close(st, line, 41)
-    case 44:
-      want.comma(st, line)
-    case 59:
-      want.semi(st, line)
-    case _:
-      fail(line, "this form is not supported yet: " ++ str([b]))
-
-def op_kind.k(+lam: Bool, +colon: Bool, +caret: Bool) -> U32:
-  match lam colon caret:
-    case True{} _ _:
-      1
-    case False{} True{} _:
-      2
-    case False{} False{} True{}:
-      3
-    case False{} False{} False{}:
-      0
-
-# an operator's part where an operand is wanted: 1 `\` begins a lambda,
-# 2 `:` a pun, 3 `^` an escape, 0 anything else
-def op_kind(+s: List<&2, U32>) -> U32:
-  op_kind.k(bytes_eq(s, [92]), bytes_eq(s, [58]), bytes_eq(s, [94]))
-
-# an operator where an operand is wanted: `\` begins a lambda, `:` a pun,
-# `^` an escape
-def want.arrow(+left: Bool, +right: Bool) -> U32:
-  match left right:
-    case True{} _:
-      1
-    case False{} True{}:
-      2
-    case False{} False{}:
-      0
-
-def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
-  match kind:
-    case 1:
-      MLam{st, line, Nil{}}
-    case 2:
-      MPun{st, line, col}
-    case 3:
-      MWant{Con{FEsc{line}, st}}
-    case _:
-      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
-
-# a byte no token reads, named; a multi-line text's fault, where the
-# lexer marked one (glam/lex.bend's text_mark)
-def other.msg(+b: U32) -> String:
-  match b:
-    case 4294967294:
-      "multiline text content requires one separator space after `\"`"
-    case 4294967293:
-      "a multiline text's line is `\"` and its content, a `#` comment, or the closing `\"\"\"`"
-    case _:
-      "unexpected character " ++ str([b])
-
-# an operand wanted
-def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
-  match t:
-    case L.TText{+l, +c, s}:
-      MHave{st, EText{s}}
-    case L.TOpen{+l, +c}:
-      fail(l, "a text is not closed on its line")
-    case L.TWord{+l, +c, s}:
-      word(st, l, s)
-    case L.TPun{+l, +c, +b}:
-      want.pun(st, l, b)
-    case L.TOp{+l, +c, +s, +jl}:
-      want.op(op_kind(s), st, l, c, s)
-    case L.TEq{+l, +c}:
-      want.missing(st, l, 3, "expected an expression, found =")
-    case L.TDot{+l, +c, +jl}:
-      MEff{st, l, c}
-    case L.TOther{+l, +c, +b}:
-      fail(l, other.msg(b))
-    case L.TLay{+l, +c, +k}:
-      want.missing(st, l, 4, "expected an expression")
 
 # Infix operators (docs/Syntax.md, Operators; the Rust bootstrap's
 # infix.rs the reference): precedence is partial. A chain of one of
@@ -1509,6 +1289,615 @@ def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
     case GEff{x}:
       if.effect(l, c, x, a, b)
 
+
+# Match (docs/Syntax.md, Match, Pattern Matching; the Conditionals plan's
+# cond-match)
+# =====
+#
+# A pattern is read from its arm's expression (pat): names, `_`,
+# literals, unit, lists of fixed length and `[p] ++ rest`, tuples, dicts
+# and tags. An arm's pattern becomes its tests, answers the kernel's
+# pattern test (op 25) and comparison (op 24) give on projections of the
+# subject, joined by `$cond_and` so that each runs only where those
+# before it held, and its bindings, the projections its names take. The
+# match is its arms in order, each its tests chosen on and its bindings
+# applied, the next arm where a test or a guard fails, bound as a
+# binding group's name so that both ways reach one; past the last, an
+# error. Names: `$s`, `$k`, `$u`, `$g` and the match's line, its frame
+# depth and the arm's place, so that a nested match binds none twice.
+
+type Pt is Data:
+  PAny{}
+  PName{n: List<&2, U32>}
+  PLit{+k: U32, v: Expr}
+  PUnit{}
+  PNil{}
+  PCons{p: Pt, rest: Pt}
+  PDict{ms: Pt}
+  PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
+  PDEnd{}
+  PDRest{rest: Pt}
+  PBad{}
+
+# an arm: its pattern, its guard if any, its result
+type Am is Data:
+  Am{+line: U32, pat: Pt, guard: Maybe<&2, Gd>, res: Expr}
+
+def pat.name.k(+ok: Bool, n: List<&2, U32>) -> Pt:
+  match ok:
+    case True{}:
+      PName{n}
+    case False{}:
+      PBad{}
+
+def pat.name.u(+u: Bool, +n: List<&2, U32>) -> Pt:
+  match u:
+    case True{}:
+      PAny{}
+    case False{}:
+      pat.name.k(name_ok(n) && U32.is_eq(Y.word_part(n), 0), n)
+
+def pat.name.n(+n: List<&2, U32>) -> Pt:
+  pat.name.u(cond.eq(n, [95]), n)
+
+def pat.name(path: List<&2, List<&2, U32>>) -> Pt:
+  match path:
+    case Con{+n, rest}:
+      match rest:
+        case Nil{}:
+          pat.name.n(n)
+        case _:
+          PBad{}
+    case Nil{}:
+      PBad{}
+
+def pat.const(v: V.Val) -> Pt:
+  match v:
+    case V.VUnit{}:
+      PUnit{}
+    case _:
+      PBad{}
+
+# a literal list's members, each a literal, a chain ending PNil
+def pat.lits(xs: List<&2, Expr>) -> Pt:
+  match xs:
+    case Nil{}:
+      PNil{}
+    case Con{x, rest}:
+      match x:
+        case ENum{n}:
+          PCons{PLit{1, ENum{n}}, pat.lits(rest)}
+        case EText{t}:
+          PCons{PLit{2, EText{t}}, pat.lits(rest)}
+        case EAtom{n}:
+          PCons{PLit{3, EAtom{n}}, pat.lits(rest)}
+        case EList{ys}:
+          PCons{pat.lits(ys), pat.lits(rest)}
+        case _:
+          PCons{PBad{}, pat.lits(rest)}
+
+# p put last in an exact list's chain; a chain with a rest takes none
+def pt.snoc(c: Pt, p: Pt) -> Pt:
+  match c:
+    case PNil{}:
+      PCons{p, PNil{}}
+    case PCons{x, rest}:
+      PCons{x, pt.snoc(rest, p)}
+    case _:
+      PBad{}
+
+# an exact list's chain, its end the pattern r: `[a, b] ++ r`
+def pt.cat(c: Pt, r: Pt) -> Pt:
+  match c:
+    case PNil{}:
+      r
+    case PCons{x, rest}:
+      PCons{x, pt.cat(rest, r)}
+    case _:
+      PBad{}
+
+def pat.app(f: Pt, x: Pt) -> Pt:
+  pt.snoc(f, x)
+
+def pat.b(+op: U32) -> Pt:
+  match op:
+    case 13:
+      PNil{}
+    case _:
+      PBad{}
+
+def pat.op(+cat: Bool, a: Pt, b: Pt) -> Pt:
+  match cat:
+    case True{}:
+      pt.cat(a, b)
+    case False{}:
+      PBad{}
+
+def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
+  match k:
+    case EAtom{n}:
+      PDMem{n, v, rest}
+    case _:
+      PBad{}
+
+def pat.rest(m: Pt, rest: Pt) -> Pt:
+  match m:
+    case PAny{}:
+      PDRest{rest}
+    case _:
+      PBad{}
+
+# an arm's pattern, read from the expression it parses as
+def pat(e: Expr) -> Pt:
+  match e:
+    case EName{+l, path}:
+      pat.name(path)
+    case ENum{n}:
+      PLit{1, ENum{n}}
+    case EText{t}:
+      PLit{2, EText{t}}
+    case EAtom{n}:
+      PLit{3, EAtom{n}}
+    case EConst{v}:
+      pat.const(v)
+    case EList{xs}:
+      pat.lits(xs)
+    case EApp{+l, f, x}:
+      pat.app(pat(f), pat(x))
+    case EBuiltin{+op, +need}:
+      pat.b(op)
+    case EOp2{+l, op, a, b}:
+      pat.op(cond.eq(op, [43, 43]), pat(a), pat(b))
+    case ETag{+l, k, v}:
+      PDict{pat.key(k, pat(v), PDEnd{})}
+    case EDict{+l, ms}:
+      PDict{pat(ms)}
+    case EMem{m, rest}:
+      match m:
+        case ETag{+l, k, v}:
+          pat.key(k, pat(v), pat(rest))
+        case _:
+          pat.rest(pat(m), pat(rest))
+    case EMemEnd{}:
+      PDEnd{}
+    case _:
+      PBad{}
+
+def pt.ok(p: Pt) -> Bool:
+  match p:
+    case PBad{}:
+      False{}
+    case PCons{x, rest}:
+      pt.ok(x) && pt.ok(rest)
+    case PDict{ms}:
+      pt.ok(ms)
+    case PDMem{k, x, rest}:
+      pt.ok(x) && pt.ok(rest)
+    case PDRest{rest}:
+      pt.ok(rest)
+    case _:
+      True{}
+
+def pd.inc(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match m:
+    case Some{+n}:
+      Some{(n + 1 : U32)}
+    case None{}:
+      None{}
+
+# a dict pattern's count of keys, none where it is open
+def pd.count(p: Pt) -> Maybe<&2, U32>:
+  match p:
+    case PDMem{k, x, rest}:
+      pd.inc(pd.count(rest))
+    case PDEnd{}:
+      Some{0}
+    case _:
+      None{}
+
+# what an arm's pattern makes: its tests, the latest first, and its
+# bindings
+type Gn is Data:
+  Gn{ts: List<&2, Expr>, bs: List<&2, Bd>}
+
+def gn.test(a: Gn, t: Expr) -> Gn:
+  match a:
+    case Gn{ts, bs}:
+      Gn{Con{t, ts}, bs}
+
+def gn.bind(a: Gn, b: Bd) -> Gn:
+  match a:
+    case Gn{ts, bs}:
+      Gn{ts, Con{b, bs}}
+
+# the pattern test (op 25): its mode, its first value and the second
+def shape(+l: U32, +mode: U32, a: Expr, e: Expr) -> Expr:
+  EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{mode}}}, a}, e}
+
+def num.e(+n: U32) -> Expr:
+  ENum{N.NSmall{n}}
+
+def gn.dict.k(m: Maybe<&2, U32>, +l: U32, +e: Expr, a: Gn) -> Gn:
+  match m:
+    case Some{+n}:
+      gn.test(gn.test(a, shape(l, 0, num.e(3), e)), shape(l, 2, num.e(n), e))
+    case None{}:
+      gn.test(a, shape(l, 0, num.e(3), e))
+
+def pt.count(+p: Pt) -> Maybe<&2, U32>:
+  pd.count(p)
+
+def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
+  match p:
+    case PName{n}:
+      gn.bind(a, Bd{l, n, e})
+    case PLit{+k, v}:
+      gn.test(gn.test(a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
+    case PUnit{}:
+      gn.test(a, shape(l, 0, num.e(0), e))
+    case PNil{}:
+      gn.test(gn.test(a, shape(l, 0, num.e(2), e)), cond.cmp(30, l, EApp{l, EBuiltin{17, 1}, e}, num.e(0)))
+    case PCons{x, rest}:
+      gen(rest, EApp{l, EBuiltin{19, 1}, e}, l, gen(x, EApp{l, EBuiltin{18, 1}, e}, l, gn.test(a, shape(l, 3, num.e(1), e))))
+    case PDict{+ms}:
+      gen(ms, e, l, gn.dict.k(pt.count(ms), l, e, a))
+    case PDMem{+k, x, rest}:
+      gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
+    case PDRest{rest}:
+      gen(rest, e, l, a)
+    case _:
+      a
+
+def and.k(+l: U32, t: Expr, m: Maybe<&2, Expr>) -> Maybe<&2, Expr>:
+  match m:
+    case Some{r}:
+      Some{cond.app2(l, cond_and_name(), t, r)}
+    case None{}:
+      Some{t}
+
+# the tests in order joined, none where there is none
+def and.fold(+l: U32, ts: List<&2, Expr>) -> Maybe<&2, Expr>:
+  match ts:
+    case Nil{}:
+      None{}
+    case Con{t, rest}:
+      and.k(l, t, and.fold(l, rest))
+
+# `$` and a letter, then a line, a depth and a place, apart
+def nm.mk(+c: U32, +l: U32, +d: U32, +i: U32) -> List<&2, U32>:
+  Con{36, Con{c, List.append(&2, U32, digits.go(12n, l, True{}, Nil{}), Con{95, List.append(&2, U32, digits.go(12n, d, True{}, Nil{}), Con{95, digits.go(12n, i, True{}, Nil{})})})}}
+
+def arm.binds(bs: List<&2, Bd>, body: Expr) -> Expr:
+  match bs:
+    case Nil{}:
+      body
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, n, v}:
+          arm.binds(rest, EApp{l, ELam{l, n, body}, v})
+
+def choose(+l: U32, t: Expr, +u: List<&2, U32>, no: Expr, yes: Expr) -> Expr:
+  EApp{l, EApp{l, EApp{l, EApp{l, EBuiltin{20, 3}, t}, ELam{l, u, no}}, ELam{l, u, yes}}, num.e(0)}
+
+def arm.guard(m: Maybe<&2, Gd>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr) -> Expr:
+  match m:
+    case Some{g}:
+      match g:
+        case GAns{x}:
+          choose(l, x, nm.mk(103, l, d, i), next, r)
+        case GEff{x}:
+          EApp{l, EApp{l, EApp{l, EName{l, [cond_if_name()]}, x}, ELam{l, nm.mk(103, l, d, i), r}}, ELam{l, nm.mk(103, l, d, i), next}}
+    case None{}:
+      r
+
+def arm.test(m: Maybe<&2, Expr>, +l: U32, +d: U32, +i: U32, +next: Expr, body: Expr) -> Expr:
+  match m:
+    case Some{t}:
+      choose(l, t, nm.mk(117, l, d, i), next, body)
+    case None{}:
+      body
+
+def arm.gn(g: Gn, +l: U32, +d: U32, +i: U32, guard: Maybe<&2, Gd>, r: Expr, +next: Expr) -> Expr:
+  match g:
+    case Gn{ts, bs}:
+      arm.test(and.fold(l, List.reverse(&2, Expr, ts)), l, d, i, next, arm.binds(bs, arm.guard(guard, l, d, i, r, next)))
+
+# arm i, the subject's name s, the next arm's k
+def arm(a: Am, +s: List<&2, U32>, +d: U32, +i: U32, +k: List<&2, U32>) -> Expr:
+  match a:
+    case Am{+l, p, g, r}:
+      arm.gn(gen(p, EName{l, [s]}, l, Gn{Nil{}, Nil{}}), l, d, i, g, r, EName{l, [k]})
+
+# "no arm of the match took its subject"
+def match.fault(+l: U32) -> Expr:
+  shape(l, 4, EText{[110, 111, 32, 97, 114, 109, 32, 111, 102, 32, 116, 104, 101, 32, 109, 97, 116, 99, 104, 32, 116, 111, 111, 107, 32, 105, 116, 115, 32, 115, 117, 98, 106, 101, 99, 116]}, EConst{V.VUnit{}})
+
+# the arms, the last first, each bound before the one before it
+def match.arms(as: List<&2, Am>, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>, acc: Expr) -> Expr:
+  match as:
+    case Nil{}:
+      acc
+    case Con{a, rest}:
+      match.arms(rest, l, d, (i + 1 : U32), s, ELet{l, EBind{l, nm.mk(107, l, d, i), acc, EIn{arm(a, s, d, i, nm.mk(107, l, d, i))}}})
+
+# the match, its arms the latest first
+def match.build(+l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Expr:
+  EApp{l, ELam{l, nm.mk(115, l, d, 0), match.arms(as, l, d, 0, nm.mk(115, l, d, 0), match.fault(l))}, subj}
+
+def mismatch(+line: U32, want: String, +b: U32) -> Pm:
+  fail(line, "mismatched closing delimiter: expected `" ++ want ++ "`, found `" ++ str([b]) ++ "`")
+
+# `]` or `)` facing an open `[`: an empty list, a trailing comma's end, or
+# an empty member after a lone leading comma
+def want.close.list(+sq: Bool, +sep: U32, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match sq sep:
+    case False{} _:
+      mismatch(line, "]", b)
+    case True{} 1:
+      fail(line, "a list holds an empty member between separators")
+    case True{} _:
+      MHave{rest, list.close(line, List.reverse(&2, Expr, xs))}
+
+# `)` closing a tuple, its members reversed: `tuple:[...]`, the tag of
+# the list of them (docs/Syntax.md, Tuples)
+def want.close.tup(+round: Bool, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match round:
+    case True{}:
+      MHave{rest, ETag{line, EAtom{[116, 117, 112, 108, 101]}, list.close(line, List.reverse(&2, Expr, xs))}}
+    case False{}:
+      mismatch(line, ")", b)
+
+# `()`, unit, the built-in atom (docs/Syntax.md, Atoms)
+def want.close.paren(+round: Bool, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match round:
+    case True{}:
+      MHave{rest, EConst{V.VUnit{}}}
+    case False{}:
+      mismatch(line, ")", b)
+
+# `}` or another closer facing an open `{`: an empty dict, a trailing
+# comma's end, or an empty member after a lone leading comma
+def want.close.dict(+cu: Bool, +sep: U32, ms: List<&2, Expr>, rest: List<&2, Fr>, +line: U32, +l: U32, +b: U32) -> Pm:
+  match cu sep:
+    case False{} _:
+      mismatch(line, "}", b)
+    case True{} 1:
+      fail(line, "a dict holds an empty member between separators")
+    case True{} _:
+      MHave{rest, EDict{l, mems(ms, EMemEnd{})}}
+
+def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +line: U32, +b: U32) -> Pm:
+  match ok:
+    case True{}:
+      do.close(ss, rest, l)
+    case False{}:
+      fail(line, "a `do` block's statements end in a mismatched delimiter")
+
+def want.close.arms.k(+ok: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match ok:
+    case True{}:
+      MHave{rest, match.build(l, d, subj, as)}
+    case False{}:
+      fail(line, "a `match` arm's pattern is missing")
+
+def want.close.arms(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
+  match cu st:
+    case True{} Con{f, rest}:
+      match f:
+        case FArms{+l, +d, +brace, subj, +as}:
+          want.close.arms.k(brace && Bool.not(List.is_empty(&2, Am, as)), l, d, subj, as, rest, line)
+        case _:
+          fail(line, "a `match` arm's pattern is missing")
+    case _ _:
+      fail(line, "a `match` arm's pattern is missing")
+
+def want.close(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match st:
+    case Nil{}:
+      fail(line, "unbalanced closing delimiter `" ++ str([b]) ++ "`")
+    case Con{f, rest}:
+      match f:
+        case FList{+l, xs, +sep}:
+          want.close.list(U32.is_eq(b, 93), sep, xs, rest, line, b)
+        case FDict{+l, ms, +sep}:
+          want.close.dict(U32.is_eq(b, 125), sep, ms, rest, line, l, b)
+        case FParen{+l}:
+          want.close.paren(U32.is_eq(b, 41), rest, line, b)
+        case FDo{+l, +brace, ss}:
+          want.close.do(U32.is_eq(b, 125) && brace, ss, rest, l, line, b)
+        case FArmPat{+l}:
+          want.close.arms(U32.is_eq(b, 125), rest, line)
+        case FTup{+l, xs, +sep}:
+          want.close.tup(U32.is_eq(b, 41), xs, rest, line, b)
+        case FOp{+l, op, a}:
+          no_right(l)
+        case _:
+          fail(line, "expected an expression before `" ++ str([b]) ++ "`")
+
+def want.comma.k(+sep: U32, +l: U32, xs: List<&2, Expr>, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match sep:
+    case 0:
+      MWant{Con{FList{l, xs, 1}, rest}}
+    case _:
+      fail(line, "a list holds an empty member between separators")
+
+def want.comma.d(+sep: U32, +l: U32, ms: List<&2, Expr>, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match sep:
+    case 0:
+      MWant{Con{FDict{l, ms, 1}, rest}}
+    case _:
+      fail(line, "a dict holds an empty member between separators")
+
+def want.comma(st: List<&2, Fr>, +line: U32) -> Pm:
+  match st:
+    case Nil{}:
+      fail(line, "a comma outside brackets")
+    case Con{f, rest}:
+      match f:
+        case FList{+l, xs, +sep}:
+          want.comma.k(sep, l, xs, rest, line)
+        case FDict{+l, ms, +sep}:
+          want.comma.d(sep, l, ms, rest, line)
+        case FParen{+l}:
+          MWant{Con{FTup{l, Nil{}, 1}, rest}}
+        case FTup{+l, xs, +sep}:
+          fail(line, "a tuple holds an empty member between separators")
+        case FOp{+l, op, a}:
+          no_right(l)
+        case _:
+          fail(line, "expected an expression before `,`")
+
+# an operand wanted and missing in a `do` block's statement, by what came
+# instead (1 `<-`, 2 `->`, 3 `=`, 4 the statement's end, 5 a `;`): a
+# pattern or an operation missing from a binding, an empty statement
+# between semicolons (docs/Syntax.md, Effects: one leading and one
+# trailing `;` only); else msg
+def want.miss.do(+what: U32, +l: U32, +line: U32, msg: String) -> Pm:
+  match what:
+    case 1:
+      fail(line, "a `do` binding requires a pattern before `<-`")
+    case 2:
+      fail(line, "a `do` binding requires an operation before `->`")
+    case 3:
+      fail(line, "a `do` binding requires a pattern before `=`")
+    case 5:
+      fail(l, "braced do block contains an empty statement between semicolons")
+    case _:
+      fail(line, msg)
+
+def want.miss.end(+end: Bool, +l: U32, +line: U32, msg: String, mine: String) -> Pm:
+  match end:
+    case True{}:
+      fail(l, mine)
+    case False{}:
+      fail(line, msg)
+
+# an empty arm between semicolons in a braced match, at the match's line
+def want.miss.arm(+semi: Bool, st: List<&2, Fr>, +line: U32, msg: String) -> Pm:
+  match semi st:
+    case True{} Con{f, rest}:
+      match f:
+        case FArms{+l, +d, +brace, subj, as}:
+          fail(l, "match body contains an empty member between semicolons")
+        case _:
+          fail(line, msg)
+    case _ _:
+      fail(line, msg)
+
+def want.missing(st: List<&2, Fr>, +line: U32, +what: U32, msg: String) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FDo{+l, +brace, ss}:
+          want.miss.do(what, l, line, msg)
+        case FArmPat{+l}:
+          want.miss.arm(U32.is_eq(what, 5), rest, line, msg)
+        case FDoBind{+l, n}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires an operation after `<-`")
+        case FDoEq{+l, n}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a value after `=`")
+        case FDoArrow{+l, op}:
+          want.miss.end(U32.is_ge(what, 4), l, line, msg, "a `do` binding requires a pattern after `->`")
+        case _:
+          fail(line, msg)
+    case Nil{}:
+      fail(line, msg)
+
+def want.semi(st: List<&2, Fr>, +line: U32) -> Pm:
+  want.missing(st, line, 5, "this form is not supported yet: ;")
+
+def want.pun(st: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
+  match b:
+    case 91:
+      MWant{Con{FList{line, Nil{}, 0}, st}}
+    case 123:
+      MWant{Con{FDict{line, Nil{}, 0}, st}}
+    case 125:
+      want.close(st, line, 125)
+    case 40:
+      MWant{Con{FParen{line}, st}}
+    case 93:
+      want.close(st, line, 93)
+    case 41:
+      want.close(st, line, 41)
+    case 44:
+      want.comma(st, line)
+    case 59:
+      want.semi(st, line)
+    case _:
+      fail(line, "this form is not supported yet: " ++ str([b]))
+
+def op_kind.k(+lam: Bool, +colon: Bool, +caret: Bool) -> U32:
+  match lam colon caret:
+    case True{} _ _:
+      1
+    case False{} True{} _:
+      2
+    case False{} False{} True{}:
+      3
+    case False{} False{} False{}:
+      0
+
+# an operator's part where an operand is wanted: 1 `\` begins a lambda,
+# 2 `:` a pun, 3 `^` an escape, 0 anything else
+def op_kind(+s: List<&2, U32>) -> U32:
+  op_kind.k(bytes_eq(s, [92]), bytes_eq(s, [58]), bytes_eq(s, [94]))
+
+# an operator where an operand is wanted: `\` begins a lambda, `:` a pun,
+# `^` an escape
+def want.arrow(+left: Bool, +right: Bool) -> U32:
+  match left right:
+    case True{} _:
+      1
+    case False{} True{}:
+      2
+    case False{} False{}:
+      0
+
+def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
+  match kind:
+    case 1:
+      MLam{st, line, Nil{}}
+    case 2:
+      MPun{st, line, col}
+    case 3:
+      MWant{Con{FEsc{line}, st}}
+    case _:
+      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
+
+# a byte no token reads, named; a multi-line text's fault, where the
+# lexer marked one (glam/lex.bend's text_mark)
+def other.msg(+b: U32) -> String:
+  match b:
+    case 4294967294:
+      "multiline text content requires one separator space after `\"`"
+    case 4294967293:
+      "a multiline text's line is `\"` and its content, a `#` comment, or the closing `\"\"\"`"
+    case _:
+      "unexpected character " ++ str([b])
+
+# an operand wanted
+def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
+  match t:
+    case L.TText{+l, +c, s}:
+      MHave{st, EText{s}}
+    case L.TOpen{+l, +c}:
+      fail(l, "a text is not closed on its line")
+    case L.TWord{+l, +c, s}:
+      word(st, l, s)
+    case L.TPun{+l, +c, +b}:
+      want.pun(st, l, b)
+    case L.TOp{+l, +c, +s, +jl}:
+      want.op(op_kind(s), st, l, c, s)
+    case L.TEq{+l, +c}:
+      want.missing(st, l, 3, "expected an expression, found =")
+    case L.TDot{+l, +c, +jl}:
+      MEff{st, l, c}
+    case L.TOther{+l, +c, +b}:
+      fail(l, other.msg(b))
+    case L.TLay{+l, +c, +k}:
+      want.missing(st, l, 4, "expected an expression")
+
 # Operators, commas and closers after an operand
 # ----------------------------------------------
 
@@ -1673,19 +2062,77 @@ def do.arrow(r: Rd, +line: U32, +left: Bool) -> Pm:
             case _:
               fail(line, do.arrow.msg(left))
 
+# `as` after a match's subject: its arms next
+def match.as(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FMatch{+l, +d}:
+              MArmsOpen{Con{FArms{l, d, False{}, e, Nil{}}, rest}, line}
+            case _:
+              fail(line, "`as` without its `match`")
+        case Nil{}:
+          fail(line, "`as` without its `match`")
+
+def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
+  match ok guard:
+    case True{} True{}:
+      MWant{Con{FArmGuard{l, p}, rest}}
+    case True{} False{}:
+      MWant{Con{FArmRes{l, p, None{}}, rest}}
+    case False{} _:
+      fail(l, "this pattern is not supported yet: names, `_`, literals, unit, lists, `[p] ++ rest`, tuples, dicts and tags are")
+
+def arm.pat(+p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
+  arm.pat.k(pt.ok(p), p, l, guard, rest)
+
+# `when` after an arm's pattern: its guard next
+def arm.when(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FArmPat{+l}:
+              arm.pat(pat(e), l, True{}, rest)
+            case _:
+              fail(line, "`when` outside a `match`'s arm")
+        case Nil{}:
+          fail(line, "`when` outside a `match`'s arm")
+
+# `=>` after an arm's pattern or its guard: its result next
+def arm.arrow(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FArmPat{+l}:
+              arm.pat(pat(e), l, False{}, rest)
+            case FArmGuard{+l, p}:
+              MWant{Con{FArmRes{l, p, Some{cond.gd(e)}}, rest}}
+            case _:
+              fail(line, "`=>` outside a `match`'s arm")
+        case Nil{}:
+          fail(line, "`=>` outside a `match`'s arm")
+
 def have.op.none(+arrow: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match arrow:
     case 1:
       do.arrow(reduce(st, e), line, True{})
     case 2:
       do.arrow(reduce(st, e), line, False{})
+    case 3:
+      arm.arrow(reduce(st, e), line)
     case _:
       fail(line, "the operator " ++ str(op) ++ " is not supported yet")
 
 def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match c:
     case 0:
-      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, 0)), st, e, line, op)
+      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, pick(bytes_eq(op, [61, 62]), 3, 0))), st, e, line, op)
     case _:
       have.op.at(st, e, line, op, c)
 
@@ -1798,6 +2245,34 @@ def group_next(+how: U32, +kind: U32, +gl: U32, +anchor: U32, +brace: Bool, bs: 
     case _ _:
       fail(line, "a `" ++ group_word(kind) ++ "` group's bindings end in a mismatched delimiter")
 
+# after an arm: the next, or the match closed, by what came (1 a virtual
+# separator, 2 a virtual close, 3 a `;`, 4 a `}`)
+def arms.next(+how: U32, +brace: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
+  match how brace:
+    case 1 False{}:
+      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+    case 2 False{}:
+      MHave{rest, match.build(l, d, subj, as)}
+    case 3 True{}:
+      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+    case 4 True{}:
+      MHave{rest, match.build(l, d, subj, as)}
+    case 3 False{}:
+      fail(line, "naked semicolon-separated `match` arms: use `match E as { ... }`")
+    case _ _:
+      fail(line, "a `match`'s arms end in a mismatched delimiter")
+
+def arm.done(st: List<&2, Fr>, a: Am, +how: U32, +line: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArms{+l, +d, +brace, subj, as}:
+          arms.next(how, brace, l, d, subj, Con{a, as}, rest, line)
+        case _:
+          fail(line, "a `match` arm outside its `match`")
+    case Nil{}:
+      fail(line, "a `match` arm outside its `match`")
+
 def bind_add(st: List<&2, Fr>, b: Bd, +how: U32, +line: U32) -> Pm:
   match st:
     case Nil{}:
@@ -1828,6 +2303,12 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
               do.stmt(rest, SEq{bl, name, e}, how, line)
             case FDoArrow{+bl, op}:
               do.arrow.end(do.pat(e), bl, op, rest, how, line)
+            case FArmRes{+bl, p, g}:
+              arm.done(rest, Am{bl, p, g, e}, how, line)
+            case FArmPat{+bl}:
+              fail(bl, "a `match` arm requires `=>`")
+            case FArmGuard{+bl, p}:
+              fail(bl, "a `match` arm requires `=>` after its guard")
             case FList{+l, xs, +sep}:
               fail(l, "unclosed delimiter: expected `]`")
             case FParen{+l}:
@@ -1913,6 +2394,12 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
       have.op(st, e, line, s)
     case 12:
       have.op(st, e, line, s)
+    case 13:
+      fail(line, "a `match` as an argument: parenthesize it, `f (match ...)`")
+    case 14:
+      match.as(reduce(st, e), line)
+    case 15:
+      arm.when(reduce(st, e), line)
     case _:
       want(Con{FApp{line, e}, st}, L.TWord{line, col, s})
 
@@ -2528,6 +3015,41 @@ def do.semi(st: List<&2, Fr>, +line: U32, +t: L.Tok) -> Pm:
     case _:
       want(Con{FDo{line, True{}, Nil{}}, st}, t)
 
+def arms.brace(st: List<&2, Fr>, +line: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArms{+l, +d, +b, subj, as}:
+          MWant{Con{FArmPat{line}, Con{FArms{l, d, True{}, subj, as}, rest}}}
+        case _:
+          fail(line, "a `match`'s frame lost")
+    case Nil{}:
+      fail(line, "a `match`'s frame lost")
+
+def arms.open.k(+k: U32, st: List<&2, Fr>, +line: U32, +l: U32) -> Pm:
+  match k:
+    case 0:
+      MWant{Con{FArmPat{l}, st}}
+    case _:
+      fail(line, "a `match`'s arms are missing")
+
+def arms.open.b(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
+  match cu:
+    case True{}:
+      arms.brace(st, line)
+    case False{}:
+      fail(line, "a `match`'s arms are missing")
+
+# after `as`: the arms' open, virtual or `{`
+def arms.open(st: List<&2, Fr>, +line: U32, t: L.Tok) -> Pm:
+  match t:
+    case L.TLay{+l, +c, +k}:
+      arms.open.k(k, st, line, l)
+    case L.TPun{+l, +c, +b}:
+      arms.open.b(U32.is_eq(b, 123), st, line)
+    case _:
+      fail(line, "a `match`'s arms are missing")
+
 def step(m: Pm, +t: L.Tok) -> Pm:
   match m:
     case MFail{d}:
@@ -2548,6 +3070,8 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       do.brace(st, line, t)
     case MDoSemi{st, +line}:
       do.semi(st, line, t)
+    case MArmsOpen{st, +line}:
+      arms.open(st, line, t)
     case MTag{st, +line, +col, k}:
       tag_next(st, line, col, k, t)
     case MPun{st, +line, +col}:
@@ -2623,6 +3147,16 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
+    case FMatch{+l, +d}:
+      XErr{Diag{l, "a `match` requires `as`"}}
+    case FArms{+l, +d, +brace, subj, as}:
+      XErr{Diag{l, "a `match`'s arms are not closed"}}
+    case FArmPat{+l}:
+      XErr{Diag{l, "a `match` arm requires `=>`"}}
+    case FArmGuard{+l, p}:
+      XErr{Diag{l, "a `match` arm requires `=>` after its guard"}}
+    case FArmRes{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's result is missing"}}
 
 def end.want(st: List<&2, Fr>, +line: U32) -> Ex:
   match st:
@@ -2684,6 +3218,8 @@ def end(m: Pm, +line: U32) -> Ex:
       XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
     case MDoSemi{st, +l}:
       XErr{Diag{l, "a `do` block is not closed: expected `}`"}}
+    case MArmsOpen{st, +l}:
+      XErr{Diag{l, "a `match`'s arms are missing"}}
     case MTag{st, +l, +c, k}:
       XErr{Diag{l, "a tag requires a payload; its constructor is the section `(path:)`"}}
     case MPun{st, +l, +c}:

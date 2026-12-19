@@ -97,8 +97,25 @@ one before it failed.
   - `cond-guards.patterns` — planned — `Pattern = Expr`,
     `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards, their
     names bound in the `then` branch, with `cond-match`'s patterns.
-- `cond-match` — planned — `match` with patterns, names, literals,
+- `cond-match` — active — `match` with patterns, names, literals,
   lists, dicts, tags and tuples first, `when`, nested arms, `=>?`.
+  - `cond-match.first` — built 2026-12-19 — `match E as` with arms laid
+    out (glam/layout.bend: `match` marks its `as`, which opens the arms'
+    implicit group, kind 5) or braced, `P => R` and `P when G => R`.
+    Patterns read from the arm's expression (glam/parse.bend's pat):
+    names, `_`, numbers, texts, atoms, unit, lists of fixed length and
+    `[p, ...] ++ rest`, tuples, dicts exact `{k: p}` or open
+    `{k: p, _}`, tags. Each pattern's tests are answers of the kernel's
+    pattern test (spike/val.bend's op 25: a value's kind, a key held, a
+    dict's count, a list's least length; its fault the error past the
+    last arm) and comparison on projections of the subject, joined by
+    `$cond_and`, each run only where those before it held; its names
+    bound to the projections. The arms in order, each the next arm's
+    binding group name where a test or its guard fails; past the last,
+    "no arm of the match took its subject". Samples hello_match.g,
+    match_forms.g, match_exhausted.g; costs alike elsewhere. Not yet:
+    `P as Q`, `{k: p, rest}` binding the rest, `k?:p`, computed keys,
+    `match when`, nested `when` arms, `=>?`, `_name`.
 - `cond-try` — planned — `try` and `try_match`.
 - `cond-unit` — planned — effects' unit results checked
   (`effects-syntax.unit`) once `==` is there.

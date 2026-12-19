@@ -261,6 +261,8 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_if.g",
     "samples/invalid/eval/compare_function.g",
     "samples/invalid/eval/compare_order_kinds.g",
+    "samples/hello/hello_match.g",
+    "samples/invalid/eval/match_exhausted.g",
 }
 
 
