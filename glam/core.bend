@@ -2023,13 +2023,16 @@ def adhoc.found(+hit: Bool, +k: U32, more: Unit -> Maybe<&2, U32>) -> Maybe<&2, 
     case False{}:
       more(Unit{})
 
-# the handle of the module's entry named name, among its first f from k
+# the handle of the module's entry named name, among the f below k, the
+# last first: the helpers are the module's last definitions
+# (glam/effects.bend's with_helpers), so that the scan meets `$eff_ap`
+# within the helpers' count, however many definitions the module has
 def adhoc.find(f: Nat, +b: Book, +k: U32, +name: List<&2, U32>) -> Maybe<&2, U32>:
   match f:
     case 0n:
       None{}
     case 1n+p:
-      adhoc.found(RC.eq(adhoc.name(book_get(b, k)), name), k, u => adhoc.find(p, b, (k + 1 : U32), name))
+      adhoc.found(RC.eq(adhoc.name(book_get(b, (k - 1 : U32))), name), (k - 1 : U32), u => adhoc.find(p, b, (k - 1 : U32), name))
 
 # the kernel counted the stuck pair an error (krules' rw.arm.r3: an
 # application meeting data that is no function); applied after all, the
@@ -2087,7 +2090,7 @@ def adhoc.what(v: V.Val) -> String:
 def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
   match kind:
     case 1:
-      adhoc.eff(adhoc.find(U32.to_nat(book_n0(b)), b, 0, G.eff.ap_name()), v, d)
+      adhoc.eff(adhoc.find(U32.to_nat(book_n0(b)), b, book_n0(b), G.eff.ap_name()), v, d)
     case 2:
       AhOk{S.splice.call(adhoc.unerr(d), V.VFun{5, 1, [V.atom([97, 112, 112, 108, 121])]}, [v], 1)}
     case _:
@@ -4254,20 +4257,54 @@ def mv.cat(a: Mvs, b: Mvs) -> Mvs:
     case Mvs{ma, la} Mvs{mb, lb}:
       Mvs{List.append(&2, G.Def, ma, mb), List.append(&2, G.Def, la, lb)}
 
-def mv.one(+need: Bool, +d: G.Def, +fns: List<&2, LF.Ar>) -> Mvs:
+# a member passed under a name of its own, its key and `$m` and three
+# letters of its place among the members: an object and its `extend`, or
+# two objects, may define one member, and the functions the pass lifts
+# are named after the definition, so that two members of one key would
+# lift two functions of one name (the Effects plan's
+# effects-apply.objects); its key given back after
+def mv.tag(+i: U32) -> List<&2, U32>:
+  [36, 109, (97 + (i % 26 : U32) : U32), (97 + ((i / 26 : U32) % 26 : U32) : U32), (97 + ((i / 676 : U32) % 26 : U32) : U32)]
+
+def mv.renamed(d: G.Def, +i: U32) -> G.Def:
+  match d:
+    case G.Def{+l, p, b}:
+      G.Def{l, [List.append(&2, U32, RC.head(p), mv.tag(i))], b}
+
+def mv.rekey(ds: List<&2, G.Def>, +key: List<&2, U32>) -> List<&2, G.Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+l, p, b}:
+          Con{G.Def{l, [key], b}, mv.rekey(rest, key)}
+
+# the member's template, its own key again, among what the pass gave
+def mv.back(+key: List<&2, U32>, r: Mvs) -> Mvs:
+  match r:
+    case Mvs{ms, ls}:
+      Mvs{mv.rekey(ms, key), ls}
+
+def mv.pass(+d: G.Def, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
+  +t = mv.renamed(d, i)
+  mv.back(mv.name(d), mv.split(VF.defs([t], fns), D.sc.of([mv.name(t)])))
+
+def mv.one(+need: Bool, +d: G.Def, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
   match need:
     case True{}:
-      mv.split(VF.defs([d], fns), D.sc.of([mv.name(d)]))
+      mv.pass(d, i, fns)
     case False{}:
       Mvs{[d], Nil{}}
 
-# each member in order, those holding a lambda passed one by one
-def mv.each(ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> Mvs:
+# each member in order, those holding a lambda passed one by one, i its
+# place
+def mv.each(ds: List<&2, G.Def>, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
   match ds:
     case Nil{}:
       Mvs{Nil{}, Nil{}}
     case Con{+d, rest}:
-      mv.cat(mv.one(mv.needs(d), d, fns), mv.each(rest, fns))
+      mv.cat(mv.one(mv.needs(d), d, i, fns), mv.each(rest, (i + 1 : U32), fns))
 
 def start.mv.r(r: Mvs, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
@@ -4277,7 +4314,7 @@ def start.mv.r(r: Mvs, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2,
 def start.mv(+pass: Bool, +ap: Bool, +mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
   match pass:
     case True{}:
-      start.mv.r(mv.each(mts, List.append(&2, LF.Ar, FL.ars(fs), VF.fnames(fs))), fs, vs, obs, ap)
+      start.mv.r(mv.each(mts, 0, List.append(&2, LF.Ar, FL.ars(fs), VF.fnames(fs))), fs, vs, obs, ap)
     case False{}:
       start.mt(mts, fs, vs, obs, ap)
 
