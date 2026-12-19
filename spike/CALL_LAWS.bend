@@ -258,3 +258,67 @@ law operators_force_handles:
   for +hm: {P.form(hb) == 0 : U32}
   for +hc: {P.fld(hb) == P.handle_fld() : U32}
   {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a comparison taking its last value is known by its field (the
+# Conditionals plan's cond-compare.lazy.kernel): the comparison (val.bend's
+# op 24) needing one value more, its last, is held as an entry whose
+# field is cmp_fld, which an application meeting it makes the operator's
+# (cmp_forces_handles', cmp_takes_data's and cmp_asks_nested's premise):
+# the comparison known from the headers alone.
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law cmp_entry:
+  for +need: U32
+  for +hn: {need == 1 : U32}
+  {P.entry_fld(24, need) == P.cmp_fld() : U32}
+
+# LAW: a comparison forces a handle it meets (cond-compare.lazy.kernel):
+# an operator of field cmp_fld meeting a handle needs the core, as a
+# strict operator does (operators_force_handles), its field none of the
+# apply family's.
+# Record: only-comparables-compare
+# Record: split-heap
+law cmp_forces_handles:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.cmp_fld() : U32}
+  for +hr: {P.rk(hb) == 5 : U32}
+  for +hm: {P.form(hb) == 0 : U32}
+  for +hc: {P.fld(hb) == P.handle_fld() : U32}
+  {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a comparison meeting data that holds no handle directly needs
+# nothing at once (cond-compare.lazy.kernel): an operator of field
+# cmp_fld meeting data neither a handle nor a call's marker passes the
+# need test (kprim.bend's need_at), so that the walk asks its values for
+# a handle nested in them (cmp_asks_nested) rather than stopping at every
+# list or dict it compares.
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law cmp_takes_data:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.cmp_fld() : U32}
+  for +hc: {U32.is_eq(P.fld(hb), P.marker_fld()) == False{} : Bool}
+  for +hh: {U32.is_eq(P.fld(hb), P.handle_fld()) == False{} : Bool}
+  {P.need_at(ha, hb) == False{} : Bool}
+
+# LAW: a comparison meeting data asks for a handle nested in its values
+# (cond-compare.lazy.kernel): an operator of field cmp_fld meeting data
+# is the comparison's pair (kprim.bend's is_cmp), which the demand loop
+# (kdemand.blend's nd.go, nd.cmp) and the core's need (kstrat.bend's
+# need.ha) test where the need test passes it (cmp_takes_data), asking
+# its values for a handle its answer needs (cmp_lazy): a comparison over
+# members not yet computed forcing those its answer needs, and only
+# those (only-comparables-compare).
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law cmp_asks_nested:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.cmp_fld() : U32}
+  for +hr: {P.rk(hb) == 5 : U32}
+  {P.is_cmp(ha, hb) == True{} : Bool}

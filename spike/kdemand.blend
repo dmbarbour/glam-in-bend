@@ -290,7 +290,7 @@ abstract object Walk extends C.Chain with
       case _:
         wk.hb(P.rd(go(h, Unit{}, True{}, a, b, ha, hb), b), path, top, depth, n)
 
-  def nd.lz(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
+  copied def nd.lz(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
     match z:
       case P.Lz{h, +lazy, +k}:
         match lazy:
@@ -303,12 +303,23 @@ abstract object Walk extends C.Chain with
     (h, +pb) = r
     nd.lz(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
+  # a comparison taking its last value meeting data, nothing to force
+  # met directly: a handle it needs nested in its values, a stop for the
+  # core to force it (the Conditionals plan's cond-compare.lazy), or the
+  # rewrite
+  def nd.cmp(cmp: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
+    match cmp:
+      case True{}:
+        nd.lz(P.cmp_lazy(h, a, b, ha, hb), path, top, depth, n, a, b, ha, hb)
+      case False{}:
+        wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
+
   def nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
     match chk:
       case True{}:
         nd.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, a, b, ha, hb)
       case False{}:
-        wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
+        nd.cmp(P.is_cmp(ha, hb), h, path, top, depth, n, a, b, ha, hb)
 
   # a negative cursor met (the Cells plan's cells-freeze.cursors.kinds,
   # kind 18): a need, as a lazy handle met is, its node found again by d.at

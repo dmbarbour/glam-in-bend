@@ -1807,29 +1807,70 @@ def cmp.k(+mode: U32, +eq: Bool, a: Val, b: Val) -> Val:
     case False{}:
       cmp.ord(mode, ord(a, b))
 
-def cmp.why2(+e: Bool) -> Val:
+# the first error a value holds, in a list, a dict's member or a tag's
+# key or payload, walked as cmpable walks
+def held.go(k: Nat, xs: List<&2, Val>) -> Maybe<&2, Val>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          None{}
+        case Con{x, rest}:
+          match x:
+            case VErr{e}:
+              Some{VErr{e}}
+            case VList{ys}:
+              held.go(p, List.append(&2, Val, ys, rest))
+            case VDict{es}:
+              held.go(p, ents.vals(es, rest))
+            case VTag{+h, k2, v}:
+              held.go(p, Con{k2, Con{v, rest}})
+            case _:
+              held.go(p, rest)
+
+def held.d(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{e}:
+      e
+    case None{}:
+      err("comparing a value that holds an error")
+
+def held.or(m: Maybe<&2, Val>, b: Val) -> Val:
+  match m:
+    case Some{e}:
+      e
+    case None{}:
+      held.d(held.go(1048576n, [b]))
+
+# a comparison whose operands hold an error answers with it, the first
+# operand's first (a member a comparison forced failing, say: the
+# Conditionals plan's cond-compare.lazy.core); a value past cmpable's
+# budget is refused
+def cmp.why2(+e: Bool, a: Val, b: Val) -> Val:
   match e:
     case True{}:
-      err("comparing a value that holds an error")
+      held.or(held.go(1048576n, [a]), b)
     case False{}:
-      err("comparing a value not yet computed is not supported yet")
+      err("comparing a value too large to walk")
 
-def cmp.why.k(+f: Bool, +ka: U32, +kb: U32) -> Val:
+def cmp.why.k(+f: Bool, +ka: U32, +kb: U32, a: Val, b: Val) -> Val:
   match f:
     case True{}:
       err("comparing a function: only numbers, lists, dicts and unit compare")
     case False{}:
-      cmp.why2(U32.is_eq(ka, 3) || U32.is_eq(kb, 3))
+      cmp.why2(U32.is_eq(ka, 3) || U32.is_eq(kb, 3), a, b)
 
-def cmp.why(+ka: U32, +kb: U32) -> Val:
-  cmp.why.k(U32.is_eq(ka, 1) || U32.is_eq(kb, 1), ka, kb)
+def cmp.why(+ka: U32, +kb: U32, a: Val, b: Val) -> Val:
+  cmp.why.k(U32.is_eq(ka, 1) || U32.is_eq(kb, 1), ka, kb, a, b)
 
 def cmp.ok(+ok: Bool, +ka: U32, +kb: U32, +mode: U32, a: Val, b: Val) -> Val:
   match ok:
     case True{}:
       cmp.k(mode, U32.is_lt(mode, 2), a, b)
     case False{}:
-      cmp.why(ka, kb)
+      cmp.why(ka, kb, a, b)
 
 # The handle a comparison needs before it can answer (the Conditionals
 # plan's cond-compare.lazy; dict-members-lazy: comparing forces a value
@@ -2089,6 +2130,54 @@ def put.at(m: Maybe<&2, List<&2, St>>, +v: Val, x: Val) -> Val:
       put.path(p, v, x)
     case None{}:
       v
+
+# a comparison taking its last value (op 24 holding its mode and its first
+# value, kprim.bend's cmp_fld): the handle it needs, its first value from
+# its collected arguments and its last b
+def cmp.need.a(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rest:
+    case Con{a, more}:
+      cmp.need(mode, a, b)
+    case Nil{}:
+      None{}
+
+def cmp.need.args(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{m, rest}:
+      match m:
+        case VNum{+mode}:
+          cmp.need.a(mode, rest, b)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def cmp.need.fun(f: Val, b: Val) -> Maybe<&2, U32>:
+  match f:
+    case VFun{+op, +need, args}:
+      cmp.need.args(args, b)
+    case _:
+      None{}
+
+# a comparison's collected arguments with the handle h's value x put in
+# its first value
+def put.args(args: List<&2, Val>, +h: U32, x: Val) -> List<&2, Val>:
+  match args:
+    case Con{m, rest}:
+      match rest:
+        case Con{+a, more}:
+          Con{m, Con{put.at(hpath(a, h), a, x), more}}
+        case Nil{}:
+          Con{m, Nil{}}
+    case Nil{}:
+      Nil{}
+
+def put.fun(f: Val, +h: U32, x: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      VFun{op, need, put.args(args, h, x)}
+    case _:
+      f
 
 # v with the handle h's value x put where h stands, v as it is where it
 # holds no h

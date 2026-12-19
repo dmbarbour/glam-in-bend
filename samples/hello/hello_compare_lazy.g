@@ -4,10 +4,18 @@ import 'std
 # Comparisons over members not yet computed (only-comparables-compare: a
 # dict's members compare only where its keys match; the Conditionals
 # plan's cond-compare.lazy): two dicts of different keys, or a difference
-# outside any unread member, answer without forcing one
+# outside any unread member, answer without forcing one; a member the
+# answer needs is computed, however deep it lies, and put where it stood
 unread = list.head []
 
 keys = if {a: unread} == {b: unread} then "Goodbye" else "Hello"
-values = if {a: unread, n: 1} == {a: unread, n: 2} then ", Moon" else ", World!"
+values = if {a: unread, n: 1} == {a: unread, n: 2} then ", Moon" else ", World"
 
-asm.result = keys ++ values
+shared = 5 + 5
+dicts = if {a: 1 + 2, n: 1} == {a: 3, n: 1} then "!" else "?"
+lists = if [{b: 2 + 2}, 1] == [{b: 4}, 1] then "" else "?"
+twice = if {p: shared, q: shared} == {p: 10, q: shared} then "" else "?"
+tags = if [(x: {y: 3 * 3}), 1] == [x:{y: 9}, 1] then "" else "?"
+unlike = if (some: 1 + 2) == some:4 then "?" else ""
+
+asm.result = keys ++ values ++ dicts ++ lists ++ twice ++ tags ++ unlike

@@ -101,35 +101,48 @@ one before it failed.
       longer bars a handle; a comparison needing one an error until the
       kernel stops at it, one needing none answering (`{a: f} == {b: g}`
       false, f and g unforced). Sample hello_compare_lazy.g.
-    - `cond-compare.lazy.kernel` — planned — a comparison taking its
-      last value an entry of a field of its own (spike/kprim.bend's
-      entry_fld, op 24 needing 1: a new wrapper level, so that the lines
-      the existing mutants patch stay as written), and a class of its own
-      in the need test (nk, need_at: it needs where it meets data), so
-      that the need test knows it from headers as it knows the tag's
-      payload; the demand loop's need (spike/kdemand.blend's nd.go, then
-      `cd spike && blend emit --force kdemand.blend`) reading both
-      entries, the comparison's collected arguments and its last value,
-      and running cmp.need on them, a handle or a call's marker met
-      directly as before (val_lazy); the core's need (spike/kstrat.bend's
-      need, which reads the stopped pair's data node, d.at) finding the
-      same handle by the same test.
-    - `cond-compare.lazy.core` — planned — the core's resume writing the
-      forced value where the handle stood, then the need test again.
-      Bend admits no mutual recursion, so no deep rebuild of a value:
-      only when cmp.need finds a handle, a search under fuel (a work list
-      of values and their paths, list indices and dict keys) finds its
-      path in the operand that holds it, and the value is put along that
-      path alone, a recursion on the path (a list's member set at an
-      index, a dict's by tput). The same handle met again, in the other
-      operand say, finds its cell forced already, a value the core
-      resumes at once (needed.e's EValue). The resume sites in
-      glam/core.bend (needed.e, frame.need.e, finished.v) given the
-      handle; laws for the new class (CALL_LAWS.bend: the comparison
-      meeting a handle or a marker directly still needs it). Built so
-      far (2026-12-19): the value model's part, the handle's path
-      (spike/val.bend's hpath) and the value put along it (put.path,
-      put.handle), tried by results/walker/t_put.bend.
+    - `cond-compare.lazy.kernel` — built 2026-12-19 — a comparison
+      taking its last value an entry of a field of its own (spike/
+      kprim.bend's cmp_fld, 12, given by entry_fld through a new wrapper
+      level, so that the lines the existing mutants patch stay as
+      written). No class of its own in the need test: its field is none
+      of the apply family's, so it forces a handle or stops at a call's
+      marker met directly as any strict operator does; where the need
+      test passes it, meeting other data, the pair is tested as the
+      comparison's (is_cmp, from the headers) and its values asked for a
+      handle it needs (cmp_lazy: cmp.need on the entry's collected first
+      value and the datum's), a stop of the walk as a handle met is
+      (spike/kdemand.blend's nd.cmp; nd.lz now `copied`, two callers);
+      the core's need (spike/kstrat.bend's need.ha) the same test and
+      search. Laws (spike/CALL_LAWS.bend): cmp_entry, cmp_forces_handles,
+      cmp_takes_data, cmp_asks_nested, each with a mutant
+      (CALL_MUTANTS.txt). The demand loop is the only rewriter of an
+      operator meeting data, so a comparison the kernel applies has
+      passed the search; cmp.lz's error stays for evaluators outside the
+      kernel.
+    - `cond-compare.lazy.core` — built 2026-12-19 — the core's resume
+      putting the forced value where the handle stood, then the need
+      test again. Bend admits no mutual recursion, so no deep rebuild of
+      a value: a search under fuel (a work list of values and their
+      paths, list indices and dict keys or a tag's) finds the handle's
+      path in each operand (spike/val.bend's hpath), and the value is put
+      along that path alone, a recursion on the path (put.path,
+      put.handle; put.fun for the entry's first value). KS.resume finds
+      the handle again by the same search rather than being given it
+      (kstrat.bend's resume.hb, rc.z), so that no resume site in
+      glam/core.bend changed: a cold path, a second walk of the values
+      per need. The same handle met again, in the other operand or twice
+      in one, finds its cell forced already, a value the core resumes at
+      once. A comparison whose operands hold an error answers with it
+      (val.bend's held.go), so that a member failing where a comparison
+      forced it reports its own error, as reading it would; a value past
+      cmpable's budget is refused as too large, no longer as not yet
+      computed. Samples hello_compare_lazy.g (dicts, lists of dicts,
+      tags, a handle twice in one operand, unlike payloads) and
+      invalid/eval/compare_member_fails.g. Cost (results/walker/cmp1.txt,
+      the kernel slice): of 125 files, 12 worsen 0.50% to 1.04%, the
+      rest alike, the walk's need test passing a pair now testing it as
+      the comparison's; noted, not chased.
     - `cond-compare.lazy.dicts` — planned — the take and the introduction
       meeting a member not yet computed, through the same stop.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`

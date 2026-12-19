@@ -29,6 +29,12 @@
 #   pw.tab of tab_put at the handle's field, where the field written
 #   would need tab_put's pair reduced over an unknown heap
 #   (handles_put_marked, .perf.call.handle.field).
+# - A mutant's witness must meet its law's premises unmutated too
+#   (scripts/one_law.py checks it there first): a mutation of a constant a
+#   premise names (cmp_fld's value, which hf equates fld(ha) with) moves
+#   the premise with it, so no witness serves; mutate the code that reads
+#   the constant instead (cmp_in_more classes the field with more's,
+#   cond-compare.lazy.kernel).
 
 import Base
 import ./CALL_LAWS.bend as Laws
@@ -123,4 +129,29 @@ def Laws.operators_force_handles(ha, hb, hk, hp, hq, hr, hm, hc):
   %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
   %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
   %Equal.sym(U32, P.fld(hb), P.handle_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && (U32.is_eq(_, P.marker_fld()) || U32.is_eq(_, P.handle_fld()))) == True{} : Bool}
+  {==}
+
+def Laws.cmp_entry(need, hn):
+  %Equal.sym(U32, need, 1, hn) : {P.entry_fld(24, _) == P.cmp_fld() : U32}
+  {==}
+
+def Laws.cmp_forces_handles(ha, hb, hk, hf, hr, hm, hc):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), P.passes(_), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == True{} : Bool}
+  %Equal.sym(U32, P.fld(ha), P.cmp_fld(), hf) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && U32.is_eq(_, P.apply_fld()), U32.is_eq(9, 9) && U32.is_eq(_, P.more_fld()), P.passes(9), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == True{} : Bool}
+  %Equal.sym(U32, P.rk(hb), 5, hr) : {((U32.is_eq(_, 5) && U32.is_eq(P.form(hb), 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.form(hb), 0, hm) : {((U32.is_eq(5, 5) && U32.is_eq(_, 0)) && (U32.is_eq(P.fld(hb), P.marker_fld()) || U32.is_eq(P.fld(hb), P.handle_fld()))) == True{} : Bool}
+  %Equal.sym(U32, P.fld(hb), P.handle_fld(), hc) : {((U32.is_eq(5, 5) && U32.is_eq(0, 0)) && (U32.is_eq(_, P.marker_fld()) || U32.is_eq(_, P.handle_fld()))) == True{} : Bool}
+  {==}
+
+def Laws.cmp_takes_data(ha, hb, hk, hf, hc, hh):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {P.need_at.k(P.nk.k(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.apply_fld()), U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.more_fld()), P.passes(_), P.is_copy(_), U32.is_eq(_, 2) || U32.is_eq(_, 9)), hb) == False{} : Bool}
+  %Equal.sym(U32, P.fld(ha), P.cmp_fld(), hf) : {P.need_at.k(P.nk.k(U32.is_eq(9, 9) && U32.is_eq(_, P.apply_fld()), U32.is_eq(9, 9) && U32.is_eq(_, P.more_fld()), P.passes(9), P.is_copy(9), U32.is_eq(9, 2) || U32.is_eq(9, 9)), hb) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.fld(hb), P.marker_fld()), False{}, hc) : {(P.table_data(hb) && (_ || U32.is_eq(P.fld(hb), P.handle_fld()))) == False{} : Bool}
+  %Equal.sym(Bool, U32.is_eq(P.fld(hb), P.handle_fld()), False{}, hh) : {(P.table_data(hb) && (False{} || _)) == False{} : Bool}
+  MB.and_false(P.table_data(hb))
+
+def Laws.cmp_asks_nested(ha, hb, hk, hf, hr):
+  %Equal.sym(U32, P.rk(ha), 9, hk) : {(U32.is_eq(_, 9) && U32.is_eq(P.fld(ha), P.cmp_fld()) && U32.is_eq(P.rk(hb), 5)) == True{} : Bool}
+  %Equal.sym(U32, P.fld(ha), P.cmp_fld(), hf) : {(U32.is_eq(9, 9) && U32.is_eq(_, P.cmp_fld()) && U32.is_eq(P.rk(hb), 5)) == True{} : Bool}
+  %Equal.sym(U32, P.rk(hb), 5, hr) : {(U32.is_eq(9, 9) && U32.is_eq(P.cmp_fld(), P.cmp_fld()) && U32.is_eq(_, 5)) == True{} : Bool}
   {==}

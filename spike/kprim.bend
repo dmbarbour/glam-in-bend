@@ -1026,6 +1026,16 @@ def entry_fld.k(+mk: Bool, +op: U32, +need: U32) -> U32:
     case False{}:
       entry_fld.t(U32.is_eq(op, 7) && U32.is_eq(need, 1), op, need)
 
+# A comparison taking its last value (val.bend's op 24 needing 1) is an
+# entry whose field is 12 (the Conditionals plan's cond-compare.lazy),
+# clear of the other entries' fields and the builtins' encodings: where
+# the need test finds nothing to force, the demand loop asks it for a
+# handle nested in its values that it needs (cmp_lazy), a walker's stop,
+# the core forcing the handle's cell and putting its value there
+# (kstrat.bend's resume.k)
+def cmp_fld() -> U32:
+  12
+
 # a member's introduction at a path (val.bend's op 26) taking its payload
 # a more entry, as the tag taking its payload is (dict-members-lazy)
 def entry_fld.i(+intro: Bool, +op: U32, +need: U32) -> U32:
@@ -1035,11 +1045,22 @@ def entry_fld.i(+intro: Bool, +op: U32, +need: U32) -> U32:
     case False{}:
       entry_fld.k(is_marker(op, need), op, need)
 
-# the field of a builtin held as an entry: 0, but a call's marker's, a
-# function value's taking its last value, one's short of more, and the
-# tag's and the introduction's taking their payload (more's)
-def entry_fld(+op: U32, +need: U32) -> U32:
+def entry_fld.n(+op: U32, +need: U32) -> U32:
   entry_fld.i(U32.is_eq(op, 26) && U32.is_eq(need, 2), op, need)
+
+def entry_fld.c(+cmp: Bool, +op: U32, +need: U32) -> U32:
+  match cmp:
+    case True{}:
+      cmp_fld()
+    case False{}:
+      entry_fld.n(op, need)
+
+# the field of a builtin held as an entry: 0, but a call's marker's, a
+# function value's taking its last value, one's short of more, the tag's
+# and the introduction's taking their payload (more's), and a comparison's
+# taking its last value (cmp_fld's)
+def entry_fld(+op: U32, +need: U32) -> U32:
+  entry_fld.c(U32.is_eq(op, 24) && U32.is_eq(need, 1), op, need)
 
 # What meets a value, for the need test: a call's operator taking its
 # last value, collecting it unforced, a call's marker among them; one
@@ -1305,6 +1326,12 @@ def val_is_fn(h: H, +m: U32, +f: U32, +w: U32) -> H & Bool:
     case _:
       val_is_fn.tab(U32.is_ne(f, 0) && U32.is_ne(f, handle_fld()), h, w)
 
+# whether a pair is a comparison taking its last value meeting data: the
+# demand loop then asks for a handle the comparison needs nested in its
+# values (cond-compare.lazy)
+def is_cmp(+ha: U32, +hb: U32) -> Bool:
+  U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), cmp_fld()) && U32.is_eq(rk(hb), 5)
+
 # a table entry that is a handle, VLazy: a pair meeting it may need
 # another cell's value (HeapModel's "Forcing")
 type Lz is Type:
@@ -1335,6 +1362,35 @@ def val_lazy.f(+mk: Bool, +hk: Bool, h: H, +w: U32) -> Lz:
           lazy.fin(tab_get(h, w))
         case False{}:
           Lz{h, False{}, 0}
+
+# the handle a comparison taking its last value needs, nested in its first
+# value (its entry's collected arguments) or its last (the data it meets):
+# none where it needs none, the comparison answering
+def lz.of(m: Maybe<&2, U32>, h: H) -> Lz:
+  match m:
+    case Some{+k}:
+      Lz{h, True{}, k}
+    case None{}:
+      Lz{h, False{}, 0}
+
+def cmp_lazy.f(r: H & V.Val, vf: V.Val) -> Lz:
+  (h, vb) = r
+  lz.of(V.cmp.need.fun(vf, vb), h)
+
+def cmp_lazy.a(r: H & V.Val, +hb: U32, +pb: U32) -> Lz:
+  (h, vf) = r
+  cmp_lazy.f(peek(h, form(hb), fld(hb), pb), vf)
+
+def cmp_lazy.pb(r: H & U32, +ha: U32, +pa: U32, +hb: U32) -> Lz:
+  (h, +pb) = r
+  cmp_lazy.a(peek(h, form(ha), fld(ha), pa), hb, pb)
+
+def cmp_lazy.pa(r: H & U32, +b: U32, +ha: U32, +hb: U32) -> Lz:
+  (h, +pa) = r
+  cmp_lazy.pb(rd(h, (b + 2 : U32)), ha, pa, hb)
+
+def cmp_lazy(h: H, +a: U32, +b: U32, +ha: U32, +hb: U32) -> Lz:
+  cmp_lazy.pa(rd(h, (a + 3 : U32)), b, ha, hb)
 
 # is the value of form m, field f and word w a handle, and which?
 def val_lazy(h: H, +m: U32, +f: U32, +w: U32) -> Lz:
