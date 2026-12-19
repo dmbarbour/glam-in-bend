@@ -265,6 +265,7 @@ NO_APPLY_STICKS = {
     "samples/invalid/eval/match_exhausted.g",
     "samples/hello/hello_compare_chains.g",
     "samples/hello/hello_match_rest.g",
+    "samples/hello/hello_if_postfix.g",
 }
 
 

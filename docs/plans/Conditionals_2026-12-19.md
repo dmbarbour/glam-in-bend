@@ -86,10 +86,16 @@ one before it failed.
   choice on it, the branches lambdas of a parameter they ignore, named
   for the `if`'s line and the frame stack's depth, so that nested `if`s
   bind no name twice; recursion through the `else` branch runs
-  (hello_if.g). The postfix `A if C else B` (2026-12-19): A the operand
-  before `if` and the forms before it reduced, its guard ended by `else`
-  (`then` refused there), lowered as the prefix form is; captures from
-  a pattern guard visible in A wait for `cond-guards.patterns`.
+  (hello_if.g). The postfix `A if C else B` (2026-12-19), the loosest
+  operator (docs/Syntax.md, Tail Position): A the operand before `if`
+  and the tighter forms before it reduced, the operators waiting among
+  them (glam/parse.bend's reduce.post), a lambda's body, a `let`'s, a
+  spaced tag's payload and an `else` branch extending over it, so that
+  chained postfix `if`s group to the right; its guard ended by `else`
+  (`then` refused there), lowered as the prefix form is. A first
+  version reduced every frame before it, `\v -> A if C else B` then
+  reading `v` outside its lambda (hello_if_postfix.g). Captures from a
+  pattern guard visible in A wait for `cond-guards.patterns`.
 - `cond-guards` — active — the guard clauses that bind, the local
   handler for guards that are effects.
   - `cond-guards.effects` — built 2026-12-19 — an `if` whose guard is an

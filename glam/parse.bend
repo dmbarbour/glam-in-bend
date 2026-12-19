@@ -2129,6 +2129,37 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
         case _:
           Rd{Con{f, rest}, e}
 
+# before a postfix `if`, the loosest operator (docs/Syntax.md, Tail
+# Position: postfix `if` is an operator): the frames an operator folds,
+# the tighter forms and the operators waiting; a lambda's body, a `let`'s,
+# a spaced tag's payload and an `else` branch extend over it, so that
+# `\v -> A if C else B` is the lambda's body and `A if C else B if D else
+# E` groups to the right
+def reduce.post(st: List<&2, Fr>, e: Expr) -> Rd:
+  match st:
+    case Nil{}:
+      Rd{Nil{}, e}
+    case Con{f, rest}:
+      match f:
+        case FOp{+line, op, a}:
+          reduce.post(rest, mk.op2(line, op, a, e))
+        case FApp{+line, g}:
+          reduce.post(rest, EApp{line, g, e})
+        case FTagJ{+line, k}:
+          reduce.post(rest, ETag{line, k, e})
+        case FIdx{+line, x}:
+          reduce.post(rest, index(line, x, e))
+        case FPath{+line, x}:
+          reduce.post(rest, path.read(line, x, e))
+        case FEsc{+line}:
+          reduce.post(rest, EEsc{e})
+        case FEffP{+line}:
+          reduce.post(rest, eff.of(line, e))
+        case FChain{+line, n, mid}:
+          reduce.post(rest, chain.fold(line, n, mid, e))
+        case _:
+          Rd{Con{f, rest}, e}
+
 def is_eff_op(+c: U32) -> Bool:
   U32.is_ge(c, 20) && U32.is_le(c, 24)
 
@@ -2607,7 +2638,8 @@ def where_start(r: Rd, +line: U32) -> Pm:
               MGroup{Con{FGroup{2, line, 0, False{}, Nil{}, e}, Con{f, rest}}}
 
 # `if` after an operand: the postfix form, `A if C else B`, A the
-# operand and the forms before it reduced (docs/Syntax.md, If Then Else)
+# operand and the tighter forms before it reduced (reduce.post;
+# docs/Syntax.md, If Then Else)
 def if.post.d(+st: List<&2, Fr>, +line: U32, a: Expr) -> Pm:
   MWant{Con{FPIf{line, do.nfr(st, 0), a}, st}}
 
@@ -2659,7 +2691,7 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
     case 7:
       fail(line, "a `do` block as an argument: write `f (do ...)`")
     case 8:
-      if.post(reduce(st, e), line)
+      if.post(reduce.post(st, e), line)
     case 9:
       if.then(reduce(st, e), line)
     case 10:
