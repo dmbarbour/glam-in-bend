@@ -466,6 +466,8 @@ type Fr is Data:
   FIf{+line: U32, +d: U32}
   FIfThen{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
+  # `A if`, the postfix form, awaiting its guard, then `else`
+  FPIf{+line: U32, +d: U32, a: Expr}
   # a comparison chain's middle operand, named once (the Conditionals
   # plan's cond-compare.chains): what the chain folds to applied to it
   FChain{+line: U32, name: List<&2, U32>, mid: Expr}
@@ -1183,6 +1185,9 @@ type Pt is Data:
   PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
+  # a dict pattern's rest named, `{k: p, rest}`: the dict without the
+  # pattern's keys; then bound to the projection that computes it
+  PDRestN{n: List<&2, U32>, ks: List<&2, List<&2, U32>>, rest: Pt}
   # `P as Q`: both views of one value
   PBoth{a: Pt, b: Pt}
   PBad{}
@@ -1294,8 +1299,45 @@ def pat.rest(m: Pt, rest: Pt) -> Pt:
   match m:
     case PAny{}:
       PDRest{rest}
+    case PName{n}:
+      PDRestN{n, Nil{}, rest}
     case _:
       PBad{}
+
+# a dict pattern's keys
+def pd.keys(p: Pt) -> List<&2, List<&2, U32>>:
+  match p:
+    case PDMem{k, x, rest}:
+      Con{k, pd.keys(rest)}
+    case PDRest{rest}:
+      pd.keys(rest)
+    case PDRestN{n, ks, rest}:
+      pd.keys(rest)
+    case _:
+      Nil{}
+
+# the dict e without each of the keys (op 25's mode 5)
+def pd.without(ks: List<&2, List<&2, U32>>, +l: U32, e: Expr) -> Expr:
+  match ks:
+    case Nil{}:
+      e
+    case Con{k, rest}:
+      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{5}}}, EAtom{k}}, e})
+
+# a named rest given the pattern's keys, which its projection drops
+def pd.fill(p: Pt, +ks: List<&2, List<&2, U32>>) -> Pt:
+  match p:
+    case PDMem{k, x, rest}:
+      PDMem{k, x, pd.fill(rest, ks)}
+    case PDRest{rest}:
+      PDRest{pd.fill(rest, ks)}
+    case PDRestN{n, k0, rest}:
+      PDRestN{n, ks, pd.fill(rest, ks)}
+    case _:
+      p
+
+def pd.of(+ms: Pt) -> Pt:
+  PDict{pd.fill(ms, pd.keys(ms))}
 
 # an arm's pattern, read from the expression it parses as
 def pat(e: Expr) -> Pt:
@@ -1321,7 +1363,7 @@ def pat(e: Expr) -> Pt:
     case ETag{+l, k, v}:
       PDict{pat.key(k, pat(v), PDEnd{})}
     case EDict{+l, ms}:
-      PDict{pat(ms)}
+      pd.of(pat(ms))
     case EMem{m, rest}:
       match m:
         case ETag{+l, k, v}:
@@ -1344,6 +1386,8 @@ def pt.ok(p: Pt) -> Bool:
     case PDMem{k, x, rest}:
       pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
+      pt.ok(rest)
+    case PDRestN{n, ks, rest}:
       pt.ok(rest)
     case PBoth{x, y}:
       pt.ok(x) && pt.ok(y)
@@ -1417,6 +1461,8 @@ def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
       gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
     case PDRest{rest}:
       gen(rest, e, l, a)
+    case PDRestN{n, ks, rest}:
+      gen(rest, e, l, gn.bind(a, Bd{l, n, pd.without(ks, l, e)}))
     case PBoth{x, y}:
       gen(y, e, l, gen(x, e, l, a))
     case _:
@@ -2560,6 +2606,16 @@ def where_start(r: Rd, +line: U32) -> Pm:
             case _:
               MGroup{Con{FGroup{2, line, 0, False{}, Nil{}, e}, Con{f, rest}}}
 
+# `if` after an operand: the postfix form, `A if C else B`, A the
+# operand and the forms before it reduced (docs/Syntax.md, If Then Else)
+def if.post.d(+st: List<&2, Fr>, +line: U32, a: Expr) -> Pm:
+  MWant{Con{FPIf{line, do.nfr(st, 0), a}, st}}
+
+def if.post(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      if.post.d(st, line, e)
+
 # `then` after the guard: its answer kept, the `then` branch next
 def if.then(r: Rd, +line: U32) -> Pm:
   match r:
@@ -2569,6 +2625,8 @@ def if.then(r: Rd, +line: U32) -> Pm:
           match f:
             case FIf{+l, +d}:
               MWant{Con{FIfThen{l, d, cond.gd(e)}, rest}}
+            case FPIf{+l, +d, a}:
+              fail(line, "a postfix `if` takes `else`, not `then`: `A if C else B`")
             case _:
               fail(line, "`then` without its `if`")
         case Nil{}:
@@ -2583,6 +2641,8 @@ def if.else(r: Rd, +line: U32) -> Pm:
           match f:
             case FIfThen{+l, +d, g}:
               MWant{Con{FIfElse{l, d, g, e}, rest}}
+            case FPIf{+l, +d, a}:
+              MWant{Con{FIfElse{l, d, cond.gd(e), a}, rest}}
             case _:
               fail(line, "`else` without its `if ... then`")
         case Nil{}:
@@ -2599,7 +2659,7 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
     case 7:
       fail(line, "a `do` block as an argument: write `f (do ...)`")
     case 8:
-      fail(line, "a postfix `if` is not supported yet; an `if` as an argument is parenthesized, `f (if C then A else B)`")
+      if.post(reduce(st, e), line)
     case 9:
       if.then(reduce(st, e), line)
     case 10:
@@ -3391,6 +3451,8 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
     case FChain{+l, n, m}:
       XErr{Diag{l, "a comparison chain's frame lost"}}
+    case FPIf{+l, +d, a}:
+      XErr{Diag{l, "a postfix `if` requires `else`"}}
     case FMatch{+l, +d}:
       XErr{Diag{l, "a `match` requires `as`"}}
     case FArms{+l, +d, +brace, +gm, subj, as}:

@@ -86,8 +86,10 @@ one before it failed.
   choice on it, the branches lambdas of a parameter they ignore, named
   for the `if`'s line and the frame stack's depth, so that nested `if`s
   bind no name twice; recursion through the `else` branch runs
-  (hello_if.g). The postfix `A if C else B` refused as not supported
-  yet.
+  (hello_if.g). The postfix `A if C else B` (2026-12-19): A the operand
+  before `if` and the forms before it reduced, its guard ended by `else`
+  (`then` refused there), lowered as the prefix form is; captures from
+  a pattern guard visible in A wait for `cond-guards.patterns`.
 - `cond-guards` — active — the guard clauses that bind, the local
   handler for guards that are effects.
   - `cond-guards.effects` — built 2026-12-19 — an `if` whose guard is an
@@ -121,9 +123,14 @@ one before it failed.
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
-    in hello_match.g). Not yet: `{k: p, rest}` binding the rest,
+    in hello_match.g). Not yet:
     `k?:p`, computed keys, nested `when` arms, `=>?`, `_name`, `P as Q`
     in a `do` statement.
+  - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
+    `{k: p, rest}`, bound to the dict without the pattern's keys (op
+    25's mode 5, a projection: spike/val.bend's tst.without; its keys
+    filled in when the dict pattern is read, pd.fill). Sample
+    hello_match_rest.g, with the postfix `if`.
   - `cond-match.when` — built 2026-12-19 — `match when`, guards alone
     (docs/Syntax.md, Match): each arm `G => R`, its pattern `_`, the
     layout taking `when` after `match` as it takes `as`; a guard `_`

@@ -158,3 +158,4 @@ cond-match samples/invalid/eval/match_exhausted.g
 effects-syntax.unit samples/invalid/eval/do_bare_not_unit.g
 cond-match.do samples/hello/hello_do_patterns.g
 cond-compare.chains samples/hello/hello_compare_chains.g
+cond-match.rest samples/hello/hello_match_rest.g
