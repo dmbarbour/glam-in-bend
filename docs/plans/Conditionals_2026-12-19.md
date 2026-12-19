@@ -167,8 +167,7 @@ one before it failed.
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
     in hello_match.g). Not yet:
-    `k?:p`, computed keys, `=>?`, `_name`, `P as Q` in a `do`
-    statement.
+    `k?:p`, computed keys, `_name`, `P as Q` in a `do` statement.
   - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
     `{k: p, rest}`, bound to the dict without the pattern's keys (op
     25's mode 5, a projection: spike/val.bend's tst.without; its keys
@@ -187,6 +186,14 @@ one before it failed.
     (nest.build), which the arm applies to its next arm (Am's nest), so
     that where none takes, the arm's next arm is tried, as Haskell's
     guards fall through. Samples hello_match_nested.g, nested_forms.g.
+  - `cond-match.tentative` — built 2026-12-19 — tentative choice,
+    `then?` and `=>?` (docs/Syntax.md, Tentative Choice): the branch an
+    effect run as the guard's last clause, `E -> $t`, under the guard's
+    handler, its result `$t` the branch's, its `.fail` the guard's, so
+    that the next alternative is tried (glam/parse.bend's gd.tent;
+    FIfThenT, `?` met right after `then`; FArmResT, arm.tent). The
+    doc's refactoring example runs as written (hello_tentative.g). The
+    host's variants, `try ... then?`, wait for `cond-try`.
   - `cond-match.when` — built 2026-12-19 — `match when`, guards alone
     (docs/Syntax.md, Match): each arm `G => R`, its pattern `_`, the
     layout taking `when` after `match` as it takes `as`; a guard `_`

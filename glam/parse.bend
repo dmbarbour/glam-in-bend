@@ -465,6 +465,9 @@ type Fr is Data:
   # depth, naming the branches' parameter apart from a nested `if`'s
   FIf{+line: U32, +d: U32}
   FIfThen{+line: U32, +d: U32, g: Gd}
+  # `then?`, tentative choice (docs/Syntax.md, Tentative Choice): the
+  # branch an effect the guard's handler runs
+  FIfThenT{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
   # `A if`, the postfix form, awaiting its guard, then `else`
   FPIf{+line: U32, +d: U32, a: Expr}
@@ -479,6 +482,8 @@ type Fr is Data:
   FArmAs{+line: U32, a: Expr}
   FArmGuard{+line: U32, pat: Pt}
   FArmRes{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
+  # after `=>?`, a tentative result
+  FArmResT{+line: U32, pat: Pt, guard: Maybe<&2, Gd>}
   # an arm whose `when` heads nested arms (docs/Syntax.md, Match; the
   # Conditionals plan's cond-match.nested): its pattern and guard, the
   # nested arms' frame above it; then its result, the nested arms, which
@@ -1810,6 +1815,26 @@ def arm.seq(+eff: Bool, +l: U32, +d: U32, +i: U32, cl: List<&2, Gi>, r: Expr, +n
 
 # an `if` whose guard binds: its `else` branch named once, `$e`, where
 # the clauses are chosen on directly
+# a tentative branch (`then?`, `=>?`; docs/Syntax.md, Tentative Choice):
+# an effect run as the guard's last clause, under the guard's handler,
+# its result the branch's, `$t` (n); a `.fail` there the guard's failure,
+# so that the next alternative is tried
+def gd.items(m: Maybe<&2, Gd>) -> List<&2, Gi>:
+  match m:
+    case Some{g}:
+      match g:
+        case GAns{x}:
+          [GiAns{x}]
+        case GEff{x}:
+          [GiEff{x}]
+        case GSeq{cl}:
+          cl
+    case None{}:
+      Nil{}
+
+def gd.tent(m: Maybe<&2, Gd>, +l: U32, +n: List<&2, U32>, e: Expr) -> Gd:
+  GSeq{List.append(&2, Gi, gd.items(m), [GiFrom{l, PName{n}, e}])}
+
 def if.seq(+eff: Bool, +l: U32, +c: U32, cl: List<&2, Gi>, a: Expr, b: Expr) -> Expr:
   match eff:
     case True{}:
@@ -2387,6 +2412,25 @@ def want.arrow(+left: Bool, +right: Bool) -> U32:
     case False{} False{}:
       0
 
+# `?` right after `then`: `then?`, the tentative branch
+def then.t(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FIfThen{+l, +d, g}:
+          MWant{Con{FIfThenT{l, d, g}, rest}}
+        case _:
+          want.missing(Con{f, rest}, line, 0, "expected an expression before " ++ str(s))
+    case Nil{}:
+      want.missing(Nil{}, line, 0, "expected an expression before " ++ str(s))
+
+def want.op.q(+q: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match q:
+    case True{}:
+      then.t(st, line, s)
+    case False{}:
+      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
+
 def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
   match kind:
     case 1:
@@ -2396,7 +2440,7 @@ def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U3
     case 3:
       MWant{Con{FEsc{line}, st}}
     case _:
-      want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
+      want.op.q(bytes_eq(s, [63]), st, line, s)
 
 # a byte no token reads, named; a multi-line text's fault, where the
 # lexer marked one (glam/lex.bend's text_mark)
@@ -2796,6 +2840,22 @@ def gd.arrow(g: Gc, e: Expr, +line: U32, +left: Bool) -> Pm:
     case Gc{+ok, st}:
       gd.arrow.k(ok, st, e, line, left)
 
+# `=>?` after an arm's pattern or guard: as `=>`, its result tentative
+def arm.tent(m: Pm) -> Pm:
+  match m:
+    case MWant{st}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FArmRes{+l, p, g}:
+              MWant{Con{FArmResT{l, p, g}, rest}}
+            case _:
+              MWant{Con{f, rest}}
+        case Nil{}:
+          MWant{Nil{}}
+    case _:
+      m
+
 def have.op.none(+arrow: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match arrow:
     case 1:
@@ -2804,13 +2864,15 @@ def have.op.none(+arrow: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&
       gd.arrow(gd.scan(st), e, line, False{})
     case 3:
       arm.arrow(reduce(st, e), line)
+    case 4:
+      arm.tent(arm.arrow(reduce(st, e), line))
     case _:
       fail(line, "the operator " ++ str(op) ++ " is not supported yet")
 
 def have.op.k(+c: U32, st: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match c:
     case 0:
-      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, pick(bytes_eq(op, [61, 62]), 3, 0))), st, e, line, op)
+      have.op.none(pick(bytes_eq(op, [60, 45]), 1, pick(bytes_eq(op, [45, 62]), 2, pick(bytes_eq(op, [61, 62]), 3, pick(bytes_eq(op, [61, 62, 63]), 4, 0)))), st, e, line, op)
     case _:
       have.op.at(st, e, line, op, c)
 
@@ -2998,6 +3060,8 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
               arm.done(rest, Am{bl, p, g, e, False{}}, how, line)
             case FArmResN{+bl, p, g}:
               arm.done(rest, Am{bl, p, g, e, True{}}, how, line)
+            case FArmResT{+bl, p, g}:
+              arm.done(rest, Am{bl, p, Some{gd.tent(g, bl, nm2(116, bl, 0, 1, 0), e)}, EName{bl, [nm2(116, bl, 0, 1, 0)]}, False{}}, how, line)
             case FArmPat{+bl}:
               fail(bl, "a `match` arm requires `=>`")
             case FArmGuard{+bl, p}:
@@ -3089,6 +3153,8 @@ def if.else(r: Rd, +line: U32) -> Pm:
           match f:
             case FIfThen{+l, +d, g}:
               MWant{Con{FIfElse{l, d, g, e}, rest}}
+            case FIfThenT{+l, +d, g}:
+              MWant{Con{FIfElse{l, d, gd.tent(Some{g}, l, nm2(116, l, d, 0, 0), e), EName{l, [nm2(116, l, d, 0, 0)]}}, rest}}
             case FPIf{+l, +d, a}:
               if.else.g(gd.of(e), l, d, a, rest)
             case _:
@@ -3971,6 +4037,8 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `then`"}}
     case FIfThen{+l, +d, g}:
       XErr{Diag{l, "an `if` requires `else`"}}
+    case FIfThenT{+l, +d, g}:
+      XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
     case FPIf{+l, +d, a}:
@@ -3989,6 +4057,8 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a `match` arm's result is missing"}}
     case FArmNest{+l, p, g}:
       XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
+    case FArmResT{+l, p, g}:
+      XErr{Diag{l, "a `match` arm's result is missing"}}
     case FArmResN{+l, p, g}:
       XErr{Diag{l, "a `match` arm's nested arms are not closed"}}
 
