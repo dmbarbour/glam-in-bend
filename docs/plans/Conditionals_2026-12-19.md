@@ -342,7 +342,9 @@ one before it failed.
       written order Syntax.md gives (deeper first), read as two separate
       reads. Sample hello_match_paths.g. Costs: hello_match_keys.g
       1.7% dearer (its rests' take, a path's list for each key), six
-      samples 0.5%, the rest alike.
+      samples 0.5%, the rest alike. The kernel's workloads alike in the
+      four builds for ops 26, 27, op 25's mode 10 and the introduction's
+      entry field (store run 477, against 476).
   - `cond-pattern.captures` — built 2026-12-19 — a computed key or path
     reading a capture made before it, `{selector: key, root.[key]: p}`:
     a pattern's bindings are applications in member order, a later one's
