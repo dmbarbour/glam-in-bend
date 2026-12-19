@@ -117,7 +117,9 @@ one before it failed.
     `P as Q`, `{k: p, rest}` binding the rest, `k?:p`, computed keys,
     `match when`, nested `when` arms, `=>?`, `_name`.
 - `cond-try` — planned — `try` and `try_match`.
-- `cond-unit` — planned — effects' unit results checked
-  (`effects-syntax.unit`) once `==` is there.
+- `cond-unit` — built 2026-12-19 — effects' unit results checked
+  (the Effects plan's `effects-syntax.unit`), by the pattern test of a
+  value's kind rather than `==`, which would report a result holding a
+  function incomparable where it is only no unit.
 - `cond-measure` — planned — a guard's price: comparisons chosen on
   directly against effect guards, at n, 2n and 4n.

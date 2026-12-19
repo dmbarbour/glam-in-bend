@@ -155,3 +155,4 @@ cond-guards samples/hello/hello_if_effects.g
 cond-match samples/hello/hello_match.g
 cond-match samples/invalid/syntax/match_forms.g
 cond-match samples/invalid/eval/match_exhausted.g
+effects-syntax.unit samples/invalid/eval/do_bare_not_unit.g

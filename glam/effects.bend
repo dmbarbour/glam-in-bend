@@ -94,6 +94,13 @@ def op(+c: U32, +l: U32, a: G.Expr, b: G.Expr) -> G.Expr:
 # The helpers' definitions
 # ========================
 
+# "a bare operation's result is unit, `=>>`'s left one's too: drop any other with `op -> _`"
+# (docs/Syntax.md, Effects: a non-final bare operation takes `=>>`'s
+# behaviour, its discarded result unit; the Effects plan's
+# effects-syntax.unit)
+def unit_msg() -> List<&2, U32>:
+  [97, 32, 98, 97, 114, 101, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 39, 115, 32, 114, 101, 115, 117, 108, 116, 32, 105, 115, 32, 117, 110, 105, 116, 44, 32, 96, 61, 62, 62, 96, 39, 115, 32, 108, 101, 102, 116, 32, 111, 110, 101, 39, 115, 32, 116, 111, 111, 58, 32, 100, 114, 111, 112, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 119, 105, 116, 104, 32, 96, 111, 112, 32, 45, 62, 32, 95, 96]
+
 def def1(n: List<&2, U32>, body: G.Expr) -> G.Def:
   G.Def{0, [n], body}
 
@@ -150,7 +157,9 @@ def helpers.eff() -> List<&2, G.Def>:
   [def1(n.path(), lam(0, nm([107]), eff(0, app2(0, G.EBuiltin{22, 2}, ref(0, nm([107])), api(0))))),
    def1(n.ap(), lam(0, nm([101]), lam(0, nm([120]), eff(0, app2(0, G.EApp{0, G.EField{0, eff_key()}, ref(0, nm([101]))}, api(0), ref(0, nm([120]))))))),
    def1(n.bind(), lam(0, nm([109]), lam(0, nm([107]), eff(0, app2(0, G.EApp{0, G.EField{0, [115, 101, 113]}, api(0)}, ref(0, nm([109])), ref(0, nm([107]))))))),
-   def1(n.then(), lam(0, nm([109]), lam(0, nm([110]), app2(0, ref(0, n.bind()), ref(0, nm([109])), lam(0, nm([117]), ref(0, nm([110]))))))),
+   def1(n.then(), lam(0, nm([109]), lam(0, nm([110]), app2(0, ref(0, n.bind()), ref(0, nm([109])), lam(0, nm([114]),
+     choose(G.shape(0, 0, G.num.e(0), ref(0, nm([114]))), G.shape(0, 4, G.EText{unit_msg()}, G.EConst{V.VUnit{}}), ref(0, nm([110])))))))),
+   def1(G.eff.skip_name(), lam(0, nm([109]), lam(0, nm([110]), app2(0, ref(0, n.bind()), ref(0, nm([109])), lam(0, nm([117]), ref(0, nm([110]))))))),
    def1(n.kc(), lam(0, nm([102]), lam(0, nm([103]), lam(0, nm([121]), app2(0, ref(0, n.bind()), G.EApp{0, ref(0, nm([102])), ref(0, nm([121]))}, ref(0, nm([103]))))))),
    def1(n.apr(), lam(0, nm([109, 120]), lam(0, nm([109, 102]), app2(0, ref(0, n.bind()), ref(0, nm([109, 120])),
      lam(0, nm([120]), app2(0, ref(0, n.bind()), ref(0, nm([109, 102])), lam(0, nm([102]), ret(G.EApp{0, ref(0, nm([102])), ref(0, nm([120]))})))))))),

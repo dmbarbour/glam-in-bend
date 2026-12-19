@@ -551,6 +551,11 @@ def eff.ap_name() -> List<&2, U32>:
 def eff.bind_name() -> List<&2, U32>:
   [36, 101, 102, 102, 95, 98, 105, 110, 100]
 
+# `$eff_skip`, `op -> _` and `_ <- op`: the result dropped, whatever it
+# is (docs/Syntax.md, Effects); `$eff_then` takes only unit
+def eff.skip_name() -> List<&2, U32>:
+  [36, 101, 102, 102, 95, 115, 107, 105, 112]
+
 def eff.then_name() -> List<&2, U32>:
   [36, 101, 102, 102, 95, 116, 104, 101, 110]
 
@@ -602,7 +607,7 @@ def do.under(+n: List<&2, U32>) -> Bool:
 def do.bind.k(+skip: Bool, +l: U32, n: List<&2, U32>, op: Expr, e: Expr) -> Expr:
   match skip:
     case True{}:
-      do.app2(l, eff.then_name(), op, e)
+      do.app2(l, eff.skip_name(), op, e)
     case False{}:
       do.app2(l, eff.bind_name(), op, ELam{l, n, e})
 
