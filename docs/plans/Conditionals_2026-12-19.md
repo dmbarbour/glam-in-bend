@@ -179,8 +179,7 @@ one before it failed.
     match_forms.g, match_exhausted.g; costs alike elsewhere; the
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
-    in hello_match.g). Not yet:
-    `k?:p`, computed keys.
+    in hello_match.g).
   - `cond-match.rest` — built 2026-12-19 — a dict pattern's named rest,
     `{k: p, rest}`, bound to the dict without the pattern's keys (op
     25's mode 5, a projection: spike/val.bend's tst.without; its keys
@@ -199,6 +198,19 @@ one before it failed.
     (nest.build), which the arm applies to its next arm (Am's nest), so
     that where none takes, the arm's next arm is tried, as Haskell's
     guards fall through. Samples hello_match_nested.g, nested_forms.g.
+  - `cond-match.keys` — built 2026-12-19 — a dict pattern's computed key,
+    `[k]: p`, its key the expression's value (a test that the dict holds
+    it, op 25's mode 1, and an index), and optional key, `k?: p`, p
+    matching `[v]` where the dict holds k and `[]` where it does not
+    (op 25's mode 6, the member as a list, a projection: spike/val.bend's
+    tst.opt); an exact dict pattern with an optional key holds nothing
+    past its keys (its size unknown), a dict pattern's rest its keys
+    dropped, computed ones too (glam/parse.bend's PDMemC, PDOpt,
+    pd.keys as expressions). `?:` an operator of its own (42), the
+    tightest, which the desugarer refuses outside a pattern. Samples
+    hello_match_keys.g, optional_stray.g. Not yet: a key's path,
+    `{foo.bar:p}`, `{(Expr):p}`, puns `{:x}`, a residual dict's pattern
+    `{x:p, {y:q}}`.
   - `cond-match.open` — built 2026-12-19 — `match*` (docs/Syntax.md,
     Open Matches): the lazy list of every arm's outcomes in order, `[]`
     where none takes, the arms lowered as `try_match*`'s and run by the

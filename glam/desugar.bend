@@ -1463,13 +1463,15 @@ def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
 
 # an operator the parser leaves for a guard (glam/parse.bend's gd.is), an
 # `and` of clauses that bind or `_`, met outside one (1); a pattern's
-# `as` met outside a pattern (2)
+# `as` (2) or an optional key, `k?:p` (3), met outside a pattern
 def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match bad:
     case 1:
       DErr{G.Diag{line, "a pattern binds, and `_` passes, only in a guard: `if P = E then A else B`"}}
     case 2:
       DErr{G.Diag{line, "`as` views a value in a pattern alone: `match E as P as Q => R`"}}
+    case 3:
+      DErr{G.Diag{line, "`k?:p`, an optional key, stands in a dict pattern alone"}}
     case _:
       two.b(G.is_eff_op(op), op, line, x, y, f)
 
@@ -1478,7 +1480,7 @@ def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
     case 0:
       DOk{G.EApp{line, x, y}, f}
     case _:
-      two.g(pick3(U32.is_ge(op, 36) && U32.is_le(op, 41), 1, pick3(U32.is_eq(op, 43), 2, 0)), op, line, x, y, f)
+      two.g(pick3(U32.is_ge(op, 36) && U32.is_le(op, 41), 1, pick3(U32.is_eq(op, 43), 2, pick3(U32.is_eq(op, 42), 3, 0))), op, line, x, y, f)
 
 def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:

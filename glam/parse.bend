@@ -975,9 +975,10 @@ def op_code.three(+b: U32, +b2: U32, +b3: U32, r: List<&2, U32>) -> U32:
 # a guard's binding clause, as the parser marks it (bytes 0 and `=`, `<`
 # or `>`, which no source writes; the Conditionals plan's
 # cond-guards.patterns): 39 `P = E`, 40 `P <- E`, 41 `E -> P`; 38 a
-# comparison chain's join; and 43 a pattern's `as`, which the parser
-# writes in a pattern's expression alone (FArmAs, FDoAs), so that one met
-# elsewhere the desugarer refuses
+# comparison chain's join; 43 a pattern's `as`, which the parser writes
+# in a pattern's expression alone (FArmAs, FDoAs), and 42 `k?:p`, an
+# optional key, the tightest operator, so that one met elsewhere the
+# desugarer refuses
 def op_code.z(+b2: U32) -> U32:
   pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, 0))))
 
@@ -988,7 +989,7 @@ def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
         pick(U32.is_eq(b, 33) && U32.is_eq(b2, 62), 23, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 33), 24,
           pick(U32.is_eq(b, 61) && U32.is_eq(b2, 61), 30, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 62), 31,
             pick(U32.is_eq(b, 61) && U32.is_eq(b2, 60), 34, pick(U32.is_eq(b, 62) && U32.is_eq(b2, 61), 35,
-              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, pick(U32.is_eq(b, 0), op_code.z(b2), pick(U32.is_eq(b, 97) && U32.is_eq(b2, 115), 43, 0))))))))))
+              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, pick(U32.is_eq(b, 0), op_code.z(b2), pick(U32.is_eq(b, 97) && U32.is_eq(b2, 115), 43, pick(U32.is_eq(b, 63) && U32.is_eq(b2, 58), 42, 0)))))))))))
     case Con{+b3, r2}:
       op_code.three(b, b2, b3, r2)
 
@@ -1322,11 +1323,16 @@ type Pt is Data:
   PCons{p: Pt, rest: Pt}
   PDict{ms: Pt}
   PDMem{k: List<&2, U32>, p: Pt, rest: Pt}
+  # a computed key, `[k]: p` (docs/Syntax.md, Pattern Matching)
+  PDMemC{kx: Expr, p: Pt, rest: Pt}
+  # an optional key, `k?: p`: p matches `[v]` where the dict holds k, its
+  # value v, and `[]` where it does not
+  PDOpt{k: List<&2, U32>, p: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
   # a dict pattern's rest named, `{k: p, rest}`: the dict without the
   # pattern's keys; then bound to the projection that computes it
-  PDRestN{n: List<&2, U32>, ks: List<&2, List<&2, U32>>, rest: Pt}
+  PDRestN{n: List<&2, U32>, ks: List<&2, Expr>, rest: Pt}
   # `P as Q`: both views of one value
   PBoth{a: Pt, b: Pt}
   PBad{}
@@ -1438,10 +1444,23 @@ def pat.op2(+cat: Bool, +as: Bool, a: Pt, b: Pt) -> Pt:
     case False{} False{}:
       PBad{}
 
+# a member's key: a name's atom, or computed, `[k]:`
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
   match k:
     case EAtom{n}:
       PDMem{n, v, rest}
+    case _:
+      PDMemC{k, v, rest}
+
+# an optional key read as a dict pattern of it alone, put among the others
+def pat.rest.o(ms: Pt, rest: Pt) -> Pt:
+  match ms:
+    case PDOpt{k, x, r}:
+      match r:
+        case PDEnd{}:
+          PDOpt{k, x, rest}
+        case _:
+          PBad{}
     case _:
       PBad{}
 
@@ -1451,14 +1470,47 @@ def pat.rest(m: Pt, rest: Pt) -> Pt:
       PDRest{rest}
     case PName{n}:
       PDRestN{n, Nil{}, rest}
+    case PDict{ms}:
+      pat.rest.o(ms, rest)
     case _:
       PBad{}
 
-# a dict pattern's keys
-def pd.keys(p: Pt) -> List<&2, List<&2, U32>>:
+# `k?: p`, its key a name
+def opt.name(e: Expr) -> Maybe<&2, List<&2, U32>>:
+  match e:
+    case EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          match rest:
+            case Nil{}:
+              Some{n}
+            case _:
+              None{}
+        case Nil{}:
+          None{}
+    case _:
+      None{}
+
+def pat.op3(+opt: Bool, k: Maybe<&2, List<&2, U32>>, +cat: Bool, +vw: Bool, a: Pt, b: Pt) -> Pt:
+  match opt:
+    case True{}:
+      match k:
+        case Some{n}:
+          PDict{PDOpt{n, b, PDEnd{}}}
+        case None{}:
+          PBad{}
+    case False{}:
+      pat.op2(cat, vw, a, b)
+
+# a dict pattern's keys, as expressions
+def pd.keys(p: Pt) -> List<&2, Expr>:
   match p:
     case PDMem{k, x, rest}:
-      Con{k, pd.keys(rest)}
+      Con{EAtom{k}, pd.keys(rest)}
+    case PDMemC{kx, x, rest}:
+      Con{kx, pd.keys(rest)}
+    case PDOpt{k, x, rest}:
+      Con{EAtom{k}, pd.keys(rest)}
     case PDRest{rest}:
       pd.keys(rest)
     case PDRestN{n, ks, rest}:
@@ -1467,18 +1519,22 @@ def pd.keys(p: Pt) -> List<&2, List<&2, U32>>:
       Nil{}
 
 # the dict e without each of the keys (op 25's mode 5)
-def pd.without(ks: List<&2, List<&2, U32>>, +l: U32, e: Expr) -> Expr:
+def pd.without(ks: List<&2, Expr>, +l: U32, e: Expr) -> Expr:
   match ks:
     case Nil{}:
       e
     case Con{k, rest}:
-      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{5}}}, EAtom{k}}, e})
+      pd.without(rest, l, EApp{l, EApp{l, EApp{l, EBuiltin{25, 3}, ENum{N.NSmall{5}}}, k}, e})
 
 # a named rest given the pattern's keys, which its projection drops
-def pd.fill(p: Pt, +ks: List<&2, List<&2, U32>>) -> Pt:
+def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
   match p:
     case PDMem{k, x, rest}:
       PDMem{k, x, pd.fill(rest, ks)}
+    case PDMemC{kx, x, rest}:
+      PDMemC{kx, x, pd.fill(rest, ks)}
+    case PDOpt{k, x, rest}:
+      PDOpt{k, x, pd.fill(rest, ks)}
     case PDRest{rest}:
       PDRest{pd.fill(rest, ks)}
     case PDRestN{n, k0, rest}:
@@ -1508,8 +1564,8 @@ def pat(e: Expr) -> Pt:
       pat.app(pat(f), pat(x))
     case EBuiltin{+op, +need}:
       pat.b(op)
-    case EOp2{+l, +op, a, b}:
-      pat.op2(cond.eq(op, [43, 43]), cond.eq(op, [97, 115]), pat(a), pat(b))
+    case EOp2{+l, +op, +a, b}:
+      pat.op3(cond.eq(op, [63, 58]), opt.name(a), cond.eq(op, [43, 43]), cond.eq(op, [97, 115]), pat(a), pat(b))
     case ETag{+l, k, v}:
       PDict{pat.key(k, pat(v), PDEnd{})}
     case EDict{+l, ms}:
@@ -1535,6 +1591,10 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(ms)
     case PDMem{k, x, rest}:
       pt.ok(x) && pt.ok(rest)
+    case PDMemC{kx, x, rest}:
+      pt.ok(x) && pt.ok(rest)
+    case PDOpt{k, x, rest}:
+      pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
       pt.ok(rest)
     case PDRestN{n, ks, rest}:
@@ -1551,15 +1611,33 @@ def pd.inc(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
     case None{}:
       None{}
 
-# a dict pattern's count of keys, none where it is open
+# a dict pattern's count of keys, none where it is open; its optional
+# keys not counted (pd.opt)
 def pd.count(p: Pt) -> Maybe<&2, U32>:
   match p:
     case PDMem{k, x, rest}:
       pd.inc(pd.count(rest))
+    case PDMemC{kx, x, rest}:
+      pd.inc(pd.count(rest))
+    case PDOpt{k, x, rest}:
+      pd.count(rest)
     case PDEnd{}:
       Some{0}
     case _:
       None{}
+
+# whether a dict pattern has an optional key: exact, its size then
+# unknown, it holds nothing past its keys
+def pd.opt(p: Pt) -> Bool:
+  match p:
+    case PDOpt{k, x, rest}:
+      True{}
+    case PDMem{k, x, rest}:
+      pd.opt(rest)
+    case PDMemC{kx, x, rest}:
+      pd.opt(rest)
+    case _:
+      False{}
 
 # what an arm's pattern makes: its tests, the latest first, and its
 # bindings
@@ -1583,11 +1661,13 @@ def shape(+l: U32, +mode: U32, a: Expr, e: Expr) -> Expr:
 def num.e(+n: U32) -> Expr:
   ENum{N.NSmall{n}}
 
-def gn.dict.k(m: Maybe<&2, U32>, +l: U32, +e: Expr, a: Gn) -> Gn:
-  match m:
-    case Some{+n}:
+def gn.dict.k(m: Maybe<&2, U32>, +opt: Bool, ks: List<&2, Expr>, +l: U32, +e: Expr, a: Gn) -> Gn:
+  match m opt:
+    case Some{+n} False{}:
       gn.test(gn.test(a, shape(l, 0, num.e(3), e)), shape(l, 2, num.e(n), e))
-    case None{}:
+    case Some{+n} True{}:
+      gn.test(gn.test(a, shape(l, 0, num.e(3), e)), shape(l, 2, num.e(0), pd.without(ks, l, e)))
+    case None{} _:
       gn.test(a, shape(l, 0, num.e(3), e))
 
 def pt.count(+p: Pt) -> Maybe<&2, U32>:
@@ -1606,9 +1686,13 @@ def gen(p: Pt, +e: Expr, +l: U32, a: Gn) -> Gn:
     case PCons{x, rest}:
       gen(rest, EApp{l, EBuiltin{19, 1}, e}, l, gen(x, EApp{l, EBuiltin{18, 1}, e}, l, gn.test(a, shape(l, 3, num.e(1), e))))
     case PDict{+ms}:
-      gen(ms, e, l, gn.dict.k(pt.count(ms), l, e, a))
+      gen(ms, e, l, gn.dict.k(pt.count(ms), pd.opt(ms), pd.keys(ms), l, e, a))
     case PDMem{+k, x, rest}:
       gen(rest, e, l, gen(x, EApp{l, EField{l, k}, e}, l, gn.test(a, shape(l, 1, EAtom{k}, e))))
+    case PDMemC{+kx, x, rest}:
+      gen(rest, e, l, gen(x, EIndex{l, e, kx}, l, gn.test(a, shape(l, 1, kx, e))))
+    case PDOpt{+k, x, rest}:
+      gen(rest, e, l, gen(x, shape(l, 6, EAtom{k}, e), l, a))
     case PDRest{rest}:
       gen(rest, e, l, a)
     case PDRestN{n, ks, rest}:
@@ -2716,7 +2800,7 @@ def is_bool_op(+c: U32) -> Bool:
 # them, the comparisons above those (docs/Syntax.md, Operators:
 # arithmetic within a comparison, comparisons within a boolean chain)
 def op_prec(+c: U32) -> U32:
-  pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))
+  pick(U32.is_eq(c, 42), 9, pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8))))))
 
 def is_arith(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))

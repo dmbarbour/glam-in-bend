@@ -1842,7 +1842,9 @@ def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
 # a entries; 3: whether the list b holds a members at least; 4: no test,
 # the error whose diagnostic is the text a, a match none of whose arms
 # took its subject; 5: no test either, the dict b without the key a, a
-# dict pattern's rest. An error b is answered as itself.
+# dict pattern's rest; 6: no test, the dict b's member keyed a as a list,
+# `[v]`, or `[]` where b holds none, a dict pattern's optional key
+# (`k?:p`). An error b is answered as itself.
 def kind(v: Val) -> U32:
   match v:
     case VUnit{}:
@@ -1919,6 +1921,20 @@ def tst.without(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
     case None{}:
       err("a dict pattern's rest read from what is no dict")
 
+def tst.opt.k(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{v}:
+      VList{[v]}
+    case None{}:
+      VList{Nil{}}
+
+def tst.opt(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
+  match m:
+    case Some{es}:
+      tst.opt.k(dfind.m(es, k))
+    case None{}:
+      VList{Nil{}}
+
 def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
   match mode:
     case 1:
@@ -1927,6 +1943,8 @@ def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
       tst.fault(a)
     case 5:
       tst.without(udict(b), a)
+    case 6:
+      tst.opt(udict(b), a)
     case _:
       err("a pattern's test met arguments it has no case for")
 

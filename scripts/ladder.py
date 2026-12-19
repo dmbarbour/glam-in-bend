@@ -274,6 +274,7 @@ NO_APPLY_STICKS = {
     "samples/invalid/eval/not_not_unit.g",
     "samples/hello/hello_try.g",
     "samples/hello/hello_match_open.g",
+    "samples/hello/hello_match_keys.g",
 }
 
 
