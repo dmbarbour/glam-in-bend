@@ -454,7 +454,10 @@ named, and marked there when a rung is built.
      more in `'std`, its import's dict longer), `hello_list.g` 1.6% (the
      grouping's closer check at every token), under 1% elsewhere. Not
      yet: quoted paths (`'.foo`) and `.(list)` paths (`hello_path_expr.g`).
-   - `ladder-imports.cost` — planned — a built-in module's definitions
+   - `ladder-imports.cost` — built 2026-12-18 (the Effects plan's
+     `effects-list.reach`: an import's paths read at the front end and
+     the generated definitions nothing reaches dropped; the importers
+     reading members other than `map` 40% to 56% cheaper) — a built-in module's definitions
      cost every program that imports it, used or not: about 0.93M
      instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
      Levers: drop the definitions nothing reaches from `asm.result` (or an
