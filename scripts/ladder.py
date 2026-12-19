@@ -275,6 +275,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_try.g",
     "samples/hello/hello_match_open.g",
     "samples/hello/hello_match_keys.g",
+    "samples/hello/hello_underscore_names.g",
 }
 
 

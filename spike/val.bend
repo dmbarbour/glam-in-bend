@@ -1844,7 +1844,10 @@ def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
 # took its subject; 5: no test either, the dict b without the key a, a
 # dict pattern's rest; 6: no test, the dict b's member keyed a as a list,
 # `[v]`, or `[]` where b holds none, a dict pattern's optional key
-# (`k?:p`). An error b is answered as itself.
+# (`k?:p`); 7 to 9: a unit check, a, the continuation, where b is unit,
+# else the error saying b's result is dropped (7 a bare statement's or
+# `=>>`'s, 8 a guard's, 9 `not`'s operand's), so that a check and its
+# continuation are one step. An error b is answered as itself.
 def kind(v: Val) -> U32:
   match v:
     case VUnit{}:
@@ -1935,6 +1938,29 @@ def tst.opt(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val) -> Val:
     case None{}:
       VList{Nil{}}
 
+def unit.msg(+mode: U32) -> Val:
+  match mode:
+    case 7:
+      err("a bare operation's result is unit, `=>>`'s left one's too: drop any other with `op -> _`")
+    case 8:
+      err("a guard's effect returns unit, `.r ()`: bind any other result with `Effect -> Pattern`")
+    case _:
+      err("`not`'s operand returns unit, `.r ()`: bind any other result with `Effect -> Pattern`")
+
+def tst.unit(+ok: Bool, +mode: U32, a: Val) -> Val:
+  match ok:
+    case True{}:
+      a
+    case False{}:
+      unit.msg(mode)
+
+def tst.k2(+u: Bool, +mode: U32, a: Val, b: Val) -> Val:
+  match u:
+    case True{}:
+      tst.unit(U32.is_eq(kind(b), 0), mode, a)
+    case False{}:
+      err("a pattern's test met arguments it has no case for")
+
 def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
   match mode:
     case 1:
@@ -1946,7 +1972,7 @@ def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
     case 6:
       tst.opt(udict(b), a)
     case _:
-      err("a pattern's test met arguments it has no case for")
+      tst.k2(U32.is_ge(mode, 7) && U32.is_le(mode, 9), mode, a, b)
 
 def tst.n(+mode: U32, +n: U32, a: Val, b: Val) -> Val:
   match mode:

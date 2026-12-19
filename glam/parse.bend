@@ -398,6 +398,41 @@ def name_ok(s: List<&2, U32>) -> Bool:
     case Nil{}:
       False{}
 
+# `_name`, a name marked as one that may go unused, binds `name` where a
+# `let`, a parameter or a pattern binds it (underscore-name-binds-name):
+# `_` then a name that is no keyword
+def un.ok.k(+u: Bool, +rest: List<&2, U32>) -> Bool:
+  match u:
+    case True{}:
+      name_ok(rest) && U32.is_eq(Y.word_part(rest), 0)
+    case False{}:
+      False{}
+
+def un.ok(s: List<&2, U32>) -> Bool:
+  match s:
+    case Con{+b, rest}:
+      un.ok.k(U32.is_eq(b, 95), rest)
+    case Nil{}:
+      False{}
+
+def un.tail(s: List<&2, U32>) -> List<&2, U32>:
+  match s:
+    case Con{+b, rest}:
+      rest
+    case Nil{}:
+      Nil{}
+
+def un.name.k(+u: Bool, s: List<&2, U32>) -> List<&2, U32>:
+  match u:
+    case True{}:
+      un.tail(s)
+    case False{}:
+      s
+
+# the name a word binds: `_name`'s `name`, any other the word
+def un.name(+s: List<&2, U32>) -> List<&2, U32>:
+  un.name.k(un.ok(s), s)
+
 # Expressions
 # ===========
 #
@@ -1356,18 +1391,18 @@ def pat.name.u(+u: Bool, +n: List<&2, U32>) -> Pt:
     case False{}:
       pat.name.k(name_ok(n) && U32.is_eq(Y.word_part(n), 0), n)
 
-# a name led by `_`: `_` itself, or `_name`, a wildcard named for its
-# reader (docs/Syntax.md, Pattern Matching: no warning where unused); a
-# name begins with a letter, so that `_name` binds none
-def under.led(n: List<&2, U32>) -> Bool:
-  match n:
-    case Con{+b, rest}:
-      U32.is_eq(b, 95)
-    case Nil{}:
-      False{}
+# `_` matches anything; `_name` binds `name` (un.ok)
+def pat.name.v(+any: Bool, +un: Bool, +n: List<&2, U32>) -> Pt:
+  match any un:
+    case True{} _:
+      PAny{}
+    case False{} True{}:
+      PName{un.name(n)}
+    case False{} False{}:
+      pat.name.k(name_ok(n) && U32.is_eq(Y.word_part(n), 0), n)
 
 def pat.name.n(+n: List<&2, U32>) -> Pt:
-  pat.name.u(under.led(n), n)
+  pat.name.v(cond.eq(n, [95]), un.ok(n), n)
 
 def pat.name(path: List<&2, List<&2, U32>>) -> Pt:
   match path:
@@ -2239,16 +2274,18 @@ def do.pat.k(+ok: Bool, n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
     case False{}:
       None{}
 
-def do.pat.u(+u: Bool, +n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
-  match u:
-    case True{}:
+def do.pat.u(+any: Bool, +un: Bool, +n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
+  match any un:
+    case True{} _:
       Some{[95]}
-    case False{}:
+    case False{} True{}:
+      Some{un.name(n)}
+    case False{} False{}:
       do.pat.k(name_ok(n) && U32.is_eq(Y.word_part(n), 0), n)
 
-# `_name` as `_` (under.led)
+# `_` drops the result; `_name` binds `name` (un.ok)
 def do.pat.n(+n: List<&2, U32>) -> Maybe<&2, List<&2, U32>>:
-  do.pat.u(under.led(n), n)
+  do.pat.u(do.under(n), un.ok(n), n)
 
 def do.pat.p(path: List<&2, List<&2, U32>>) -> Maybe<&2, List<&2, U32>>:
   match path:
@@ -3846,7 +3883,7 @@ def group(st: List<&2, Fr>, +t: L.Tok) -> Pm:
 def bname.kw(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
   match kw:
     case 0:
-      MBEq{st, line, s, Nil{}}
+      MBEq{st, line, un.name(s), Nil{}}
     case _:
       fail(line, "a keyword cannot name a binding: " ++ str(s))
 
@@ -3896,7 +3933,7 @@ def beq(st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List<&2, List<&2,
     case L.TEq{+l, +c}:
       MWant{Con{FBind{line, name, List.reverse(&2, List<&2, U32>, ps)}, st}}
     case L.TWord{+l, +c, +s}:
-      beq.p(param_ok(s), st, line, name, ps, s)
+      beq.p(param_ok(s) || un.ok(s), st, line, name, ps, un.name(s))
     case _:
       fail(line, "expected = after the binding's name, found " ++ tok_show(t))
 
@@ -3920,7 +3957,7 @@ def lam.arrow(+arrow: Bool, st: List<&2, Fr>, +line: U32, ps: List<&2, List<&2, 
 def lam_params(st: List<&2, Fr>, +line: U32, ps: List<&2, List<&2, U32>>, +t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
-      lam.p(param_ok(s), st, line, ps, s)
+      lam.p(param_ok(s) || un.ok(s), st, line, ps, un.name(s))
     case L.TOp{+l, +c, +s, +jl}:
       lam.arrow(bytes_eq(s, [45, 62]), st, line, ps, s)
     case _:
@@ -4494,7 +4531,7 @@ def path.param(+ok: Bool, +line: U32, s: List<&2, U32>, acc: List<&2, List<&2, U
 def param.step.k(+kind: U32, +s: List<&2, U32>, shown: String, +line: U32, acc: List<&2, List<&2, U32>>, ps: List<&2, List<&2, U32>>) -> Ps:
   match kind:
     case 1:
-      path.param(param_ok(s), line, s, acc, ps)
+      path.param(param_ok(s) || un.ok(s), line, un.name(s), acc, ps)
     case 3:
       PBody{List.reverse(&2, List<&2, U32>, acc), List.reverse(&2, List<&2, U32>, ps), False{}}
     case 4:
@@ -4511,7 +4548,7 @@ def path.step.k(+kind: U32, +s: List<&2, U32>, shown: String, +line: U32, acc: L
     case 1 True{}:
       path.word(name_ok(s), line, s, acc)
     case 1 False{}:
-      path.param(param_ok(s), line, s, acc, Nil{})
+      path.param(param_ok(s) || un.ok(s), line, un.name(s), acc, Nil{})
     case 2 False{}:
       PNext{acc, True{}}
     case 3 False{}:
@@ -4983,7 +5020,8 @@ def imp.cm_name(+self: List<&2, U32>) -> List<&2, U32>:
 # writes them, so that it needs none of the effects' helpers: the effect
 # it makes is run, never applied, and its body is written only where
 # reached (imp.expand), after the helpers a module needs are reckoned.
-# Its names hidden, `$c`, `$k`, `$u`, `$v`, and the apis' `$a` to `$j`.
+# Its operand's result unit (the kernel's pattern test's mode 9). Its
+# names hidden, `$c`, `$k`, `$u`, and the apis' `$a` to `$j`.
 # an effect value, `eff:(\$x -> $x.k a b)`, the api's operation k on its
 # arguments, as an effect path writes one (`.k a b`)
 def ie.args(xs: List<&2, Expr>, +l: U32, f: Expr) -> Expr:
@@ -4996,15 +5034,12 @@ def ie.args(xs: List<&2, Expr>, +l: U32, f: Expr) -> Expr:
 def ie(+l: U32, +c: U32, +k: List<&2, U32>, xs: List<&2, Expr>) -> Expr:
   ETag{l, EAtom{[101, 102, 102]}, ip.lam(l, c, ie.args(xs, l, EApp{l, EField{l, k}, ip.r(l, c)}))}
 
-def imp.not.msg() -> List<&2, U32>:
-  [96, 110, 111, 116, 96, 39, 115, 32, 111, 112, 101, 114, 97, 110, 100, 32, 114, 101, 116, 117, 114, 110, 115, 32, 117, 110, 105, 116, 44, 32, 96, 46, 114, 32, 40, 41, 96, 58, 32, 98, 105, 110, 100, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 114, 101, 115, 117, 108, 116, 32, 119, 105, 116, 104, 32, 96, 69, 102, 102, 101, 99, 116, 32, 45, 62, 32, 80, 97, 116, 116, 101, 114, 110, 96]
-
 def imp.not(+line: U32) -> Expr:
   ip.lam(line, 99, ETag{line, EAtom{[101, 102, 102]}, ip.lam(line, 97,
     EApp{line, EApp{line, EApp{line, EField{line, [115, 101, 113]}, ip.r(line, 97)},
       ie(line, 98, [99, 117, 116], [ie(line, 100, [97, 108, 116], [
         ie(line, 101, [115, 101, 113], [ip.r(line, 99), ip.lam(line, 117,
-          choose(line, shape(line, 0, num.e(0), ip.r(line, 117)), [36, 118], shape(line, 4, EText{imp.not.msg()}, EConst{V.VUnit{}}), ie(line, 103, [114], [EList{Nil{}}])))]),
+          shape(line, 9, ie(line, 103, [114], [EList{Nil{}}]), ip.r(line, 117)))]),
         ie(line, 104, [114], [EApp{line, EBuiltin{13, 1}, EConst{V.VUnit{}}}])])])},
       ip.lam(line, 107, choose(line, ip.r(line, 107), [36, 118], ie(line, 105, [102, 97, 105, 108], Nil{}), ie(line, 106, [114], [EConst{V.VUnit{}}])))})})
 

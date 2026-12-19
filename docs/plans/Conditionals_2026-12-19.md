@@ -220,8 +220,12 @@ one before it failed.
     a family of its own (glam/effects.bend's helpers.all), so that it
     needs no import: among the conditionals' helpers it cost every
     module using them 0.5% to 2.5%, generated and dropped unread.
-    A named wildcard, `_name`, binds none, a name beginning with a
-    letter (glam/parse.bend's under.led; in a `do` statement `_`). `P as
+    `_name` binds `name` (the maintainer's, underscore-name-binds-name;
+    a first build took it for a wildcard binding none): in a pattern, a
+    `do` statement, a `let`'s binding and a lambda's or a definition's
+    parameter (glam/parse.bend's un.ok, un.name); a definition's own
+    name, in a module, an object or an override, waits for the
+    maintainer's word on `_name` there. `P as
     Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
     code of its own, 43, which the desugarer refuses: a stray `as` in a
     bare statement, `f 1 as y`, was read as `f 1 y`. Samples
@@ -276,6 +280,21 @@ one before it failed.
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a
   value's kind rather than `==`, which would report a result holding a
-  function incomparable where it is only no unit.
-- `cond-measure` — planned — a guard's price: comparisons chosen on
-  directly against effect guards, at n, 2n and 4n.
+  function incomparable where it is only no unit; one step since
+  `cond-measure`, the check answering its continuation.
+- `cond-measure` — built 2026-12-19 — a guard's price (store run 474;
+  results/cond/measure/gen.py, a countdown of n steps, 0 to 400, linear
+  in each), per step: a comparison chosen on directly 92.8 K
+  instructions and 36 interactions, a match's arms 189 K and 75, an
+  effect guard (a function's comparison) 410 K and 157, an effect guard
+  that binds, `m <- .r n and m > 0`, 838 K and 319, `(a, b) = (n, 0) and
+  a > b` chosen on directly 940 K and 349 (a tuple built and taken
+  apart), `not (n == 0)` 1.55 M and 558. The unit check made one step:
+  the kernel's pattern test's modes 7 to 9 answer the continuation where
+  the value is unit and the error else (spike/val.bend's tst.unit), where
+  a kind test and a list choice between two lambdas were, for a bare
+  statement's and `=>>`'s, a guard's and `not`'s operand's (store run
+  475): an effect guard 13.9% cheaper, `not` 4.3%, nine samples 1.3% to
+  11.2%, none dearer. Not done: `not` of a comparison as its answer
+  reversed (`not` a function the parser cannot tell from another of its
+  name), a binding guard against a literal taken apart when compiled.

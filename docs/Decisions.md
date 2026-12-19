@@ -180,6 +180,8 @@ docs cite them. The rest remain in the Rust decision log
   `apply`.
 - [`not-commits`](decisions/not-commits.md): `not C` cuts its choice,
   failing where `C` has any success.
+- [`underscore-name-binds-name`](decisions/underscore-name-binds-name.md):
+  `_name` binds `name` in a `let`, a parameter or a pattern.
 
 ## Values and representation
 

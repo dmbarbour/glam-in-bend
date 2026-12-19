@@ -1877,7 +1877,7 @@ Guard clauses compose sequentially via 'and': `Guard (and Guard)*`. This is esse
 Patterns offer a concise way of extracting data from similar structure. I'm borrowing or adapting a lot from Haskell here.
 
         Name                        # bind as local name 
-        _Name                       # don't warn if Name unused
+        _Name                       # bind Name, no warning if unused
         _                           # drop unused data
         Pattern as Pattern          # many views of same element
         (Pattern)                   # scope control
