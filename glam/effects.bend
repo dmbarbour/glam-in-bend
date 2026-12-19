@@ -1,6 +1,7 @@
 import Base
 import ./parse.bend as G
 import ../spike/num.bend as N
+import ../spike/val.bend as V
 
 # Effects' hidden helpers (docs/plans/Effects_2026-12-18.md, How they are
 # lowered): the front end writes an effect path, an effect applied, the
@@ -100,7 +101,20 @@ def def1(n: List<&2, U32>, body: G.Expr) -> G.Def:
 def ret(v: G.Expr) -> G.Expr:
   ap(0, path(0, [[114]]), v)
 
-def helpers() -> List<&2, G.Def>:
+# The conditionals' helpers (the Conditionals plan's cond-compare): an
+# answer, `[()]` or `[]`, made its effect, `.r ()` or `.fail`; two
+# answers joined, the second taken only where the first does not decide,
+# by the kernel's list choice (op 20), its branches lambdas of a
+# parameter they ignore
+def choose(r: G.Expr, nil: G.Expr, con: G.Expr) -> G.Expr:
+  G.EApp{0, G.EApp{0, G.EApp{0, G.EApp{0, G.EBuiltin{20, 3}, r}, lam(0, nm([117]), nil)}, lam(0, nm([117]), con)}, G.ENum{N.NSmall{0}}}
+
+def cond.helpers() -> List<&2, G.Def>:
+  [def1(G.cmp_eff_name(), lam(0, nm([114]), choose(ref(0, nm([114])), path(0, [[102, 97, 105, 108]]), ret(G.EConst{V.VUnit{}})))),
+   def1(G.cond_and_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([120])), ref(0, nm([121])))))),
+   def1(G.cond_or_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([121])), ref(0, nm([120]))))))]
+
+def helpers.eff() -> List<&2, G.Def>:
   [def1(n.path(), lam(0, nm([107]), eff(0, app2(0, G.EBuiltin{22, 2}, ref(0, nm([107])), api(0))))),
    def1(n.ap(), lam(0, nm([101]), lam(0, nm([120]), eff(0, app2(0, G.EApp{0, G.EField{0, eff_key()}, ref(0, nm([101]))}, api(0), ref(0, nm([120]))))))),
    def1(n.bind(), lam(0, nm([109]), lam(0, nm([107]), eff(0, app2(0, G.EApp{0, G.EField{0, [115, 101, 113]}, api(0)}, ref(0, nm([109])), ref(0, nm([107]))))))),
@@ -111,26 +125,37 @@ def helpers() -> List<&2, G.Def>:
    def1(n.apl(), lam(0, nm([109, 102]), lam(0, nm([109, 120]), app2(0, ref(0, n.bind()), ref(0, nm([109, 102])),
      lam(0, nm([102]), app2(0, ref(0, n.bind()), ref(0, nm([109, 120])), lam(0, nm([120]), ret(G.EApp{0, ref(0, nm([102])), ref(0, nm([120]))}))))))))]
 
+def helpers() -> List<&2, G.Def>:
+  List.append(&2, G.Def, cond.helpers(), helpers.eff())
+
 # Whether a module uses them
 # ==========================
 
 # whether p begins a name (a comparison of this module's own, so that
 # glam/parse.bend's bytes_eq keeps its callers' borrow: glam/reach.bend's
 # eq)
-def prefix(p: List<&2, U32>, n: List<&2, U32>) -> Bool:
+# whether p begins n, the walk stopping at the first difference
+def prefix.go(p: List<&2, U32>, n: List<&2, U32>, +same: Bool) -> Bool:
   match p n:
     case Nil{} _:
-      True{}
+      same
     case Con{+x, rp} Con{+y, rn}:
-      U32.is_eq(x, y) && prefix(rp, rn)
+      match same:
+        case True{}:
+          prefix.go(rp, rn, U32.is_eq(x, y))
+        case False{}:
+          False{}
     case Con{x, rp} Nil{}:
       False{}
 
-# a name the helpers' prefix begins, `$eff_`
+def prefix(p: List<&2, U32>, n: List<&2, U32>) -> Bool:
+  prefix.go(p, n, True{})
+
+# a name the helpers' prefixes begin, `$eff_`, `$cmp_`, `$cond_`
 def is_eff_name(path: List<&2, List<&2, U32>>) -> Bool:
   match path:
-    case Con{n, rest}:
-      prefix([36, 101, 102, 102, 95], n)
+    case Con{+n, rest}:
+      prefix([36, 101, 102, 102, 95], n) || prefix([36, 99, 109, 112, 95], n) || prefix([36, 99, 111, 110, 100, 95], n)
     case Nil{}:
       False{}
 

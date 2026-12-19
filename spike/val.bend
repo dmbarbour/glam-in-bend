@@ -232,6 +232,8 @@ def bname(+op: U32) -> String:
       "an annotation"
     case 22:
       "a path's read"
+    case 24:
+      "a comparison"
     case 8:
       "a call"
     case _:
@@ -1593,11 +1595,249 @@ def std.two(+op: U32, args: List<&2, Val>) -> Val:
     case Nil{}:
       nocase(op)
 
-def std.three.k(+sl: Bool, a: Val, c: Val, d: Val) -> Val:
-  match sl:
+# Op 24, a comparison (the Conditionals plan's cond-compare;
+# only-comparables-compare): its mode, 0 `==`, 1 `<>`, 2 `<`, 3 `>`, 4
+# `=<`, 5 `>=`, and two values; its answer `[()]` where it holds and `[]`
+# where it does not, the list the kernel's choice (op 20) selects on.
+# Equality takes any two comparables, two of different kinds unequal;
+# ordering numbers, lists and tuples, lexicographically. A function
+# anywhere in either is incomparable, an error, as an error within either
+# is one; a member not yet computed, a handle, an error too until a
+# comparison can force it (cond-compare.lazy).
+
+# what a value holds that keeps it from comparing: 0 nothing, 1 a
+# function, 2 a value not yet computed, 3 an error; a work list under
+# fuel, as settled's
+def cmpable.go(k: Nat, xs: List<&2, Val>) -> U32:
+  match k:
+    case 0n:
+      2
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          0
+        case Con{x, rest}:
+          match x:
+            case VLazy{+h}:
+              2
+            case VFun{+op, +need, args}:
+              1
+            case VP2{+op, +need, +a, +b}:
+              1
+            case VFree{+n}:
+              1
+            case VErr{e}:
+              3
+            case VList{ys}:
+              cmpable.go(p, List.append(&2, Val, ys, rest))
+            case VDict{es}:
+              cmpable.go(p, ents.vals(es, rest))
+            case VTag{+h, k, v}:
+              cmpable.go(p, Con{k, Con{v, rest}})
+            case _:
+              cmpable.go(p, rest)
+
+def cmpable(v: Val) -> U32:
+  cmpable.go(1048576n, [v])
+
+# the order of two values, or the error comparing them gives
+type Oc is Data:
+  OLt{}
+  OEq{}
+  OGt{}
+  OBad{e: Val}
+
+def cmp.unordered() -> Oc:
+  OBad{err("ordering what is no number, list or tuple, or two of different kinds")}
+
+def oc.of(c: Cmp) -> Oc:
+  match c:
+    case LT{}:
+      OLt{}
+    case EQ{}:
+      OEq{}
+    case GT{}:
+      OGt{}
+
+def ord.n(ma: Maybe<&2, N.Nr>, mb: Maybe<&2, N.Nr>) -> Oc:
+  match ma mb:
+    case Some{x} Some{y}:
+      oc.of(N.cmp(x, y))
+    case _ _:
+      cmp.unordered()
+
+# a tuple, `tuple:[...]`: its list
+def tup.k(+t: Bool, v: Val) -> Maybe<&2, Val>:
+  match t:
     case True{}:
-      std.slice.m(count(a), count(c), d)
+      Some{v}
     case False{}:
+      None{}
+
+def tup.l(+k: Val, v: Val) -> Maybe<&2, Val>:
+  tup.k(veq(k, atom([116, 117, 112, 108, 101])), v)
+
+def ord.ls(xs: List<&2, Val>, ys: List<&2, Val>, rest: List<&2, Pq>) -> List<&2, Pq>:
+  match xs ys:
+    case Con{x, xt} Con{y, yt}:
+      Con{Pq{x, y}, Con{Pq{VList{xt}, VList{yt}}, rest}}
+    case Nil{} Nil{}:
+      rest
+    case Nil{} Con{y, yt}:
+      [Pq{VNum{0}, VNum{1}}]
+    case Con{x, xt} Nil{}:
+      [Pq{VNum{1}, VNum{0}}]
+
+def ord.tags(ma: Maybe<&2, Val>, mb: Maybe<&2, Val>, rest: List<&2, Pq>) -> List<&2, Pq>:
+  match ma mb:
+    case Some{x} Some{y}:
+      Con{Pq{x, y}, rest}
+    case _ _:
+      [Pq{VUnit{}, VNum{0}}]
+
+# 1 a list, 2 a dict of one entry, 0 any other
+def ord.kind(v: Val) -> U32:
+  match v:
+    case VList{xs}:
+      1
+    case VTag{+h, k, x}:
+      2
+    case _:
+      0
+
+def ord.ls.v(a: Val, b: Val, rest: List<&2, Pq>) -> List<&2, Pq>:
+  match a b:
+    case VList{xs} VList{ys}:
+      ord.ls(xs, ys, rest)
+    case _ _:
+      rest
+
+def ord.tags.v(a: Val, b: Val, rest: List<&2, Pq>) -> List<&2, Pq>:
+  match a b:
+    case VTag{+ha, +ka, va} VTag{+hb, +kb, vb}:
+      ord.tags(tup.l(ka, va), tup.l(kb, vb), rest)
+    case _ _:
+      rest
+
+
+# the first pair that differs decides, lists element by element, the
+# shorter less where one is the other's prefix; a pair the step decides
+# (numbers) or opens (lists, tuples, a list of pairs in its place)
+type Os is Data:
+  OsAt{o: Oc}
+  OsOn{ps: List<&2, Pq>}
+
+def os.n(o: Oc, rest: List<&2, Pq>) -> Os:
+  match o:
+    case OEq{}:
+      OsOn{rest}
+    case _:
+      OsAt{o}
+
+def ord.pair(+ka: U32, +kb: U32, +a: Val, +b: Val, rest: List<&2, Pq>) -> Os:
+  match ka kb:
+    case 1 1:
+      OsOn{ord.ls.v(a, b, rest)}
+    case 2 2:
+      OsOn{ord.tags.v(a, b, rest)}
+    case _ _:
+      os.n(ord.n(nr(a), nr(b)), rest)
+
+def ord.go(k: Nat, s: Os) -> Oc:
+  match k:
+    case 0n:
+      OBad{err("ordering values too deep to compare")}
+    case 1n+p:
+      match s:
+        case OsAt{o}:
+          o
+        case OsOn{ps}:
+          match ps:
+            case Nil{}:
+              OEq{}
+            case Con{q, rest}:
+              match q:
+                case Pq{+a, +b}:
+                  ord.go(p, ord.pair(ord.kind(a), ord.kind(b), a, b, rest))
+
+def ord(a: Val, b: Val) -> Oc:
+  ord.go(1048576n, OsOn{[Pq{a, b}]})
+
+def cmp.ans(+holds: Bool) -> Val:
+  match holds:
+    case True{}:
+      VList{[VUnit{}]}
+    case False{}:
+      VList{Nil{}}
+
+def cmp.ord(+mode: U32, o: Oc) -> Val:
+  match o:
+    case OLt{}:
+      cmp.ans(U32.is_eq(mode, 2) || U32.is_eq(mode, 4))
+    case OEq{}:
+      cmp.ans(U32.is_eq(mode, 4) || U32.is_eq(mode, 5))
+    case OGt{}:
+      cmp.ans(U32.is_eq(mode, 3) || U32.is_eq(mode, 5))
+    case OBad{e}:
+      e
+
+# equal, or unequal where the mode is `<>`
+def cmp.xor(+eq: Bool, +ne: Bool) -> Bool:
+  match eq ne:
+    case True{} True{}:
+      False{}
+    case True{} False{}:
+      True{}
+    case False{} True{}:
+      True{}
+    case False{} False{}:
+      False{}
+
+def cmp.k(+mode: U32, +eq: Bool, a: Val, b: Val) -> Val:
+  match eq:
+    case True{}:
+      cmp.ans(cmp.xor(veq(a, b), U32.is_eq(mode, 1)))
+    case False{}:
+      cmp.ord(mode, ord(a, b))
+
+def cmp.why2(+e: Bool) -> Val:
+  match e:
+    case True{}:
+      err("comparing a value that holds an error")
+    case False{}:
+      err("comparing a value not yet computed is not supported yet")
+
+def cmp.why.k(+f: Bool, +ka: U32, +kb: U32) -> Val:
+  match f:
+    case True{}:
+      err("comparing a function: only numbers, lists, dicts and unit compare")
+    case False{}:
+      cmp.why2(U32.is_eq(ka, 3) || U32.is_eq(kb, 3))
+
+def cmp.why(+ka: U32, +kb: U32) -> Val:
+  cmp.why.k(U32.is_eq(ka, 1) || U32.is_eq(kb, 1), ka, kb)
+
+def cmp.ok(+ok: Bool, +ka: U32, +kb: U32, +mode: U32, a: Val, b: Val) -> Val:
+  match ok:
+    case True{}:
+      cmp.k(mode, U32.is_lt(mode, 2), a, b)
+    case False{}:
+      cmp.why(ka, kb)
+
+def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
+  match m:
+    case Some{+mode}:
+      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
+    case None{}:
+      err("a comparison's mode is no count")
+
+def std.three.k(+sl: Bool, +cm: Bool, a: Val, c: Val, d: Val) -> Val:
+  match sl cm:
+    case True{} _:
+      std.slice.m(count(a), count(c), d)
+    case False{} True{}:
+      member(cmp.mode(count(a), c, d))
+    case False{} False{}:
       std.ifnil(a, c, d)
 
 def std.three(+op: U32, args: List<&2, Val>) -> Val:
@@ -1607,7 +1847,7 @@ def std.three(+op: U32, args: List<&2, Val>) -> Val:
         case Con{c, u}:
           match u:
             case Con{d, w}:
-              std.three.k(U32.is_eq(op, 16), a, c, d)
+              std.three.k(U32.is_eq(op, 16), U32.is_eq(op, 24), a, c, d)
             case Nil{}:
               nocase(op)
         case Nil{}:
@@ -1625,7 +1865,7 @@ def std.b.k(+md: Bool, +three: Bool, +op: U32, args: List<&2, Val>) -> Val:
       std.one(op, args)
 
 def std.b(+op: U32, args: List<&2, Val>) -> Val:
-  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), U32.is_eq(op, 20)), op, args)
+  std.b.k(Bool.or(U32.is_eq(op, 15), Bool.or(U32.is_eq(op, 21), U32.is_eq(op, 22))), Bool.or(U32.is_eq(op, 16), Bool.or(U32.is_eq(op, 20), U32.is_eq(op, 24))), op, args)
 
 def std.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:
@@ -1642,7 +1882,7 @@ def std.lk(+t: Bool, +op: U32, args: List<&2, Val>, x: Val) -> Val:
       nocase(op)
 
 def is_stdop(+op: U32) -> Bool:
-  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 23))
+  Bool.and(U32.is_ge(op, 14), U32.is_le(op, 24))
 
 def lst.bk(+t: Bool, +op: U32, args: List<&2, Val>) -> Val:
   match t:

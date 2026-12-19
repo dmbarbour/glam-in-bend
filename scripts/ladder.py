@@ -21,9 +21,11 @@ the linker's on recursion, where it refuses or sticks, and the earlier
 lowering's on a function held in data, the samples NO_APPLY_STICKS
 names, and on a member it forces where the default leaves it lazy,
 NO_APPLY_STRICT's, and every sample importing a built-in module, whose functions are
-held in a dict and `list.map` recursive (std-from-primitives). An
+held in a dict and `list.map` recursive (std-from-primitives), and
+every `if` or comparison, its branches lambdas a builtin holds. An
 invalid sample must fail alike with `--no-apply`, but for one importing
-a built-in module or one of NO_APPLY_STRICT. Every sample runs once more
+a built-in module or one of NO_APPLY_STRICT or NO_APPLY_STICKS. Every
+sample runs once more
 with `--collect-often`, the run's cells collected at every step between
 them (the Cells plan's cells-freeze.templates.apply.collect), and must
 write the same bytes to stdout and stderr and exit alike: a root the
@@ -256,6 +258,9 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_object_member_function_data.g",
     "samples/hello/hello_object_extend_lambdas.g",
     "samples/hello/hello_method_object_effect.g",
+    "samples/hello/hello_if.g",
+    "samples/invalid/eval/compare_function.g",
+    "samples/invalid/eval/compare_order_kinds.g",
 }
 
 
@@ -352,7 +357,7 @@ def run_one(rung, path):
         if rf is not None:
             return f"FAIL {rung} {path}: with --refreeze {rf[1]!r}, plainly {rf[0]!r}"
         return None
-    if imports_builtin(path) or path in NO_APPLY_STRICT:
+    if imports_builtin(path) or path in NO_APPLY_STRICT or path in NO_APPLY_STICKS:
         return invalid_fails(rung, path, r, "")
     return invalid_fails(rung, path, r, "") or invalid_fails(rung, path, reference(path), " with --no-apply")
 

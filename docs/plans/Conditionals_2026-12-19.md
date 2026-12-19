@@ -43,15 +43,44 @@ one before it failed.
 
 ## Steps
 
-- `cond-compare` — planned — the comparison builtin, `==`, `<>`, `<`,
-  `>`, `=<`, `>=`, by only-comparables-compare; its law cases; the
-  operators parsed with their precedence (arithmetic within a
-  comparison, comparisons within a homogeneous boolean chain) and
-  chains; an expression's effect.
-- `cond-logic` — planned — `and`, `or`, `not`, their effects; `and` and
-  `or` without a precedence relationship.
-- `cond-if` — planned — `if`/`then`/`else`, prefix and postfix, its
-  branches lazy, a comparison guard chosen on directly.
+- `cond-compare` — built 2026-12-19 — the comparison builtin (spike/val.bend's
+  op 24, its mode then two values; `cmpable`, `ord`), `==`, `<>`, `<`,
+  `>`, `=<`, `>=` by only-comparables-compare: equality structural,
+  ordering numbers (spike/num.bend's cmp), lists lexicographically and
+  tuples by their lists, a function anywhere an error naming it, an
+  ordering of other kinds or of two of different kinds an error; its
+  answer wrapped by `member`, so that the kernel's cleanliness law takes
+  it at one step (spike/PROOF.bend's std_three_k_ok). The operators'
+  codes 30 to 35, `and` 36 and `or` 37 (glam/parse.bend's op_code), the
+  precedence arithmetic, `++`, comparisons, `and`/`or`, the effects'
+  operators; `and` with `or` no precedence relationship. Built as the
+  parser makes each operator's application (mk.op2): a comparison is
+  `$cmp_eff` of its answer, `and`/`or` of answers `$cmp_eff` of
+  `$cond_and`/`$cond_or`, of other effects `$eff_then` and `.alt`
+  (glam/effects.bend's cond.helpers). Keywords `if`, `then`, `else`,
+  `and`, `or` (glam/layout.bend's kw.b, a word told apart by its first
+  byte). Samples: hello_compare_effects.g, compare_forms.g,
+  compare_function.g, compare_order_kinds.g. Costs: alike but the
+  effect samples, 1% to 2%, the conditionals' helpers supplied with the
+  effects' (4.4% for hello_method_object_effect.g); with `--no-apply`
+  an answer's choice sticks on its branches' lambdas (NO_APPLY_STICKS,
+  invalid samples too).
+  - `cond-compare.chains` — planned — `x < y =< z` as `(x < y) and
+    (y =< z)`, `y` computed once; refused for now.
+  - `cond-compare.lazy` — planned — a value holding a member not yet
+    computed (a dict's lazy member, a handle) compared: an error saying
+    it is not supported yet, where `{a:f} == {b:g}` should be false
+    without forcing them and equal keys should force their members.
+  - `cond-compare.not` — planned — `not` (Syntax.md's staged effect).
+- `cond-logic` — built 2026-12-19 — with `cond-compare`: `and`, `or` of
+  answers joined lazily, of effects sequenced and alternated.
+- `cond-if` — built 2026-12-19 — `if C then A else B`, prefix, its guard
+  an answer (comparisons, `and` and `or` of them): the kernel's list
+  choice on it, the branches lambdas of a parameter they ignore, named
+  for the `if`'s line and the frame stack's depth, so that nested `if`s
+  bind no name twice; recursion through the `else` branch runs
+  (hello_if.g). A guard of any other effect, and the postfix
+  `A if C else B`, refused as not supported yet (`cond-guards`).
 - `cond-guards` — planned — the guard clauses that bind, the local
   handler for guards that are effects.
 - `cond-match` — planned — `match` with patterns, names, literals,

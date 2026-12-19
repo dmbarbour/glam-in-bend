@@ -86,23 +86,57 @@ def close_implicit(ctx: List<&2, Cx>, +line: U32, +col: U32, +out: List<&2, L.To
 # Tokens
 # ======
 
-def word_part.k(+is_in: Bool, +is_let: Bool, +is_where: Bool, +is_do: Bool) -> U32:
-  match is_in is_let is_where is_do:
-    case True{} _ _ _:
+# a word's part in layout, the keywords' codes besides (the Conditionals
+# plan's cond-compare, cond-if: 8 `if`, 9 `then`, 10 `else`, 11 `and`, 12
+# `or`, no part in layout), told apart by the first byte before any
+# word is compared whole, so that a word no keyword begins with costs one
+# match
+def kw.is(+hit: Bool, +k: U32) -> U32:
+  match hit:
+    case True{}:
+      k
+    case False{}:
+      0
+
+def kw.i(+in: Bool, +if: Bool) -> U32:
+  match in if:
+    case True{} _:
       1
-    case False{} True{} _ _:
-      2
-    case False{} False{} True{} _:
-      3
-    case False{} False{} False{} True{}:
-      7
-    case False{} False{} False{} False{}:
+    case False{} True{}:
+      8
+    case False{} False{}:
+      0
+
+def kw.b(+b: U32, +s: List<&2, U32>) -> U32:
+  match b:
+    case 105:
+      kw.i(L.bytes_is(s, [105, 110]), L.bytes_is(s, [105, 102]))
+    case 108:
+      kw.is(L.bytes_is(s, [108, 101, 116]), 2)
+    case 119:
+      kw.is(L.bytes_is(s, [119, 104, 101, 114, 101]), 3)
+    case 100:
+      kw.is(L.bytes_is(s, [100, 111]), 7)
+    case 116:
+      kw.is(L.bytes_is(s, [116, 104, 101, 110]), 9)
+    case 101:
+      kw.is(L.bytes_is(s, [101, 108, 115, 101]), 10)
+    case 97:
+      kw.is(L.bytes_is(s, [97, 110, 100]), 11)
+    case 111:
+      kw.is(L.bytes_is(s, [111, 114]), 12)
+    case _:
       0
 
 # a token's part in layout: 1 `in`, 2 `let`, 3 `where`, 7 `do`, 4 an
-# opening bracket, 5 a closing one, 6 a comma, 0 anything else
+# opening bracket, 5 a closing one, 6 a comma, 0 anything else; the
+# conditionals' keywords 8 to 12, no part in layout
 def word_part(+s: List<&2, U32>) -> U32:
-  word_part.k(L.bytes_is(s, [105, 110]), L.bytes_is(s, [108, 101, 116]), L.bytes_is(s, [119, 104, 101, 114, 101]), L.bytes_is(s, [100, 111]))
+  match s:
+    case Con{+b, rest}:
+      kw.b(b, s)
+    case Nil{}:
+      0
 
 def pun_part(+b: U32) -> U32:
   match b:
