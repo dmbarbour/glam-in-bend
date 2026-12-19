@@ -221,7 +221,30 @@ one before it failed.
     frames with List.length on a list it rebuilt, which cost
     List.length and nine more functions their borrows, every sample 1.5%
     (spike/tools/borrows.py; docs/BendIssues.md, A value named twice).
-- `cond-try` — planned — `try` and `try_match`.
+- `cond-try` — built 2026-12-19 — the try variants (docs/Syntax.md, Try
+  Variants): `try C then A else B`, `try_match E as`, `try_match when`,
+  effects whose choice tree is under one root `.cut` the host's handler
+  runs, and `try_match*` without it (Open Matches). A mark under the
+  `if`'s or the `match`'s frames (glam/parse.bend's FTry, consumed where
+  the `else` comes, FTryElse, or the arms close), the guard's clauses
+  lowered as an effect guard's (gd.eff), a `try` `.cut (.alt (C's
+  clauses, then .r A) (.r B))`, a `try_match` its arms' alternatives in
+  order, each its pattern's tests, its guard, then `.r R`, an exhausted
+  one `.fail`; `then?` and `=>?` as in the pure forms. Layout: `try_match`
+  opens its arms as `match` does. Not yet: nested arms in a
+  `try_match`, refused; `match*`, the open match through the list
+  handler, refused. `list.pure`'s `.cut` of a failure was an error, a
+  slice past an empty list; it chooses on the list now, its outcomes
+  bound once (glam/parse.bend's imp.pure): the samples using
+  `list.pure` 3.7% to 5.7% dearer, about 400 K instructions each, its
+  definition's three lambdas more in the front end. Two cheaper forms
+  failed: slicing to the length of a test whether there is an outcome
+  ran the operand twice, 16.8% more interactions on
+  hello_list_effects.g and twice again for each nested cut; a
+  definition of its own, reached through the joining map's mark, cost
+  more, 9%. The front end's price per lambda is for
+  `effects-measure.frontend`. The try forms' keywords 0.5% on the
+  smallest samples. Samples hello_try.g, try_forms.g.
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a
   value's kind rather than `==`, which would report a result holding a
