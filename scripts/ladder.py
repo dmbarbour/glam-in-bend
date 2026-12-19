@@ -267,6 +267,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_rest.g",
     "samples/hello/hello_if_postfix.g",
     "samples/invalid/eval/guard_not_unit.g",
+    "samples/hello/hello_if_patterns.g",
 }
 
 

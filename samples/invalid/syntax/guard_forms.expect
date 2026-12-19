@@ -1,0 +1,3 @@
+error|4|a guard's pattern is not supported yet
+error|5|a guard that binds is a clause of an `and` chain, never an operand of `or`
+error|6|a guard's clause binds one pattern

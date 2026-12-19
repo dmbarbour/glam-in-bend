@@ -85,7 +85,10 @@ one before it failed.
     without forcing them and equal keys should force their members.
   - `cond-compare.not` — planned — `not` (Syntax.md's staged effect).
 - `cond-logic` — built 2026-12-19 — with `cond-compare`: `and`, `or` of
-  answers joined lazily, of effects sequenced and alternated.
+  answers joined lazily, of effects sequenced and alternated. An effect
+  path took `and` and `or` as its arguments, any word going on
+  (glam/parse.bend's eff.goes_on), so that `.r () and .r x` read `r` as
+  a name; they end it now as `>>=` does (hello_if_patterns.g).
 - `cond-if` — built 2026-12-19 — `if C then A else B`, prefix, its guard
   an answer (comparisons, `and` and `or` of them): the kernel's list
   choice on it, the branches lambdas of a parameter they ignore, named
@@ -101,8 +104,8 @@ one before it failed.
   version reduced every frame before it, `\v -> A if C else B` then
   reading `v` outside its lambda (hello_if_postfix.g). Captures from a
   pattern guard visible in A wait for `cond-guards.patterns`.
-- `cond-guards` — active — the guard clauses that bind, the local
-  handler for guards that are effects.
+- `cond-guards` — built 2026-12-19 — the guard clauses that bind, the
+  local handler for guards that are effects.
   - `cond-guards.effects` — built 2026-12-19 — an `if` whose guard is an
     effect other than an answer: `$cond_if` runs it under `$cond_run`, a
     local handler of the stateless standard effects with a success and a
@@ -120,9 +123,30 @@ one before it failed.
     function; the other samples alike. A cheaper check, a kernel mode
     answering its value where unit and the error otherwise, in one step,
     is for `cond-measure`.
-  - `cond-guards.patterns` — planned — `Pattern = Expr`,
-    `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards, their
-    names bound in the `then` branch, with `cond-match`'s patterns.
+  - `cond-guards.patterns` — built 2026-12-19 — `Pattern = Expr`,
+    `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards of an
+    `if`, a postfix `if` and an arm, their names bound in the later
+    clauses and the branch chosen, a postfix `if`'s result too, never the
+    `else`. Parsed where a guard's frame lies below the clause's
+    operators (glam/parse.bend's gd.scan): `=`, `<-` and `->` operators
+    the parser marks (op_code.z, bytes 0 and `=`, `<`, `>`), looser than
+    any but `and`, which separates the clauses (op_rel.g); under `or`,
+    or binding twice, refused; `mk.op2` leaves an `and` holding a binding
+    clause or `_` unjoined, the guard reading its clauses from it
+    (gd.of, Gi), so that a guard with none lowers as before. Answers and
+    `P = E` alone are chosen on directly, the clauses' tests and
+    bindings a match arm's (gen), the `else` branch named once
+    (`$e`, gd.pure); with an effect among them one effect the local
+    handler runs (gd.eff, `$cond_ifv`), a mismatch its `.fail`, so that
+    an alternative `.alt` offered is tried next, an effect clause's
+    result unit (`$cond_unit`). The guard's hidden names its line, depth,
+    arm and clause (nm2), so that nested guards bind none twice. A stray
+    mark outside a guard, `y = _ and c`, the desugarer refuses. Samples
+    hello_if_patterns.g, guard_forms.g, guard_scope.g. Costs: five
+    conditionals samples 0.5% to 1.4% dearer (an `and`'s operands read
+    for a guard's marks, an operator's meeting checked for them), the
+    others alike. Not yet: `_` joined to a clause by `or`, a
+    parenthesized binding clause.
 - `cond-match` — active — `match` with patterns, names, literals,
   lists, dicts, tags and tuples first, `when`, nested arms, `=>?`.
   - `cond-match.first` — built 2026-12-19 — `match E as` with arms laid

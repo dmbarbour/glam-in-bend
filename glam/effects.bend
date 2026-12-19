@@ -130,7 +130,10 @@ def choose(r: G.Expr, nil: G.Expr, con: G.Expr) -> G.Expr:
 # the failure; `.seq m k` runs m, k of its result on success; `.alt a b`
 # runs a, and b on its failure; `.cut m` runs m, its success given the
 # failure from before it. A guard's success is unit, any other result an
-# error (guard_msg).
+# error (guard_msg). A guard whose clauses bind (glam/parse.bend's gd.run)
+# is run by `$cond_ifv`, its success the chosen branch under the names
+# bound, applied; its clauses that are effects sequenced by `$cond_unit`,
+# each result unit.
 def app3(+l: U32, f: G.Expr, x: G.Expr, y: G.Expr, z: G.Expr) -> G.Expr:
   G.EApp{l, app2(l, f, x, y), z}
 
@@ -158,6 +161,10 @@ def cond.helpers() -> List<&2, G.Def>:
      app2(0, cr(ref(0, nm([99]))), lam(0, nm([120]), lam(0, nm([102, 107]),
        choose(G.shape(0, 0, G.num.e(0), ref(0, nm([120]))), G.shape(0, 4, G.EText{guard_msg()}, G.EConst{V.VUnit{}}), G.EApp{0, ref(0, nm([116])), G.ENum{N.NSmall{0}}}))),
        lam(0, nm([117]), G.EApp{0, ref(0, nm([102])), G.ENum{N.NSmall{0}}})))))),
+   def1(G.cond_ifv_name(), lam(0, nm([99]), lam(0, nm([102]),
+     app2(0, cr(ref(0, nm([99]))), lam(0, nm([120]), lam(0, nm([102, 107]), G.EApp{0, ref(0, nm([120])), G.ENum{N.NSmall{0}}})), lam(0, nm([117]), G.EApp{0, ref(0, nm([102])), G.ENum{N.NSmall{0}}}))))),
+   def1(G.cond_unit_name(), lam(0, nm([109]), lam(0, nm([110]), app2(0, ref(0, n.bind()), ref(0, nm([109])), lam(0, nm([114]),
+     choose(G.shape(0, 0, G.num.e(0), ref(0, nm([114]))), G.shape(0, 4, G.EText{guard_msg()}, G.EConst{V.VUnit{}}), ref(0, nm([110])))))))),
    def1(G.cmp_eff_name(), lam(0, nm([114]), choose(ref(0, nm([114])), path(0, [[102, 97, 105, 108]]), ret(G.EConst{V.VUnit{}})))),
    def1(G.cond_and_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([120])), ref(0, nm([121])))))),
    def1(G.cond_or_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([121])), ref(0, nm([120]))))))]
