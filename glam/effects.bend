@@ -134,6 +134,15 @@ def is_eff_name(path: List<&2, List<&2, U32>>) -> Bool:
     case Nil{}:
       False{}
 
+# an effect written as its tag, `eff:f`: the core applies one by
+# `$eff_ap` (glam/core.bend's adhoc), which the module then wants
+def is_eff_key(k: G.Expr) -> Bool:
+  match k:
+    case G.EAtom{+n}:
+      prefix([101, 102, 102], n) && U32.is_eq(U32.from_nat(List.length(&2, U32, n)), 3)
+    case _:
+      False{}
+
 # a literal list holds constants alone (glam/parse.bend's list.app makes
 # a computed one the list builtin applied), so that nothing in it is read
 def uses(e: G.Expr) -> Bool:
@@ -156,8 +165,8 @@ def uses(e: G.Expr) -> Bool:
       uses(ms)
     case G.EMem{m, rest}:
       uses(m) || uses(rest)
-    case G.ETag{+l, k, v}:
-      uses(k) || uses(v)
+    case G.ETag{+l, +k, v}:
+      is_eff_key(k) || uses(k) || uses(v)
     case G.ESection{+l, k}:
       uses(k)
     case G.EIndex{+l, x, k}:

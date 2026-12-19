@@ -1958,6 +1958,179 @@ def frame.need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx:
   (h, +x) = r
   frame.need.hd(P.rd(h, x), x, path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
 
+# Application's ad hoc cases (docs/Syntax.md, Application; the Effects
+# plan's effects-apply): demand stuck where an application meets a dict
+# (krules' Ap meeting data that is no function): an effect, `eff:f`,
+# applied to x is `eff:(\api -> f api x)`, the module's `$eff_ap` (glam/
+# effects.bend) applied to the dict spliced where the dict was, so that
+# the application takes x as it took the dict; a method object,
+# `{apply:f, _}`, applied to x is `f x`, its `apply` read where the dict
+# was. A dict holding `apply` is a method object, one holding `eff` and
+# no `apply` an effect. Any other stuck pair ends as it did. The call
+# spliced is a recipe's, a function's value applied to one value
+# (S.splice.call), three nodes made.
+
+def adhoc.some(m: Maybe<&2, V.Val>) -> Bool:
+  match m:
+    case Some{v}:
+      True{}
+    case None{}:
+      False{}
+
+def adhoc.key(+es: HM.HMap<V.Val, V.Val>, +k: List<&2, U32>) -> Bool:
+  adhoc.some(V.dfind.m(es, V.atom(k)))
+
+# 1 an effect, 2 a method object, 0 neither
+def adhoc.kd(+app: Bool, +eff: Bool) -> U32:
+  match app eff:
+    case True{} _:
+      2
+    case False{} True{}:
+      1
+    case False{} False{}:
+      0
+
+def adhoc.um(m: Maybe<&2, HM.HMap<V.Val, V.Val>>) -> U32:
+  match m:
+    case Some{+es}:
+      adhoc.kd(adhoc.key(es, [97, 112, 112, 108, 121]), adhoc.key(es, [101, 102, 102]))
+    case None{}:
+      0
+
+# a dict's kind, a dict of one entry (VTag) among them
+def adhoc.kind(+v: V.Val) -> U32:
+  adhoc.um(V.udict(v))
+
+# the walk as it stuck
+def adhoc.st3(d: KD.D) -> KD.D:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      KD.D{h, path, top, depth, n, 3}
+
+# a module entry's name, a template's or a live function's
+def adhoc.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
+  match m:
+    case Some{e}:
+      match e:
+        case ETpl{t, +made, name, +fwd, +pre}:
+          name
+        case ESrc{+i, t, name, +whole}:
+          name
+        case _:
+          Nil{}
+    case None{}:
+      Nil{}
+
+def adhoc.found(+hit: Bool, +k: U32, more: Unit -> Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match hit:
+    case True{}:
+      Some{k}
+    case False{}:
+      more(Unit{})
+
+# the handle of the module's entry named name, among its first f from k
+def adhoc.find(f: Nat, +b: Book, +k: U32, +name: List<&2, U32>) -> Maybe<&2, U32>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+p:
+      adhoc.found(RC.eq(adhoc.name(book_get(b, k)), name), k, u => adhoc.find(p, b, (k + 1 : U32), name))
+
+# the kernel counted the stuck pair an error (krules' rw.arm.r3: an
+# application meeting data that is no function); applied after all, the
+# error is withdrawn, so that the run ends as any other does
+def adhoc.one(+b: Bool) -> U32:
+  match b:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def adhoc.unerr.e(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
+  (h, +e) = r
+  KD.D{P.wr(h, P.at_errs(), (e - adhoc.one(U32.is_gt(e, 0)) : U32)), path, top, depth, n, st}
+
+def adhoc.unerr(d: KD.D) -> KD.D:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      adhoc.unerr.e(P.rd(h, P.at_errs()), path, top, depth, n, st)
+
+# what the stuck pair came to: the walk with the dict's helper spliced,
+# the walk as it stopped, or an effect the module has no helper for
+type Ah is Type:
+  AhOk{d: KD.D}
+  AhNone{d: KD.D}
+  AhNoHelper{}
+
+def adhoc.eff(m: Maybe<&2, U32>, +v: V.Val, d: KD.D) -> Ah:
+  match m:
+    case Some{+k}:
+      AhOk{S.splice.call(adhoc.unerr(d), V.VLazy{k}, [v], 1)}
+    case None{}:
+      AhNoHelper{}
+
+def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
+  match kind:
+    case 1:
+      adhoc.eff(adhoc.find(U32.to_nat(book_n0(b)), b, 0, G.eff.ap_name()), v, d)
+    case 2:
+      AhOk{S.splice.call(adhoc.unerr(d), V.VFun{5, 1, [V.atom([97, 112, 112, 108, 121])]}, [v], 1)}
+    case _:
+      AhNone{adhoc.st3(d)}
+
+def adhoc.v(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +v) = r
+  adhoc.k(adhoc.kind(v), v, KD.D{h, path, top, depth, n, 2}, b)
+
+def adhoc.w(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +w) = r
+  adhoc.v(P.tab_get(h, w), path, top, depth, n, b)
+
+def adhoc.data(+data: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  match data:
+    case True{}:
+      adhoc.w(P.rd(h, (x + 2 : U32)), path, top, depth, n, b)
+    case False{}:
+      AhNone{KD.D{h, path, top, depth, n, 3}}
+
+def adhoc.hx(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +hx) = r
+  adhoc.data(U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 0), h, x, path, top, depth, n, b)
+
+def adhoc.leaf(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +x) = r
+  adhoc.hx(P.rd(h, x), x, path, top, depth, n, b)
+
+def adhoc.ap(+ap: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  match ap:
+    case True{}:
+      adhoc.leaf(KS.d.at(h, top), path, top, depth, n, b)
+    case False{}:
+      AhNone{KD.D{h, path, top, depth, n, 3}}
+
+def adhoc.ha(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +ha) = r
+  adhoc.ap(U32.is_eq(P.rk(ha), 2), h, path, top, depth, n, b)
+
+# demand stuck (state 3), its pair looked at
+def adhoc(d: KD.D, +b: Book) -> Ah:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      adhoc.ha(P.rd(h, top), path, top, depth, n, b)
+
+def adhoc.msg() -> String:
+  "an effect applied where the module has no effect's helper: it writes no effect"
+
+# a frame's walk stuck in its source: going on, or an error
+def adhoc.frame(r: Ah, cx: Cx, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case AhOk{d}:
+      run.fr(FrD{k, nc, pos, d}, cx, b, cn.splice.n(c, 3), ss)
+    case AhNone{d}:
+      err("serving `" ++ G.str(name) ++ "`: stuck")
+    case AhNoHelper{}:
+      err(adhoc.msg())
+
 # positioned demand stopped in the source, in state st
 def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match st:
@@ -1965,6 +2138,8 @@ def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: 
       run.fr(FrD{k, nc, pos, KD.D{h, path, top, depth, 0, 0}}, cx, b, c, ss)
     case 2:
       frame.need.at(KS.d.at(h, top), path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
+    case 3:
+      adhoc.frame(adhoc(KD.D{h, path, top, depth, n, 3}, b), cx, name, k, nc, pos, b, c, ss)
     case _:
       err("serving `" ++ G.str(name) ++ "`: " ++ K.st_name(st))
 
@@ -2469,6 +2644,16 @@ def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) 
     case False{}:
       ended.cell(d, cell, low, b, c, ss)
 
+# a cell's or asm.result's walk stuck: going on, or ended as it was
+def adhoc.task(r: Ah, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case AhOk{d}:
+      go(d, cell, low, b, cn.splice.n(c, 3), ss)
+    case AhNone{d}:
+      ended(U32.is_eq(cell, no_cell()), d, cell, low, b, c, ss)
+    case AhNoHelper{}:
+      err(adhoc.msg())
+
 # a slice's end: out of fuel goes on (state 4 set going again, 0); a need
 # is served (state 2); any other state ends the task
 def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -2479,6 +2664,8 @@ def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
           go(KD.D{h, path, top, depth, n, 0}, cell, low, b, c, ss)
         case 2:
           need.at(KS.d.at(h, top), path, top, depth, n, cell, low, b, c, ss)
+        case 3:
+          adhoc.task(adhoc(KD.D{h, path, top, depth, n, 3}, b), cell, low, b, c, ss)
         case _:
           ended(U32.is_eq(cell, no_cell()), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
 

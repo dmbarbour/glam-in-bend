@@ -594,9 +594,12 @@ def gen.any(ds: List<&2, G.Def>) -> Bool:
     case Con{d, rest}:
       generated(d) || gen.any(rest)
 
+# the roots: the source's own, and `$eff_ap`, which the core applies an
+# effect by where an application meets one (glam/core.bend's adhoc), no
+# definition reading it
 def reached.go(+ds: List<&2, G.Def>, os: List<&2, G.Obj>, xs: List<&2, G.Obj>) -> List<&2, G.Def>:
   +rd = read(ds)
-  pruned(rd, roots(rd, names.objs(os, names.objs(xs, Nil{}))))
+  pruned(rd, roots(rd, Con{G.eff.ap_name(), names.objs(os, names.objs(xs, Nil{}))}))
 
 def reached.k(+any: Bool, +ds: List<&2, G.Def>, os: List<&2, G.Obj>, xs: List<&2, G.Obj>) -> List<&2, G.Def>:
   match any:
