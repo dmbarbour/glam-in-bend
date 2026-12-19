@@ -67,8 +67,13 @@ one before it failed.
   `if` on comparisons alone needs none; with `--no-apply`
   an answer's choice sticks on its branches' lambdas (NO_APPLY_STICKS,
   invalid samples too).
-  - `cond-compare.chains` — planned — `x < y =< z` as `(x < y) and
-    (y =< z)`, `y` computed once; refused for now.
+  - `cond-compare.chains` — built 2026-12-19 — `x < y =< z` as
+    `(x < y) and (y =< z)`, `y` named once (`$y` and the chain's line and
+    frame depth, glam/parse.bend's op.chain, FChain), the chain's join an
+    `and` at the comparisons' precedence (op 38, bytes no source writes),
+    so that a following `and` or `or` takes the whole chain; a chain of
+    answers an answer still, an `if` choosing on it directly. Sample
+    hello_compare_chains.g.
   - `cond-compare.lazy` — planned — a value holding a member not yet
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
@@ -117,8 +122,12 @@ one before it failed.
     kernel's workloads alike in the four builds (store run 471, against
     468). `P as Q`, both views of one value, the loosest (2026-12-19,
     in hello_match.g). Not yet: `{k: p, rest}` binding the rest,
-    `k?:p`, computed keys, `match when`, nested `when` arms, `=>?`,
-    `_name`, `P as Q` in a `do` statement.
+    `k?:p`, computed keys, nested `when` arms, `=>?`, `_name`, `P as Q`
+    in a `do` statement.
+  - `cond-match.when` — built 2026-12-19 — `match when`, guards alone
+    (docs/Syntax.md, Match): each arm `G => R`, its pattern `_`, the
+    layout taking `when` after `match` as it takes `as`; a guard `_`
+    passes (hello_compare_chains.g).
   - `cond-match.do` — built 2026-12-19 — a `do` statement's pattern
     other than a name, in `P <- op`, `op -> P` and `P = e`: its subject
     named for the frame depth and the statement's place, its tests

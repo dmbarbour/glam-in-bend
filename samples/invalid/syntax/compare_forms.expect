@@ -1,4 +1,4 @@
-error|3|comparison chains|are not supported yet
+error|3|an infix operator requires a right operand
 error|4|operators `and` and `or` have no precedence relationship
 error|5|an `if` requires `else`
 error|6|expected an expression, found then

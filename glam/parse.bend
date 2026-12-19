@@ -466,11 +466,15 @@ type Fr is Data:
   FIf{+line: U32, +d: U32}
   FIfThen{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
+  # a comparison chain's middle operand, named once (the Conditionals
+  # plan's cond-compare.chains): what the chain folds to applied to it
+  FChain{+line: U32, name: List<&2, U32>, mid: Expr}
   # `match`, awaiting its subject, then `as`; its arms so far, the latest
   # first; an arm's pattern, its guard after `when`, its result after
   # `=>` (the Conditionals plan's cond-match)
   FMatch{+line: U32, +d: U32}
-  FArms{+line: U32, +d: U32, +brace: Bool, subj: Expr, arms: List<&2, Am>}
+  # gm: guards alone, `match when` (each arm `G => R`)
+  FArms{+line: U32, +d: U32, +brace: Bool, +gm: Bool, subj: Expr, arms: List<&2, Am>}
   FArmPat{+line: U32}
   # `P as`, awaiting the second view
   FArmAs{+line: U32, a: Expr}
@@ -821,6 +825,19 @@ def word_kind(s: List<&2, U32>) -> U32:
 def if.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FIf{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
 
+# `when` where an operand is wanted, after `match`: guards alone, `match
+# when` (docs/Syntax.md, Match), its subject unit
+def match.when(st: List<&2, Fr>, +line: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FMatch{+l, +d}:
+          MArmsOpen{Con{FArms{l, d, False{}, True{}, EConst{V.VUnit{}}, Nil{}}, rest}, line}
+        case _:
+          fail(line, "expected an expression, found when")
+    case Nil{}:
+      fail(line, "expected an expression, found when")
+
 # `match` where an operand is wanted: its subject next
 def match.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FMatch{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
@@ -844,7 +861,7 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
     case 14:
       fail(line, "expected an expression, found as")
     case 15:
-      fail(line, "expected an expression, found when")
+      match.when(st, line)
     case 9:
       fail(line, "expected an expression, found then")
     case 10:
@@ -929,7 +946,7 @@ def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
         pick(U32.is_eq(b, 33) && U32.is_eq(b2, 62), 23, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 33), 24,
           pick(U32.is_eq(b, 61) && U32.is_eq(b2, 61), 30, pick(U32.is_eq(b, 60) && U32.is_eq(b2, 62), 31,
             pick(U32.is_eq(b, 61) && U32.is_eq(b2, 60), 34, pick(U32.is_eq(b, 62) && U32.is_eq(b2, 61), 35,
-              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, 0))))))))
+              pick(U32.is_eq(b, 111) && U32.is_eq(b2, 114), 37, pick(U32.is_eq(b, 0) && U32.is_eq(b2, 38), 38, 0)))))))))
     case Con{+b3, r2}:
       op_code.three(b, b2, b3, r2)
 
@@ -1089,10 +1106,13 @@ def mk.op2.k(+cmp: Bool, +c: U32, +l: U32, op: List<&2, U32>, +a: Expr, +b: Expr
     case True{}:
       cond.eff(l, cond.cmp(c, l, a, b))
     case False{}:
-      mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37), U32.is_eq(c, 36), l, op, a, b)
+      mk.op2.b(U32.is_eq(c, 36) || U32.is_eq(c, 37) || U32.is_eq(c, 38), U32.is_eq(c, 36) || U32.is_eq(c, 38), l, op, a, b)
 
 def mk.op2.c(+c: U32, +l: U32, op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
   mk.op2.k(U32.is_ge(c, 30) && U32.is_le(c, 35), c, l, op, a, b)
+
+# a comparison chain's join (op 38, bytes 0 and `&`, which no source
+# writes): an `and` of its links, at the comparisons' precedence
 
 # an operator applied, as the parser makes it
 def mk.op2(+l: U32, +op: List<&2, U32>, a: Expr, b: Expr) -> Expr:
@@ -1795,7 +1815,7 @@ def want.close.arms(+cu: Bool, st: List<&2, Fr>, +line: U32) -> Pm:
   match cu st:
     case True{} Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, +as}:
+        case FArms{+l, +d, +brace, +gm, subj, +as}:
           want.close.arms.k(brace && Bool.not(List.is_empty(&2, Am, as)), l, d, subj, as, rest, line)
         case _:
           fail(line, "a `match` arm's pattern is missing")
@@ -1888,7 +1908,7 @@ def want.miss.arm(+semi: Bool, st: List<&2, Fr>, +line: U32, msg: String) -> Pm:
   match semi st:
     case True{} Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, as}:
+        case FArms{+l, +d, +brace, +gm, subj, as}:
           fail(l, "match body contains an empty member between semicolons")
         case _:
           fail(line, msg)
@@ -2018,6 +2038,18 @@ type Rd is Data:
 # the frames that end where their expression ends applied, the latest
 # first: an operator waiting, so that a chain of one operator groups to
 # the right, and a `let`'s body, a tail form (tail-forms-end-at-separators)
+# a chain folded: its links applied to its middle; an answer still one,
+# so that an `if` chooses on it directly
+def chain.k(m: Maybe<&2, Expr>, +l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  match m:
+    case Some{ans}:
+      cond.eff(l, EApp{l, ELam{l, n, ans}, mid})
+    case None{}:
+      EApp{l, ELam{l, n, e}, mid}
+
+def chain.fold(+l: U32, +n: List<&2, U32>, mid: Expr, +e: Expr) -> Expr:
+  chain.k(cond.ans(e), l, n, mid, e)
+
 def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
   match st:
     case Nil{}:
@@ -2046,6 +2078,8 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, eff.of(line, e))
         case FIfElse{+line, +d, g, a}:
           reduce(rest, if.build(line, d, g, a, e))
+        case FChain{+line, n, mid}:
+          reduce(rest, chain.fold(line, n, mid, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -2065,7 +2099,7 @@ def is_bool_op(+c: U32) -> Bool:
 # them, the comparisons above those (docs/Syntax.md, Operators:
 # arithmetic within a comparison, comparisons within a boolean chain)
 def op_prec(+c: U32) -> U32:
-  pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))
+  pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))
 
 def is_arith(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
@@ -2102,6 +2136,16 @@ def op.wait(st: List<&2, Fr>, e: Expr, +line: U32, op: List<&2, U32>) -> Pm:
 # frames below it the rest: the new one waits on it, or that one takes
 # the operand in hand (and the next operator waiting is met in turn), or
 # an error
+# `a op2 m op b`, a comparison chain: `(a op2 m) and (m op b)`, m named
+# once, `$y` and the chain's line and frame depth, so that it is computed
+# once; the chain's join waits as an operator of the comparisons'
+# precedence would, and m's name with it
+def op.chain.n(+n: List<&2, U32>, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  op.wait(Con{FOp{line, [0, 38], mk.op2(l, op2, a, EName{l, [n]})}, Con{FChain{l, n, e}, below}}, EName{line, [n]}, line, op)
+
+def op.chain(+l: U32, +op2: List<&2, U32>, a: Expr, +below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
+  op.chain.n(nm.mk(121, line, do.nfr(below, 0), 0), l, op2, a, below, e, line, op)
+
 def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>, e: Expr, +line: U32, +op: List<&2, U32>) -> Pm:
   match rel:
     case 0:
@@ -2111,7 +2155,7 @@ def op.end(+rel: U32, +l: U32, +op2: List<&2, U32>, a: Expr, below: List<&2, Fr>
     case 2:
       fail(line, "operator `" ++ str(op) ++ "` is non-associative; parenthesize this chain")
     case 4:
-      fail(line, "comparison chains, `" ++ str(op2) ++ "` then `" ++ str(op) ++ "`, are not supported yet: join the comparisons with `and`")
+      op.chain(l, op2, a, below, e, line, op)
     case _:
       fail(line, "operators `" ++ str(op2) ++ "` and `" ++ str(op) ++ "` have no precedence relationship; parenthesize to disambiguate")
 
@@ -2181,7 +2225,7 @@ def match.as(r: Rd, +line: U32) -> Pm:
         case Con{f, rest}:
           match f:
             case FMatch{+l, +d}:
-              MArmsOpen{Con{FArms{l, d, False{}, e, Nil{}}, rest}, line}
+              MArmsOpen{Con{FArms{l, d, False{}, False{}, e, Nil{}}, rest}, line}
             case FArmPat{+l}:
               MWant{Con{FArmAs{line, e}, Con{FArmPat{l}, rest}}}
             case FArmAs{+l, a}:
@@ -2231,6 +2275,32 @@ def arm.when(r: Rd, +line: U32) -> Pm:
         case Nil{}:
           fail(line, "`when` outside a `match`'s arm")
 
+# an arm's guard; `_` none, a pass
+def arm.gd.k(+any: Bool, +e: Expr) -> Maybe<&2, Gd>:
+  match any:
+    case True{}:
+      None{}
+    case False{}:
+      Some{cond.gd(e)}
+
+def arm.gd.u(e: Expr) -> Bool:
+  match e:
+    case EName{+l, path}:
+      match path:
+        case Con{n, rest}:
+          match rest:
+            case Nil{}:
+              cond.eq(n, [95])
+            case _:
+              False{}
+        case Nil{}:
+          False{}
+    case _:
+      False{}
+
+def arm.gd(+e: Expr) -> Maybe<&2, Gd>:
+  arm.gd.k(arm.gd.u(e), e)
+
 # `=>` after an arm's pattern or its guard: its result next
 def arm.arrow(r: Rd, +line: U32) -> Pm:
   match r:
@@ -2243,7 +2313,7 @@ def arm.arrow(r: Rd, +line: U32) -> Pm:
             case FArmAs{+l, a}:
               arm.as(rest, EOp2{l, [97, 115], a, e}, False{}, line)
             case FArmGuard{+l, p}:
-              MWant{Con{FArmRes{l, p, Some{cond.gd(e)}}, rest}}
+              MWant{Con{FArmRes{l, p, arm.gd(e)}, rest}}
             case _:
               fail(line, "`=>` outside a `match`'s arm")
         case Nil{}:
@@ -2378,14 +2448,23 @@ def group_next(+how: U32, +kind: U32, +gl: U32, +anchor: U32, +brace: Bool, bs: 
 
 # after an arm: the next, or the match closed, by what came (1 a virtual
 # separator, 2 a virtual close, 3 a `;`, 4 a `}`)
-def arms.next(+how: U32, +brace: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
+# an arm's first frame: its pattern's, or with guards alone its guard's,
+# its pattern `_`
+def arm.start(+gm: Bool, +line: U32) -> Fr:
+  match gm:
+    case True{}:
+      FArmGuard{line, PAny{}}
+    case False{}:
+      FArmPat{line}
+
+def arms.next(+how: U32, +brace: Bool, +gm: Bool, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>, rest: List<&2, Fr>, +line: U32) -> Pm:
   match how brace:
     case 1 False{}:
-      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+      MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 2 False{}:
       MHave{rest, match.build(l, d, subj, as)}
     case 3 True{}:
-      MWant{Con{FArmPat{line}, Con{FArms{l, d, brace, subj, as}, rest}}}
+      MWant{Con{arm.start(gm, line), Con{FArms{l, d, brace, gm, subj, as}, rest}}}
     case 4 True{}:
       MHave{rest, match.build(l, d, subj, as)}
     case 3 False{}:
@@ -2397,8 +2476,8 @@ def arm.done(st: List<&2, Fr>, a: Am, +how: U32, +line: U32) -> Pm:
   match st:
     case Con{f, rest}:
       match f:
-        case FArms{+l, +d, +brace, subj, as}:
-          arms.next(how, brace, l, d, subj, Con{a, as}, rest, line)
+        case FArms{+l, +d, +brace, +gm, subj, as}:
+          arms.next(how, brace, gm, l, d, subj, Con{a, as}, rest, line)
         case _:
           fail(line, "a `match` arm outside its `match`")
     case Nil{}:
@@ -3167,17 +3246,28 @@ def arms.brace(st: List<&2, Fr>, +line: U32) -> Pm:
   match st:
     case Con{f, rest}:
       match f:
-        case FArms{+l, +d, +b, subj, as}:
-          MWant{Con{FArmPat{line}, Con{FArms{l, d, True{}, subj, as}, rest}}}
+        case FArms{+l, +d, +b, +gm, subj, as}:
+          MWant{Con{arm.start(gm, line), Con{FArms{l, d, True{}, gm, subj, as}, rest}}}
         case _:
           fail(line, "a `match`'s frame lost")
     case Nil{}:
       fail(line, "a `match`'s frame lost")
 
+def arms.first(st: List<&2, Fr>, +l: U32) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FArms{+fl, +d, +b, +gm, subj, as}:
+          MWant{Con{arm.start(gm, l), Con{FArms{fl, d, b, gm, subj, as}, rest}}}
+        case _:
+          MWant{Con{FArmPat{l}, Con{f, rest}}}
+    case Nil{}:
+      MWant{Con{FArmPat{l}, Nil{}}}
+
 def arms.open.k(+k: U32, st: List<&2, Fr>, +line: U32, +l: U32) -> Pm:
   match k:
     case 0:
-      MWant{Con{FArmPat{l}, st}}
+      arms.first(st, l)
     case _:
       fail(line, "a `match`'s arms are missing")
 
@@ -3299,9 +3389,11 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
+    case FChain{+l, n, m}:
+      XErr{Diag{l, "a comparison chain's frame lost"}}
     case FMatch{+l, +d}:
       XErr{Diag{l, "a `match` requires `as`"}}
-    case FArms{+l, +d, +brace, subj, as}:
+    case FArms{+l, +d, +brace, +gm, subj, as}:
       XErr{Diag{l, "a `match`'s arms are not closed"}}
     case FArmPat{+l}:
       XErr{Diag{l, "a `match` arm requires `=>`"}}

@@ -254,8 +254,8 @@ def as.m(+m: Bool, +k: U32, +a: U32, rest: List<&2, Cx>, out: List<&2, L.Tok>, +
     case False{}:
       emit(Cs{Con{Cx{k, a}, rest}, out}, 0, t)
 
-# `as`: a `match`'s, its arms an implicit group pending; any other as
-# it is
+# `as`, or `when` right after a match's subject (`match when`): a
+# `match`'s, its arms an implicit group pending; any other as it is
 def as.k(ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
   match ctx:
     case Con{c, rest}:
@@ -279,6 +279,8 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
     case 13:
       emit(Cs{Con{Cx{6, 0}, ctx}, out}, 0, t)
     case 14:
+      as.k(ctx, out, t)
+    case 15:
       as.k(ctx, out, t)
     case 4:
       emit(Cs{Con{Cx{0, 0}, ctx}, out}, 0, t)

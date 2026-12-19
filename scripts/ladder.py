@@ -263,6 +263,7 @@ NO_APPLY_STICKS = {
     "samples/invalid/eval/compare_order_kinds.g",
     "samples/hello/hello_match.g",
     "samples/invalid/eval/match_exhausted.g",
+    "samples/hello/hello_compare_chains.g",
 }
 
 
