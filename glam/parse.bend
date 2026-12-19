@@ -462,8 +462,8 @@ type Fr is Data:
   # form's end folds (the Conditionals plan's cond-if); d the stack's
   # depth, naming the branches' parameter apart from a nested `if`'s
   FIf{+line: U32, +d: U32}
-  FIfThen{+line: U32, +d: U32, ans: Expr}
-  FIfElse{+line: U32, +d: U32, ans: Expr, a: Expr}
+  FIfThen{+line: U32, +d: U32, g: Gd}
+  FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
   # a tag awaiting its payload: joint, the next operand alone, done as an
   # application is; spaced, the rest of its item, a tail
   FTagJ{+line: U32, key: Expr}
@@ -1366,6 +1366,13 @@ def cond_and_name() -> List<&2, U32>:
 def cond_or_name() -> List<&2, U32>:
   [36, 99, 111, 110, 100, 95, 111, 114]
 
+# `$cond_if`, an `if` whose guard is an effect other than an answer
+# (the Conditionals plan's cond-guards): the guard run under the local
+# handler (glam/effects.bend's cond.helpers), the `then` branch taken at
+# its first success, the `else` branch where it fails
+def cond_if_name() -> List<&2, U32>:
+  [36, 99, 111, 110, 100, 95, 105, 102]
+
 def cond.app2(+l: U32, f: List<&2, U32>, a: Expr, b: Expr) -> Expr:
   EApp{l, EApp{l, EName{l, [f]}, a}, b}
 
@@ -1398,6 +1405,21 @@ def cond.ans(e: Expr) -> Maybe<&2, Expr>:
           None{}
     case _:
       None{}
+
+# an `if`'s guard: an answer, or any other effect
+type Gd is Data:
+  GAns{x: Expr}
+  GEff{x: Expr}
+
+def cond.gd.k(m: Maybe<&2, Expr>, +g: Expr) -> Gd:
+  match m:
+    case Some{x}:
+      GAns{x}
+    case None{}:
+      GEff{g}
+
+def cond.gd(+g: Expr) -> Gd:
+  cond.gd.k(cond.ans(g), g)
 
 def cond.eff(+l: U32, ans: Expr) -> Expr:
   EApp{l, EName{l, [cmp_eff_name()]}, ans}
@@ -1473,8 +1495,19 @@ def digits.go(f: Nat, +n: U32, +first: Bool, acc: List<&2, U32>) -> List<&2, U32
 def if.name(+l: U32, +c: U32) -> List<&2, U32>:
   Con{36, Con{99, List.append(&2, U32, digits.go(12n, l, True{}, Nil{}), Con{95, digits.go(12n, c, True{}, Nil{})})}}
 
-def if.build(+l: U32, +c: U32, ans: Expr, a: Expr, b: Expr) -> Expr:
+def if.answer(+l: U32, +c: U32, ans: Expr, a: Expr, b: Expr) -> Expr:
   EApp{l, EApp{l, EApp{l, EApp{l, EBuiltin{20, 3}, ans}, ELam{l, if.name(l, c), b}}, ELam{l, if.name(l, c), a}}, ENum{N.NSmall{0}}}
+
+def if.effect(+l: U32, +c: U32, g: Expr, a: Expr, b: Expr) -> Expr:
+  EApp{l, EApp{l, EApp{l, EName{l, [cond_if_name()]}, g}, ELam{l, if.name(l, c), a}}, ELam{l, if.name(l, c), b}}
+
+# the guard an answer, chosen on; else an effect, run
+def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
+  match g:
+    case GAns{x}:
+      if.answer(l, c, x, a, b)
+    case GEff{x}:
+      if.effect(l, c, x, a, b)
 
 # Operators, commas and closers after an operand
 # ----------------------------------------------
@@ -1511,8 +1544,8 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, EEsc{e})
         case FEffP{+line}:
           reduce(rest, eff.of(line, e))
-        case FIfElse{+line, +d, ans, a}:
-          reduce(rest, if.build(line, d, ans, a, e))
+        case FIfElse{+line, +d, g, a}:
+          reduce(rest, if.build(line, d, g, a, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -1832,13 +1865,6 @@ def where_start(r: Rd, +line: U32) -> Pm:
             case _:
               MGroup{Con{FGroup{2, line, 0, False{}, Nil{}, e}, Con{f, rest}}}
 
-def if.guard(m: Maybe<&2, Expr>, +l: U32, +d: U32, rest: List<&2, Fr>) -> Pm:
-  match m:
-    case Some{ans}:
-      MWant{Con{FIfThen{l, d, ans}, rest}}
-    case None{}:
-      fail(l, "an `if` guard other than comparisons, and `and` and `or` of them, is not supported yet")
-
 # `then` after the guard: its answer kept, the `then` branch next
 def if.then(r: Rd, +line: U32) -> Pm:
   match r:
@@ -1847,7 +1873,7 @@ def if.then(r: Rd, +line: U32) -> Pm:
         case Con{f, rest}:
           match f:
             case FIf{+l, +d}:
-              if.guard(cond.ans(e), l, d, rest)
+              MWant{Con{FIfThen{l, d, cond.gd(e)}, rest}}
             case _:
               fail(line, "`then` without its `if`")
         case Nil{}:
@@ -1860,8 +1886,8 @@ def if.else(r: Rd, +line: U32) -> Pm:
       match st:
         case Con{f, rest}:
           match f:
-            case FIfThen{+l, +d, ans}:
-              MWant{Con{FIfElse{l, d, ans, e}, rest}}
+            case FIfThen{+l, +d, g}:
+              MWant{Con{FIfElse{l, d, g, e}, rest}}
             case _:
               fail(line, "`else` without its `if ... then`")
         case Nil{}:
@@ -2593,9 +2619,9 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "a `do` binding's pattern is missing after `->`"}}
     case FIf{+l, +d}:
       XErr{Diag{l, "an `if` requires `then`"}}
-    case FIfThen{+l, +d, ans}:
+    case FIfThen{+l, +d, g}:
       XErr{Diag{l, "an `if` requires `else`"}}
-    case FIfElse{+l, +d, ans, a}:
+    case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
 
 def end.want(st: List<&2, Fr>, +line: U32) -> Ex:

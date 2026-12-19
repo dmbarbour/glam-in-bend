@@ -60,9 +60,11 @@ one before it failed.
   (glam/effects.bend's cond.helpers). Keywords `if`, `then`, `else`,
   `and`, `or` (glam/layout.bend's kw.b, a word told apart by its first
   byte). Samples: hello_compare_effects.g, compare_forms.g,
-  compare_function.g, compare_order_kinds.g. Costs: alike but the
-  effect samples, 1% to 2%, the conditionals' helpers supplied with the
-  effects' (4.4% for hello_method_object_effect.g); with `--no-apply`
+  compare_function.g, compare_order_kinds.g. Costs: every sample
+  alike; the conditionals' helpers are supplied only where a module uses
+  them (glam/effects.bend's uses, a bit for each family; supplied with
+  the effects' at first, they cost the effect samples 1% to 6%), and an
+  `if` on comparisons alone needs none; with `--no-apply`
   an answer's choice sticks on its branches' lambdas (NO_APPLY_STICKS,
   invalid samples too).
   - `cond-compare.chains` — planned — `x < y =< z` as `(x < y) and
@@ -79,10 +81,22 @@ one before it failed.
   choice on it, the branches lambdas of a parameter they ignore, named
   for the `if`'s line and the frame stack's depth, so that nested `if`s
   bind no name twice; recursion through the `else` branch runs
-  (hello_if.g). A guard of any other effect, and the postfix
-  `A if C else B`, refused as not supported yet (`cond-guards`).
-- `cond-guards` — planned — the guard clauses that bind, the local
+  (hello_if.g). The postfix `A if C else B` refused as not supported
+  yet.
+- `cond-guards` — active — the guard clauses that bind, the local
   handler for guards that are effects.
+  - `cond-guards.effects` — built 2026-12-19 — an `if` whose guard is an
+    effect other than an answer: `$cond_if` runs it under `$cond_run`, a
+    local handler of the stateless standard effects with a success and a
+    failure continuation (glam/effects.bend's cond.helpers; `.r`,
+    `.fail`, `.seq`, `.alt`, `.cut`, no `.fix` yet), its first success
+    taking the `then` branch, no alternative after it tried (the outer
+    cut), its failure the `else` one; an effect the handler lacks an
+    error reading it (`.get 1`: "the dict has no field get"). Sample
+    hello_if_effects.g.
+  - `cond-guards.patterns` — planned — `Pattern = Expr`,
+    `Effect -> Pattern`, `Pattern <- Effect` and `_` as guards, their
+    names bound in the `then` branch, with `cond-match`'s patterns.
 - `cond-match` — planned — `match` with patterns, names, literals,
   lists, dicts, tags and tuples first, `when`, nested arms, `=>?`.
 - `cond-try` — planned — `try` and `try_match`.

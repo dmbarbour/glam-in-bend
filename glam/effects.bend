@@ -109,8 +109,40 @@ def ret(v: G.Expr) -> G.Expr:
 def choose(r: G.Expr, nil: G.Expr, con: G.Expr) -> G.Expr:
   G.EApp{0, G.EApp{0, G.EApp{0, G.EApp{0, G.EBuiltin{20, 3}, r}, lam(0, nm([117]), nil)}, lam(0, nm([117]), con)}, G.ENum{N.NSmall{0}}}
 
+# The local handler of a pure `if` (docs/Syntax.md, Try Variants: the
+# stateless standard effects), its guard run with a success and a failure
+# continuation, so that an alternative runs only where the one before it
+# failed, and the first success takes the `then` branch, no other tried:
+# the outer cut. `.r x` calls the success with x and the failure; `.fail`
+# the failure; `.seq m k` runs m, k of its result on success; `.alt a b`
+# runs a, and b on its failure; `.cut m` runs m, its success given the
+# failure from before it.
+def app3(+l: U32, f: G.Expr, x: G.Expr, y: G.Expr, z: G.Expr) -> G.Expr:
+  G.EApp{l, app2(l, f, x, y), z}
+
+def cond_run_name() -> List<&2, U32>:
+  [36, 99, 111, 110, 100, 95, 114, 117, 110]
+
+def cr(e: G.Expr) -> G.Expr:
+  G.EApp{0, ref(0, cond_run_name()), e}
+
+def cr.api() -> G.Expr:
+  G.EDict{0,
+    G.EMem{G.ETag{0, G.EAtom{[114]}, lam(0, nm([120]), lam(0, nm([115, 107]), lam(0, nm([102, 107]), app2(0, ref(0, nm([115, 107])), ref(0, nm([120])), ref(0, nm([102, 107]))))))},
+    G.EMem{G.ETag{0, G.EAtom{[102, 97, 105, 108]}, lam(0, nm([115, 107]), lam(0, nm([102, 107]), G.EApp{0, ref(0, nm([102, 107])), G.ENum{N.NSmall{0}}}))},
+    G.EMem{G.ETag{0, G.EAtom{[115, 101, 113]}, lam(0, nm([109]), lam(0, nm([107]), lam(0, nm([115, 107]), lam(0, nm([102, 107]),
+      app2(0, cr(ref(0, nm([109]))), lam(0, nm([120]), lam(0, nm([102, 50]), app2(0, cr(G.EApp{0, ref(0, nm([107])), ref(0, nm([120]))}), ref(0, nm([115, 107])), ref(0, nm([102, 50]))))), ref(0, nm([102, 107])))))))},
+    G.EMem{G.ETag{0, G.EAtom{[97, 108, 116]}, lam(0, nm([97]), lam(0, nm([98]), lam(0, nm([115, 107]), lam(0, nm([102, 107]),
+      app2(0, cr(ref(0, nm([97]))), ref(0, nm([115, 107])), lam(0, nm([117]), app2(0, cr(ref(0, nm([98]))), ref(0, nm([115, 107])), ref(0, nm([102, 107])))))))))},
+    G.EMem{G.ETag{0, G.EAtom{[99, 117, 116]}, lam(0, nm([109]), lam(0, nm([115, 107]), lam(0, nm([102, 107]),
+      app2(0, cr(ref(0, nm([109]))), lam(0, nm([120]), lam(0, nm([102, 50]), app2(0, ref(0, nm([115, 107])), ref(0, nm([120])), ref(0, nm([102, 107]))))), ref(0, nm([102, 107]))))))},
+    G.EMemEnd{}}}}}}}
+
 def cond.helpers() -> List<&2, G.Def>:
-  [def1(G.cmp_eff_name(), lam(0, nm([114]), choose(ref(0, nm([114])), path(0, [[102, 97, 105, 108]]), ret(G.EConst{V.VUnit{}})))),
+  [def1(cond_run_name(), lam(0, nm([101]), G.EApp{0, G.EApp{0, G.EField{0, eff_key()}, ref(0, nm([101]))}, cr.api()})),
+   def1(G.cond_if_name(), lam(0, nm([99]), lam(0, nm([116]), lam(0, nm([102]),
+     app2(0, cr(ref(0, nm([99]))), lam(0, nm([120]), lam(0, nm([102, 107]), G.EApp{0, ref(0, nm([116])), G.ENum{N.NSmall{0}}})), lam(0, nm([117]), G.EApp{0, ref(0, nm([102])), G.ENum{N.NSmall{0}}})))))),
+   def1(G.cmp_eff_name(), lam(0, nm([114]), choose(ref(0, nm([114])), path(0, [[102, 97, 105, 108]]), ret(G.EConst{V.VUnit{}})))),
    def1(G.cond_and_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([120])), ref(0, nm([121])))))),
    def1(G.cond_or_name(), lam(0, nm([120]), lam(0, nm([121]), choose(ref(0, nm([120])), ref(0, nm([121])), ref(0, nm([120]))))))]
 
@@ -125,16 +157,12 @@ def helpers.eff() -> List<&2, G.Def>:
    def1(n.apl(), lam(0, nm([109, 102]), lam(0, nm([109, 120]), app2(0, ref(0, n.bind()), ref(0, nm([109, 102])),
      lam(0, nm([102]), app2(0, ref(0, n.bind()), ref(0, nm([109, 120])), lam(0, nm([120]), ret(G.EApp{0, ref(0, nm([102])), ref(0, nm([120]))}))))))))]
 
-def helpers() -> List<&2, G.Def>:
-  List.append(&2, G.Def, cond.helpers(), helpers.eff())
-
 # Whether a module uses them
 # ==========================
 
-# whether p begins a name (a comparison of this module's own, so that
-# glam/parse.bend's bytes_eq keeps its callers' borrow: glam/reach.bend's
-# eq)
-# whether p begins n, the walk stopping at the first difference
+# whether p begins n, the walk stopping at the first difference (a
+# comparison of this module's own, so that glam/parse.bend's bytes_eq
+# keeps its callers' borrow: glam/reach.bend's eq)
 def prefix.go(p: List<&2, U32>, n: List<&2, U32>, +same: Bool) -> Bool:
   match p n:
     case Nil{} _:
@@ -151,14 +179,6 @@ def prefix.go(p: List<&2, U32>, n: List<&2, U32>, +same: Bool) -> Bool:
 def prefix(p: List<&2, U32>, n: List<&2, U32>) -> Bool:
   prefix.go(p, n, True{})
 
-# a name the helpers' prefixes begin, `$eff_`, `$cmp_`, `$cond_`
-def is_eff_name(path: List<&2, List<&2, U32>>) -> Bool:
-  match path:
-    case Con{+n, rest}:
-      prefix([36, 101, 102, 102, 95], n) || prefix([36, 99, 109, 112, 95], n) || prefix([36, 99, 111, 110, 100, 95], n)
-    case Nil{}:
-      False{}
-
 # an effect written as its tag, `eff:f`: the core applies one by
 # `$eff_ap` (glam/core.bend's adhoc), which the module then wants
 def is_eff_key(k: G.Expr) -> Bool:
@@ -170,73 +190,115 @@ def is_eff_key(k: G.Expr) -> Bool:
 
 # a literal list holds constants alone (glam/parse.bend's list.app makes
 # a computed one the list builtin applied), so that nothing in it is read
-def uses(e: G.Expr) -> Bool:
+# which helpers an expression uses, bits: 1 the effects', 2 the
+# conditionals' (which want the effects' too), so that a module using
+# effects alone is supplied no conditional's helper to drop
+def or3(+a: U32, +b: U32, +c: U32) -> U32:
+  ((a .|. b : U32) .|. c : U32)
+
+def or2(+a: U32, +b: U32) -> U32:
+  (a .|. b : U32)
+
+def bit.b(+t: Bool, +k: U32) -> U32:
+  match t:
+    case True{}:
+      k
+    case False{}:
+      0
+
+def name.bits.k(+hid: Bool, +n: List<&2, U32>) -> U32:
+  match hid:
+    case True{}:
+      or2(bit.b(prefix([36, 101, 102, 102, 95], n), 1), bit.b(prefix([36, 99, 109, 112, 95], n) || prefix([36, 99, 111, 110, 100, 95], n), 2))
+    case False{}:
+      0
+
+# a hidden name's family, by its prefix: `$eff_`, `$cmp_` or `$cond_`; a
+# name not hidden tells at its first byte
+def name.bits(path: List<&2, List<&2, U32>>) -> U32:
+  match path:
+    case Con{+n, rest}:
+      name.bits.k(prefix([36], n), n)
+    case Nil{}:
+      0
+
+def op.bits(+c: U32) -> U32:
+  bit.b(U32.is_ge(c, 20), 1)
+
+def uses(e: G.Expr) -> U32:
   match e:
     case G.EName{+l, path}:
-      is_eff_name(path)
+      name.bits(path)
     case G.EOp2{+l, op, a, b}:
-      U32.is_ge(G.op_code(op), 20) || uses(a) || uses(b)
+      or3(op.bits(G.op_code(op)), uses(a), uses(b))
     case G.ELet{+l, g}:
       uses(g)
     case G.EBind{+l, n, v, rest}:
-      uses(v) || uses(rest)
+      or2(uses(v), uses(rest))
     case G.EIn{b}:
       uses(b)
     case G.ELam{+l, n, b}:
       uses(b)
     case G.EApp{+l, f, x}:
-      uses(f) || uses(x)
+      or2(uses(f), uses(x))
     case G.EDict{+l, ms}:
       uses(ms)
     case G.EMem{m, rest}:
-      uses(m) || uses(rest)
+      or2(uses(m), uses(rest))
     case G.ETag{+l, +k, v}:
-      is_eff_key(k) || uses(k) || uses(v)
+      or3(bit.b(is_eff_key(k), 1), uses(k), uses(v))
     case G.ESection{+l, k}:
       uses(k)
     case G.EIndex{+l, x, k}:
-      uses(x) || uses(k)
+      or2(uses(x), uses(k))
     case G.EOver{x}:
       uses(x)
     case G.EEsc{x}:
       uses(x)
     case _:
-      False{}
+      0
 
-def uses.defs(ds: List<&2, G.Def>) -> Bool:
+def uses.defs(ds: List<&2, G.Def>) -> U32:
   match ds:
     case Nil{}:
-      False{}
+      0
     case Con{d, rest}:
       match d:
         case G.Def{+l, p, b}:
-          uses(b) || uses.defs(rest)
+          or2(uses(b), uses.defs(rest))
 
-def uses.es(es: List<&2, G.Expr>) -> Bool:
+def uses.es(es: List<&2, G.Expr>) -> U32:
   match es:
     case Nil{}:
-      False{}
+      0
     case Con{x, rest}:
-      uses(x) || uses.es(rest)
+      or2(uses(x), uses.es(rest))
 
 # an object's parents and members, an `extend`'s too
-def uses.objs(os: List<&2, G.Obj>) -> Bool:
+def uses.objs(os: List<&2, G.Obj>) -> U32:
   match os:
     case Nil{}:
-      False{}
+      0
     case Con{o, rest}:
       match o:
         case G.Obj{+l, n, ps, a, ms}:
-          uses.es(ps) || uses.defs(ms) || uses.objs(rest)
+          or3(uses.es(ps), uses.defs(ms), uses.objs(rest))
 
-def with.k(+used: Bool, ds: List<&2, G.Def>) -> List<&2, G.Def>:
-  match used:
+def with.c(+cond: Bool, ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match cond:
     case True{}:
-      List.append(&2, G.Def, ds, helpers())
+      List.append(&2, G.Def, ds, cond.helpers())
     case False{}:
       ds
+
+def with.k(+bits: U32, ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match bits:
+    case 0:
+      ds
+    case _:
+      with.c(U32.is_ne((bits .&. 2 : U32), 0), List.append(&2, G.Def, ds, helpers.eff()))
 
 # a module's definitions, the helpers' added where it, an object or an
 # `extend` uses them
 def with_helpers(+ds: List<&2, G.Def>, os: List<&2, G.Obj>, xs: List<&2, G.Obj>) -> List<&2, G.Def>:
-  with.k(uses.defs(ds) || uses.objs(os) || uses.objs(xs), ds)
+  with.k(or3(uses.defs(ds), uses.objs(os), uses.objs(xs)), ds)

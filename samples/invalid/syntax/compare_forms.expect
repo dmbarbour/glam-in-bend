@@ -3,4 +3,3 @@ error|4|operators `and` and `or` have no precedence relationship
 error|5|an `if` requires `else`
 error|6|expected an expression, found then
 error|7|a postfix `if` is not supported yet
-error|8|an `if` guard other than comparisons
