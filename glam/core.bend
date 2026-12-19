@@ -2001,11 +2001,6 @@ def adhoc.um(m: Maybe<&2, HM.HMap<V.Val, V.Val>>) -> U32:
 def adhoc.kind(+v: V.Val) -> U32:
   adhoc.um(V.udict(v))
 
-# the walk as it stuck
-def adhoc.st3(d: KD.D) -> KD.D:
-  match d:
-    case KD.D{h, path, +top, +depth, +n, +st}:
-      KD.D{h, path, top, depth, n, 3}
 
 # a module entry's name, a template's or a live function's
 def adhoc.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
@@ -2061,6 +2056,7 @@ type Ah is Type:
   AhOk{d: KD.D}
   AhNone{d: KD.D}
   AhNoHelper{}
+  AhNotFn{what: String}
 
 def adhoc.eff(m: Maybe<&2, U32>, +v: V.Val, d: KD.D) -> Ah:
   match m:
@@ -2069,6 +2065,25 @@ def adhoc.eff(m: Maybe<&2, U32>, +v: V.Val, d: KD.D) -> Ah:
     case None{}:
       AhNoHelper{}
 
+# what an application met that is no function, for its diagnostic (the
+# bootstrap's "application requires a function value, received ...")
+def adhoc.what(v: V.Val) -> String:
+  match v:
+    case V.VDict{es}:
+      "a dict"
+    case V.VTag{+h, k, x}:
+      "a dict"
+    case V.VList{xs}:
+      "a list"
+    case V.VRat{r}:
+      "a number"
+    case V.VNum{+n}:
+      "a number"
+    case V.VUnit{}:
+      "unit"
+    case _:
+      "a value"
+
 def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
   match kind:
     case 1:
@@ -2076,7 +2091,7 @@ def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
     case 2:
       AhOk{S.splice.call(adhoc.unerr(d), V.VFun{5, 1, [V.atom([97, 112, 112, 108, 121])]}, [v], 1)}
     case _:
-      AhNone{adhoc.st3(d)}
+      AhNotFn{adhoc.what(v)}
 
 def adhoc.v(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
   (h, +v) = r
@@ -2086,16 +2101,23 @@ def adhoc.w(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book)
   (h, +w) = r
   adhoc.v(P.tab_get(h, w), path, top, depth, n, b)
 
-def adhoc.data(+data: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+def adhoc.num(+num: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32) -> Ah:
+  match num:
+    case True{}:
+      AhNotFn{"a number"}
+    case False{}:
+      AhNone{KD.D{h, path, top, depth, n, 3}}
+
+def adhoc.data(+data: Bool, +num: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
   match data:
     case True{}:
       adhoc.w(P.rd(h, (x + 2 : U32)), path, top, depth, n, b)
     case False{}:
-      AhNone{KD.D{h, path, top, depth, n, 3}}
+      adhoc.num(num, h, path, top, depth, n)
 
 def adhoc.hx(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
   (h, +hx) = r
-  adhoc.data(U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 0), h, x, path, top, depth, n, b)
+  adhoc.data(U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 0), U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 1), h, x, path, top, depth, n, b)
 
 def adhoc.leaf(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
   (h, +x) = r
@@ -2130,6 +2152,8 @@ def adhoc.frame(r: Ah, cx: Cx, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U3
       err("serving `" ++ G.str(name) ++ "`: stuck")
     case AhNoHelper{}:
       err(adhoc.msg())
+    case AhNotFn{w}:
+      err("application requires a function value, received " ++ w)
 
 # positioned demand stopped in the source, in state st
 def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -2653,6 +2677,8 @@ def adhoc.task(r: Ah, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
       ended(U32.is_eq(cell, no_cell()), d, cell, low, b, c, ss)
     case AhNoHelper{}:
       err(adhoc.msg())
+    case AhNotFn{w}:
+      err("application requires a function value, received " ++ w)
 
 # a slice's end: out of fuel goes on (state 4 set going again, 0); a need
 # is served (state 2); any other state ends the task

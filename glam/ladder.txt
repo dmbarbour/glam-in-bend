@@ -141,3 +141,5 @@ effects-apply samples/hello/hello_effect_value.g
 effects-apply samples/hello/hello_method_object.g
 effects-apply.objects samples/hello/hello_object_member_function_data.g
 effects-apply.objects samples/hello/hello_object_do.g
+effects-apply samples/invalid/eval/apply_dict.g
+effects-apply samples/invalid/eval/apply_number.g
