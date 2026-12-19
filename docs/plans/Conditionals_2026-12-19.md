@@ -116,6 +116,16 @@ one before it failed.
     match_forms.g, match_exhausted.g; costs alike elsewhere. Not yet:
     `P as Q`, `{k: p, rest}` binding the rest, `k?:p`, computed keys,
     `match when`, nested `when` arms, `=>?`, `_name`.
+  - `cond-match.do` — built 2026-12-19 — a `do` statement's pattern
+    other than a name, in `P <- op`, `op -> P` and `P = e`: its subject
+    named for the frame depth and the statement's place, its tests
+    chosen on and its names bound as a match's arm's, a mismatch the
+    ambient `.fail` (docs/Syntax.md, Effects); the operand before `=`
+    reduced first, so that `[a] ++ rest = e` binds. Sample
+    hello_do_patterns.g. Costs alike; a first version counted the
+    frames with List.length on a list it rebuilt, which cost
+    List.length and nine more functions their borrows, every sample 1.5%
+    (spike/tools/borrows.py; docs/BendIssues.md, A value named twice).
 - `cond-try` — planned — `try` and `try_match`.
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a

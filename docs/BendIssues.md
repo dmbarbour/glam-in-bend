@@ -561,7 +561,10 @@ since 2026-12-11.
   had called `bytes_eq` on a cloned operator, restored every borrow,
   none dearer past 1.3%. `spike/tools/borrows.py BASE.c NEW.c` lists the
   functions and segments whose borrowed reads fell between two emitted
-  programs.
+  programs. Again 2026-12-19 (the Conditionals plan's `cond-match.do`):
+  a call of the library's generic `List.length` on a list built at the
+  call cost it its borrow and nine functions besides, every sample 1.5%;
+  a count of the caller's own restored them.
 - **Workaround:** take a value's cheap reads first, in a `let` before
   the walk, so that the walk takes it last and alone; where a value must
   be shared, prefer that its consumers read it shallowly. A helper many
