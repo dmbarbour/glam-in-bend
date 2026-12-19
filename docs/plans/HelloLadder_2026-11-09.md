@@ -365,7 +365,10 @@ named, and marked there when a rung is built.
    parents, so multiple inheritance reaches module and project scope,
    and a `.link` file stands for a remote module. `import 'std`, which
    `ladder-effects` needs, need not wait: built-in imports are the
-   compiler's (`builtin-imports-compiler-local`).
+   compiler's (`builtin-imports-compiler-local`). The maintainer
+   (2026-12-19) is considering a major overhaul of the module system's
+   design: imports wait for it, and hello samples not primarily for
+   modularity may lean on it less meanwhile.
    - `ladder-imports.numbers` — built 2026-12-14 — what `ladder-numbers` left to
      `'std`: `hello_floor.g` (`std.math.floor 13.9`) and `hello_mod.g`,
      floor and mod as builtins over numbers (spike/num.bend's `floor`
@@ -454,7 +457,10 @@ named, and marked there when a rung is built.
      more in `'std`, its import's dict longer), `hello_list.g` 1.6% (the
      grouping's closer check at every token), under 1% elsewhere. Not
      yet: quoted paths (`'.foo`) and `.(list)` paths (`hello_path_expr.g`).
-   - `ladder-imports.cost` — planned — a built-in module's definitions
+   - `ladder-imports.cost` — built 2026-12-18 (the Effects plan's
+     `effects-list.reach`: an import's paths read at the front end and
+     the generated definitions nothing reaches dropped; the importers
+     reading members other than `map` 40% to 56% cheaper) — a built-in module's definitions
      cost every program that imports it, used or not: about 0.93M
      instructions for `'std`'s `map` and dicts (`ladder-imports.map`).
      Levers: drop the definitions nothing reaches from `asm.result` (or an

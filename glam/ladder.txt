@@ -137,3 +137,12 @@ effects-syntax samples/invalid/syntax/effect_forms.g
 effects-syntax.do samples/invalid/syntax/do_scope.g
 effects-syntax.do samples/invalid/syntax/do_value_scope.g
 effects-syntax.paths samples/invalid/syntax/path_whitespace.g
+effects-apply samples/hello/hello_effect_value.g
+effects-apply samples/hello/hello_method_object.g
+effects-apply.objects samples/hello/hello_object_member_function_data.g
+effects-apply.objects samples/hello/hello_object_do.g
+effects-apply samples/invalid/eval/apply_dict.g
+effects-apply samples/invalid/eval/apply_number.g
+effects-apply.objects samples/hello/hello_object_extend_lambdas.g
+effects-apply.decisions samples/invalid/eval/apply_eff_more.g
+effects-apply.decisions samples/hello/hello_method_object_effect.g

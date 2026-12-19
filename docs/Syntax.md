@@ -425,6 +425,10 @@ Application is essentially expressed as a special whitespace 'operator', i.e. `f
 - method objects, `{apply:f,_} x = f x`
 - lightweight effects, `(eff:f) x = eff:(\api -> f api x)`
 
+Only the singleton `eff:f` applies as an effect. A dict holding `eff` and
+more is an effect to the handler that runs it, but applying it wants its
+`apply`: without one, it is no function (`effects-apply-as-singletons`).
+
 This is a compiler feature: it does not implicitly extend to other languages or definition of interaction nets. We'll generally model advanced features (multimethods, keyword args, hooks for observability, etc.) via method objects. 
 
 A dot-leading effect path must be parenthesized when used as an application

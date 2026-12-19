@@ -1958,6 +1958,226 @@ def frame.need.at(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, cx:
   (h, +x) = r
   frame.need.hd(P.rd(h, x), x, path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
 
+# Application's ad hoc cases (docs/Syntax.md, Application; the Effects
+# plan's effects-apply): demand stuck where an application meets a dict
+# (krules' Ap meeting data that is no function): an effect, `eff:f`,
+# applied to x is `eff:(\api -> f api x)`, the module's `$eff_ap` (glam/
+# effects.bend) applied to the dict spliced where the dict was, so that
+# the application takes x as it took the dict; a method object,
+# `{apply:f, _}`, applied to x is `f x`, its `apply` read where the dict
+# was. The effect applied is the singleton `eff:f` alone; any other dict
+# applies by its `apply` (effects-apply-as-singletons): a dict holding
+# `eff` and more is an effect to a handler but no effect to apply. Any
+# other stuck pair ends as it did. The call
+# spliced is a recipe's, a function's value applied to one value
+# (S.splice.call), three nodes made.
+
+def adhoc.some(m: Maybe<&2, V.Val>) -> Bool:
+  match m:
+    case Some{v}:
+      True{}
+    case None{}:
+      False{}
+
+def adhoc.key(+es: HM.HMap<V.Val, V.Val>, +k: List<&2, U32>) -> Bool:
+  adhoc.some(V.dfind.m(es, V.atom(k)))
+
+# 1 an effect, 2 a method object, 3 a dict holding `eff` and more but no
+# `apply`, 0 any other
+def adhoc.kd(+app: Bool, +eff: Bool) -> U32:
+  match app eff:
+    case True{} _:
+      2
+    case False{} True{}:
+      3
+    case False{} False{}:
+      0
+
+def adhoc.um(m: Maybe<&2, HM.HMap<V.Val, V.Val>>) -> U32:
+  match m:
+    case Some{+es}:
+      adhoc.kd(adhoc.key(es, [97, 112, 112, 108, 121]), adhoc.key(es, [101, 102, 102]))
+    case None{}:
+      0
+
+# a one-entry dict's key `eff`: the effect applied
+def adhoc.tag(+eff: Bool, +v: V.Val) -> U32:
+  match eff:
+    case True{}:
+      1
+    case False{}:
+      adhoc.um(V.udict(v))
+
+def adhoc.tag.k(+v: V.Val) -> Bool:
+  match v:
+    case V.VTag{+h, +k, x}:
+      V.veq(k, V.atom([101, 102, 102]))
+    case _:
+      False{}
+
+# a dict's kind, a dict of one entry (VTag) among them
+def adhoc.kind(+v: V.Val) -> U32:
+  adhoc.tag(adhoc.tag.k(v), v)
+
+
+# a module entry's name, a template's or a live function's
+def adhoc.name(m: Maybe<&2, Ent>) -> List<&2, U32>:
+  match m:
+    case Some{e}:
+      match e:
+        case ETpl{t, +made, name, +fwd, +pre}:
+          name
+        case ESrc{+i, t, name, +whole}:
+          name
+        case _:
+          Nil{}
+    case None{}:
+      Nil{}
+
+def adhoc.found(+hit: Bool, +k: U32, more: Unit -> Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match hit:
+    case True{}:
+      Some{k}
+    case False{}:
+      more(Unit{})
+
+# the handle of the module's entry named name, among the f below k, the
+# last first: the helpers are the module's last definitions
+# (glam/effects.bend's with_helpers), so that the scan meets `$eff_ap`
+# within the helpers' count, however many definitions the module has
+def adhoc.find(f: Nat, +b: Book, +k: U32, +name: List<&2, U32>) -> Maybe<&2, U32>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+p:
+      adhoc.found(RC.eq(adhoc.name(book_get(b, (k - 1 : U32))), name), (k - 1 : U32), u => adhoc.find(p, b, (k - 1 : U32), name))
+
+# the kernel counted the stuck pair an error (krules' rw.arm.r3: an
+# application meeting data that is no function); applied after all, the
+# error is withdrawn, so that the run ends as any other does
+def adhoc.one(+b: Bool) -> U32:
+  match b:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def adhoc.unerr.e(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D:
+  (h, +e) = r
+  KD.D{P.wr(h, P.at_errs(), (e - adhoc.one(U32.is_gt(e, 0)) : U32)), path, top, depth, n, st}
+
+def adhoc.unerr(d: KD.D) -> KD.D:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      adhoc.unerr.e(P.rd(h, P.at_errs()), path, top, depth, n, st)
+
+# what the stuck pair came to: the walk with the dict's helper spliced,
+# the walk as it stopped, or an effect the module has no helper for
+type Ah is Type:
+  AhOk{d: KD.D}
+  AhNone{d: KD.D}
+  AhNoHelper{}
+  AhNotFn{what: String}
+
+def adhoc.eff(m: Maybe<&2, U32>, +v: V.Val, d: KD.D) -> Ah:
+  match m:
+    case Some{+k}:
+      AhOk{S.splice.call(adhoc.unerr(d), V.VLazy{k}, [v], 1)}
+    case None{}:
+      AhNoHelper{}
+
+# what an application met that is no function, for its diagnostic (the
+# bootstrap's "application requires a function value, received ...")
+def adhoc.what(v: V.Val) -> String:
+  match v:
+    case V.VDict{es}:
+      "a dict"
+    case V.VTag{+h, k, x}:
+      "a dict"
+    case V.VList{xs}:
+      "a list"
+    case V.VRat{r}:
+      "a number"
+    case V.VNum{+n}:
+      "a number"
+    case V.VUnit{}:
+      "unit"
+    case _:
+      "a value"
+
+def adhoc.k(+kind: U32, +v: V.Val, d: KD.D, +b: Book) -> Ah:
+  match kind:
+    case 1:
+      adhoc.eff(adhoc.find(U32.to_nat(book_n0(b)), b, book_n0(b), G.eff.ap_name()), v, d)
+    case 2:
+      AhOk{S.splice.call(adhoc.unerr(d), V.VFun{5, 1, [V.atom([97, 112, 112, 108, 121])]}, [v], 1)}
+    case 3:
+      AhNotFn{"a dict holding `eff` and more: only `eff:f` alone applies as an effect, any other dict by its `apply`"}
+    case _:
+      AhNotFn{adhoc.what(v)}
+
+def adhoc.v(r: P.H & V.Val, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +v) = r
+  adhoc.k(adhoc.kind(v), v, KD.D{h, path, top, depth, n, 2}, b)
+
+def adhoc.w(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +w) = r
+  adhoc.v(P.tab_get(h, w), path, top, depth, n, b)
+
+def adhoc.num(+num: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32) -> Ah:
+  match num:
+    case True{}:
+      AhNotFn{"a number"}
+    case False{}:
+      AhNone{KD.D{h, path, top, depth, n, 3}}
+
+def adhoc.data(+data: Bool, +num: Bool, h: P.H, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  match data:
+    case True{}:
+      adhoc.w(P.rd(h, (x + 2 : U32)), path, top, depth, n, b)
+    case False{}:
+      adhoc.num(num, h, path, top, depth, n)
+
+def adhoc.hx(r: P.H & U32, +x: U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +hx) = r
+  adhoc.data(U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 0), U32.is_eq(P.rk(hx), 5) && U32.is_eq(P.form(hx), 1), h, x, path, top, depth, n, b)
+
+def adhoc.leaf(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +x) = r
+  adhoc.hx(P.rd(h, x), x, path, top, depth, n, b)
+
+def adhoc.ap(+ap: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  match ap:
+    case True{}:
+      adhoc.leaf(KS.d.at(h, top), path, top, depth, n, b)
+    case False{}:
+      AhNone{KD.D{h, path, top, depth, n, 3}}
+
+def adhoc.ha(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +b: Book) -> Ah:
+  (h, +ha) = r
+  adhoc.ap(U32.is_eq(P.rk(ha), 2), h, path, top, depth, n, b)
+
+# demand stuck (state 3), its pair looked at
+def adhoc(d: KD.D, +b: Book) -> Ah:
+  match d:
+    case KD.D{h, path, +top, +depth, +n, +st}:
+      adhoc.ha(P.rd(h, top), path, top, depth, n, b)
+
+def adhoc.msg() -> String:
+  "an effect applied where the module has no effect's helper: it writes no effect"
+
+# a frame's walk stuck in its source: going on, or an error
+def adhoc.frame(r: Ah, cx: Cx, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case AhOk{d}:
+      run.fr(FrD{k, nc, pos, d}, cx, b, cn.splice.n(c, 3), ss)
+    case AhNone{d}:
+      err("serving `" ++ G.str(name) ++ "`: stuck")
+    case AhNoHelper{}:
+      err(adhoc.msg())
+    case AhNotFn{w}:
+      err("application requires a function value, received " ++ w)
+
 # positioned demand stopped in the source, in state st
 def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: Cx, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match st:
@@ -1965,6 +2185,8 @@ def frame.st(+st: U32, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, cx: 
       run.fr(FrD{k, nc, pos, KD.D{h, path, top, depth, 0, 0}}, cx, b, c, ss)
     case 2:
       frame.need.at(KS.d.at(h, top), path, top, depth, n, cx, i, name, k, nc, pos, b, c, ss)
+    case 3:
+      adhoc.frame(adhoc(KD.D{h, path, top, depth, n, 3}, b), cx, name, k, nc, pos, b, c, ss)
     case _:
       err("serving `" ++ G.str(name) ++ "`: " ++ K.st_name(st))
 
@@ -2469,6 +2691,18 @@ def ended(+root: Bool, d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) 
     case False{}:
       ended.cell(d, cell, low, b, c, ss)
 
+# a cell's or asm.result's walk stuck: going on, or ended as it was
+def adhoc.task(r: Ah, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
+  match r:
+    case AhOk{d}:
+      go(d, cell, low, b, cn.splice.n(c, 3), ss)
+    case AhNone{d}:
+      ended(U32.is_eq(cell, no_cell()), d, cell, low, b, c, ss)
+    case AhNoHelper{}:
+      err(adhoc.msg())
+    case AhNotFn{w}:
+      err("application requires a function value, received " ++ w)
+
 # a slice's end: out of fuel goes on (state 4 set going again, 0); a need
 # is served (state 2); any other state ends the task
 def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
@@ -2479,6 +2713,8 @@ def sliced(d: KD.D, +cell: U32, low: Lo, +b: Book, c: Cn, ss: Srcs) -> Run:
           go(KD.D{h, path, top, depth, n, 0}, cell, low, b, c, ss)
         case 2:
           need.at(KS.d.at(h, top), path, top, depth, n, cell, low, b, c, ss)
+        case 3:
+          adhoc.task(adhoc(KD.D{h, path, top, depth, n, 3}, b), cell, low, b, c, ss)
         case _:
           ended(U32.is_eq(cell, no_cell()), KD.D{h, path, top, depth, n, st}, cell, low, b, c, ss)
 
@@ -3953,8 +4189,163 @@ def pick.c(+vs: List<&2, G.Def>, +cs: List<&2, List<&2, U32>>) -> Pt:
 def start.mt(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
   start.cs(pick.c(vs, cell_names(List.append(&2, G.Def, fs, mts), vs)), fs, mts, obs, ap)
 
+# Object members in value form (the Effects plan's effects-apply.objects):
+# a member's template passes the values pass the module's definitions
+# pass (vforms), so that a lambda its body holds in data is lifted into
+# a function of its own, as a module definition's is, and stores no
+# lambda in the net, which would stick the builtin storing it; the
+# lifted functions join the module's, the templates stay the members'.
+
+type Mvs is Data:
+  Mvs{mts: List<&2, G.Def>, lifted: List<&2, G.Def>}
+
+def mv.k(+mine: Bool, d: G.Def, r: Mvs) -> Mvs:
+  match mine r:
+    case True{} Mvs{ms, ls}:
+      Mvs{Con{d, ms}, ls}
+    case False{} Mvs{ms, ls}:
+      Mvs{ms, Con{d, ls}}
+
+def mv.name(d: G.Def) -> List<&2, U32>:
+  match d:
+    case G.Def{+l, p, b}:
+      RC.head(p)
+
+# the pass's output told apart: a member's template by its name, else a
+# function the pass lifted
+def mv.split(ds: List<&2, G.Def>, +keys: D.Sc) -> Mvs:
+  match ds:
+    case Nil{}:
+      Mvs{Nil{}, Nil{}}
+    case Con{+d, rest}:
+      mv.k(D.sc.has(mv.name(d), keys), d, mv.split(rest, keys))
+
+# whether an expression holds a lambda anywhere
+def mv.inner(e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, n, b}:
+      True{}
+    case G.EOp2{+l, op, a, b}:
+      mv.inner(a) || mv.inner(b)
+    case G.ELet{+l, g}:
+      mv.inner(g)
+    case G.EBind{+l, n, v, rest}:
+      mv.inner(v) || mv.inner(rest)
+    case G.EIn{b}:
+      mv.inner(b)
+    case G.EApp{+l, f, x}:
+      mv.inner(f) || mv.inner(x)
+    case G.EDict{+l, ms}:
+      mv.inner(ms)
+    case G.EMem{m, rest}:
+      mv.inner(m) || mv.inner(rest)
+    case G.ETag{+l, k, v}:
+      mv.inner(k) || mv.inner(v)
+    case G.EIndex{+l, x, k}:
+      mv.inner(x) || mv.inner(k)
+    case _:
+      False{}
+
+# a member's template, `\self -> \_self -> body`, whose body holds a
+# lambda: the members the pass is for, a lambda the only form it lifts
+# that stuck a member before it (the others stay as they were)
+def mv.needs.b(b: G.Expr) -> Bool:
+  match b:
+    case G.ELam{+l, x, b2}:
+      match b2:
+        case G.ELam{+l2, y, b3}:
+          mv.inner(b3)
+        case _:
+          mv.inner(b2)
+    case _:
+      mv.inner(b)
+
+def mv.needs(+d: G.Def) -> Bool:
+  match d:
+    case G.Def{+l, p, b}:
+      mv.needs.b(b)
+
+def mv.any(ds: List<&2, G.Def>) -> Bool:
+  match ds:
+    case Nil{}:
+      False{}
+    case Con{+d, rest}:
+      mv.needs(d) || mv.any(rest)
+
+def mv.cat(a: Mvs, b: Mvs) -> Mvs:
+  match a b:
+    case Mvs{ma, la} Mvs{mb, lb}:
+      Mvs{List.append(&2, G.Def, ma, mb), List.append(&2, G.Def, la, lb)}
+
+# a member passed under a name of its own, its key and `$m` and three
+# letters of its place among the members: an object and its `extend`, or
+# two objects, may define one member, and the functions the pass lifts
+# are named after the definition, so that two members of one key would
+# lift two functions of one name (the Effects plan's
+# effects-apply.objects); its key given back after
+def mv.tag(+i: U32) -> List<&2, U32>:
+  [36, 109, (97 + (i % 26 : U32) : U32), (97 + ((i / 26 : U32) % 26 : U32) : U32), (97 + ((i / 676 : U32) % 26 : U32) : U32)]
+
+def mv.renamed(d: G.Def, +i: U32) -> G.Def:
+  match d:
+    case G.Def{+l, p, b}:
+      G.Def{l, [List.append(&2, U32, RC.head(p), mv.tag(i))], b}
+
+def mv.rekey(ds: List<&2, G.Def>, +key: List<&2, U32>) -> List<&2, G.Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+l, p, b}:
+          Con{G.Def{l, [key], b}, mv.rekey(rest, key)}
+
+# the member's template, its own key again, among what the pass gave
+def mv.back(+key: List<&2, U32>, r: Mvs) -> Mvs:
+  match r:
+    case Mvs{ms, ls}:
+      Mvs{mv.rekey(ms, key), ls}
+
+def mv.pass(+d: G.Def, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
+  +t = mv.renamed(d, i)
+  mv.back(mv.name(d), mv.split(VF.defs([t], fns), D.sc.of([mv.name(t)])))
+
+def mv.one(+need: Bool, +d: G.Def, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
+  match need:
+    case True{}:
+      mv.pass(d, i, fns)
+    case False{}:
+      Mvs{[d], Nil{}}
+
+# each member in order, those holding a lambda passed one by one, i its
+# place
+def mv.each(ds: List<&2, G.Def>, +i: U32, +fns: List<&2, LF.Ar>) -> Mvs:
+  match ds:
+    case Nil{}:
+      Mvs{Nil{}, Nil{}}
+    case Con{+d, rest}:
+      mv.cat(mv.one(mv.needs(d), d, i, fns), mv.each(rest, (i + 1 : U32), fns))
+
+def start.mv.r(r: Mvs, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  match r:
+    case Mvs{ms, ls}:
+      start.mt(ms, List.append(&2, G.Def, fs, ls), vs, obs, ap)
+
+def start.mv(+pass: Bool, +ap: Bool, +mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>) -> Run:
+  match pass:
+    case True{}:
+      start.mv.r(mv.each(mts, 0, List.append(&2, LF.Ar, FL.ars(fs), VF.fnames(fs))), fs, vs, obs, ap)
+    case False{}:
+      start.mt(mts, fs, vs, obs, ap)
+
+# a module with no member holding a lambda passes none: the module's
+# functions not read for their arities, so that nothing shares them
+# before lowering (docs/BendIssues.md, A value named twice)
+def start.fv.m(+mts: List<&2, G.Def>, +fs: List<&2, G.Def>, +vs: List<&2, G.Def>, obs: List<&2, Ob>, +ap: Bool) -> Run:
+  start.mv(ap && mv.any(mts), ap, mts, fs, vs, obs)
+
 def start.fv(+fs: List<&2, G.Def>, +vs: List<&2, G.Def>, +obs: List<&2, Ob>, +ap: Bool) -> Run:
-  start.mt(mt.all(obs, Nil{}), fs, vs, obs, ap)
+  start.fv.m(mt.all(obs, Nil{}), fs, vs, obs, ap)
 
 def start.pt(r: Pt, obs: List<&2, Ob>, +ap: Bool) -> Run:
   match r:
