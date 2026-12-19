@@ -178,6 +178,8 @@ docs cite them. The rest remain in the Rust decision log
 - [`effects-apply-as-singletons`](decisions/effects-apply-as-singletons.md):
   only the singleton `eff:f` applies as an effect; any other dict by its
   `apply`.
+- [`not-commits`](decisions/not-commits.md): `not C` cuts its choice,
+  failing where `C` has any success.
 
 ## Values and representation
 

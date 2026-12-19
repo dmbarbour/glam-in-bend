@@ -270,6 +270,9 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_if_patterns.g",
     "samples/hello/hello_match_nested.g",
     "samples/hello/hello_tentative.g",
+    "samples/hello/hello_not.g",
+    "samples/invalid/eval/not_not_unit.g",
+    "samples/hello/hello_try.g",
 }
 
 

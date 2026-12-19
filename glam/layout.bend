@@ -129,6 +129,18 @@ def kw.i(+i_n: Bool, +i_f: Bool) -> U32:
     case False{} False{}:
       0
 
+# `then` 9, `try` 16, `try_match` 17 (the Conditionals plan's cond-try)
+def kw.t(+th: Bool, +tr: Bool, +tm: Bool) -> U32:
+  match th tr tm:
+    case True{} _ _:
+      9
+    case False{} True{} _:
+      16
+    case False{} False{} True{}:
+      17
+    case False{} False{} False{}:
+      0
+
 def kw.b(+b: U32, +s: List<&2, U32>) -> U32:
   match b:
     case 105:
@@ -140,7 +152,7 @@ def kw.b(+b: U32, +s: List<&2, U32>) -> U32:
     case 100:
       kw.is(L.bytes_is(s, [100, 111]), 7)
     case 116:
-      kw.is(L.bytes_is(s, [116, 104, 101, 110]), 9)
+      kw.t(L.bytes_is(s, [116, 104, 101, 110]), L.bytes_is(s, [116, 114, 121]), L.bytes_is(s, [116, 114, 121, 95, 109, 97, 116, 99, 104]))
     case 101:
       kw.is(L.bytes_is(s, [101, 108, 115, 101]), 10)
     case 97:
@@ -281,6 +293,8 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
     case 7:
       emit(Cs{ctx, out}, 4, t)
     case 13:
+      emit(Cs{Con{Cx{6, 0}, ctx}, out}, 0, t)
+    case 17:
       emit(Cs{Con{Cx{6, 0}, ctx}, out}, 0, t)
     case 14:
       as.k(ctx, out, t, 0)

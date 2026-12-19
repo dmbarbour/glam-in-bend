@@ -4398,9 +4398,11 @@ def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, 
 # the module's definitions, effects' hidden helpers among them where it
 # uses them (glam/effects.bend); its names reckoned from them all, the
 # generated ones no other reaches then dropped (glam/reach.bend), so that
-# a local named as a dropped one is refused as before
+# a local named as a dropped one is refused as before, and an import's
+# members built from primitives written where reached (glam/parse.bend's
+# imp.expand)
 def start.ef(+defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
-  start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), RC.reached(defs, objs, exts), objs, exts, lk, ap, cv)
+  start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), G.imp.expand(RC.reached(defs, objs, exts)), objs, exts, lk, ap, cv)
 
 def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   match p:

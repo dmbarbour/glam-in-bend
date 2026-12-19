@@ -1690,9 +1690,10 @@ cut around their entire generated choice tree. They therefore return at most
 one result and do not expose branching merely because their guards contain
 `or`.
 
-Negation can be expressed via staged effect:
+Negation can be expressed via staged effect, its choice cut, so that a
+success of `C` makes it fail (`not-commits`):
 
-        not C = .alt (C =>> .r (.fail)) (.r (.r ())) >>= \ op -> op
+        not C = .cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \ op -> op
         could C = not (not C)
 
 In this case, `could` will run `C` to prove it works, backtrack, then continue running. With just `.alt/.cut/.fail` there is no way to exfiltrate details about the success, other than the observation that it would have passed. 

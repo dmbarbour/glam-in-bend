@@ -469,6 +469,12 @@ type Fr is Data:
   # branch an effect the guard's handler runs
   FIfThenT{+line: U32, +d: U32, g: Gd}
   FIfElse{+line: U32, +d: U32, g: Gd, a: Expr}
+  # under an `if`'s or a `match`'s frames, `try` (k 0), `try_match` (1)
+  # or `try_match*` (2): the conditional an effect the host's handler
+  # runs (docs/Syntax.md, Try Variants; the Conditionals plan's
+  # cond-try); a `try`'s `else` branch then FTryElse
+  FTry{+line: U32, +k: U32}
+  FTryElse{+line: U32, +d: U32, g: Gd, a: Expr}
   # `A if`, the postfix form, awaiting its guard, then `else`
   FPIf{+line: U32, +d: U32, a: Expr}
   # `match`, awaiting its subject, then `as`; its arms so far, the latest
@@ -854,6 +860,14 @@ def match.when(st: List<&2, Fr>, +line: U32) -> Pm:
 def match.open(+st: List<&2, Fr>, +line: U32) -> Pm:
   MWant{Con{FMatch{line, U32.from_nat(List.length(&2, Fr, st))}, st}}
 
+# `try` and `try_match` where an operand is wanted: an `if`'s and a
+# `match`'s frames over the mark of their effectful variant
+def try.open(+st: List<&2, Fr>, +line: U32) -> Pm:
+  MWant{Con{FIf{line, (U32.from_nat(List.length(&2, Fr, st)) + 1 : U32)}, Con{FTry{line, 0}, st}}}
+
+def try_match.open(+st: List<&2, Fr>, +line: U32) -> Pm:
+  MWant{Con{FMatch{line, (U32.from_nat(List.length(&2, Fr, st)) + 1 : U32)}, Con{FTry{line, 1}, st}}}
+
 # a name where an operand is wanted: `let` opens a group; `in` and
 # `where` belong after one
 def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
@@ -870,6 +884,10 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
       if.open(st, line)
     case 13:
       match.open(st, line)
+    case 16:
+      try.open(st, line)
+    case 17:
+      try_match.open(st, line)
     case 14:
       fail(line, "expected an expression, found as")
     case 15:
@@ -1851,6 +1869,62 @@ def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
     case GSeq{+cl}:
       if.seq(gd.effful(cl), l, c, cl, a, b)
 
+# The try variants (docs/Syntax.md, Try Variants; the Conditionals plan's
+# cond-try): effects, their choice tree under one root `.cut` the host's
+# handler runs, so that their guards' effects are the host's and the
+# choice is final; `try_match*` without it, its search the host's. A
+# `try` total, its `else` the last alternative; an exhausted
+# `try_match` `.fail`.
+def eff.app1(+l: U32, k: List<&2, U32>, x: Expr) -> Expr:
+  eff.of(l, EApp{l, EName{l, [k]}, x})
+
+def eff.alt(+l: U32, x: Expr, y: Expr) -> Expr:
+  eff.of(l, EApp{l, EApp{l, EName{l, [[97, 108, 116]]}, x}, y})
+
+# `try C then A else B`: `.cut (.alt (C's clauses, then .r A) (.r B))`
+def try.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
+  eff.app1(l, [99, 117, 116], eff.alt(l, gd.eff(gd.items(Some{g}), l, c, 0, 0, eff.app1(l, [114], a)), eff.app1(l, [114], b)))
+
+# an arm: its pattern's tests on the subject s, its guard's clauses, then
+# `.r R`; a mismatch `.fail`
+def tm.arm(a: Am, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
+  match a:
+    case Am{+l2, p, g, r, +nest}:
+      gd.pat(gen(p, EName{l2, [s]}, l2, Gn{Nil{}, Nil{}}), l2, nm2(117, l, d, (i + 1 : U32), 0), gd.fail(l2), gd.eff(gd.items(g), l, d, (i + 1 : U32), 0, eff.app1(l2, [114], r)))
+
+# the arms in order, each the next's alternative
+def tm.alts(as: List<&2, Am>, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
+  match as:
+    case Nil{}:
+      gd.fail(l)
+    case Con{a, rest}:
+      match rest:
+        case Nil{}:
+          tm.arm(a, l, d, i, s)
+        case _:
+          eff.alt(l, tm.arm(a, l, d, i, s), tm.alts(rest, l, d, (i + 1 : U32), s))
+
+def tm.cut(+k: U32, +l: U32, e: Expr) -> Expr:
+  match k:
+    case 1:
+      eff.app1(l, [99, 117, 116], e)
+    case _:
+      e
+
+# `try_match E as` (k 1) or `try_match* E as` (2): its subject named as a
+# match's, `$s`, its arms alternatives
+def try_match.build(+k: U32, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Expr:
+  EApp{l, ELam{l, nm.mk(115, l, d, 0), tm.cut(k, l, tm.alts(List.reverse(&2, Am, as), l, d, 0, nm.mk(115, l, d, 0)))}, subj}
+
+def tm.nested(as: List<&2, Am>) -> Bool:
+  match as:
+    case Nil{}:
+      False{}
+    case Con{a, rest}:
+      match a:
+        case Am{+l, p, g, r, +nest}:
+          nest || tm.nested(rest)
+
 def arm.guard(m: Maybe<&2, Gd>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr) -> Expr:
   match m:
     case Some{g}:
@@ -2219,6 +2293,16 @@ def want.close.do(+ok: Bool, ss: List<&2, Sm>, rest: List<&2, Fr>, +l: U32, +lin
 def nest.build(+l: U32, +d: U32, as: List<&2, Am>) -> Expr:
   ELam{l, nm.mk(110, l, d, 0), match.arms(as, l, d, 0, nm.mk(115, l, d, 0), EName{l, [nm.mk(110, l, d, 0)]})}
 
+def tm.close(+bad: Bool, +k: U32, rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Pm:
+  match bad:
+    case True{}:
+      fail(l, "nested arms in a `try_match` are not supported yet")
+    case False{}:
+      MHave{rest, try_match.build(k, l, d, subj, as)}
+
+def tm.close.a(+k: U32, rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, +as: List<&2, Am>) -> Pm:
+  tm.close(tm.nested(as), k, rest, l, d, subj, as)
+
 # a match's arms closed: the match, or nested arms their arm's result
 def arms.close(rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, as: List<&2, Am>) -> Pm:
   match rest:
@@ -2226,6 +2310,8 @@ def arms.close(rest: List<&2, Fr>, +l: U32, +d: U32, subj: Expr, as: List<&2, Am
       match f:
         case FArmNest{+l2, p, g}:
           MHave{Con{FArmResN{l2, p, g}, more}, nest.build(l, d, as)}
+        case FTry{+tl, +tk}:
+          tm.close.a(tk, more, l, d, subj, as)
         case _:
           MHave{Con{f, more}, match.build(l, d, subj, as)}
     case Nil{}:
@@ -2424,11 +2510,41 @@ def then.t(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
     case Nil{}:
       want.missing(Nil{}, line, 0, "expected an expression before " ++ str(s))
 
-def want.op.q(+q: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+# `*` right after `try_match`: `try_match*`, no root cut (docs/Syntax.md,
+# Open Matches); `match*` not yet
+def star.k(+k: U32, +l: U32, +d: U32, +tl: U32, more: List<&2, Fr>, +line: U32) -> Pm:
+  match k:
+    case 1:
+      MWant{Con{FMatch{l, d}, Con{FTry{tl, 2}, more}}}
+    case _:
+      fail(line, "expected an expression before `*`")
+
+def star.t(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FMatch{+l, +d}:
+          match rest:
+            case Con{g, more}:
+              match g:
+                case FTry{+tl, +k}:
+                  star.k(k, l, d, tl, more, line)
+                case _:
+                  fail(line, "`match*`, an open match through the list handler, is not supported yet")
+            case Nil{}:
+              fail(line, "`match*`, an open match through the list handler, is not supported yet")
+        case _:
+          want.missing(Con{f, rest}, line, 0, "expected an expression before " ++ str(s))
+    case Nil{}:
+      want.missing(Nil{}, line, 0, "expected an expression before " ++ str(s))
+
+def want.op.q(+q: U32, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match q:
-    case True{}:
+    case 1:
       then.t(st, line, s)
-    case False{}:
+    case 2:
+      star.t(st, line, s)
+    case _:
       want.missing(st, line, want.arrow(bytes_eq(s, [60, 45]), bytes_eq(s, [45, 62])), "expected an expression before " ++ str(s))
 
 def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U32>) -> Pm:
@@ -2440,7 +2556,7 @@ def want.op(+kind: U32, st: List<&2, Fr>, +line: U32, +col: U32, +s: List<&2, U3
     case 3:
       MWant{Con{FEsc{line}, st}}
     case _:
-      want.op.q(bytes_eq(s, [63]), st, line, s)
+      want.op.q(pick(bytes_eq(s, [63]), 1, pick(bytes_eq(s, [42]), 2, 0)), st, line, s)
 
 # a byte no token reads, named; a multi-line text's fault, where the
 # lexer marked one (glam/lex.bend's text_mark)
@@ -2512,6 +2628,8 @@ def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
           reduce(rest, eff.of(line, e))
         case FIfElse{+line, +d, g, a}:
           reduce(rest, if.build(line, d, g, a, e))
+        case FTryElse{+line, +d, g, a}:
+          reduce(rest, try.build(line, d, g, a, e))
         case _:
           Rd{Con{f, rest}, e}
 
@@ -3144,6 +3262,18 @@ def if.then(r: Rd, +line: U32) -> Pm:
         case Nil{}:
           fail(line, "`then` without its `if`")
 
+# the `else` branch next: a `try`'s where its mark lies below
+def if.else.t(rest: List<&2, Fr>, +l: U32, +d: U32, g: Gd, a: Expr) -> Pm:
+  match rest:
+    case Con{f, more}:
+      match f:
+        case FTry{+tl, +tk}:
+          MWant{Con{FTryElse{l, d, g, a}, more}}
+        case _:
+          MWant{Con{FIfElse{l, d, g, a}, Con{f, more}}}
+    case Nil{}:
+      MWant{Con{FIfElse{l, d, g, a}, Nil{}}}
+
 # `else` after the `then` branch: the `else` branch next, a tail
 def if.else(r: Rd, +line: U32) -> Pm:
   match r:
@@ -3152,9 +3282,9 @@ def if.else(r: Rd, +line: U32) -> Pm:
         case Con{f, rest}:
           match f:
             case FIfThen{+l, +d, g}:
-              MWant{Con{FIfElse{l, d, g, e}, rest}}
+              if.else.t(rest, l, d, g, e)
             case FIfThenT{+l, +d, g}:
-              MWant{Con{FIfElse{l, d, gd.tent(Some{g}, l, nm2(116, l, d, 0, 0), e), EName{l, [nm2(116, l, d, 0, 0)]}}, rest}}
+              if.else.t(rest, l, d, gd.tent(Some{g}, l, nm2(116, l, d, 0, 0), e), EName{l, [nm2(116, l, d, 0, 0)]})
             case FPIf{+l, +d, a}:
               if.else.g(gd.of(e), l, d, a, rest)
             case _:
@@ -3184,6 +3314,10 @@ def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: L
       have.op(st, e, line, s)
     case 13:
       fail(line, "a `match` as an argument: parenthesize it, `f (match ...)`")
+    case 16:
+      fail(line, "a `try` as an argument: parenthesize it, `f (try C then A else B)`")
+    case 17:
+      fail(line, "a `try_match` as an argument: parenthesize it, `f (try_match ...)`")
     case 14:
       match.as(reduce(st, e), line)
     case 15:
@@ -4041,6 +4175,10 @@ def unclosed(f: Fr) -> Ex:
       XErr{Diag{l, "an `if` requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
+    case FTry{+l, +k}:
+      XErr{Diag{l, "a `try` requires `then` and `else`, a `try_match` its arms"}}
+    case FTryElse{+l, +d, g, a}:
+      XErr{Diag{l, "a `try`'s `else` branch is missing"}}
     case FPIf{+l, +d, a}:
       XErr{Diag{l, "a postfix `if` requires `else`"}}
     case FMatch{+l, +d}:
@@ -4658,7 +4796,8 @@ def imp.map(+self: List<&2, U32>, +line: U32) -> Expr:
 # primitives: the effect's function given an api whose `r` makes one
 # outcome, `seq m k` continues each of m's outcomes and joins their
 # lists, `alt a b` joins a's and b's, `fail` none, `cut c` the first of
-# c's; `cm f xs`, the joining map, a definition of its own, `$...$pure_cm`.
+# c's, none where c has none (the list chosen on, op 20, its outcomes
+# bound once: a slice of one past an empty list was an error); `cm f xs`, the joining map, a definition of its own, `$...$pure_cm`.
 # Each name hidden, `$e`, `$x` and so on.
 def ip.n(+c: U32) -> List<&2, U32>:
   [36, c]
@@ -4695,20 +4834,66 @@ def imp.pure(+self: List<&2, U32>, +cm: List<&2, U32>, +line: U32) -> Expr:
         EOp2{line, [43, 43], ip.app(line, EName{line, [self]}, ip.r(line, 97)), ip.app(line, EName{line, [self]}, ip.r(line, 98))})),
       ip.tag(line, [102, 97, 105, 108], EList{Nil{}},
       ip.tag(line, [99, 117, 116], ip.lam(line, 99,
-        EApp{line, EApp{line, EApp{line, EBuiltin{16, 3}, ENum{N.NSmall{0}}}, ENum{N.NSmall{1}}}, ip.app(line, EName{line, [self]}, ip.r(line, 99))}),
+        EApp{line, ip.lam(line, 119, EApp{line, EApp{line, EApp{line, EApp{line, EBuiltin{20, 3}, ip.r(line, 119)},
+          ip.lam(line, 117, EList{Nil{}})}, ip.lam(line, 117, EApp{line, EBuiltin{13, 1}, EApp{line, EBuiltin{18, 1}, ip.r(line, 119)}})}, ENum{N.NSmall{0}}}),
+          ip.app(line, EName{line, [self]}, ip.r(line, 99))}),
       EMemEnd{})))))}})
 
 def imp.cm_name(+self: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, self, [95, 99, 109])
 
-# a member built from primitives: `pure` and the joining map its own,
-# any other `map`
-def imp.def.k(+pure: Bool, +dn: List<&2, U32>, +line: U32, rest: List<&2, Def>) -> List<&2, Def>:
-  match pure:
-    case True{}:
-      Con{Def{line, [dn], imp.pure(dn, imp.cm_name(dn), line)}, Con{Def{line, [imp.cm_name(dn)], imp.cm(imp.cm_name(dn), line)}, rest}}
-    case False{}:
-      Con{Def{line, [dn], imp.map(dn, line)}, rest}
+
+
+# `not c` (docs/Syntax.md, Guard Clauses; not-commits), negation:
+# `.cut (.alt (c =>> .r (.fail)) (.r (.r ()))) >>= \op -> op`, c's first
+# success cut, so that one makes `not c` fail and none makes it succeed
+# with unit, no alternative of c's tried after the first; the staged
+# result a list, `[]` where c succeeded, chosen on (op 20). Its effects
+# written as `eff:` values of the handler's api (ie), as an effect path
+# writes them, so that it needs none of the effects' helpers: the effect
+# it makes is run, never applied, and its body is written only where
+# reached (imp.expand), after the helpers a module needs are reckoned.
+# Its names hidden, `$c`, `$k`, `$u`, `$v`, and the apis' `$a` to `$j`.
+# an effect value, `eff:(\$x -> $x.k a b)`, the api's operation k on its
+# arguments, as an effect path writes one (`.k a b`)
+def ie.args(xs: List<&2, Expr>, +l: U32, f: Expr) -> Expr:
+  match xs:
+    case Nil{}:
+      f
+    case Con{x, rest}:
+      ie.args(rest, l, EApp{l, f, x})
+
+def ie(+l: U32, +c: U32, +k: List<&2, U32>, xs: List<&2, Expr>) -> Expr:
+  ETag{l, EAtom{[101, 102, 102]}, ip.lam(l, c, ie.args(xs, l, EApp{l, EField{l, k}, ip.r(l, c)}))}
+
+def imp.not.msg() -> List<&2, U32>:
+  [96, 110, 111, 116, 96, 39, 115, 32, 111, 112, 101, 114, 97, 110, 100, 32, 114, 101, 116, 117, 114, 110, 115, 32, 117, 110, 105, 116, 44, 32, 96, 46, 114, 32, 40, 41, 96, 58, 32, 98, 105, 110, 100, 32, 97, 110, 121, 32, 111, 116, 104, 101, 114, 32, 114, 101, 115, 117, 108, 116, 32, 119, 105, 116, 104, 32, 96, 69, 102, 102, 101, 99, 116, 32, 45, 62, 32, 80, 97, 116, 116, 101, 114, 110, 96]
+
+def imp.not(+line: U32) -> Expr:
+  ip.lam(line, 99, ETag{line, EAtom{[101, 102, 102]}, ip.lam(line, 97,
+    EApp{line, EApp{line, EApp{line, EField{line, [115, 101, 113]}, ip.r(line, 97)},
+      ie(line, 98, [99, 117, 116], [ie(line, 100, [97, 108, 116], [
+        ie(line, 101, [115, 101, 113], [ip.r(line, 99), ip.lam(line, 117,
+          choose(line, shape(line, 0, num.e(0), ip.r(line, 117)), [36, 118], shape(line, 4, EText{imp.not.msg()}, EConst{V.VUnit{}}), ie(line, 103, [114], [EList{Nil{}}])))]),
+        ie(line, 104, [114], [EApp{line, EBuiltin{13, 1}, EConst{V.VUnit{}}}])])])},
+      ip.lam(line, 107, choose(line, ip.r(line, 107), [36, 118], ie(line, 105, [102, 97, 105, 108], Nil{}), ie(line, 106, [114], [EConst{V.VUnit{}}])))})})
+
+# a member built from primitives, at first its mark, a name no source
+# writes, `[0, k]`: 1 `map`, 2 `pure`, its joining map's 3, 4 `not`;
+# `pure`'s mark reads its joining map's name, so that the one reached
+# reaches the other; only the members reached are written
+# (imp.expand), so that an import costs what its program reads of it
+def imp.mark(+line: U32, +k: U32) -> Expr:
+  EName{line, [[0, k]]}
+
+def imp.def.k(+kind: U32, +dn: List<&2, U32>, +line: U32, rest: List<&2, Def>) -> List<&2, Def>:
+  match kind:
+    case 1:
+      Con{Def{line, [dn], EApp{line, imp.mark(line, 2), EName{line, [imp.cm_name(dn)]}}}, Con{Def{line, [imp.cm_name(dn)], imp.mark(line, 3)}, rest}}
+    case 2:
+      Con{Def{line, [dn], imp.mark(line, 4)}, rest}
+    case _:
+      Con{Def{line, [dn], imp.mark(line, 1)}, rest}
 
 # the hidden definitions a module's members need, its modules' too
 def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, Def>:
@@ -4718,12 +4903,96 @@ def imp.defs(ms: List<&2, S.Mem>, +line: U32, +base: List<&2, U32>) -> List<&2, 
         case S.MVal{n, v}:
           imp.defs(rest, line, base)
         case S.MDef{+n}:
-          imp.def.k(bytes_eq(n, [112, 117, 114, 101]), imp.dn(base, n), line, imp.defs(rest, line, base))
+          imp.def.k(pick(bytes_eq(n, [112, 117, 114, 101]), 1, pick(bytes_eq(n, [110, 111, 116]), 2, 0)), imp.dn(base, n), line, imp.defs(rest, line, base))
         case S.MMod{+n, +ms2}:
           Con{Def{line, [imp.dn(base, n)], EDict{line, imp.mems(ms2, line, imp.dn(base, n))}},
             List.append(&2, Def, imp.defs(ms2, line, imp.dn(base, n)), imp.defs(rest, line, base))}
     case Nil{}:
       Nil{}
+
+# a member's mark, its kind; 0 any other body
+def mark.end(+k: U32, r: List<&2, U32>) -> U32:
+  match r:
+    case Nil{}:
+      k
+    case _:
+      0
+
+def mark.z(+z: U32, r: List<&2, U32>) -> U32:
+  match z:
+    case 0:
+      match r:
+        case Con{+k, r2}:
+          mark.end(k, r2)
+        case Nil{}:
+          0
+    case _:
+      0
+
+def mark.name(n: List<&2, U32>) -> U32:
+  match n:
+    case Con{+z, r}:
+      mark.z(z, r)
+    case Nil{}:
+      0
+
+def mark.one(+k: U32, rest: List<&2, List<&2, U32>>) -> U32:
+  match rest:
+    case Nil{}:
+      k
+    case _:
+      0
+
+def mark.n(path: List<&2, List<&2, U32>>) -> U32:
+  match path:
+    case Con{n, rest}:
+      mark.one(mark.name(n), rest)
+    case Nil{}:
+      0
+
+def mark.of(b: Expr) -> U32:
+  match b:
+    case EName{+l, path}:
+      mark.n(path)
+    case EApp{+l, f, x}:
+      match f:
+        case EName{+l2, path}:
+          mark.n(path)
+        case _:
+          0
+    case _:
+      0
+
+def imp.exp.k(+k: U32, +l: U32, +dn: List<&2, U32>, b: Expr) -> Expr:
+  match k:
+    case 1:
+      imp.map(dn, l)
+    case 2:
+      imp.pure(dn, imp.cm_name(dn), l)
+    case 3:
+      imp.cm(dn, l)
+    case 4:
+      imp.not(l)
+    case _:
+      b
+
+def imp.exp.p(p: List<&2, List<&2, U32>>, +l: U32, +b: Expr) -> Def:
+  match p:
+    case Con{+dn, rest}:
+      Def{l, Con{dn, rest}, imp.exp.k(mark.of(b), l, dn, b)}
+    case Nil{}:
+      Def{l, Nil{}, b}
+
+# the members reached written (glam/core.bend's start.ef): each mark's
+# definition built from primitives
+def imp.expand(ds: List<&2, Def>) -> List<&2, Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case Def{+l, p, b}:
+          Con{imp.exp.p(p, l, b), imp.expand(rest)}
 
 def imp.as(m: Maybe<&2, List<&2, S.Mem>>, +line: U32, +alias: List<&2, U32>, name: List<&2, U32>) -> Dc:
   match m:

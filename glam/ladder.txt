@@ -167,3 +167,7 @@ cond-guards.patterns samples/invalid/syntax/guard_scope.g
 cond-match.nested samples/hello/hello_match_nested.g
 cond-match.nested samples/invalid/syntax/nested_forms.g
 cond-match.tentative samples/hello/hello_tentative.g
+cond-compare.not samples/hello/hello_not.g
+cond-compare.not samples/invalid/eval/not_not_unit.g
+cond-try samples/hello/hello_try.g
+cond-try samples/invalid/syntax/try_forms.g
