@@ -210,9 +210,12 @@ one before it failed.
     tightest, which the desugarer refuses outside a pattern. Samples
     hello_match_keys.g, optional_stray.g; costs alike, the kernel's
     workloads alike in the four builds (store run 473, against 472).
-    Not yet: a key's path,
-    `{foo.bar:p}`, `{(Expr):p}`, puns `{:x}`, a residual dict's pattern
-    `{x:p, {y:q}}`.
+    A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
+    pattern's keys matched by it (PDRestP), and puns, `{:x}`, which the
+    parser read already (hello_match_residual.g). Not yet: a key's path,
+    `{foo.bar:p}`, `{(Expr):p}`, and a computed key reading a capture
+    made before it, `{selector:key, [key]:p}`, its tests coming before
+    any binding.
   - `cond-match.open` — built 2026-12-19 — `match*` (docs/Syntax.md,
     Open Matches): the lazy list of every arm's outcomes in order, `[]`
     where none takes, the arms lowered as `try_match*`'s and run by the
@@ -229,8 +232,8 @@ one before it failed.
     Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
     code of its own, 43, which the desugarer refuses: a stray `as` in a
     bare statement, `f 1 as y`, was read as `f 1 y`. Samples
-    hello_match_open.g, as_stray.g; costs alike. Not yet: nested arms
-    in `match*`.
+    hello_match_open.g, as_stray.g; costs alike; nested arms in `match*`
+    with `cond-try`'s.
   - `cond-match.tentative` — built 2026-12-19 — tentative choice,
     `then?` and `=>?` (docs/Syntax.md, Tentative Choice): the branch an
     effect run as the guard's last clause, `E -> $t`, under the guard's
@@ -263,9 +266,11 @@ one before it failed.
   clauses, then .r A) (.r B))`, a `try_match` its arms' alternatives in
   order, each its pattern's tests, its guard, then `.r R`, an exhausted
   one `.fail`; `then?` and `=>?` as in the pure forms. Layout: `try_match`
-  opens its arms as `match` does. Not yet: nested arms in a
-  `try_match`, refused; `match*`, the open match through the list
-  handler, refused. `list.pure`'s `.cut` of a failure was an error, a
+  opens its arms as `match` does. Nested arms there (2026-12-19) their
+  arm's alternatives, an effect its success runs, so that where none
+  takes, the next arm is tried, `match*` collecting each
+  (glam/parse.bend's try.ctx, nest.k). A `try` without `else` is
+  reported as an `if`'s, its frame's diagnostic seeing the `if` alone. `list.pure`'s `.cut` of a failure was an error, a
   slice past an empty list; it chooses on the list now, its outcomes
   bound once (glam/parse.bend's imp.pure): the samples using
   `list.pure` 3.7% to 5.7% dearer, about 400 K instructions each, its
@@ -295,6 +300,7 @@ one before it failed.
   a kind test and a list choice between two lambdas were, for a bare
   statement's and `=>>`'s, a guard's and `not`'s operand's (store run
   475): an effect guard 13.9% cheaper, `not` 4.3%, nine samples 1.3% to
-  11.2%, none dearer. Not done: `not` of a comparison as its answer
+  11.2%, none dearer; the kernel's workloads alike in the four builds
+  (store run 476, against 473). Not done: `not` of a comparison as its answer
   reversed (`not` a function the parser cannot tell from another of its
   name), a binding guard against a literal taken apart when compiled.

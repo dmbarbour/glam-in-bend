@@ -1,2 +1,2 @@
 error|4|a `try` as an argument
-error|5|nested arms in a `try_match` or `match*` are not supported yet
+error|5|requires `else`
