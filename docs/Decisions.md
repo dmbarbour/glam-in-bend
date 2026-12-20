@@ -153,6 +153,9 @@ Surface and semantic rules settled for this implementation.
   will hold (29 bits); every other number a rational in lowest terms.
 - [`cyclic-equality-diverges`](decisions/cyclic-equality-diverges.md):
   comparing values that unfold without end, equal knots, may diverge.
+- [`with-operand-atom`](decisions/with-operand-atom.md): a dict update
+  takes an atom or a parenthesized expression before `with`; anything
+  longer wants parentheses.
 
 ## Language, from the Rust bootstrap
 
