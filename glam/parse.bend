@@ -5606,17 +5606,30 @@ def let_after.k(+is_in: Bool, st: List<&2, Fr>, +line: U32, +anchor: U32, +brace
 def let_after(st: List<&2, Fr>, +line: U32, +anchor: U32, +brace: Bool, bs: List<&2, Bd>, +t: L.Tok) -> Pm:
   let_after.k(Y.is_in(t), st, line, anchor, brace, bs, t)
 
-def where_done.pun(+close: Bool, st: List<&2, Fr>, e: Expr, +line: U32, +b: U32) -> Pm:
-  match close:
-    case True{}:
-      have.close(reduce(st, e), line, b)
-    case False{}:
+# after a `where`'s bindings: what ends the definition, binding,
+# statement or arm the `where` scopes, a closer of its bracket, or, where
+# that is a binding of an enclosing group, its separator or close, laid
+# out or braced (the Cells plan's cells-objects.syntax.where: a `where`
+# ending a `where` binding, an update's member or a `do` statement)
+def where_done.pun(+b: U32, st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
+  match b:
+    case 41:
+      have.close(reduce(st, e), line, 41)
+    case 93:
+      have.close(reduce(st, e), line, 93)
+    case 59:
+      bind_end(reduce(st, e), 3, line)
+    case 125:
+      have.brace(reduce(st, e), line)
+    case _:
       fail(line, "nothing may follow a where's bindings")
 
 def where_done(st: List<&2, Fr>, e: Expr, +anchor: U32, t: L.Tok) -> Pm:
   match t:
     case L.TPun{+l, +c, +b}:
-      where_done.pun(U32.is_eq(b, 41), st, e, l, b)
+      where_done.pun(b, st, e, l)
+    case L.TLay{+l, +c, +k}:
+      bind_end(reduce(st, e), k, l)
     case L.TWord{+l, +c, s}:
       fail(l, "multi-line where binding: expected sibling indentation " ++ U32.show(anchor))
     case _:

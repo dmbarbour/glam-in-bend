@@ -208,3 +208,4 @@ cells-objects.syntax.with.first samples/invalid/syntax/with_forms.g
 cells-objects.syntax.with.first samples/invalid/eval/with_keys.g
 cells-modules.lets samples/hello/hello_file_let.g
 cells-modules.lets samples/invalid/syntax/let_forms.g
+cells-objects.syntax.where samples/hello/hello_nested_where.g
