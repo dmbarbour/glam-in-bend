@@ -249,14 +249,23 @@ one before it failed.
       dict_nest, path_depth, k 1.9) and a union of n members n³
       (dict_knot, dict_compare, k 3.0); the test now only decides the
       lift, as dict_form did, shallow. Samples hello_lazy_nested_literal.g,
-      hello_knot_nested_literal.g; hello_lazy_nested_literal.g given a
-      module value read through a nested literal after the baseline was
-      moved for it, the baseline moved again for its larger content.
-      Cost (results/walker/cmp_dfm9.txt,
+      hello_knot_nested_literal.g. Cost (results/walker/cmp_dfm9.txt,
       against main's da8003e): of 133 files 128 alike;
       hello_lazy_nested_literal.g 2.9% cheaper; hello_lazy_member.g
       2.4%, three 0.5% to 0.7% dearer; the superlinear families at
-      main's counts, k 0.99 to 1.20.
+      main's counts, k 0.99 to 1.20. No slip past the creep check's 10%
+      stands, so its baseline is main's: the first version's move (its
+      five samples past 10%) and a second, both made as the step went,
+      undone (glam/creep.txt as at da8003e), the two new samples without
+      a baseline as others are. A clash of two locals' keys in an unread
+      nested literal, `{c: s, c: h}`, is lazy too (results/walker/cl1.g,
+      reported on main); knots through the shapes now lifted, a computed
+      key's and a path's, at a module's level and in a `let`, answer as
+      on main (kc1.g to kc5.g). A literal ending in a path or an optional
+      member is lifted, its introduction's fold no union of tags; one
+      with the introduction first is a union whose leaf is no tag, built
+      with its dict: its laziness hangs on its members' order
+      (`.form.unions`).
     - `cond-compare.lazy.form.unions` — planned — a union in a nested
       literal holding a leaf that is no tag (a name, `{d, k: v}`) is
       built with its dict, as dict_form built every literal: a key it
@@ -266,8 +275,11 @@ one before it failed.
       `f s h = {a: {text: s, result: h}}` 5.5% (results/walker/lk.g), a
       build accepting name leaves alone recovering the probe: some union
       the values pass judges there has a name for a leaf, where the name
-      comes from not traced. A repair traces it, then reads what the
-      leaf holds, or names the cost of lifting such unions.
+      comes from not traced. A literal whose introduction comes first,
+      `{a.b: x, c: y}`, is such a union too, built with its dict, where
+      with the introduction last it is lifted. A repair traces the name,
+      then reads what the leaf holds, or names the cost of lifting such
+      unions.
     - `cond-compare.lazy.batch` — built 2026-12-20 — a comparison's
       forcing linear in its operands. Not by a stop naming several
       members: which an equality needs depends on what the first holds,
