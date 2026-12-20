@@ -234,6 +234,12 @@ def sp.name(+path: List<&2, List<&2, U32>>, +k: U32, +fns: LF.At, +env: Env) -> 
     case Nil{}:
       True{}
 
+# The tag builtin given its key and its payload no work by its head, as a
+# literal tag (ETag) is none: it makes a dict of one member, its payload
+# held lazily; floated, a literal's member was split from its literal,
+# its union a leaf the values pass read as a name, not the tag whose key
+# it checks (values.bend's made_safe; the Conditionals plan's
+# cond-compare.lazy.form.unions)
 def sp.work(+e: G.Expr, +k: U32, +fns: LF.At, +env: Env) -> Bool:
   match e:
     case G.EApp{+l, f, x}:
@@ -241,7 +247,7 @@ def sp.work(+e: G.Expr, +k: U32, +fns: LF.At, +env: Env) -> Bool:
     case G.EName{+l, +path}:
       sp.name(path, k, fns, env)
     case G.EBuiltin{+op, +need}:
-      U32.is_ge(k, need)
+      U32.is_ge(k, need) && Bool.not(U32.is_eq(op, 7))
     case _:
       True{}
 
