@@ -22,8 +22,8 @@ import ./lift.bend as LF
 # the net it would stick the builtin that stores it (the Cells plan's
 # cells-freeze.templates.apply.thunk.switch.closures). A dict member's
 # payload, the tag's last argument, is lazy (cells-lazy-data.payload): one
-# that is no value is lifted as a call's argument is, a dict literal made
-# at once a value (vd.go); and a module value named bare as a
+# that is no value is lifted as a call's argument is, but a dict literal
+# that cannot fail as it is made (made_safe); and a module value named bare as a
 # member or a call's argument is lifted too (cells-lazy-data.modvals). Any other
 # argument, a builtin applied, a lambda, a
 # binding group applied in place, a dict, is lifted into a top-level
@@ -92,135 +92,21 @@ def lit(+e: G.Expr) -> Bool:
     case _:
       False{}
 
-# A dict literal made at once, a value: its keys literals, its members
-# values, a name or a literal, or dict literals so made in turn
-# (the Conditionals plan's cond-compare.lazy.form): made, it can neither
-# fail nor diverge, a key twice the compiler's to report
-# (glam/lower.bend's dents), so that it needs no cell to stay lazy, where
-# a key it computes may fail and keeps it a member lifted
-# (dict-members-lazy). A tag's lowered form taken as its literal is; a
-# union's, a literal of several members whose payloads are no literals,
-# not (cond-compare.lazy.form.unions: it fails on a key twice, which its
-# literal keys' distinctness would rule out). Its walk a work list, Bend
-# admitting no mutual recursion between a dict and its members, of 64
-# keys and members at most: asked at each level of a literal nested n
-# deep, a walk of all below it cost n² (bench/glam/superlinear.py's
-# dict_nest, path_depth, k 1.9), a literal past the bound lifted, as
-# every one was once dict_form retired.
-type Vi is Data:
-  ViKey{e: G.Expr}
-  ViMem{e: G.Expr}
-  ViBad{}
+def lit_tag(+m: G.Expr) -> Bool:
+  match m:
+    case G.ETag{+l, +k, +v}:
+      lit(k) && lit(v)
+    case _:
+      False{}
 
-def vd.mems(ms: G.Expr, rest: List<&2, Vi>) -> List<&2, Vi>:
+def lit_mems(+ms: G.Expr) -> Bool:
   match ms:
-    case G.EMem{m, r}:
-      match m:
-        case G.ETag{+l, k, v}:
-          Con{ViKey{k}, Con{ViMem{v}, vd.mems(r, rest)}}
-        case _:
-          [ViBad{}]
+    case G.EMem{+m, +rest}:
+      lit_tag(m) && lit_mems(rest)
     case G.EMemEnd{}:
-      rest
-    case _:
-      [ViBad{}]
-
-def vd.key(+ok: Bool, rest: List<&2, Vi>) -> List<&2, Vi>:
-  match ok:
-    case True{}:
-      rest
-    case False{}:
-      [ViBad{}]
-
-# a tag lowered, the tag builtin applied to its key and its payload
-# (glam/desugar.bend's tag.k, where the payload is no literal)
-def vd.tag(f: G.Expr, v: G.Expr, rest: List<&2, Vi>) -> List<&2, Vi>:
-  match f:
-    case G.EApp{+l, g, k}:
-      match g:
-        case G.EBuiltin{+op, +need}:
-          vd.key(U32.is_eq(op, 7) && U32.is_eq(need, 2), Con{ViKey{k}, Con{ViMem{v}, rest}})
-        case _:
-          [ViBad{}]
-    case _:
-      [ViBad{}]
-
-def vd.mem(e: G.Expr, rest: List<&2, Vi>) -> List<&2, Vi>:
-  match e:
-    case G.EDict{+l, ms}:
-      vd.mems(ms, rest)
-    case G.EApp{+l, f, v}:
-      vd.tag(f, v, rest)
-    case G.EName{+l, path}:
-      rest
-    case G.ENum{+n}:
-      rest
-    case G.EText{t}:
-      rest
-    case G.EAtom{name}:
-      rest
-    case G.EList{xs}:
-      rest
-    case G.EConst{v}:
-      rest
-    case _:
-      [ViBad{}]
-
-def vd.step(v: Vi, rest: List<&2, Vi>) -> List<&2, Vi>:
-  match v:
-    case ViKey{+e}:
-      vd.key(lit(e), rest)
-    case ViMem{e}:
-      vd.mem(e, rest)
-    case ViBad{}:
-      [ViBad{}]
-
-def vd.go(k: Nat, vs: List<&2, Vi>) -> Bool:
-  match k:
-    case 0n:
-      False{}
-    case 1n+p:
-      match vs:
-        case Nil{}:
-          True{}
-        case Con{v, rest}:
-          match v:
-            case ViBad{}:
-              False{}
-            case _:
-              vd.go(p, vd.step(v, rest))
-
-# the tag applied to its key, or an introduction to its path (op 26), its
-# payload next: a dict's member, which they collect lazily
-# (cells-lazy-data.payload)
-def tag_head(+f: G.Expr) -> Bool:
-  match f:
-    case G.EApp{+l, +g, +k}:
-      match g:
-        case G.EBuiltin{+op, +need}:
-          U32.is_eq(op, 7) || U32.is_eq(op, 26)
-        case _:
-          False{}
-    case _:
-      False{}
-
-# an application a value: a function's head's, or a tag of a dict literal
-# made at once (vd.go), asked only where the head is the tag's, so that
-# other applications cost nothing more (each asking cost the front end
-# 0.5% to 2.4% of the smallest samples)
-def iv.tag(+tag: Bool, f: G.Expr, x: G.Expr) -> Bool:
-  match tag:
-    case True{}:
-      vd.go(64n, vd.tag(f, x, Nil{}))
-    case False{}:
-      False{}
-
-def iv.app(+fn: Bool, +f: G.Expr, x: G.Expr) -> Bool:
-  match fn:
-    case True{}:
       True{}
-    case False{}:
-      iv.tag(tag_head(f), f, x)
+    case _:
+      False{}
 
 # an argument that is a value already
 def is_value(+e: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
@@ -244,9 +130,9 @@ def is_value(+e: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
     case G.ETag{+l, +k, +v}:
       lit(k) && lit(v)
     case G.EDict{+l, +ms}:
-      vd.go(64n, vd.mems(ms, Nil{}))
-    case G.EApp{+l, +f, +x}:
-      iv.app(fn_head(f, fns, locals, 1), f, x)
+      lit_mems(ms)
+    case G.EApp{+l, f, x}:
+      fn_head(f, fns, locals, 1)
     case _:
       False{}
 
@@ -309,6 +195,19 @@ def es.name(+x: List<&2, U32>, +path: List<&2, List<&2, U32>>) -> Es:
     case Nil{}:
       Es{False{}, False{}}
 
+# the tag applied to its key, or an introduction to its path (op 26), its
+# payload next: a dict's member, which they collect lazily
+# (cells-lazy-data.payload)
+def tag_head(+f: G.Expr) -> Bool:
+  match f:
+    case G.EApp{+l, +g, +k}:
+      match g:
+        case G.EBuiltin{+op, +need}:
+          U32.is_eq(op, 7) || U32.is_eq(op, 26)
+        case _:
+          False{}
+    case _:
+      False{}
 
 def uses(+x: List<&2, U32>, +e: G.Expr) -> Es:
   match e:
@@ -404,6 +303,180 @@ def bound.short(+lam: Bool, +f: G.Expr, +n: U32) -> Bool:
     case _ _:
       False{}
 
+# A dict literal made at once with its dict, as a member, where it cannot
+# fail as it is made (the Conditionals plan's cond-compare.lazy.form): its
+# keys literals, a union's pairwise distinct, so that no key it computes
+# fails nor two clash, its members collected lazily by their tags in
+# turn, each lifted where it is no value. A literal whose key it computes
+# is lifted, a lazy member (dict-members-lazy), where dict_form, a
+# stopgap until the walks stopped at a member not yet computed, built
+# every literal with its dict, a failing or clashing key inside an
+# unread member reported (the Cells plan's probes a1, a2, a4, a5). The
+# test shallow, its members' own asked as their payloads are, a union's
+# keys compared pairwise for 32 members at most, a larger union lifted:
+# a test asked at each level and walking all below cost a literal n deep
+# n² (bench/glam/superlinear.py's dict_nest, path_depth).
+def ms.lit(+k: G.Expr) -> Bool:
+  lit(k)
+
+def ms.lf.t(+tag: Bool, k: G.Expr) -> Maybe<&2, G.Expr>:
+  match tag:
+    case True{}:
+      Some{k}
+    case False{}:
+      None{}
+
+# a union's leaf, a tag: its key
+def ms.key(e: G.Expr) -> Maybe<&2, G.Expr>:
+  match e:
+    case G.ETag{+l, k, v}:
+      Some{k}
+    case G.EApp{+l, f, v}:
+      match f:
+        case G.EApp{+l2, g, k}:
+          match g:
+            case G.EBuiltin{+op, +need}:
+              ms.lf.t(U32.is_eq(op, 7) && U32.is_eq(need, 2), k)
+            case _:
+              None{}
+        case _:
+          None{}
+    case _:
+      None{}
+
+# a union chain's leaves, at most n
+def ms.leaves(n: Nat, e: G.Expr, acc: List<&2, G.Expr>) -> Maybe<&2, List<&2, G.Expr>>:
+  match n:
+    case 0n:
+      None{}
+    case 1n+p:
+      match e:
+        case G.EApp{+l, f, x}:
+          match f:
+            case G.EApp{+l2, g, a}:
+              match g:
+                case G.EBuiltin{+op, +need}:
+                  match op:
+                    case 6:
+                      ms.leaves(p, x, Con{a, acc})
+                    case _:
+                      Some{Con{G.EApp{l, G.EApp{l2, G.EBuiltin{op, need}, a}, x}, acc}}
+                case _:
+                  Some{Con{G.EApp{l, G.EApp{l2, g, a}, x}, acc}}
+            case _:
+              Some{Con{G.EApp{l, f, x}, acc}}
+        case _:
+          Some{Con{e, acc}}
+
+# the leaves' keys, none for a leaf that is no tag
+def ms.keys(es: List<&2, G.Expr>) -> List<&2, Maybe<&2, G.Expr>>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, rest}:
+      Con{ms.key(e), ms.keys(rest)}
+
+# whether two literal keys may be equal: names, numbers and texts told
+# apart, any other key taken as maybe the same
+def ms.keq(a: G.Expr, b: G.Expr) -> Bool:
+  match a:
+    case G.EAtom{x}:
+      match b:
+        case G.EAtom{y}:
+          G.bytes_eq(x, y)
+        case G.ENum{+n}:
+          False{}
+        case G.EText{t}:
+          False{}
+        case _:
+          True{}
+    case G.ENum{+n}:
+      match b:
+        case G.ENum{+m}:
+          N.eq(n, m)
+        case G.EAtom{y}:
+          False{}
+        case G.EText{t}:
+          False{}
+        case _:
+          True{}
+    case G.EText{x}:
+      match b:
+        case G.EText{y}:
+          G.bytes_eq(x, y)
+        case G.EAtom{y}:
+          False{}
+        case G.ENum{+m}:
+          False{}
+        case _:
+          True{}
+    case _:
+      True{}
+
+def ms.keq.m(+k: G.Expr, j: Maybe<&2, G.Expr>) -> Bool:
+  match j:
+    case Some{x}:
+      ms.keq(k, x)
+    case None{}:
+      False{}
+
+def ms.none_eq(+k: G.Expr, ks: List<&2, Maybe<&2, G.Expr>>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+j, rest}:
+      Bool.not(ms.keq.m(k, j)) && ms.none_eq(k, rest)
+
+def ms.one(m: Maybe<&2, G.Expr>, +rest: List<&2, Maybe<&2, G.Expr>>) -> Bool:
+  match m:
+    case Some{+k}:
+      ms.lit(k) && ms.none_eq(k, rest)
+    case None{}:
+      True{}
+
+# the keys literals and pairwise distinct, each leaf a tag
+def ms.distinct(ks: List<&2, Maybe<&2, G.Expr>>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+k, +rest}:
+      ms.one(k, rest) && ms.distinct(rest)
+
+def ms.union(m: Maybe<&2, List<&2, G.Expr>>) -> Bool:
+  match m:
+    case Some{es}:
+      ms.distinct(ms.keys(es))
+    case None{}:
+      False{}
+
+def ms.app(+op: U32, +need: U32, +l: U32, k: G.Expr, v: G.Expr) -> Bool:
+  match op:
+    case 7:
+      U32.is_eq(need, 2) && ms.lit(k)
+    case 6:
+      ms.union(ms.leaves(32n, G.EApp{l, G.EApp{l, G.EBuiltin{6, need}, k}, v}, Nil{}))
+    case _:
+      False{}
+
+def made_safe(+e: G.Expr) -> Bool:
+  match e:
+    case G.EDict{+l, ms}:
+      True{}
+    case G.ETag{+l, k, v}:
+      ms.lit(k)
+    case G.EApp{+l, f, v}:
+      match f:
+        case G.EApp{+l2, g, k}:
+          match g:
+            case G.EBuiltin{+op, +need}:
+              ms.app(op, need, l, k, v)
+            case _:
+              False{}
+        case _:
+          False{}
+    case _:
+      False{}
+
 # a binding group's argument lifted where it is no value and its name
 # escapes or is used short; each asked only where the one before leaves
 # the answer open, by a match, Bend's && and || taking both sides: a
@@ -426,15 +499,12 @@ def lifts.g(+value: Bool, +f: G.Expr, +x: G.Expr) -> Bool:
 # a builtin's argument lifted where it is a lambda, which no builtin takes
 # as data, or where it is a dict's member and no value
 # (cells-lazy-data.payload: the tag collects it lazily, a call made a
-# cell, so that the member is a lazy value; dict-members-lazy); a dict
-# literal that could fail as it is made a member lifted too, the walks
-# that stop at a member not yet computed (the Conditionals plan's
-# cond-compare.lazy) having retired the stopgap that built it with its
-# dict (dict_form, cond-compare.lazy.form)
+# cell, so that the member is a lazy value; dict-members-lazy), but a
+# dict literal that cannot fail as it is made (made_safe)
 def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32) -> Bool:
   match builtin:
     case True{}:
-      is_lam(x) || (tag_head(f) && Bool.not(is_value(x, fns, locals)))
+      is_lam(x) || (tag_head(f) && Bool.not(is_value(x, fns, locals)) && Bool.not(made_safe(x)))
     case False{}:
       lifts.g(is_value(x, fns, locals), f, x)
 

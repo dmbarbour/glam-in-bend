@@ -226,55 +226,48 @@ one before it failed.
     - `cond-compare.lazy.form` — built 2026-12-20 — values.bend's
       dict_form retired: a member that is a dict literal was built with
       its dict, so that the path read met no handle; the walks stop at a
-      member not yet computed now, and such a member is lifted as any
-      payload that is no value, lazy (dict-members-lazy). The stopgap
-      had cost laziness: a nested literal's key that fails, or two keys
-      it computes alike, inside an unread member was reported (the Cells
-      plan's probes, results/lazy/mine/probe/a1, a2, a4, a5); they
-      answer now, a read of the member still failing (a1r, a3r). Lifting
-      every nested literal cost a cell each, hello_path_expr.g 9.1%, six
-      samples 5% to 8.4%; a literal made at once is a value instead
-      (values.bend's vd.go: its keys literals, its members values, a
-      name or a literal, or literals so made in turn, a tag's lowered
-      form among them, iv.app asking it only of a tag's application),
-      which cannot fail as it is made, a key twice the compiler's to
-      report. Its walk bounded, 64 keys and members: asked at each level
-      of a literal nested n deep, a whole walk cost n² (the superlinear
-      families dict_nest, path_depth, k 1.9; 0.99 and 1.08 now, a
-      literal 256 deep 3 to 4 times main's cost, its levels past the
-      bound cells). Sample hello_lazy_nested_literal.g. Cost
-      (results/walker/cmp_dfm6.txt, against main's da8003e): of 132
-      files 9 cheaper (0.5% to 1.2%), 114 alike, 9 dearer:
-      hello_dict_nested_closure.g 8.0% (its nested literal holds
-      closures, no values: a cell, as the design has it),
-      hello_let_components.g 5.5%, hello_let_named_twice.g 3.4% and
-      hello_let_knot.g 1.7% (literals of several members whose payloads
-      are names, unions the test does not take: `.form.unions`),
-      hello_lazy_member.g 2.4%, five 0.6% to 1.3%. The creep check
-      failed hello_dict_nested_closure.g, 16.6% over its baseline (8%
-      of it before this step): judged justified, the cell its member's
-      laziness; the baseline moved (its own commit).
-    - `cond-compare.lazy.form.unions` — planned — a literal of several
-      members, lowered to a union of tags, made at once where its keys
-      are literals and pairwise distinct, so that it cannot fail on a
-      key twice: the let samples' `{next: b, text: pre}`, 1.7% to 5.5%
-      dearer for want of it.
-    - Cost of the walker whole (results/walker/cmp_total.txt, 095c015
-      against 893d7b0): of 127 files, 24 worsen 0.51% to 1.21%, 99
-      alike, the four new or flipped samples failing before and so not
-      compared; the count builds (store run 478, against run 477) alike
-      on the strict workloads, 0.43% to 1.31% on demand's (lazy 1), the
-      walk's step testing every pair the need test passes (is_walk).
-      Growth before `.batch` (results/walker/growth/, gen.py; instructions at n = 64,
-      128, 256, 512): a dict of n members not yet computed compared
-      equal to its values costs 106M, 402M, 1.60G, 6.31G, quadratic
-      (3.8 to 3.96 a doubling, some 24,000·n² instructions, 12M a member
-      at 512), each member a stop and a resume that walk both operands
-      whole some five times (the loop's search, the core's need, the
-      path's search, the put, the comparison again); the same dicts of
-      unlike keys, nothing forced, 16M, 36M, 87M, 234M, as before the
-      walker (095c015: 16M, 36M, 86M, 233M). A known loss, its repair
-      `cond-compare.lazy.batch`.
+      member not yet computed now. The stopgap had cost laziness: a
+      nested literal's key that fails, or two keys it computes alike,
+      inside an unread member was reported (the Cells plan's probes,
+      results/lazy/mine/probe/a1, a2, a4, a5); they answer now, a read
+      of the member still failing (a1r, a3r). In its place a shallow
+      test (values.bend's made_safe): a literal that cannot fail as it
+      is made, its keys literals and a union's pairwise distinct among
+      its tags (ms.union, 32 members at most), is built with its dict,
+      its members collected lazily by their tags in turn, each lifted on
+      its own where it is no value; one whose key it computes is lifted,
+      lazy. A union's leaf that is no tag (a name, as `{d, k: v}`
+      lowers) is built with its dict as dict_form built it
+      (`.form.unions`). Two versions failed first. Lifting every nested
+      literal cost a cell each, hello_path_expr.g 9.1%, six samples 5%
+      to 8.4%, the creep check failing five. Counting a literal made at
+      once a value (vd.go in is_value) recovered some, but made a module
+      value tied through one refused, `h = {a: {b: h}, t: ...}` needing
+      itself through the module's values (results/walker/kn5.g;
+      hello_knot_nested_literal.g now), and its walk, asked at every
+      level, cost a literal nested n deep n² (the superlinear families
+      dict_nest, path_depth, k 1.9) and a union of n members n³
+      (dict_knot, dict_compare, k 3.0); the test now only decides the
+      lift, as dict_form did, shallow. Samples hello_lazy_nested_literal.g,
+      hello_knot_nested_literal.g; hello_lazy_nested_literal.g given a
+      module value read through a nested literal after the baseline was
+      moved for it, the baseline moved again for its larger content.
+      Cost (results/walker/cmp_dfm9.txt,
+      against main's da8003e): of 133 files 128 alike;
+      hello_lazy_nested_literal.g 2.9% cheaper; hello_lazy_member.g
+      2.4%, three 0.5% to 0.7% dearer; the superlinear families at
+      main's counts, k 0.99 to 1.20.
+    - `cond-compare.lazy.form.unions` — planned — a union in a nested
+      literal holding a leaf that is no tag (a name, `{d, k: v}`) is
+      built with its dict, as dict_form built every literal: a key it
+      shares with another member, which the union fails on, is reported
+      where the member is unread. Refusing such a leaf, every leaf a tag
+      required, cost the let samples 3.3% to 6.4% and
+      `f s h = {a: {text: s, result: h}}` 5.5% (results/walker/lk.g), a
+      build accepting name leaves alone recovering the probe: some union
+      the values pass judges there has a name for a leaf, where the name
+      comes from not traced. A repair traces it, then reads what the
+      leaf holds, or names the cost of lifting such unions.
     - `cond-compare.lazy.batch` — built 2026-12-20 — a comparison's
       forcing linear in its operands. Not by a stop naming several
       members: which an equality needs depends on what the first holds,
