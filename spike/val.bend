@@ -1975,8 +1975,104 @@ def cmp.need.k(+eq: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
     case False{}:
       ord.need.go(1048576n, OnOs{OsOn{[Pq{a, b}]}})
 
+# A residual equality (modes 6 and 7, `==` and `<>` of an equality's
+# residual, put.eq; the Conditionals plan's cond-compare.lazy.batch): two
+# lists of pairs, the first perhaps a value just forced against its pair,
+# each other holding a handle at its top, so that no difference lies but
+# in pairs walked first. Its need: each pair from the first walked as
+# equality's need walks (eq.need.step), one found equal and without
+# handles passed, the first handle met the need, a difference the
+# comparison's answer; a pair holding a handle at its top decides at
+# once, so that what lies beyond is not walked.
+type Rn is Data:
+  RnNeed{+h: U32}
+  RnEq{}
+  RnDiff{}
+
+def rn.first(m: Maybe<&2, U32>) -> Rn:
+  match m:
+    case Some{+h}:
+      RnNeed{h}
+    case None{}:
+      RnEq{}
+
+def res.go(k: Nat, s: Nd) -> Rn:
+  match k:
+    case 0n:
+      RnDiff{}
+    case 1n+p:
+      match s:
+        case NdAt{m}:
+          RnDiff{}
+        case NdOn{ps, first}:
+          match ps:
+            case Nil{}:
+              rn.first(first)
+            case Con{q, rest}:
+              res.go(p, eq.need.step(q, rest, first))
+
+type Rq is Data:
+  RqOn{xs: List<&2, Val>, ys: List<&2, Val>}
+  RqAt{m: Maybe<&2, U32>}
+
+def rq.of(r: Rn, xr: List<&2, Val>, yr: List<&2, Val>) -> Rq:
+  match r:
+    case RnNeed{+h}:
+      RqAt{Some{h}}
+    case RnEq{}:
+      RqOn{xr, yr}
+    case RnDiff{}:
+      RqAt{None{}}
+
+def res.need.go(k: Nat, s: Rq) -> Maybe<&2, U32>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match s:
+        case RqAt{m}:
+          m
+        case RqOn{xs, ys}:
+          match xs:
+            case Nil{}:
+              None{}
+            case Con{x1, xr}:
+              match ys:
+                case Nil{}:
+                  None{}
+                case Con{y1, yr}:
+                  res.need.go(p, rq.of(res.go(1048576n, NdOn{[Pq{x1, y1}], None{}}), xr, yr))
+
+def res.need(a: Val, b: Val) -> Maybe<&2, U32>:
+  match a:
+    case VList{xs}:
+      match b:
+        case VList{ys}:
+          res.need.go(1048576n, RqOn{xs, ys})
+        case _:
+          None{}
+    case _:
+      None{}
+
+def cmp.need.r(+res: Bool, +mode: U32, +a: Val, +b: Val) -> Maybe<&2, U32>:
+  match res:
+    case True{}:
+      res.need(a, b)
+    case False{}:
+      cmp.need.k(U32.is_lt(mode, 2), a, b)
+
 def cmp.need(+mode: U32, +a: Val, +b: Val) -> Maybe<&2, U32>:
-  cmp.need.k(U32.is_lt(mode, 2), a, b)
+  cmp.need.r(U32.is_ge(mode, 6), mode, a, b)
+
+# a residual's answer that of the equality it stands for
+def cmp.base(+mode: U32) -> U32:
+  match mode:
+    case 6:
+      0
+    case 7:
+      1
+    case _:
+      mode
 
 # A handle's place in a value, and a value put there
 # (cond-compare.lazy.core): once a comparison needs a handle and the core
@@ -2337,8 +2433,241 @@ def put.both.k(+found: Bool, vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
 # holds h on a path the search reaches, the datum an error instead, so
 # that a resume always changes what the walk meets and it never stops at
 # the same need again
-def put.both(+vf: Val, +vb: Val, +h: U32, x: Val) -> Val & Val:
+def put.both.n(+vf: Val, +vb: Val, +h: U32, x: Val) -> Val & Val:
   put.both.k(hp.some(hpath(cmp.first(vf), h)) || hp.some(hpath(vb, h)), vf, vb, h, x)
+
+# An equality's residual (the Conditionals plan's cond-compare.lazy.batch):
+# a comparison of equality stops only where its operands are equal outside
+# the handles they hold (cmp.need), so at its stop it is the equality of
+# the pairs holding a handle at their top, in its walk's order, the two
+# lists of their sides, `[x1, ..., xm] == [y1, ..., ym]`; the resume
+# writes that, the handle's value put in, so that the comparison goes on
+# over what is left rather than over its operands again from their top:
+# each later stop walks the value forced against its pair and steps past
+# the other pairs, a handle at each top, rather than walking all that it
+# found equal again (a dict of n members not yet computed, quadratic in
+# its size before). Order keeps its operands: its answer reads the pairs
+# between the handles and the operands' lengths.
+type Rs is Data:
+  RsOn{ps: List<&2, Pq>, xs: List<&2, Val>, ys: List<&2, Val>}
+  RsDone{xs: List<&2, Val>, ys: List<&2, Val>}
+  RsBad{}
+
+def resid.keep(m: Maybe<&2, List<&2, Pq>>, xs: List<&2, Val>, ys: List<&2, Val>) -> Rs:
+  match m:
+    case Some{ps}:
+      RsOn{ps, xs, ys}
+    case None{}:
+      RsBad{}
+
+def resid.k(m: Maybe<&2, U32>, a: Val, b: Val, rest: List<&2, Pq>, xs: List<&2, Val>, ys: List<&2, Val>) -> Rs:
+  match m:
+    case Some{+h}:
+      RsOn{rest, Con{a, xs}, Con{b, ys}}
+    case None{}:
+      resid.keep(veq.step(Pq{a, b}, rest), xs, ys)
+
+def resid.step(q: Pq, rest: List<&2, Pq>, xs: List<&2, Val>, ys: List<&2, Val>) -> Rs:
+  match q:
+    case Pq{+a, +b}:
+      resid.k(ord.lz(a, b), a, b, rest, xs, ys)
+
+def resid.go(k: Nat, s: Rs) -> Rs:
+  match k:
+    case 0n:
+      RsBad{}
+    case 1n+p:
+      match s:
+        case RsOn{ps, xs, ys}:
+          match ps:
+            case Nil{}:
+              RsDone{List.reverse(&2, Val, xs), List.reverse(&2, Val, ys)}
+            case Con{q, rest}:
+              resid.go(p, resid.step(q, rest, xs, ys))
+        case RsDone{xs, ys}:
+          RsDone{xs, ys}
+        case RsBad{}:
+          RsBad{}
+
+def resid.v(+hit: Bool, +h2: U32, x: Val) -> Val:
+  match hit:
+    case True{}:
+      x
+    case False{}:
+      VLazy{h2}
+
+# the residual's sides, the handle h's value x put where h stands at a top
+def resid.put(vs: List<&2, Val>, +h: U32, +x: Val) -> List<&2, Val>:
+  match vs:
+    case Nil{}:
+      Nil{}
+    case Con{v, rest}:
+      match v:
+        case VLazy{+h2}:
+          Con{resid.v(U32.is_eq(h, h2), h2, x), resid.put(rest, h, x)}
+        case _:
+          Con{v, resid.put(rest, h, x)}
+
+def resid.has(vs: List<&2, Val>, +h: U32) -> Bool:
+  match vs:
+    case Nil{}:
+      False{}
+    case Con{v, rest}:
+      match v:
+        case VLazy{+h2}:
+          U32.is_eq(h, h2) || resid.has(rest, h)
+        case _:
+          resid.has(rest, h)
+
+def put.res.k(+hit: Bool, +mode: U32, +xs: List<&2, Val>, +ys: List<&2, Val>, +vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match hit:
+    case True{}:
+      (VFun{24, 1, [VNum{(mode + 6 : U32)}, VList{resid.put(xs, h, x)}]}, VList{resid.put(ys, h, x)})
+    case False{}:
+      put.both.n(vf, vb, h, x)
+
+def put.res(r: Rs, +mode: U32, +vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match r:
+    case RsDone{+xs, +ys}:
+      put.res.k(resid.has(xs, h) || resid.has(ys, h), mode, xs, ys, vf, vb, h, x)
+    case _:
+      put.both.n(vf, vb, h, x)
+
+def cmp.eq.of.m(+eq: Bool, +mode: U32) -> Maybe<&2, U32>:
+  match eq:
+    case True{}:
+      Some{mode}
+    case False{}:
+      None{}
+
+# a comparison of equality's mode (`==`, `<>`), none for any other walk
+def cmp.eq.of.a(args: List<&2, Val>) -> Maybe<&2, U32>:
+  match args:
+    case Con{m, rest}:
+      match m:
+        case VNum{+mode}:
+          cmp.eq.of.m(U32.is_lt(mode, 2) || U32.is_ge(mode, 6), mode)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def cmp.eq.of.k(+cmp: Bool, args: List<&2, Val>) -> Maybe<&2, U32>:
+  match cmp:
+    case True{}:
+      cmp.eq.of.a(args)
+    case False{}:
+      None{}
+
+def cmp.eq.of(f: Val) -> Maybe<&2, U32>:
+  match f:
+    case VFun{+op, +need, args}:
+      cmp.eq.of.k(U32.is_eq(op, 24), args)
+    case _:
+      None{}
+
+# a residual's later stop: its leading pairs found equal dropped, its first
+# pair left, where the handle stands, refined to its own pairs holding a
+# handle at their top and the handle's value put in them, the rest of the
+# residual kept as it is
+type Vp is Data:
+  Vp{a: Val, b: Val}
+
+type Dr is Data:
+  DrOn{xs: List<&2, Val>, ys: List<&2, Val>}
+  DrDone{xs: List<&2, Val>, ys: List<&2, Val>}
+
+def dr.step(r: Rn, +x1: Val, +y1: Val, xr: List<&2, Val>, yr: List<&2, Val>) -> Dr:
+  match r:
+    case RnEq{}:
+      DrOn{xr, yr}
+    case _:
+      DrDone{Con{x1, xr}, Con{y1, yr}}
+
+def res.drop.go(k: Nat, s: Dr) -> Dr:
+  match k:
+    case 0n:
+      s
+    case 1n+p:
+      match s:
+        case DrDone{xs, ys}:
+          DrDone{xs, ys}
+        case DrOn{xs, ys}:
+          match xs:
+            case Nil{}:
+              DrDone{Nil{}, ys}
+            case Con{+x1, xr}:
+              match ys:
+                case Nil{}:
+                  DrDone{Con{x1, xr}, Nil{}}
+                case Con{+y1, yr}:
+                  res.drop.go(p, dr.step(res.go(1048576n, NdOn{[Pq{x1, y1}], None{}}), x1, y1, xr, yr))
+
+def res.lists(a: Val, b: Val) -> Dr:
+  match a:
+    case VList{xs}:
+      match b:
+        case VList{ys}:
+          DrOn{xs, ys}
+        case _:
+          DrDone{Nil{}, Nil{}}
+    case _:
+      DrDone{Nil{}, Nil{}}
+
+def res.ref.k(+hit: Bool, +hx: List<&2, Val>, +hy: List<&2, Val>, xr: List<&2, Val>, yr: List<&2, Val>, +mode: U32, +h: U32, +x: Val) -> Maybe<&2, Vp>:
+  match hit:
+    case True{}:
+      Some{Vp{VFun{24, 1, [VNum{mode}, VList{List.append(&2, Val, resid.put(hx, h, x), xr)}]}, VList{List.append(&2, Val, resid.put(hy, h, x), yr)}}}
+    case False{}:
+      None{}
+
+def res.ref.r(r: Rs, xr: List<&2, Val>, yr: List<&2, Val>, +mode: U32, +h: U32, +x: Val) -> Maybe<&2, Vp>:
+  match r:
+    case RsDone{+hx, +hy}:
+      res.ref.k(resid.has(hx, h) || resid.has(hy, h), hx, hy, xr, yr, mode, h, x)
+    case _:
+      None{}
+
+def res.refine(d: Dr, +mode: U32, +h: U32, +x: Val) -> Maybe<&2, Vp>:
+  match d:
+    case DrDone{xs, ys}:
+      match xs:
+        case Con{x1, xr}:
+          match ys:
+            case Con{y1, yr}:
+              res.ref.r(resid.go(1048576n, RsOn{[Pq{x1, y1}], Nil{}, Nil{}}), xr, yr, mode, h, x)
+            case Nil{}:
+              None{}
+        case Nil{}:
+          None{}
+    case DrOn{xs, ys}:
+      None{}
+
+def put.ref(m: Maybe<&2, Vp>, +vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match m:
+    case Some{r}:
+      match r:
+        case Vp{a, b}:
+          (a, b)
+    case None{}:
+      put.both.n(vf, vb, h, x)
+
+def put.eq.k(+res: Bool, +mode: U32, +vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match res:
+    case True{}:
+      put.ref(res.refine(res.drop.go(1048576n, res.lists(cmp.first(vf), vb)), mode, h, x), vf, vb, h, x)
+    case False{}:
+      put.res(resid.go(1048576n, RsOn{[Pq{cmp.first(vf), vb}], Nil{}, Nil{}}), mode, vf, vb, h, x)
+
+def put.eq(m: Maybe<&2, U32>, +vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match m:
+    case Some{+mode}:
+      put.eq.k(U32.is_ge(mode, 6), mode, vf, vb, h, x)
+    case None{}:
+      put.both.n(vf, vb, h, x)
+
+def put.both(+vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  put.eq(cmp.eq.of(vf), vf, vb, h, x)
 
 # a needed handle the comparison cannot force yet: an error until the
 # kernel stops at it for the core to force (cond-compare.lazy.kernel)
@@ -2347,7 +2676,7 @@ def cmp.lz(m: Maybe<&2, U32>, +mode: U32, +a: Val, +b: Val) -> Val:
     case Some{+h}:
       err("comparing a value not yet computed is not supported yet")
     case None{}:
-      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
+      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), cmp.base(mode), a, b)
 
 def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
   match m:

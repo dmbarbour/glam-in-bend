@@ -69,6 +69,14 @@ FAMILIES = {
     'list_map': (1, lambda n: HEAD + STD + 'step i = (i * 0) + 72\nxs = [' + ', '.join(str(i) for i in range(n)) + ']\nasm.result = std.list.map step xs\n'),
     'dict_wide_unread': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\nasm.result = [d.m0]\n'),
     'tag_build': (1, lambda n: HEAD + F + 'asm.result = [' + ', '.join(f'(t{i}: f {i}).t{i}' for i in range(n)) + ']\n'),
+    # a dict of constant members (the Cells plan's
+    # cells-lazy-data.cheap.superlinear.hunt.constdict: its keys checked
+    # against a list of those seen, k 1.80 before)
+    'const_dict': (1, lambda n: HEAD + 'd = {' + ', '.join(f'm{i}: 72' for i in range(n)) + '}\nasm.result = [d.m0]\n'),
+    # a comparison forcing each member it needs (the Conditionals plan's
+    # cond-compare.lazy.batch: quadratic before its residual, each member
+    # a walk of both dicts whole)
+    'dict_compare': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\ne = {' + ', '.join(f'm{i}: 72' for i in range(n)) + '}\nasm.result = if d == e then [72] else [63]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }
