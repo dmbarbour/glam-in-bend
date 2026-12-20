@@ -77,6 +77,10 @@ FAMILIES = {
     # cond-compare.lazy.batch: quadratic before its residual, each member
     # a walk of both dicts whole)
     'dict_compare': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\ne = {' + ', '.join(f'm{i}: 72' for i in range(n)) + '}\nasm.result = if d == e then [72] else [63]\n'),
+    # a dict update (the Cells plan's cells-objects.syntax.with): n members
+    # of one body, and n updates chained in one expression
+    'with_members': (1, lambda n: HEAD + F + 'd = {m0: 72} with\n' + ''.join(f'  m{i} = f {i}\n' for i in range(1, n)) + 'asm.result = [d.m0]\n'),
+    'with_chain': (1, lambda n: HEAD + 'd = {m: 72}' + ' with { m := 72 }' * n + '\nasm.result = [d.m]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }
