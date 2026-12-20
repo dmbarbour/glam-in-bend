@@ -200,3 +200,4 @@ cond-pattern.views.places samples/hello/hello_views_places.g
 cond-compare.lazy.form samples/hello/hello_lazy_nested_literal.g
 cond-compare.lazy.form samples/hello/hello_knot_nested_literal.g
 cond-pattern.paths.keywords samples/hello/hello_keyword_keys.g
+cells-objects.shadows samples/invalid/eval/object_shadowing.g
