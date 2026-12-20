@@ -144,6 +144,37 @@ def path_str.go(ps: List<&2, List<&2, U32>>) -> String:
     case Nil{}:
       ""
 
+# a name as a diagnostic shows it: a file's `let` binding's hidden name,
+# `$F<line>_<name>` (lets.hid), its own name
+def shown.d(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Con{c, rest}:
+      match c:
+        case 95:
+          rest
+        case _:
+          shown.d(rest)
+    case Nil{}:
+      Nil{}
+
+def shown.f(+f: Bool, rest: List<&2, U32>, +n: List<&2, U32>) -> List<&2, U32>:
+  match f:
+    case True{}:
+      shown.d(rest)
+    case False{}:
+      n
+
+def shown(+n: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case Con{+a, rest}:
+      match rest:
+        case Con{+b, more}:
+          shown.f(U32.is_eq(a, 36) && U32.is_eq(b, 70), more, n)
+        case Nil{}:
+          n
+    case Nil{}:
+      n
+
 def path_str(ps: List<&2, List<&2, U32>>) -> String:
   match ps:
     case Con{p, rest}:
@@ -389,6 +420,9 @@ type Dc is Data:
   DErr{d: Diag}
   DObj{o: Obj}
   DExt{o: Obj}
+  # a file's `let` declaration (docs/Syntax.md, File-Private Bindings): its
+  # line and its group's bindings
+  DLet{+line: U32, bs: List<&2, Bd>}
   # an import's definitions, one a member
   DMany{ds: List<&2, Def>}
 
@@ -4289,6 +4323,8 @@ def group_word(+kind: U32) -> String:
       "let"
     case 3:
       "with"
+    case 4:
+      "let"
     case _:
       "where"
 
@@ -4298,6 +4334,8 @@ def naked(+kind: U32, +line: U32) -> Pm:
       fail(line, "naked semicolon-separated `let` bindings: use `let { ... } in ...`")
     case 3:
       fail(line, "naked semicolon-separated `with` members: use `with { ... }`")
+    case 4:
+      fail(line, "naked semicolon-separated `let` bindings: use `let { ... }`")
     case _:
       fail(line, "naked semicolon-separated `where` bindings: use `where { ... }`")
 
@@ -6287,6 +6325,8 @@ def member.def(r: Dc) -> Mb:
       MbErr{Diag{0, "an extend inside an object is not supported yet"}}
     case DMany{ds}:
       MbErr{Diag{0, "an import inside an object is not supported yet"}}
+    case DLet{+l, bs}:
+      MbErr{Diag{l, "a `let` member is not supported yet"}}
 
 def member.alias(rest: List<&2, L.Tok>, +line: U32) -> Mb:
   match rest:
@@ -6866,12 +6906,61 @@ def imp.decl(rest: List<&2, L.Tok>, +line: U32) -> Dc:
     case Nil{}:
       DErr{Diag{line, "expected what to import after import"}}
 
+# A file's `let` declaration read as a binding group of kind 4 over the
+# tokens after `let`, laid out as a `let`'s: closed as a `where` group is,
+# its bindings handed back in the `let` expression it makes
+def let.binds(e: Expr) -> List<&2, Bd>:
+  match e:
+    case ELet{+l, g}:
+      let.binds(g)
+    case EBind{+l, n, v, rest}:
+      Con{Bd{l, n, v}, let.binds(rest)}
+    case _:
+      Nil{}
+
+def let.bs(+none: Bool, bs: List<&2, Bd>, +line: U32) -> Dc:
+  match none:
+    case True{}:
+      DErr{Diag{line, "a `let` declaration's bindings are missing: `let {}` binds none"}}
+    case False{}:
+      DLet{line, bs}
+
+# a laid-out group with no binding refused, `let {}` the empty one
+def let.x(x: Ex, +line: U32, +brace: Bool) -> Dc:
+  match x:
+    case XOk{e}:
+      +bs = let.binds(e)
+      let.bs(List.is_empty(&2, Bd, bs) && Bool.not(brace), bs, line)
+    case XErr{d}:
+      DErr{d}
+
+def let.brace(ts: List<&2, L.Tok>) -> Bool:
+  match ts:
+    case Con{t, rest}:
+      Y.is_brace(t)
+    case Nil{}:
+      False{}
+
+def let.toks(ys: List<&2, L.Tok>, +line: U32) -> Dc:
+  match ys:
+    case Con{kw, +rest}:
+      let.x(end(expr.go(rest, MGroup{[FGroup{4, line, 0, False{}, Nil{}, ENum{N.NSmall{0}}}]}), line), line, let.brace(rest))
+    case Nil{}:
+      DErr{Diag{line, "expected a binding group after `let`"}}
+
+def decl.l(+lt: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
+  match lt:
+    case True{}:
+      let.toks(Y.layout(Con{t, rest}), L.tok_line(t))
+    case False{}:
+      decl.k(is_word(t, [111, 98, 106, 101, 99, 116]), is_objexpr(rest), t, rest)
+
 def decl.i(+imp: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
   match imp:
     case True{}:
       imp.decl(rest, L.tok_line(t))
     case False{}:
-      decl.k(is_word(t, [111, 98, 106, 101, 99, 116]), is_objexpr(rest), t, rest)
+      decl.l(is_word(t, [108, 101, 116]), t, rest)
 
 def decl.m(+mark: Bool, +t: L.Tok, +rest: List<&2, L.Tok>) -> Dc:
   match mark:
@@ -6886,32 +6975,6 @@ def decl(g: List<&2, L.Tok>) -> Dc:
       DErr{Diag{0, "an empty declaration"}}
     case Con{+t, +rest}:
       decl.m(is_cont_mark(t), t, rest)
-
-# the definitions, the objects, the extends and the diagnostics so far,
-# each reversed
-type Da is Data:
-  Da{ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>, es: List<&2, Diag>}
-
-def decls.put(r: Dc, a: Da) -> Da:
-  match r a:
-    case DOk{d} Da{ds, os, xs, es}:
-      Da{Con{d, ds}, os, xs, es}
-    case DErr{e} Da{ds, os, xs, es}:
-      Da{ds, os, xs, Con{e, es}}
-    case DObj{o} Da{ds, os, xs, es}:
-      Da{ds, Con{o, os}, xs, es}
-    case DExt{o} Da{ds, os, xs, es}:
-      Da{ds, os, Con{o, xs}, es}
-    case DMany{ns} Da{ds, os, xs, es}:
-      Da{List.append(&2, Def, List.reverse(&2, Def, ns), ds), os, xs, es}
-
-# every declaration after the header read
-def decls(gs: List<&2, List<&2, L.Tok>>, a: Da) -> Da:
-  match gs:
-    case Nil{}:
-      a
-    case Con{g, rest}:
-      decls(rest, decls.put(decl(g), a))
 
 # a path's hash, so that paths are compared only where theirs agree
 def hash.b(bs: List<&2, U32>, +h: U32) -> U32:
@@ -7220,6 +7283,409 @@ def odups(os: List<&2, Obj>, +ds: List<&2, Def>) -> List<&2, Diag>:
     case Con{o, rest}:
       odups.t(Con{o, rest}, ds)
 
+# A file's `let` declarations (docs/Syntax.md, File-Private Bindings; the
+# Cells plan's cells-modules.lets): each binding a hidden module definition,
+# `$F<line>_<name>`, where its group stands, so that `_x` in it reads the
+# prior there and a bare name the final module, the declarations after
+# it sharing its value; `module.name` never reaches it. The declarations
+# after the group, and the group's own bindings, read its names as the
+# hidden ones: a tree by the names' hashes (Lt), each name its group's
+# line, looked up only where a file holds a `let`. A local named as one
+# of them, or a definition, is refused: a name has one meaning in a file.
+def lets.hid(+line: U32, +n: List<&2, U32>) -> List<&2, U32>:
+  Con{36, Con{70, List.append(&2, U32, digits.go(12n, line, True{}, Nil{}), Con{95, n})}}
+
+def lets.nm.h(+zero: Bool, +line: U32, +x: List<&2, U32>, rest: List<&2, List<&2, U32>>, +l: U32) -> Expr:
+  match zero:
+    case True{}:
+      EName{l, Con{x, rest}}
+    case False{}:
+      EName{l, Con{lets.hid(line, x), rest}}
+
+def lets.nm(path: List<&2, List<&2, U32>>, +f: Nat, +t: Lt, +l: U32) -> Expr:
+  match path:
+    case Con{+x, rest}:
+      +ln = lt.get(f, True{}, lt.hash(x), x, t)
+      lets.nm.h(U32.is_eq(ln, 0), ln, x, rest, l)
+    case Nil{}:
+      EName{l, Nil{}}
+
+def lets.nm.a(+all: Bool, path: List<&2, List<&2, U32>>, +f: Nat, +t: Lt, +l: U32) -> Expr:
+  match all:
+    case True{}:
+      lets.nm(path, f, t, l)
+    case False{}:
+      EName{l, path}
+
+# a body's names read: all of them, or under an object's default alias,
+# whose bare names are its members, those in its escapes alone (`^name`)
+def lets.rn(e: Expr, +f: Nat, +t: Lt, +all: Bool) -> Expr:
+  match e:
+    case EName{+l, path}:
+      lets.nm.a(all, path, f, t, l)
+    case EOp2{+l, op, a, b}:
+      EOp2{l, op, lets.rn(a, f, t, all), lets.rn(b, f, t, all)}
+    case ELet{+l, g}:
+      ELet{l, lets.rn(g, f, t, all)}
+    case EBind{+l, n, v, rest}:
+      EBind{l, n, lets.rn(v, f, t, all), lets.rn(rest, f, t, all)}
+    case EIn{b}:
+      EIn{lets.rn(b, f, t, all)}
+    case ELam{+l, n, body}:
+      ELam{l, n, lets.rn(body, f, t, all)}
+    case EApp{+l, g, x}:
+      EApp{l, lets.rn(g, f, t, all), lets.rn(x, f, t, all)}
+    case EDict{+l, ms}:
+      EDict{l, lets.rn(ms, f, t, all)}
+    case EMem{m, rest}:
+      EMem{lets.rn(m, f, t, all), lets.rn(rest, f, t, all)}
+    case ETag{+l, k, v}:
+      ETag{l, lets.rn(k, f, t, all), lets.rn(v, f, t, all)}
+    case ESection{+l, k}:
+      ESection{l, lets.rn(k, f, t, all)}
+    case EIndex{+l, x, k}:
+      EIndex{l, lets.rn(x, f, t, all), lets.rn(k, f, t, all)}
+    case EOver{x}:
+      EOver{lets.rn(x, f, t, all)}
+    case EEsc{x}:
+      EEsc{lets.rn(x, f, t, True{})}
+    case _:
+      e
+
+def lets.or(a: Maybe<&2, Diag>, b: Unit -> Maybe<&2, Diag>) -> Maybe<&2, Diag>:
+  match a:
+    case Some{d}:
+      Some{d}
+    case None{}:
+      b(Unit{})
+
+def lets.bind(+hit: Bool, +l: U32, +n: List<&2, U32>, more: Unit -> Maybe<&2, Diag>) -> Maybe<&2, Diag>:
+  match hit:
+    case True{}:
+      Some{Diag{l, "local `" ++ str(n) ++ "` shadows the file's `let` `" ++ str(n) ++ "`"}}
+    case False{}:
+      more(Unit{})
+
+# the first local a body binds that is named as a `let`
+def lets.sh(e: Expr, +f: Nat, +t: Lt) -> Maybe<&2, Diag>:
+  match e:
+    case ELam{+l, +n, body}:
+      lets.bind(Bool.not(U32.is_eq(lt.get(f, True{}, lt.hash(n), n, t), 0)), l, n, u => lets.sh(body, f, t))
+    case EBind{+l, +n, v, rest}:
+      lets.bind(Bool.not(U32.is_eq(lt.get(f, True{}, lt.hash(n), n, t), 0)), l, n, u => lets.or(lets.sh(v, f, t), w => lets.sh(rest, f, t)))
+    case EOp2{+l, op, a, b}:
+      lets.or(lets.sh(a, f, t), u => lets.sh(b, f, t))
+    case ELet{+l, g}:
+      lets.sh(g, f, t)
+    case EIn{b}:
+      lets.sh(b, f, t)
+    case EApp{+l, g, x}:
+      lets.or(lets.sh(g, f, t), u => lets.sh(x, f, t))
+    case EDict{+l, ms}:
+      lets.sh(ms, f, t)
+    case EMem{m, rest}:
+      lets.or(lets.sh(m, f, t), u => lets.sh(rest, f, t))
+    case ETag{+l, k, v}:
+      lets.or(lets.sh(k, f, t), u => lets.sh(v, f, t))
+    case ESection{+l, k}:
+      lets.sh(k, f, t)
+    case EIndex{+l, x, k}:
+      lets.or(lets.sh(x, f, t), u => lets.sh(k, f, t))
+    case EOver{x}:
+      lets.sh(x, f, t)
+    case EEsc{x}:
+      lets.sh(x, f, t)
+    case _:
+      None{}
+
+def lets.none(t: Lt) -> Bool:
+  match t:
+    case LtLeaf{}:
+      True{}
+    case _:
+      False{}
+
+def lets.es(m: Maybe<&2, Diag>, es: List<&2, Diag>) -> List<&2, Diag>:
+  match m:
+    case Some{d}:
+      Con{d, es}
+    case None{}:
+      es
+
+# a definition's body read through the `let`s before it, and its trouble
+type Lr is Data:
+  Lr{d: Def, es: List<&2, Diag>}
+
+def lets.def.k(+none: Bool, d: Def, +f: Nat, +t: Lt, +all: Bool, es: List<&2, Diag>) -> Lr:
+  match none:
+    case True{}:
+      Lr{d, es}
+    case False{}:
+      match d:
+        case Def{+l, p, b}:
+          Lr{Def{l, p, lets.rn(b, f, t, all)}, es}
+
+def lets.def(d: Def, +f: Nat, +t: Lt, +all: Bool, es: List<&2, Diag>) -> Lr:
+  lets.def.k(lets.none(t), d, f, t, all, es)
+
+# definitions read through the `let`s, reversed, and the trouble
+type Ld is Data:
+  Ld{ds: List<&2, Def>, es: List<&2, Diag>}
+
+def lets.step.k(r: Lr, acc: List<&2, Def>) -> Ld:
+  match r:
+    case Lr{d, es}:
+      Ld{Con{d, acc}, es}
+
+def lets.step(d: Def, +f: Nat, +t: Lt, +all: Bool, a: Ld) -> Ld:
+  match a:
+    case Ld{acc, es}:
+      lets.step.k(lets.def(d, f, t, all, es), acc)
+
+def lets.defs.go(ds: List<&2, Def>, +f: Nat, +t: Lt, +all: Bool, a: Ld) -> Ld:
+  match ds:
+    case Nil{}:
+      a
+    case Con{d, rest}:
+      lets.defs.go(rest, f, t, all, lets.step(d, f, t, all, a))
+
+def lets.defs(ds: List<&2, Def>, +f: Nat, +t: Lt, +all: Bool, acc: List<&2, Def>, es: List<&2, Diag>) -> Ld:
+  lets.defs.go(ds, f, t, all, Ld{acc, es})
+
+# the definitions, the objects, the extends and the diagnostics so far,
+# each reversed; the `let` names so far, a tree and a list, and the
+# tree's fuel, one past its names' count, past any depth it reaches
+type Da is Data:
+  Da{ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>, es: List<&2, Diag>, lt: Lt, +f: Nat, ls: List<&2, Le>}
+
+type Lo is Data:
+  Lo{o: Obj, es: List<&2, Diag>}
+
+def lets.obj.k(r: Ld, o: Obj) -> Lo:
+  match r o:
+    case Ld{ms, es} Obj{+l, n, ps, al, xs}:
+      Lo{Obj{l, n, ps, al, List.reverse(&2, Def, ms)}, es}
+
+# an object's members read through the `let`s: under its default alias
+# their escapes alone, under a named one every name (Object Namespaces)
+def lets.obj(o: Obj, +f: Nat, +t: Lt, es: List<&2, Diag>) -> Lo:
+  match o:
+    case Obj{+l, +n, +ps, +al, ms}:
+      lets.obj.k(lets.defs(ms, f, t, Bool.not(List.is_empty(&2, U32, al)), Nil{}, es), Obj{l, n, ps, al, Nil{}})
+
+def da.obj(r: Lo, ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>, +ext: Bool, lt: Lt, +f: Nat, ls: List<&2, Le>) -> Da:
+  match r ext:
+    case Lo{o, es} True{}:
+      Da{ds, os, Con{o, xs}, es, lt, f, ls}
+    case Lo{o, es} False{}:
+      Da{ds, Con{o, os}, xs, es, lt, f, ls}
+
+def da.defs(r: Ld, ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>, lt: Lt, +f: Nat, ls: List<&2, Le>) -> Da:
+  match r:
+    case Ld{ns, es}:
+      Da{List.append(&2, Def, ns, ds), os, xs, es, lt, f, ls}
+
+def lets.twice(+fresh: Bool, +n: List<&2, U32>, +l: U32, es: List<&2, Diag>) -> List<&2, Diag>:
+  match fresh:
+    case True{}:
+      es
+    case False{}:
+      Con{Diag{l, "the file's `let` `" ++ str(n) ++ "` is bound twice"}, es}
+
+type Ln is Data:
+  Ln{t: Lt, +f: Nat, ls: List<&2, Le>, es: List<&2, Diag>}
+
+# a group's names put on the tree, each its group's line: one there
+# already, from an earlier group or this one, refused
+def lets.names(bs: List<&2, Bd>, +line: U32, +f: Nat, +t: Lt, ls: List<&2, Le>, es: List<&2, Diag>) -> Ln:
+  match bs:
+    case Nil{}:
+      Ln{t, f, ls, es}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +n, v}:
+          +at = lt.get(f, True{}, lt.hash(n), n, t)
+          lets.names(rest, line, 1n+f, lt.put(1n+f, True{}, lt.hash(n), n, line, t), Con{Le{n, line}, ls}, lets.twice(U32.is_eq(at, 0), n, l, es))
+
+# a group's bindings as hidden definitions, read through the tree with
+# the group's own names on it
+def lets.hdefs(bs: List<&2, Bd>, +line: U32) -> List<&2, Def>:
+  match bs:
+    case Nil{}:
+      Nil{}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +n, v}:
+          Con{Def{l, [lets.hid(line, n)], v}, lets.hdefs(rest, line)}
+
+def lets.put.k(r: Ln, bs: List<&2, Bd>, +line: U32, ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>) -> Da:
+  match r:
+    case Ln{+t, +f, ls, es}:
+      da.defs(lets.defs(lets.hdefs(bs, line), f, t, True{}, Nil{}, es), ds, os, xs, t, f, ls)
+
+def lets.put(+line: U32, +bs: List<&2, Bd>, a: Da) -> Da:
+  match a:
+    case Da{ds, os, xs, es, +lt, +f, ls}:
+      lets.put.k(lets.names(bs, line, f, lt, ls, es), bs, line, ds, os, xs)
+
+# no `let` yet: each declaration put as it is
+def decls.put.n(r: Dc, a: Da) -> Da:
+  match r a:
+    case DOk{d} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{Con{d, ds}, os, xs, es, lt, f, ls}
+    case DErr{e} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{ds, os, xs, Con{e, es}, lt, f, ls}
+    case DObj{o} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{ds, Con{o, os}, xs, es, lt, f, ls}
+    case DExt{o} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{ds, os, Con{o, xs}, es, lt, f, ls}
+    case DMany{ns} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{List.append(&2, Def, List.reverse(&2, Def, ns), ds), os, xs, es, lt, f, ls}
+    case DLet{+l, bs} a:
+      lets.put(l, bs, a)
+
+def decls.put.l(r: Dc, a: Da) -> Da:
+  match r a:
+    case DOk{d} Da{ds, os, xs, es, +lt, +f, ls}:
+      da.defs(lets.defs([d], f, lt, True{}, Nil{}, es), ds, os, xs, lt, f, ls)
+    case DErr{e} Da{ds, os, xs, es, lt, +f, ls}:
+      Da{ds, os, xs, Con{e, es}, lt, f, ls}
+    case DObj{o} Da{ds, os, xs, es, +lt, +f, ls}:
+      da.obj(lets.obj(o, f, lt, es), ds, os, xs, False{}, lt, f, ls)
+    case DExt{o} Da{ds, os, xs, es, +lt, +f, ls}:
+      da.obj(lets.obj(o, f, lt, es), ds, os, xs, True{}, lt, f, ls)
+    case DMany{ns} Da{ds, os, xs, es, +lt, +f, ls}:
+      da.defs(lets.defs(ns, f, lt, True{}, Nil{}, es), ds, os, xs, lt, f, ls)
+    case DLet{+l, bs} a:
+      lets.put(l, bs, a)
+
+def da.none(a: Da) -> Bool:
+  match a:
+    case Da{ds, os, xs, es, lt, +f, ls}:
+      lets.none(lt)
+
+def decls.put.k(+none: Bool, r: Dc, a: Da) -> Da:
+  match none:
+    case True{}:
+      decls.put.n(r, a)
+    case False{}:
+      decls.put.l(r, a)
+
+def decls.put(r: Dc, +a: Da) -> Da:
+  decls.put.k(da.none(a), r, a)
+
+# every declaration after the header read
+def decls(gs: List<&2, List<&2, L.Tok>>, a: Da) -> Da:
+  match gs:
+    case Nil{}:
+      a
+    case Con{g, rest}:
+      decls(rest, decls.put(decl(g), a))
+
+def lets.clash.k(+at: U32, +n: List<&2, U32>, +l: U32, es: List<&2, Diag>) -> List<&2, Diag>:
+  match at:
+    case 0:
+      es
+    case _:
+      Con{Diag{l, "`" ++ str(n) ++ "` is the file's `let` (line " ++ U32.show(at) ++ ") and a definition"}, es}
+
+def lets.clash.p(p: List<&2, List<&2, U32>>, +l: U32, +f: Nat, +t: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
+  match p:
+    case Con{+n, rest}:
+      lets.clash.k(lt.get(f, True{}, lt.hash(n), n, t), n, l, es)
+    case Nil{}:
+      es
+
+# a definition named as a `let`: refused, a name having one meaning in a
+# file (File-Private Bindings); its path's first name, its line
+def lets.clash(ds: List<&2, Def>, +f: Nat, +t: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
+  match ds:
+    case Nil{}:
+      es
+    case Con{d, rest}:
+      match d:
+        case Def{+l, p, b}:
+          lets.clash(rest, f, t, lets.clash.p(p, l, f, t, es))
+
+# a `let` name a body still reads once the declarations after the `let`
+# read its hidden one: read before its `let`, or bare in an object's body
+# under its default alias, where a bare name is a member
+def lets.use.k(+at: U32, +l: U32, +n: List<&2, U32>) -> Maybe<&2, Diag>:
+  match at:
+    case 0:
+      None{}
+    case _:
+      Some{Diag{l, "`" ++ str(n) ++ "` is the file's `let` (line " ++ U32.show(at) ++ "): read only after it, as `^" ++ str(n) ++ "` in an object's body"}}
+
+def lets.use.p(path: List<&2, List<&2, U32>>, +l: U32, +f: Nat, +t: Lt) -> Maybe<&2, Diag>:
+  match path:
+    case Con{+n, rest}:
+      lets.use.k(lt.get(f, True{}, lt.hash(n), n, t), l, n)
+    case Nil{}:
+      None{}
+
+def lets.use(e: Expr, +f: Nat, +t: Lt) -> Maybe<&2, Diag>:
+  match e:
+    case EName{+l, path}:
+      lets.use.p(path, l, f, t)
+    case ELam{+l, n, body}:
+      lets.use(body, f, t)
+    case EBind{+l, n, v, rest}:
+      lets.or(lets.use(v, f, t), w => lets.use(rest, f, t))
+    case EOp2{+l, op, a, b}:
+      lets.or(lets.use(a, f, t), u => lets.use(b, f, t))
+    case ELet{+l, g}:
+      lets.use(g, f, t)
+    case EIn{b}:
+      lets.use(b, f, t)
+    case EApp{+l, g, x}:
+      lets.or(lets.use(g, f, t), u => lets.use(x, f, t))
+    case EDict{+l, ms}:
+      lets.use(ms, f, t)
+    case EMem{m, rest}:
+      lets.or(lets.use(m, f, t), u => lets.use(rest, f, t))
+    case ETag{+l, k, v}:
+      lets.or(lets.use(k, f, t), u => lets.use(v, f, t))
+    case ESection{+l, k}:
+      lets.use(k, f, t)
+    case EIndex{+l, x, k}:
+      lets.or(lets.use(x, f, t), u => lets.use(k, f, t))
+    case EOver{x}:
+      lets.use(x, f, t)
+    case EEsc{x}:
+      lets.use(x, f, t)
+    case _:
+      None{}
+
+# each body: a `let` name it still reads, and a local it binds named as
+# a `let` before or after it (a name has one meaning in a file)
+def lets.uses(ds: List<&2, Def>, +f: Nat, +t: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
+  match ds:
+    case Nil{}:
+      es
+    case Con{d, rest}:
+      match d:
+        case Def{+l, p, +b}:
+          lets.uses(rest, f, t, lets.es(lets.sh(b, f, t), lets.es(lets.use(b, f, t), es)))
+
+# an object named as a `let`, or a member of it, refused as a definition
+# is; its members' bodies read no `let` name left
+def lets.clash.o(os: List<&2, Obj>, +f: Nat, +t: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
+  match os:
+    case Nil{}:
+      es
+    case Con{o, rest}:
+      match o:
+        case Obj{+l, +n, ps, al, +ms}:
+          lets.clash.o(rest, f, t, lets.uses(ms, f, t, lets.clash(ms, f, t, lets.clash.k(lt.get(f, True{}, lt.hash(n), n, t), n, l, es))))
+
+def lets.clashes.k(+none: Bool, +ds: List<&2, Def>, os: List<&2, Obj>, xs: List<&2, Obj>, +f: Nat, +t: Lt) -> List<&2, Diag>:
+  match none:
+    case True{}:
+      Nil{}
+    case False{}:
+      List.reverse(&2, Diag, lets.clash.o(xs, f, t, lets.clash.o(os, f, t, lets.uses(ds, f, t, lets.clash(ds, f, t, Nil{})))))
+
 # The module
 # ==========
 
@@ -7242,15 +7708,15 @@ def finish.k(es: List<&2, Diag>, +utf8: Bool, ds: List<&2, Def>, os: List<&2, Ob
 
 def finish(+utf8: Bool, a: Da, na: List<&2, Diag>) -> Parsed:
   match a:
-    case Da{+ds, +os, xs, es}:
-      finish.k(List.append(&2, Diag, na, List.append(&2, Diag, List.reverse(&2, Diag, es), List.append(&2, Diag, dups(List.reverse(&2, Def, ds)), odups(List.reverse(&2, Obj, os), List.reverse(&2, Def, ds))))), utf8, List.reverse(&2, Def, ds), List.reverse(&2, Obj, os), List.reverse(&2, Obj, xs))
+    case Da{+ds, +os, +xs, es, +lt, +f, ls}:
+      finish.k(List.append(&2, Diag, na, List.append(&2, Diag, List.reverse(&2, Diag, es), List.append(&2, Diag, lets.clashes.k(lets.none(lt), List.reverse(&2, Def, ds), List.reverse(&2, Obj, os), List.reverse(&2, Obj, xs), f, lt), List.append(&2, Diag, dups(List.reverse(&2, Def, ds)), odups(List.reverse(&2, Obj, os), List.reverse(&2, Def, ds)))))), utf8, List.reverse(&2, Def, ds), List.reverse(&2, Obj, os), List.reverse(&2, Obj, xs))
 
 def parse.hd(h: Hd, rest: List<&2, List<&2, L.Tok>>, +na: U32) -> Parsed:
   match h:
     case HErr{d}:
       PErr{[d]}
     case HOk{+utf8}:
-      finish(utf8, decls(rest, Da{Nil{}, Nil{}, Nil{}, Nil{}}), na_diag(na, utf8))
+      finish(utf8, decls(rest, Da{Nil{}, Nil{}, Nil{}, Nil{}, LtLeaf{}, 1n, Nil{}}), na_diag(na, utf8))
 
 def parse.gs(gs: List<&2, List<&2, L.Tok>>, +na: U32) -> Parsed:
   match gs:

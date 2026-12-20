@@ -508,8 +508,8 @@ one before it failed.
     `x`, which read the parent's past the parameter, is a forbidden
     shadow, refused since (the Cells plan's `cells-objects.shadows`).
     Not built: the forms Syntax.md gives a prior or a binder that do
-    not parse yet, a file's `let` declarations (no step owns them;
-    `inline-let` waits on them) and `let` members, `with` updates of
+    not parse yet, a file's `let` declarations (built since, the Cells
+    plan's `cells-modules.lets`) and `let` members, `with` updates of
     a dict, which no expression parses yet (`base with` reads `with` as
     a name; hello_dict_as_with.g fails), and `using` scopes
     (`cells-objects.syntax`); `_x` where only

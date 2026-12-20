@@ -1,0 +1,7 @@
+error|3|`g` is the file's `let` (line 5): read only after it
+error|4|local `g` shadows the file's `let` `g`
+error|6|`g` is the file's `let` (line 5) and a definition
+error|7|local `g` shadows the file's `let` `g`
+error|9|the file's `let` `h` is bound twice
+error|11|`g` is the file's `let` (line 5): read only after it, as `^g` in an object's body
+error|12|a `let` declaration's bindings are missing
