@@ -3713,6 +3713,19 @@ def ns.sets(os: List<&2, G.Obj>, +gs: D.Sc, +nm: HM.HMap<List<&2, U32>, Onm>, +f
         case G.Obj{+line, +name, ps, al, members}:
           ns.sets(rest, gs, nm, fuel, ns.sets.k(ns.has(NT.nt.get(D.Sc, sets, name)), name, gs, nm, fuel, sets))
 
+# the names in scope in a body, as glam/objects.bend's rewrite reads its
+# bare names: under the default alias the namespace's members (the
+# object's set); under `alias f` the host's, the members only `f.x`, so
+# the module's names and the alias's own, plain spelt (the maintainer,
+# 2026-12-20: a local `x` there "is just not shadowing a name that isn't
+# defined"; one use of `alias f` is to manage shadowing)
+def ns.body(+al: List<&2, U32>, r: Maybe<&2, D.Sc>, +gs: D.Sc) -> D.Sc:
+  match al:
+    case Nil{}:
+      ns.of(r, gs)
+    case Con{a, rest}:
+      D.sc.add(O.plain(Con{a, rest}), gs)
+
 # gs the module's names as one set, each body's namespace put on it
 def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, z: Oz) -> Oz:
   match os:
@@ -3720,8 +3733,8 @@ def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, 
       z
     case Con{o, rest}:
       match o:
-        case G.Obj{+line, +name, ps, al, +members}:
-          ob.all(rest, gs, sets, ob.put(om.all.s(members, ns.of(NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, ps, z))
+        case G.Obj{+line, +name, ps, +al, +members}:
+          ob.all(rest, gs, sets, ob.put(om.all.s(members, ns.body(al, NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, ps, z))
 
 # Extends: each `extend Name with body` appended to Name's bodies
 
@@ -3770,8 +3783,8 @@ def ext.go(xs: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, 
       a
     case Con{x, rest}:
       match x:
-        case G.Obj{+line, +name, ps, al, +members}:
-          ext.go(rest, gs, sets, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, ns.of(NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
+        case G.Obj{+line, +name, ps, +al, +members}:
+          ext.go(rest, gs, sets, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, ns.body(al, NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
 
 # each object with its extends' bodies after its own, in order
 def ext.attach(obs: List<&2, Ob>, +m: HM.HMap<List<&2, U32>, List<&2, Bo>>) -> List<&2, Ob>:

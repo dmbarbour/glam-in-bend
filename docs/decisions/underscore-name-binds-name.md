@@ -26,9 +26,9 @@ overrides, `_name` doesn't bind nothing." Two senses, by position
   override's (the maintainer, 2026-12-20: "The use of `_name` isn't
   limited to overrides"). Locals are no namespace's members and have no
   prior: `_name` where a local `name` is in scope is an error, as it is
-  in a `using` scope, whose prior is `{}`. A local sharing a member's
-  name is refused before that, a forbidden shadow (Syntax.md, Forbidden
-  Shadows).
+  in a `using` scope, whose prior is `{}`. A local sharing a name in
+  scope is refused before that, a forbidden shadow (Syntax.md,
+  Forbidden Shadows).
 - **No definition is named `_name`.** Asked what a definition named
   `_name` defines in an object or a module override, the maintainer
   (2026-12-19): "Objects don't define `_name`, but `_name` binds the
