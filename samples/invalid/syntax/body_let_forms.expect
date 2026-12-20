@@ -1,0 +1,4 @@
+error|4|`t` is a `let` of this body: read only after it
+error|8|`s` is a `let` of this body and a member
+error|11|`_r` names no prior: `r` is a `let` of this body
+error|12|`w` is a `let` of this body: read only after it
