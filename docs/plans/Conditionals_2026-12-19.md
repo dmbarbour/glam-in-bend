@@ -459,6 +459,10 @@ one before it failed.
     match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
     Not yet: views in a `do`
     statement's or a guard's pattern (refused), `(p as Nat n)`.
+    - `cond-pattern.views.places` — planned — views, predicates and
+      local guards in a `do` statement's pattern and a guard's (refused
+      today), and after `as` or a view's arrow, before `when`:
+      `(p as Nat n)`, `(f -> Nat n)` (docs/Syntax.md, Pattern Matching).
   - `cond-pattern.paths` — active — a key's path, `{foo.bar: p, _}`,
     `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
     dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
@@ -503,6 +507,46 @@ one before it failed.
       samples 0.5%, the rest alike. The kernel's workloads alike in the
       four builds for ops 26, 27, op 25's mode 10 and the introduction's
       entry field (store run 477, against 476).
+    - `cond-pattern.paths.computed` — built 2026-12-20 — `(PathExpr): p`
+      and `{(PathExpr): p, _}`, and the literal's `(PathExpr): v`: a
+      parenthesized operand before a joint `:` read as a computed path.
+      Found 2026-12-20: the parser kept no trace of the parentheses, so
+      `(p): v` was read as `p: v`, the atom `'p` its key, a pattern
+      silently failing to match and a literal keying `'p`; only an
+      operator's expression, `(['a] ++ ['b]):`, was computed. A state
+      after a closing parenthesis (glam/parse.bend's MClosed, closed)
+      makes a joint `:` there a path of the operand's value, any other
+      token going on as after an operand. A pattern's computed path
+      (PDPathC) is tested present by the pattern test's mode 11
+      (spike/val.bend's tst.path, has.path: each key present in the
+      dicts on the way, its last member unread, a path through what is
+      no dict absent, an error on the way the answer; walked by
+      dpath.need as mode 10 is), read by the path's read (op 22) and
+      taken from its rest by mode 10, as a written path is; it may read
+      a capture made before it. A section of a path, `(a.b:)` or
+      `((PathExpr):)`, was taken for a tag's section whose key is a
+      section, a function, failing with "a key must be comparable" even
+      for a path written out, on main too: now the lambda `\v ->
+      path:v` (glam/parse.bend's sec.of). Samples
+      hello_paths_computed.g, invalid/eval/path_pattern_not_list.g.
+      Cost (results/patterns/cmp1.txt, against main's 485ea26): of 128
+      files 127 alike, the new sample failing on main.
+    - `cond-pattern.paths.order` — planned — a pattern's entries taken
+      in written order, deeper paths before shallower ones under them:
+      `{a.b: y, a: x}` binds x to what remains of `a`, today read whole
+      beside `a.b`; a shallower path written before a deeper one under
+      it, `{a: x, a.b: y}`, reported with the order suggested, as a
+      literal's conflicts the compiler can see are (`{foo: 1, foo: 1}`,
+      `{a.b: 1, a: x}`; docs/Syntax.md, Dicts), today found as the
+      literal is made.
+    - `cond-pattern.paths.quoted` — planned — quoted paths, `'.a.b` and
+      `'.foo.[Expr].(PathExpr)`, a constant list of keys as an
+      expression and, as a pattern, matching an equal list; refused
+      today ("a quoted path is not supported yet").
+    - `cond-pattern.paths.union` — planned — a parenthesized member of a
+      literal, `{(a.b: 1)}`, a dict joined by shallow union, where it is
+      introduced today: they differ where another member introduces
+      under `a` first.
   - `cond-pattern.captures` — built 2026-12-19 — a computed key or path
     reading a capture made before it, `{selector: key, root.[key]: p}`:
     a pattern's bindings are applications in member order, a later one's

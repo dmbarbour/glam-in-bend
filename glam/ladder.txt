@@ -188,3 +188,5 @@ cond-compare.lazy.core samples/invalid/eval/compare_member_fails.g
 cond-compare.lazy.core samples/hello/hello_compare_lazy_calls.g
 cond-compare.lazy.dicts samples/hello/hello_lazy_path.g
 cond-compare.lazy.dicts samples/hello/hello_dict_paths_lazy.g
+cond-pattern.paths.computed samples/hello/hello_paths_computed.g
+cond-pattern.paths.computed samples/invalid/eval/path_pattern_not_list.g

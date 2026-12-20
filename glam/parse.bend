@@ -572,6 +572,9 @@ type Dp is Data:
 type Pm is Data:
   MWant{st: List<&2, Fr>}
   MHave{st: List<&2, Fr>, e: Expr}
+  # an operand a closing parenthesis ended: a joint `:` makes it a
+  # computed path, `(PathExpr):`, else as MHave
+  MClosed{st: List<&2, Fr>, +line: U32, e: Expr}
   # after an operand and `.`: a field's name or an index wanted
   MDot{st: List<&2, Fr>, +line: U32, +col: U32, e: Expr}
   # after `.` where an operand is wanted: an effect path's first name
@@ -1397,6 +1400,9 @@ type Pt is Data:
   # rest of it nested open dict patterns over p, and the path's list,
   # which the pattern's take drops
   PDPath{k: Expr, sub: Pt, path: Expr, rest: Pt}
+  # a computed path, `(PathExpr): p` (cond-pattern.paths.computed): the
+  # path's list, its presence tested and its value read whole
+  PDPathC{px: Expr, sub: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
   # a dict pattern's rest named, `{k: p, rest}`: the dict without the
@@ -1632,7 +1638,7 @@ def path.pat(m: Maybe<&2, List<&2, Expr>>, p: Expr, v: Pt, rest: Pt) -> Pt:
         case Nil{}:
           PBad{}
     case None{}:
-      PBad{}
+      PDPathC{p, v, rest}
 
 # a member's key: a name's atom, computed, `[k]:`, or a path
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
@@ -1718,6 +1724,8 @@ def pd.keys(p: Pt) -> List<&2, Expr>:
       Con{EList{[EAtom{k}]}, pd.keys(rest)}
     case PDPath{k, x, pa, rest}:
       Con{pa, pd.keys(rest)}
+    case PDPathC{px, x, rest}:
+      Con{px, pd.keys(rest)}
     case PDRest{rest}:
       pd.keys(rest)
     case PDRestN{n, ks, rest}:
@@ -1747,6 +1755,8 @@ def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
       PDOpt{k, x, pd.fill(rest, ks)}
     case PDPath{k, x, pa, rest}:
       PDPath{k, x, pa, pd.fill(rest, ks)}
+    case PDPathC{px, x, rest}:
+      PDPathC{px, x, pd.fill(rest, ks)}
     case PDRest{rest}:
       PDRest{pd.fill(rest, ks)}
     case PDRestN{n, k0, rest}:
@@ -1828,6 +1838,8 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x) && pt.ok(rest)
     case PDPath{k, x, pa, rest}:
       pt.ok(x) && pt.ok(rest)
+    case PDPathC{px, x, rest}:
+      pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
       pt.ok(rest)
     case PDRestN{n, ks, rest}:
@@ -1869,6 +1881,8 @@ def pt.view(p: Pt) -> Bool:
       pt.view(x) || pt.view(rest)
     case PDPath{k, x, pa, rest}:
       pt.view(x) || pt.view(rest)
+    case PDPathC{px, x, rest}:
+      pt.view(x) || pt.view(rest)
     case PDRest{rest}:
       pt.view(rest)
     case PDRestN{n, ks, rest}:
@@ -1892,6 +1906,8 @@ def pd.count(p: Pt) -> Maybe<&2, U32>:
       pd.count(rest)
     case PDPath{k, x, pa, rest}:
       pd.count(rest)
+    case PDPathC{px, x, rest}:
+      pd.count(rest)
     case PDEnd{}:
       Some{0}
     case _:
@@ -1904,6 +1920,8 @@ def pd.opt(p: Pt) -> Bool:
     case PDOpt{k, x, rest}:
       True{}
     case PDPath{k, x, pa, rest}:
+      True{}
+    case PDPathC{px, x, rest}:
       True{}
     case PDMem{k, x, rest}:
       pd.opt(rest)
@@ -1998,6 +2016,8 @@ def pd.comp(p: Pt) -> Bool:
       True{}
     case PDPath{k, x, pa, rest}:
       pd.comp.p(pa) || pd.comp(rest)
+    case PDPathC{px, x, rest}:
+      True{}
     case PDMem{k, x, rest}:
       pd.comp(rest)
     case PDOpt{k, x, rest}:
@@ -2062,6 +2082,8 @@ def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
       gen(rest, e, l, gen(x, shape(l, 6, EAtom{k}, e), l, a, w), w)
     case PDPath{+k, x, +pa, rest}:
       gen(rest, e, l, gen(x, pd.proj(l, k, e), l, gn.tw(w || gn.cap(a, k), a, shape(l, 1, k, e)), w || gn.cap(a, k) || pd.comp.p(pa)), w)
+    case PDPathC{+px, x, rest}:
+      gen(rest, e, l, gen(x, EApp{l, EApp{l, EBuiltin{22, 2}, px}, e}, l, gn.tw(w || gn.cap(a, px), a, shape(l, 11, px, e)), True{}), w)
     case PDRest{rest}:
       gen(rest, e, l, a, w)
     case PDRestN{n, ks, rest}:
@@ -2366,6 +2388,8 @@ def px.count(p: Pt) -> U32:
       (px.count(x) + px.count(rest) : U32)
     case PDPath{k, x, pa, rest}:
       (px.count(x) + px.count(rest) : U32)
+    case PDPathC{px, x, rest}:
+      (px.count(x) + px.count(rest) : U32)
     case PDRest{rest}:
       px.count(rest)
     case PDRestN{n, ks, rest}:
@@ -2400,6 +2424,8 @@ def px.p(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> Pt:
       PDOpt{k, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDPath{k, +x, pa, rest}:
       PDPath{k, px.p(x, l, d, a, j), pa, px.p(rest, l, d, a, (j + px.count(x) : U32))}
+    case PDPathC{px, +x, rest}:
+      PDPathC{px, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDRest{rest}:
       PDRest{px.p(rest, l, d, a, j)}
     case PDRestN{n, ks, rest}:
@@ -2433,6 +2459,8 @@ def px.v(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, Gi>:
     case PDOpt{k, +x, rest}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDPath{k, +x, pa, rest}:
+      List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
+    case PDPathC{px, +x, rest}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDRest{rest}:
       px.v(rest, l, d, a, j)
@@ -3714,7 +3742,7 @@ def have.close.list(+sq: Bool, xs: List<&2, Expr>, e: Expr, rest: List<&2, Fr>, 
 def have.close.paren(+round: Bool, e: Expr, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match round:
     case True{}:
-      MHave{rest, e}
+      MClosed{rest, line, e}
     case False{}:
       mismatch(line, ")", b)
 
@@ -4375,6 +4403,32 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.t(Con{f, rest}, e, t)
 
 # a field of e: a name's path goes on, any other operand reads the field
+
+# after an operand a closing parenthesis ended: a joint `:` makes it a
+# computed path, `(PathExpr):` (docs/Syntax.md, Dicts; the Conditionals
+# plan's cond-pattern.paths.computed), its value the path's list, where
+# the same operand bare, a name or a path read, would name its keys
+# (key_of); any other token goes on as after an operand
+def closed.tag(+jl: Bool, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32) -> Pm:
+  match jl:
+    case True{}:
+      tag_key(st, Some{path.mark(line, e)}, line, col)
+    case False{}:
+      tag_start(False{}, st, e, line, col)
+
+def closed.top(+colon: Bool, +jl: Bool, st: List<&2, Fr>, +e: Expr, +line: U32, +col: U32, +t: L.Tok) -> Pm:
+  match colon:
+    case True{}:
+      closed.tag(jl, st, e, line, col)
+    case False{}:
+      have(st, e, t)
+
+def closed(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
+  match t:
+    case L.TOp{+l, +c, +s, +jl}:
+      closed.top(bytes_eq(s, [58]), jl, st, e, l, c, L.TOp{l, c, s, jl})
+    case _:
+      have(st, e, t)
 def dot.name(e: Expr, +line: U32, s: List<&2, U32>) -> Expr:
   match e:
     case EName{+l, path}:
@@ -4608,13 +4662,25 @@ def tag.payload(+joint: Bool, +st: List<&2, Fr>, +line: U32, k: Expr, +t: L.Tok)
     case False{}:
       tag.spaced(top_is_app(st), st, line, k, t)
 
+# a section: a tag's constructor, `(k:)`; a path's, `(a.b:)` or
+# `((PathExpr):)`, the lambda `\v -> path:v`, introduced as a literal's
+# member at a path is (cond-pattern.paths.computed: a section of a path
+# was taken for a tag's whose key is a section, a function), its name
+# apart by line and depth
+def sec.of(+line: U32, +d: U32, k: Expr) -> Expr:
+  match k:
+    case ESection{+l, p}:
+      ELam{line, nm.mk(83, line, d, 0), ETag{line, ESection{l, p}, EName{line, [nm.mk(83, line, d, 0)]}}}
+    case _:
+      ESection{line, k}
+
 # `)` after `key:`: the section, where a `(` opened it
 def tag.section(st: List<&2, Fr>, +line: U32, k: Expr) -> Pm:
   match st:
-    case Con{f, rest}:
+    case Con{f, +rest}:
       match f:
         case FParen{+l}:
-          MHave{rest, ESection{line, k}}
+          MHave{rest, sec.of(line, U32.from_nat(List.length(&2, Fr, rest)), k)}
         case _:
           no_payload(line)
     case Nil{}:
@@ -4820,6 +4886,8 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       want(st, t)
     case MHave{st, e}:
       have(st, e, t)
+    case MClosed{st, +line, e}:
+      closed(st, e, t)
     case MDot{st, +line, +col, e}:
       dot(st, line, col, e, t)
     case MEff{st, +line, +col}:
@@ -5017,6 +5085,8 @@ def end(m: Pm, +line: U32) -> Ex:
     case MWant{st}:
       end.want(st, line)
     case MHave{+st, +e}:
+      end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
+    case MClosed{+st, +l, +e}:
       end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
     case MWhereDone{st, e, +anchor}:
       end.have(reduce(st, e))
