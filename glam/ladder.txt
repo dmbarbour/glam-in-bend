@@ -190,3 +190,6 @@ cond-compare.lazy.dicts samples/hello/hello_lazy_path.g
 cond-compare.lazy.dicts samples/hello/hello_dict_paths_lazy.g
 cond-pattern.paths.computed samples/hello/hello_paths_computed.g
 cond-pattern.paths.computed samples/invalid/eval/path_pattern_not_list.g
+cond-pattern.paths.order samples/hello/hello_match_order.g
+cond-pattern.paths.order samples/invalid/eval/dict_path_order.g
+cond-pattern.paths.order samples/invalid/syntax/pattern_order.g

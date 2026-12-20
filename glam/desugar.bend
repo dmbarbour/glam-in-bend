@@ -1075,6 +1075,110 @@ def dict.f(+fold: Bool, +line: U32, +ms: G.Expr) -> G.Expr:
     case False{}:
       dict.k(cmems(ms), line, ms)
 
+# A dict literal's members introduced in written order, shallower paths
+# first (docs/Syntax.md, Dicts; the Conditionals plan's
+# cond-pattern.paths.order): a member at a path written after one at the
+# same path, or under it, introduces what is defined already, which the
+# compiler sees and reports, `{a.b: 1, a: x}` and `{foo: 1, foo: 1}`,
+# rather than the literal failing as it is made. Paths of names alone
+# are compared; a computed key or path, an optional member and a union's
+# the compiler cannot see. Checked only where a member is at a path
+# (lit.has), a literal of names alone costing a dict 12 K instructions
+# of the front end else (results/patterns/cmp2.txt).
+def lit.path(m: G.Expr) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match m:
+    case G.ETag{+l, k, v}:
+      match k:
+        case G.EAtom{n}:
+          Some{[n]}
+        case G.ESection{+l2, p}:
+          G.pth.of(p)
+        case _:
+          None{}
+    case _:
+      None{}
+
+def lit.msg(+same: Bool, s: List<&2, List<&2, U32>>, p: List<&2, List<&2, U32>>) -> String:
+  match same:
+    case True{}:
+      "a dict literal introduces `" ++ G.str(G.pth.str(p)) ++ "` twice"
+    case False{}:
+      "a dict literal introduces `" ++ G.str(G.pth.str(p)) ++ "` after `" ++ G.str(G.pth.str(s)) ++ "` under it, which made it already: write the shallower path first"
+
+def lit.k(+bad: Bool, +s: List<&2, List<&2, U32>>, +p: List<&2, List<&2, U32>>, r: Maybe<&2, String>) -> Maybe<&2, String>:
+  match bad:
+    case True{}:
+      Some{lit.msg(G.pth.pfx(s, p), s, p)}
+    case False{}:
+      r
+
+def lit.scan(seen: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> Maybe<&2, String>:
+  match seen:
+    case Nil{}:
+      None{}
+    case Con{+s, more}:
+      lit.k(G.pth.pfx(p, s), s, p, lit.scan(more, p))
+
+def lit.at(n: Maybe<&2, List<&2, List<&2, U32>>>, +seen: List<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, String>:
+  match n:
+    case Some{+p}:
+      lit.scan(seen, p)
+    case None{}:
+      None{}
+
+def lit.seen(n: Maybe<&2, List<&2, List<&2, U32>>>, seen: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match n:
+    case Some{p}:
+      Con{p, seen}
+    case None{}:
+      seen
+
+def lit.first(a: Maybe<&2, String>, b: Maybe<&2, String>) -> Maybe<&2, String>:
+  match a:
+    case Some{m}:
+      Some{m}
+    case None{}:
+      b
+
+def lit.order(ms: G.Expr, +seen: List<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, String>:
+  match ms:
+    case G.EMem{+m, rest}:
+      lit.first(lit.at(lit.path(m), seen), lit.order(rest, lit.seen(lit.path(m), seen)))
+    case _:
+      None{}
+
+def lit.dict(m: Maybe<&2, String>, +l: U32, more: Unit -> Ds) -> Ds:
+  match m:
+    case Some{msg}:
+      DErr{G.Diag{l, msg}}
+    case None{}:
+      more(Unit{})
+
+# whether a literal has a member at a path, which alone the order's check
+# needs: a repeated name the lowering reports (glam/lower.bend's "is
+# introduced twice in one dict")
+def lit.has(ms: G.Expr) -> Bool:
+  match ms:
+    case G.EMem{m, rest}:
+      match m:
+        case G.ETag{+l, k, v}:
+          match k:
+            case G.ESection{+l2, p}:
+              True{}
+            case _:
+              lit.has(rest)
+        case _:
+          lit.has(rest)
+    case _:
+      False{}
+
+def lit.dict.if(+has: Bool, ms: G.Expr, +l: U32, more: Unit -> Ds) -> Ds:
+  match has:
+    case True{}:
+      lit.dict(lit.order(ms, Nil{}), l, more)
+    case False{}:
+      more(Unit{})
+
 def dict_one(a: Ds, +line: U32) -> Ds:
   match a:
     case DOk{+ms, f}:
@@ -1655,8 +1759,8 @@ def expr(e: G.Expr, +scope: Sc, +globals: Sc, +ing: Bool) -> Ds:
       section_one(expr(k, scope, globals, ing), l)
     case G.EIndex{+l, x, k}:
       index_two(expr(x, scope, globals, ing), expr(k, scope, globals, ing), l)
-    case G.EDict{+l, ms}:
-      dict_one(expr(ms, scope, globals, ing), l)
+    case G.EDict{+l, +ms}:
+      lit.dict.if(lit.has(ms), ms, l, u => dict_one(expr(ms, scope, globals, ing), l))
     case G.EMem{m, rest}:
       mem_two(expr(m, scope, globals, ing), expr(rest, scope, globals, ing))
     case G.EEsc{x}:

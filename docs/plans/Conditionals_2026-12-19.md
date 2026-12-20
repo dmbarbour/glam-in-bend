@@ -531,14 +531,33 @@ one before it failed.
       hello_paths_computed.g, invalid/eval/path_pattern_not_list.g.
       Cost (results/patterns/cmp1.txt, against main's 485ea26): of 128
       files 127 alike, the new sample failing on main.
-    - `cond-pattern.paths.order` — planned — a pattern's entries taken
-      in written order, deeper paths before shallower ones under them:
-      `{a.b: y, a: x}` binds x to what remains of `a`, today read whole
-      beside `a.b`; a shallower path written before a deeper one under
-      it, `{a: x, a.b: y}`, reported with the order suggested, as a
-      literal's conflicts the compiler can see are (`{foo: 1, foo: 1}`,
-      `{a.b: 1, a: x}`; docs/Syntax.md, Dicts), today found as the
-      literal is made.
+    - `cond-pattern.paths.order` — built 2026-12-20 — a pattern's
+      entries taken in written order, deeper paths before shallower ones
+      under them: `{a.b: y, a: x}` binds x to what remains of `a`, read
+      whole beside `a.b` before; a shallower path written before a
+      deeper one under it, `{a: x, a.b: y}`, reported with the order
+      suggested, as a literal's conflicts the compiler can see are
+      (`{a.b: 1, a: x}`, `{a.b: 1, a.b: 2}`; docs/Syntax.md, Dicts),
+      found before as the literal was made. A pattern's members ordered
+      once built (glam/parse.bend's pd.order): a member whose path is a
+      prefix of paths written before it read from the subject without
+      them (PDFrom, the take's mode 10 over their full paths), so that
+      it fails where they emptied it, the take pruning it, as Syntax.md
+      has it (a first version took them from the member's value, which
+      no pruning reached); one after a path that is its prefix, or the
+      same, refused with a message of its own (PBadM; pt.why carries it
+      to an arm's, a `do` statement's and a guard's refusal, each a
+      generic one before). A literal's checked in the desugarer, which
+      sees only expressions (lit.order), where it holds a member at a
+      path (lit.has): checked always, the check cost a literal 12 K
+      instructions, twelve samples 0.5% to 1.45%; a repeated name the
+      lowering reported already (glam/lower.bend). Paths of names alone
+      compared, computed keys and paths unseen. Samples
+      hello_match_order.g, invalid/eval/dict_path_order.g,
+      invalid/syntax/pattern_order.g; invalid/eval/dict_path_twice.g
+      reported at its line now. Cost (results/patterns/cmp3.txt,
+      against the computed paths' build): of 129 files 128 alike, the
+      new sample's answer differing before.
     - `cond-pattern.paths.quoted` — planned — quoted paths, `'.a.b` and
       `'.foo.[Expr].(PathExpr)`, a constant list of keys as an
       expression and, as a pattern, matching an equal list; refused
