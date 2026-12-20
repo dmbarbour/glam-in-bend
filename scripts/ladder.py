@@ -296,6 +296,7 @@ NO_APPLY_STICKS = {
     "samples/invalid/eval/with_keys.g",
     "samples/hello/hello_file_let.g",
     "samples/hello/hello_nested_where.g",
+    "samples/hello/hello_body_lets.g",
 }
 
 

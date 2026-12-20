@@ -194,6 +194,8 @@ def pun_part(+b: U32) -> U32:
       5
     case 44:
       6
+    case 59:
+      19
     case _:
       0
 
@@ -285,6 +287,31 @@ def as.k(ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok, +other: U32) -> Ls:
     case Nil{}:
       emit(Cs{Nil{}, out}, 0, t)
 
+# whether the innermost explicit context, under the implicit groups on
+# top, is a brace's: a `;` there is its construct's, and closes the
+# implicit groups opened inside it, as a comma closes those inside its
+# bracket (docs/Syntax.md, Local Definitions: naked semicolons are
+# reserved for an enclosing braced construct); with none, or a bracket's,
+# it stays for the parser to refuse
+def semi.ctx(ctx: List<&2, Cx>) -> Bool:
+  match ctx:
+    case Nil{}:
+      False{}
+    case Con{c, rest}:
+      match c:
+        case Cx{+k, +a}:
+          (is_implicit(k) && semi.ctx(rest)) || (Bool.not(is_implicit(k)) && U32.is_eq(k, 3))
+
+def semi.k(+brace: Bool, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+  match brace:
+    case True{}:
+      closed(close_implicit(ctx, L.tok_line(t), L.tok_col(t), out), False{}, t)
+    case False{}:
+      emit(Cs{ctx, out}, 0, t)
+
+def semi.go(+ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
+  semi.k(semi.ctx(ctx), ctx, out, t)
+
 # a token itself, its position's virtual tokens put already
 def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
   match p:
@@ -312,6 +339,8 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
       closed(close_implicit(ctx, L.tok_line(t), L.tok_col(t), out), True{}, t)
     case 6:
       closed(close_implicit(ctx, L.tok_line(t), L.tok_col(t), out), False{}, t)
+    case 19:
+      semi.go(ctx, out, t)
     case _:
       emit(Cs{ctx, out}, 0, t)
 
