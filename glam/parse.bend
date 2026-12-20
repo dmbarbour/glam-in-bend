@@ -144,6 +144,37 @@ def path_str.go(ps: List<&2, List<&2, U32>>) -> String:
     case Nil{}:
       ""
 
+# a name as a diagnostic shows it: a file's `let` binding's hidden name,
+# `$F<line>_<name>` (lets.hid), its own name
+def shown.d(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Con{c, rest}:
+      match c:
+        case 95:
+          rest
+        case _:
+          shown.d(rest)
+    case Nil{}:
+      Nil{}
+
+def shown.f(+f: Bool, rest: List<&2, U32>, +n: List<&2, U32>) -> List<&2, U32>:
+  match f:
+    case True{}:
+      shown.d(rest)
+    case False{}:
+      n
+
+def shown(+n: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case Con{+a, rest}:
+      match rest:
+        case Con{+b, more}:
+          shown.f(U32.is_eq(a, 36) && U32.is_eq(b, 70), more, n)
+        case Nil{}:
+          n
+    case Nil{}:
+      n
+
 def path_str(ps: List<&2, List<&2, U32>>) -> String:
   match ps:
     case Con{p, rest}:
@@ -6887,17 +6918,33 @@ def let.binds(e: Expr) -> List<&2, Bd>:
     case _:
       Nil{}
 
-def let.x(x: Ex, +line: U32) -> Dc:
+def let.bs(+none: Bool, bs: List<&2, Bd>, +line: U32) -> Dc:
+  match none:
+    case True{}:
+      DErr{Diag{line, "a `let` declaration's bindings are missing: `let {}` binds none"}}
+    case False{}:
+      DLet{line, bs}
+
+# a laid-out group with no binding refused, `let {}` the empty one
+def let.x(x: Ex, +line: U32, +brace: Bool) -> Dc:
   match x:
     case XOk{e}:
-      DLet{line, let.binds(e)}
+      +bs = let.binds(e)
+      let.bs(List.is_empty(&2, Bd, bs) && Bool.not(brace), bs, line)
     case XErr{d}:
       DErr{d}
 
+def let.brace(ts: List<&2, L.Tok>) -> Bool:
+  match ts:
+    case Con{t, rest}:
+      Y.is_brace(t)
+    case Nil{}:
+      False{}
+
 def let.toks(ys: List<&2, L.Tok>, +line: U32) -> Dc:
   match ys:
-    case Con{kw, rest}:
-      let.x(end(expr.go(rest, MGroup{[FGroup{4, line, 0, False{}, Nil{}, ENum{N.NSmall{0}}}]}), line), line)
+    case Con{kw, +rest}:
+      let.x(end(expr.go(rest, MGroup{[FGroup{4, line, 0, False{}, Nil{}, ENum{N.NSmall{0}}}]}), line), line, let.brace(rest))
     case Nil{}:
       DErr{Diag{line, "expected a binding group after `let`"}}
 
@@ -7375,8 +7422,8 @@ def lets.def.k(+none: Bool, d: Def, +f: Nat, +t: Lt, +all: Bool, es: List<&2, Di
       Lr{d, es}
     case False{}:
       match d:
-        case Def{+l, p, +b}:
-          Lr{Def{l, p, lets.rn(b, f, t, all)}, lets.es(lets.sh(b, f, t), es)}
+        case Def{+l, p, b}:
+          Lr{Def{l, p, lets.rn(b, f, t, all)}, es}
 
 def lets.def(d: Def, +f: Nat, +t: Lt, +all: Bool, es: List<&2, Diag>) -> Lr:
   lets.def.k(lets.none(t), d, f, t, all, es)
@@ -7610,14 +7657,16 @@ def lets.use(e: Expr, +f: Nat, +t: Lt) -> Maybe<&2, Diag>:
     case _:
       None{}
 
+# each body: a `let` name it still reads, and a local it binds named as
+# a `let` before or after it (a name has one meaning in a file)
 def lets.uses(ds: List<&2, Def>, +f: Nat, +t: Lt, es: List<&2, Diag>) -> List<&2, Diag>:
   match ds:
     case Nil{}:
       es
     case Con{d, rest}:
       match d:
-        case Def{+l, p, b}:
-          lets.uses(rest, f, t, lets.es(lets.use(b, f, t), es))
+        case Def{+l, p, +b}:
+          lets.uses(rest, f, t, lets.es(lets.sh(b, f, t), lets.es(lets.use(b, f, t), es)))
 
 # an object named as a `let`, or a member of it, refused as a definition
 # is; its members' bodies read no `let` name left

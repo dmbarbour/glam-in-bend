@@ -763,9 +763,9 @@ def line_of(+n: List<&2, U32>, bs: List<&2, G.Bd>) -> U32:
 def cycle.msg(+knots: Bool, +n: List<&2, U32>) -> String:
   match knots:
     case True{}:
-      "`" ++ G.str(n) ++ "` needs its own value through its group: a cycle"
+      "`" ++ G.str(G.shown(n)) ++ "` needs its own value through its group: a cycle"
     case False{}:
-      "`" ++ G.str(n) ++ "` needs itself through the module's values: recursive module values are not supported yet"
+      "`" ++ G.str(G.shown(n)) ++ "` needs itself through the module's values: recursive module values are not supported yet"
 
 def cycle.if(more: Unit -> Maybe<&2, G.Diag>, +hit: Bool, +knots: Bool, +n: List<&2, U32>, +l: U32) -> Maybe<&2, G.Diag>:
   match hit:

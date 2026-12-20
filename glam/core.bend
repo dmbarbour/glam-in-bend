@@ -878,7 +878,7 @@ def src.name(m: Maybe<&2, Ent>) -> String:
     case Some{e}:
       match e:
         case ESrc{+i, t, name, +whole}:
-          G.str(name)
+          G.str(G.shown(name))
         case _:
           "a value"
     case None{}:
@@ -1677,11 +1677,11 @@ def needed.e(m: Maybe<&2, Ent>, d: KD.D, +k: U32, +cell: U32, low: Lo, +b: Book,
         case ERecipe{+t, +name}:
           RMore{MCell{KS.d.start(CL.load.tpl(t)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusy{t, name}), cn.force(c), ss}}
         case EBusy{t, +name}:
-          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name), t, name, b)) ++ "` needs its own value: a cycle")
+          err("`" ++ G.str(G.shown(cell.nm(List.is_empty(&2, U32, name), t, name, b))) ++ "` needs its own value: a cycle")
         case ECall{+f, +rest}:
           RMore{MCell{KS.d.start(call.net(f, rest)), k, no_cell(), LoSeg{d, cell, k, Nil{}, low}, book_set(b, k, EBusyC{f, rest}), cn.force(c), ss}}
         case EBusyC{+f, rest}:
-          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
+          err("`" ++ G.str(G.shown(call.name(book_get(b, call.fid(f))))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 
@@ -1887,11 +1887,11 @@ def frame.need.e(m: Maybe<&2, Ent>, d: KD.D, +depth: U32, +h2: U32, cx: Cx, +i: 
         case ERecipe{+t, +name2}:
           frame.wait(cx, d, depth, h2, CL.load.tpl(t), EBusy{t, name2}, i, k, nc, pos, b, c, ss)
         case EBusy{t, +name2}:
-          err("`" ++ G.str(cell.nm(List.is_empty(&2, U32, name2), t, name2, b)) ++ "` needs its own value: a cycle")
+          err("`" ++ G.str(G.shown(cell.nm(List.is_empty(&2, U32, name2), t, name2, b))) ++ "` needs its own value: a cycle")
         case ECall{+f, +rest}:
           frame.wait(cx, d, depth, h2, call.net(f, rest), EBusyC{f, rest}, i, k, nc, pos, b, c, ss)
         case EBusyC{+f, rest}:
-          err("`" ++ G.str(call.name(book_get(b, call.fid(f)))) ++ "` needs its own value: a cycle")
+          err("`" ++ G.str(G.shown(call.name(book_get(b, call.fid(f))))) ++ "` needs its own value: a cycle")
     case None{}:
       err("a leaf names no definition")
 

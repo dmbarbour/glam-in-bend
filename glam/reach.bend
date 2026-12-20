@@ -13,7 +13,8 @@ import ../vendor/bend-kit-collections/hmap.bend as HM
 # reaches it, so that an import costs what its program uses of it.
 #
 # A generated definition is one no source can write: its name hidden,
-# `$...`, or its body a hidden name, a constant (EConst, but unit, which
+# `$...` (never a file's `let` binding's, `$F...`, the source's own), or
+# its body a hidden name, a constant (EConst, but unit, which
 # a source writes as `()`) or a dict of those, as an import binds its
 # alias and its members' names. None
 # reports a diagnostic, so that dropping one unreached changes no
@@ -48,10 +49,21 @@ def eq.go(a: List<&2, U32>, b: List<&2, U32>, +same: Bool) -> Bool:
 def eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
   eq.go(a, b, True{})
 
+# a hidden name the front end made, never a file's `let` binding's,
+# `$F<line>_<name>` (glam/parse.bend's lets.hid): that one the source's
+# code, desugared and refused as any definition, unread or not (the Cells
+# plan's cells-modules.lets)
+def hid.k(rest: List<&2, U32>) -> Bool:
+  match rest:
+    case Con{+c, more}:
+      Bool.not(U32.is_eq(c, 70))
+    case Nil{}:
+      True{}
+
 def hid(+n: List<&2, U32>) -> Bool:
   match n:
     case Con{+b, rest}:
-      U32.is_eq(b, 36)
+      U32.is_eq(b, 36) && hid.k(rest)
     case Nil{}:
       False{}
 
