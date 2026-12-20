@@ -558,10 +558,30 @@ one before it failed.
       reported at its line now. Cost (results/patterns/cmp3.txt,
       against the computed paths' build): of 129 files 128 alike, the
       new sample's answer differing before.
-    - `cond-pattern.paths.quoted` — planned — quoted paths, `'.a.b` and
-      `'.foo.[Expr].(PathExpr)`, a constant list of keys as an
+    - `cond-pattern.paths.quoted` — built 2026-12-20 — quoted paths,
+      `'.a.b` and `'.foo.[Expr].(PathExpr)`, a list of keys as an
       expression and, as a pattern, matching an equal list; refused
-      today ("a quoted path is not supported yet").
+      before ("a quoted path is not supported yet"). A lone `'` (the
+      lexer's word of the quote alone) opens it (glam/parse.bend's
+      MQuote, MQKey): after a joint `.`, a name, its atom, keyword
+      spellings among them, `[keys]` or `(path)` a component a frame
+      holds (FQuote), folded as any frame is at a closer or the end
+      (reduce); its components joined by `++`, written lists merged
+      (q.join), marked by an operator of bytes no source writes (code
+      45, q.expr), which the desugarer lowers to the list and a pattern
+      reads as a literal compared whole (PLit, its test under the
+      captures made before it where its value is no literal), so that a
+      computed component reads a capture rather than binding. A word
+      joint after a `.` is no keyword to layout (glam/layout.bend's
+      part.w, after_dot): `'.where` and `d.where`, which failed on main
+      too ("a separator outside a binding group"), as Syntax.md has
+      them; looked at only where the word is a keyword, a test of every
+      token costing 56 samples 0.5% to 1.1%. Not done: a keyword
+      spelling before a joint `:`, `where: v`, tagged data by Syntax.md,
+      refused on main too ("expected an expression, found where").
+      Samples hello_quoted_paths.g, invalid/syntax/quoted_path_forms.g.
+      Cost (results/patterns/cmp5.txt, against the order's build): of
+      130 files 129 alike, the new sample failing before.
     - `cond-pattern.paths.union` — planned — a parenthesized member of a
       literal, `{(a.b: 1)}`, a dict joined by shallow union, where it is
       introduced today: they differ where another member introduces

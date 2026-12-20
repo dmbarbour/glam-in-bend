@@ -309,10 +309,56 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
     case _:
       emit(Cs{ctx, out}, 0, t)
 
+# a word joint after a `.`, a field's name or a quoted path's, its
+# keyword spelling no keyword there (docs/Syntax.md, Keywords: `'.where`
+# and `.where` remain valid, `module.where` selects a member; the
+# Conditionals plan's cond-pattern.paths.quoted)
+def after_dot(out: List<&2, L.Tok>, +t: L.Tok) -> Bool:
+  match out:
+    case Con{p, rest}:
+      match p:
+        case L.TDot{+l, +c, +jl}:
+          U32.is_eq(l, L.tok_line(t)) && U32.is_eq((c + 1 : U32), L.tok_col(t))
+        case _:
+          False{}
+    case Nil{}:
+      False{}
+
+def part.at(+dot: Bool, +p: U32) -> U32:
+  match dot:
+    case True{}:
+      0
+    case False{}:
+      p
+
+def is_word(t: L.Tok) -> Bool:
+  match t:
+    case L.TWord{+l, +c, s}:
+      True{}
+    case _:
+      False{}
+
+def part.kw(+w: Bool, +p: U32, out: List<&2, L.Tok>, +t: L.Tok) -> U32:
+  match w:
+    case True{}:
+      part.at(after_dot(out, t), p)
+    case False{}:
+      p
+
+# a token's part, a keyword's looked at again only where it is one: a
+# word's test of the token before it costs every token 0.5% to 1% of
+# the smallest samples
+def part.w(+p: U32, out: List<&2, L.Tok>, +t: L.Tok) -> U32:
+  match p:
+    case 0:
+      0
+    case _:
+      part.kw(is_word(t), p, out, t)
+
 def token(r: Cs, +t: L.Tok) -> Ls:
   match r:
-    case Cs{ctx, out}:
-      token.k(part(t), ctx, out, t)
+    case Cs{ctx, +out}:
+      token.k(part.w(part(t), out, t), ctx, out, t)
 
 # a group's first token: a `{` makes it explicit, anything else anchors
 # an implicit one at its column; a `do` block's `{` only on the `do`'s

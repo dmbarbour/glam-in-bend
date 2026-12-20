@@ -1664,7 +1664,8 @@ def two.b(+eff: Bool, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
 # `and` of clauses that bind or `_`, met outside one (1); a pattern's
 # `as` (2) met outside a pattern; an optional member, `k?:L` (3), there an
 # introduction into `{}` (docs/Syntax.md, Dicts), which a dict literal
-# folds into its others (dict_one)
+# folds into its others (dict_one); a quoted path's list (5), the list
+# itself (glam/parse.bend's q.expr)
 def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
   match bad:
     case 1:
@@ -1675,6 +1676,8 @@ def two.g(+bad: U32, +op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
       DOk{opt.lower(line, x, y), f}
     case 4:
       DErr{G.Diag{line, "`(P when G)`, a local guard, stands in a pattern alone"}}
+    case 5:
+      DOk{x, f}
     case _:
       two.b(G.is_eff_op(op), op, line, x, y, f)
 
@@ -1683,7 +1686,7 @@ def two.k(+op: U32, +line: U32, x: G.Expr, y: G.Expr, f: Fs) -> Ds:
     case 0:
       DOk{G.EApp{line, x, y}, f}
     case _:
-      two.g(pick3(U32.is_ge(op, 36) && U32.is_le(op, 41), 1, pick3(U32.is_eq(op, 43), 2, pick3(U32.is_eq(op, 42), 3, pick3(U32.is_eq(op, 44), 4, 0)))), op, line, x, y, f)
+      two.g(pick3(U32.is_ge(op, 36) && U32.is_le(op, 41), 1, pick3(U32.is_eq(op, 43), 2, pick3(U32.is_eq(op, 42), 3, pick3(U32.is_eq(op, 44), 4, pick3(U32.is_eq(op, 45), 5, 0))))), op, line, x, y, f)
 
 def two(a: Ds, b: Ds, +line: U32, +op: U32) -> Ds:
   match a b:

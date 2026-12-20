@@ -452,6 +452,9 @@ type Bd is Data:
   Bd{+line: U32, name: List<&2, U32>, value: Expr}
 
 type Fr is Data:
+  # a quoted path's component open, `'.a.[k]` or `'.a.(t)`, its components
+  # so far, each a list's expression (cond-pattern.paths.quoted)
+  FQuote{+line: U32, segs: List<&2, Expr>}
   # an open `[`: its line, the members so far reversed, and how it
   # stands: 0 just opened, 1 after a leading comma, 2 after a member's
   # comma
@@ -575,6 +578,11 @@ type Pm is Data:
   # an operand a closing parenthesis ended: a joint `:` makes it a
   # computed path, `(PathExpr):`, else as MHave
   MClosed{st: List<&2, Fr>, +line: U32, e: Expr}
+  # a quoted path, `'.a.b` (cond-pattern.paths.quoted): after the quote or
+  # a component, its components so far, a joint `.` going on; after its
+  # `.`, a component wanted
+  MQuote{st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>}
+  MQKey{st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>}
   # after an operand and `.`: a field's name or an index wanted
   MDot{st: List<&2, Fr>, +line: U32, +col: U32, e: Expr}
   # after `.` where an operand is wanted: an effect path's first name
@@ -949,12 +957,19 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
 # an atom, `'name` (docs/Syntax.md, Atoms): the dict of the text "name"
 # to unit, glam/lower.bend's atom; `'` before no name, a quoted path
 # (`'.foo`), waits
-def atom.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>, n: List<&2, U32>) -> Pm:
+def atom.q(+quote: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match quote:
+    case True{}:
+      MQuote{st, line, Nil{}}
+    case False{}:
+      fail(line, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`: " ++ str(s))
+
+def atom.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>, +n: List<&2, U32>) -> Pm:
   match ok:
     case True{}:
       MHave{st, EAtom{n}}
     case False{}:
-      fail(line, "an atom is `'` before a name, `'name`; a quoted path is not supported yet: " ++ str(s))
+      atom.q(List.is_empty(&2, U32, n), st, line, s)
 
 def atom.w(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match s:
@@ -1019,9 +1034,11 @@ def op_code.three(+b: U32, +b2: U32, +b3: U32, r: List<&2, U32>) -> U32:
 # in a pattern's expression alone (FArmAs, FDoAs), 42 `k?:p`, an
 # optional key, the tightest operator, and 44 a local guard, `(P when
 # G)` (bytes 0 and `w`), so that one met elsewhere the desugarer refuses;
-# 40 and 41 in an arm's pattern its views (pt.scan)
+# 40 and 41 in an arm's pattern its views (pt.scan); 45 a quoted path's
+# list (bytes 0 and `'`), a list compared whole where it is a pattern,
+# the list itself elsewhere (cond-pattern.paths.quoted)
 def op_code.z(+b2: U32) -> U32:
-  pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, pick(U32.is_eq(b2, 119), 44, 0)))))
+  pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, pick(U32.is_eq(b2, 119), 44, pick(U32.is_eq(b2, 39), 45, 0))))))
 
 def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
   match r:
@@ -1716,6 +1733,8 @@ def pat.op4(+c: U32, a: Expr, b: Expr, pa: Pt, pb: Pt, other: Pt) -> Pt:
       PView{b, pa}
     case 44:
       PWhen{pa, b}
+    case 45:
+      PLit{2, a}
     case _:
       other
 
@@ -2321,8 +2340,8 @@ def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
   match p:
     case PName{n}:
       gn.bind(a, Bd{l, n, e})
-    case PLit{+k, v}:
-      gn.tw(w, gn.tw(w, a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
+    case PLit{+k, +v}:
+      gn.tw(w || gn.cap(a, v), gn.tw(w, a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
     case PUnit{}:
       gn.tw(w, a, shape(l, 0, num.e(0), e))
     case PNil{}:
@@ -3518,12 +3537,43 @@ type Rd is Data:
 # the frames that end where their expression ends applied, the latest
 # first: an operator waiting, so that a chain of one operator groups to
 # the right, and a `let`'s body, a tail form (tail-forms-end-at-separators)
+# A quoted path's list (docs/Syntax.md, Names and Paths; the Conditionals
+# plan's cond-pattern.paths.quoted): its components joined, `'.a.[k]` the
+# list `['a, k]`, `'.a.(t)` `['a] ++ t`, written lists merged; marked
+# (op 45) so that a pattern compares it whole
+def q.cat(+line: U32, a: Expr, b: Expr) -> Expr:
+  match a:
+    case EList{xs}:
+      match b:
+        case EList{ys}:
+          EList{List.append(&2, Expr, xs, ys)}
+        case _:
+          EOp2{line, [43, 43], EList{xs}, b}
+    case _:
+      EOp2{line, [43, 43], a, b}
+
+def q.join(+line: U32, segs: List<&2, Expr>) -> Expr:
+  match segs:
+    case Nil{}:
+      EList{Nil{}}
+    case Con{x, rest}:
+      match rest:
+        case Nil{}:
+          x
+        case _:
+          q.cat(line, x, q.join(line, rest))
+
+def q.expr(+line: U32, segs: List<&2, Expr>) -> Expr:
+  EOp2{line, [0, 39], q.join(line, segs), EList{Nil{}}}
+
 def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
   match st:
     case Nil{}:
       Rd{Nil{}, e}
     case Con{f, rest}:
       match f:
+        case FQuote{+line, segs}:
+          reduce(rest, q.expr(line, List.append(&2, Expr, segs, [e])))
         case FOp{+line, op, a}:
           reduce(rest, mk.op2(line, op, a, e))
         case FLetBody{+line, +anchor, bs}:
@@ -4650,12 +4700,30 @@ def armn.have(+ok: Bool, +l: U32, p: Pt, g: Maybe<&2, Gd>, rest: List<&2, Fr>, e
 
 # an operand in hand: the application, joint tag or escape awaiting it
 # done first, unless the operand goes on; an index's bracket done at once
+def is_jdot(t: L.Tok) -> Bool:
+  match t:
+    case L.TDot{+l, +c, +jl}:
+      jl
+    case _:
+      False{}
+
+# a component a frame held ended: a joint `.` goes on, else the path is
+# done, its list an operand (more)
+def have.q.if(more: Unit -> Pm, +dot: Bool, +l: U32, segs: List<&2, Expr>, rest: List<&2, Fr>) -> Pm:
+  match dot:
+    case True{}:
+      MQKey{rest, l, segs}
+    case False{}:
+      more(Unit{})
+
 def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
   match st:
     case Nil{}:
       have.t(Nil{}, e, t)
     case Con{f, +rest}:
       match f:
+        case FQuote{+l, +segs}:
+          have.q.if(u => have(rest, q.expr(l, List.append(&2, Expr, segs, [e])), t), is_jdot(t), l, List.append(&2, Expr, segs, [e]), rest)
         case FApp{+l, +g}:
           have.app.if(u => have(rest, EApp{l, g, e}, t), postfix(t), l, g, rest, e, t)
         case FTagJ{+l, +k}:
@@ -4700,6 +4768,58 @@ def closed(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
       closed.top(bytes_eq(s, [58]), jl, st, e, l, c, L.TOp{l, c, s, jl})
     case _:
       have(st, e, t)
+
+# after a quoted path's quote or component: a joint `.` wants the next
+# component; else the path is done, an operand (refused where it has
+# none, a lone `'`)
+def quote.end(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match segs:
+    case Nil{}:
+      fail(line, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`")
+    case _:
+      have(st, q.expr(line, segs), t)
+
+def quote.dot(+jl: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match jl:
+    case True{}:
+      MQKey{st, line, segs}
+    case False{}:
+      quote.end(st, line, segs, t)
+
+def quote.next(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match t:
+    case L.TDot{+l, +c, +jl}:
+      quote.dot(jl, st, line, segs, L.TDot{l, c, jl})
+    case _:
+      quote.end(st, line, segs, t)
+
+def qkey.msg() -> String:
+  "a quoted path's component is a name, `[keys]` or `(path)` after a joint `.`: `'.a.[k].(t)`"
+
+def qkey.word(+ok: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, s: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MQuote{st, line, List.append(&2, Expr, segs, [EList{[EAtom{s}]}])}
+    case False{}:
+      fail(line, qkey.msg())
+
+def qkey.pun(+open: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match open:
+    case True{}:
+      want(Con{FQuote{line, segs}, st}, t)
+    case False{}:
+      fail(line, qkey.msg())
+
+# after a quoted path's `.`: a name, keyword spellings among them, its
+# atom; `[` or `(` a component held by a frame (FQuote)
+def qkey.next(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, t: L.Tok) -> Pm:
+  match t:
+    case L.TWord{+l, +c, +s}:
+      qkey.word(name_ok(s), st, line, segs, s)
+    case L.TPun{+l, +c, +b}:
+      qkey.pun(U32.is_eq(b, 91) || U32.is_eq(b, 40), st, line, segs, L.TPun{l, c, b})
+    case _:
+      fail(line, qkey.msg())
 def dot.name(e: Expr, +line: U32, s: List<&2, U32>) -> Expr:
   match e:
     case EName{+l, path}:
@@ -5159,6 +5279,10 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       have(st, e, t)
     case MClosed{st, +line, e}:
       closed(st, e, t)
+    case MQuote{st, +line, segs}:
+      quote.next(st, line, segs, t)
+    case MQKey{st, +line, segs}:
+      qkey.next(st, line, segs, t)
     case MDot{st, +line, +col, e}:
       dot(st, line, col, e, t)
     case MEff{st, +line, +col}:
@@ -5204,6 +5328,8 @@ def expr.go(ts: List<&2, L.Tok>, m: Pm) -> Pm:
 
 def unclosed(f: Fr) -> Ex:
   match f:
+    case FQuote{+l, segs}:
+      XErr{Diag{l, "a quoted path's component is not closed"}}
     case FList{+l, xs, +sep}:
       XErr{Diag{l, "unclosed delimiter: expected `]`"}}
     case FParen{+l}:
@@ -5329,6 +5455,13 @@ def end.eff(m: Maybe<&2, U32>, more: Unit -> Ex) -> Ex:
     case None{}:
       more(Unit{})
 
+def end.q(+st: List<&2, Fr>, +l: U32, segs: List<&2, Expr>) -> Ex:
+  match segs:
+    case Nil{}:
+      XErr{Diag{l, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`"}}
+    case _:
+      end.have(reduce(st, q.expr(l, segs)))
+
 def end(m: Pm, +line: U32) -> Ex:
   match m:
     case MFail{d}:
@@ -5359,6 +5492,10 @@ def end(m: Pm, +line: U32) -> Ex:
       end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
     case MClosed{+st, +l, +e}:
       end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
+    case MQuote{+st, +l, segs}:
+      end.q(st, l, segs)
+    case MQKey{st, +l, segs}:
+      XErr{Diag{l, qkey.msg()}}
     case MWhereDone{st, e, +anchor}:
       end.have(reduce(st, e))
     case MLetAfter{st, +l, +anchor, +brace, bs}:
