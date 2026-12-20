@@ -46,6 +46,12 @@ type Tok is Data:
   TLay{+line: U32, +col: U32, +k: U32}
   # any other byte, for the parser to name
   TOther{+line: U32, +col: U32, +b: U32}
+  # a word joint before a lone joint `:` or `?:`, a tag's key, or before a
+  # joint `.` before such a key (`let.do:`): its spelling no keyword, so that
+  # `where: v` is tagged data (docs/Syntax.md, Keywords:
+  # explicit key positions may use keyword spellings; the Conditionals
+  # plan's cond-pattern.paths.keywords)
+  TKey{+line: U32, +col: U32, s: List<&2, U32>}
 
 # the tokens, and the line of the first byte past ASCII, 0 for none
 type Lx is Data:
@@ -71,6 +77,8 @@ def tok_line(t: Tok) -> U32:
       line
     case TLay{+line, +col, +k}:
       line
+    case TKey{+line, +col, s}:
+      line
 
 def tok_col(t: Tok) -> U32:
   match t:
@@ -91,6 +99,8 @@ def tok_col(t: Tok) -> U32:
     case TOp{+line, +col, s, +jl}:
       col
     case TLay{+line, +col, +k}:
+      col
+    case TKey{+line, +col, s}:
       col
 
 # two byte lists alike
@@ -477,23 +487,71 @@ def push.w(+num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) 
     case _ _:
       Con{TWord{l, c, s}, acc}
 
-def push(+t: Tok, acc: List<&2, Tok>) -> List<&2, Tok>:
+# A tag's key (TKey; the Conditionals plan's cond-pattern.paths.keywords):
+# a word, no number, before a lone `:` or an optional member's `?:` joint
+# to it, or before a joint `.` before such a key (`let.do:`), made a key
+# as the tokens are put in order, last first, a state carried from one
+# token to the one before it: 0 none, 1 the token before is a key's
+# place, 2 a key was made (a joint `.` before it carries the place on). Made in the byte loop, a call there
+# split the loop out of its segment, and a look past each word cost the
+# smallest samples 1%.
+def rj.kw(+key: Bool, +num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) -> List<&2, Tok>:
+  match key:
+    case True{}:
+      Con{TKey{l, c, s}, acc}
+    case False{}:
+      push.w(num, l, c, s, acc)
+
+# the token pushed: a word in a key's place a key, no number; any other
+# word as before, its number tested once, push.w its one caller (Bend
+# folds a function into its caller's segment only while it has one)
+def rj.w(+key: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) -> List<&2, Tok>:
+  +n = numeric(s)
+  rj.kw(key && Bool.not(n), n, l, c, s, acc)
+
+def rj.push(+f: U32, t: Tok, acc: List<&2, Tok>) -> List<&2, Tok>:
   match t:
     case TWord{+l, +c, +s}:
-      push.w(numeric(s), l, c, s, acc)
+      rj.w(U32.is_eq(f, 1), l, c, s, acc)
     case _:
       Con{t, acc}
 
-def rj(xs: List<&2, Tok>, acc: List<&2, Tok>) -> List<&2, Tok>:
+def rj.pick(+b: Bool, +x: U32) -> U32:
+  match b:
+    case True{}:
+      x
+    case False{}:
+      0
+
+def rj.wnext(+key: Bool, s: List<&2, U32>) -> U32:
+  match key:
+    case True{}:
+      rj.pick(Bool.not(numeric(s)), 2)
+    case False{}:
+      0
+
+# the state for the token before t
+def rj.next(+f: U32, t: Tok) -> U32:
+  match t:
+    case TWord{+l, +c, s}:
+      rj.wnext(U32.is_eq(f, 1), s)
+    case TOp{+l, +c, +s, +jl}:
+      rj.pick(jl && (bytes_is(s, [58]) || bytes_is(s, [63, 58])), 1)
+    case TDot{+l, +c, +jl}:
+      rj.pick(jl && U32.is_eq(f, 2), 1)
+    case _:
+      0
+
+def rj(xs: List<&2, Tok>, acc: List<&2, Tok>, +f: U32) -> List<&2, Tok>:
   match xs:
-    case Con{t, rest}:
-      rj(rest, push(t, acc))
+    case Con{+t, rest}:
+      rj(rest, rj.push(f, t, acc), rj.next(f, t))
     case Nil{}:
       acc
 
 # the tokens gathered, last first: in order, the decimal points joined
 def rjoin(xs: List<&2, Tok>) -> List<&2, Tok>:
-  rj(xs, Nil{})
+  rj(xs, Nil{}, 0)
 
 # the tokens gathered when the bytes end, a word or a text begun ended
 def fin.toks(+mode: U32, +line: U32, +at: U32, acc: List<&2, U32>, toks: List<&2, Tok>) -> List<&2, Tok>:

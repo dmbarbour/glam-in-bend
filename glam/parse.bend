@@ -181,6 +181,8 @@ def tok_show(t: L.Tok) -> String:
       str(s)
     case L.TLay{+line, +col, +k}:
       lay_show(k)
+    case L.TKey{+line, +col, s}:
+      str(s)
 
 # Declarations
 # ============
@@ -991,6 +993,19 @@ def word.k(+kind: U32, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
 
 def word(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   word.k(word_kind(s), st, line, s)
+
+# a tag's key, a word joint before `:` (glam/lex.bend's TKey): a name
+# whatever its spelling, a keyword's among them (the Conditionals plan's
+# cond-pattern.paths.keywords); any other word as it reads
+def word.key.k(+kind: U32, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match kind:
+    case 2:
+      MHave{st, EName{line, [s]}}
+    case _:
+      word.k(kind, st, line, s)
+
+def word.key(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  word.key.k(word_kind(s), st, line, s)
 
 # Closers and commas where an operand is wanted
 # ---------------------------------------------
@@ -3614,6 +3629,8 @@ def want(st: List<&2, Fr>, t: L.Tok) -> Pm:
       fail(l, "a text is not closed on its line")
     case L.TWord{+l, +c, s}:
       word(st, l, s)
+    case L.TKey{+l, +c, s}:
+      word.key(st, l, s)
     case L.TPun{+l, +c, +b}:
       want.pun(st, l, b)
     case L.TOp{+l, +c, +s, +jl}:
@@ -4707,6 +4724,8 @@ def have.t(st: List<&2, Fr>, e: Expr, t: L.Tok) -> Pm:
       have.dot.j(jl, e, st, l, c)
     case L.TWord{+l, +c, s}:
       have.word(st, e, l, c, s)
+    case L.TKey{+l, +c, s}:
+      want(Con{FApp{l, e}, st}, L.TKey{l, c, s})
     case L.TText{+l, +c, s}:
       want(Con{FApp{l, e}, st}, L.TText{l, c, s})
     case L.TOpen{+l, +c}:
@@ -4984,6 +5003,8 @@ def qkey.next(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, t: L.Tok) -> P
   match t:
     case L.TWord{+l, +c, +s}:
       qkey.word(name_ok(s), st, line, segs, s)
+    case L.TKey{+l, +c, +s}:
+      qkey.word(name_ok(s), st, line, segs, s)
     case L.TPun{+l, +c, +b}:
       qkey.pun(U32.is_eq(b, 91) || U32.is_eq(b, 40), st, line, segs, L.TPun{l, c, b})
     case _:
@@ -5035,6 +5056,8 @@ def dot.adj(+adj: Bool, more: Unit -> Pm, +line: U32, s: List<&2, U32>) -> Pm:
 def dot(st: List<&2, Fr>, +line: U32, +col: U32, e: Expr, t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
+      dot.adj(U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), u => dot.word(name_ok(s), st, line, e, s), line, s)
+    case L.TKey{+l, +c, +s}:
       dot.adj(U32.is_eq(l, line) && U32.is_eq(c, (col + 1 : U32)), u => dot.word(name_ok(s), st, line, e, s), line, s)
     case L.TPun{+l, +c, +b}:
       dot.pun(b, st, line, e)

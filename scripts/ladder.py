@@ -290,6 +290,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_order.g",
     "samples/hello/hello_quoted_paths.g",
     "samples/hello/hello_views_places.g",
+    "samples/hello/hello_keyword_keys.g",
 }
 
 

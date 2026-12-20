@@ -79,7 +79,7 @@ one before it failed.
     left operand now carries the middle, `(\$y -> a < $y) m`
     (chain.join), so that a looser operator meets it and then what waits
     below it (compare_forms.g, line 8).
-  - `cond-compare.lazy` — planned — a value holding a member not yet
+  - `cond-compare.lazy` — built 2026-12-20 — a value holding a member not yet
     computed (a dict's lazy member, a handle) compared: an error saying
     it is not supported yet, where `{a:f} == {b:g}` should be false
     without forcing them and equal keys should force their members
@@ -220,9 +220,9 @@ one before it failed.
       demand walk alone, net.bend's src_pay is the spike's net model,
       which glam never calls. Left: keys holding a member not yet computed,
       still refused where made (invalid/eval/lazy_key.g; tag_key_strict,
-      a law); values.bend's dict_form, the Cells plan's stopgap for a
-      computed path, may retire now that the read walks
-      (`cond-compare.lazy.form`).
+      a law; the Cells plan's `cells-lazy-data.walkers` owns them);
+      values.bend's dict_form, the Cells plan's stopgap for a computed
+      path, retired since (`cond-compare.lazy.form`).
     - `cond-compare.lazy.form` — built 2026-12-20 — values.bend's
       dict_form retired: a member that is a dict literal was built with
       its dict, so that the path read met no handle; the walks stop at a
@@ -424,7 +424,7 @@ one before it failed.
     for a guard's marks, an operator's meeting checked for them), the
     others alike. Not yet: `_` joined to a clause by `or`, a
     parenthesized binding clause.
-- `cond-match` — active — `match` with patterns, names, literals,
+- `cond-match` — built 2026-12-20 — `match` with patterns, names, literals,
   lists, dicts, tags and tuples first, `when`, nested arms, `=>?`.
   - `cond-match.first` — built 2026-12-19 — `match E as` with arms laid
     out (glam/layout.bend: `match` marks its `as`, which opens the arms'
@@ -481,7 +481,8 @@ one before it failed.
     workloads alike in the four builds (store run 473, against 472).
     A residual dict's pattern, `{k: p, {j: q}}`, the dict without the
     pattern's keys matched by it (PDRestP), and puns, `{:x}`, which the
-    parser read already (hello_match_residual.g). Not yet: a key's path,
+    parser read already (hello_match_residual.g). Not yet then, built
+    since (`cond-pattern.paths`, `cond-pattern.captures`): a key's path,
     `{foo.bar:p}`, `{(Expr):p}`, and a computed key reading a capture
     made before it, `{selector:key, [key]:p}`, its tests coming before
     any binding.
@@ -526,7 +527,7 @@ one before it failed.
     frames with List.length on a list it rebuilt, which cost
     List.length and nine more functions their borrows, every sample 1.5%
     (spike/tools/borrows.py; docs/BendIssues.md, A value named twice).
-- `cond-pattern` — active — the pattern forms docs/Syntax.md lists
+- `cond-pattern` — built 2026-12-20 — the pattern forms docs/Syntax.md lists
   past `cond-match`'s (Pattern Matching, View Patterns, Predicate
   Pattern): the maintainer's choice, with general comparisons
   (2026-12-19).
@@ -553,8 +554,8 @@ one before it failed.
     pattern's. An arm with one runs under the local handler. Samples
     hello_match_views.g, view_forms.g, local_guard_stray.g;
     match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
-    Not yet: views in a `do`
-    statement's or a guard's pattern (refused), `(p as Nat n)`.
+    Not yet then, built since (`cond-pattern.views.places`): views in a
+    `do` statement's or a guard's pattern (refused), `(p as Nat n)`.
     - `cond-pattern.views.places` — built 2026-12-20 — views,
       predicates and local guards in a `do` statement's pattern and a
       guard's (refused before), and after `as` or a view's arrow, before
@@ -582,7 +583,7 @@ one before it failed.
       retired. Sample hello_views_places.g. Cost (results/patterns/cmp7.txt, against the
       union's build): of 132 files 131 alike, the new sample failing
       before.
-  - `cond-pattern.paths` — active — a key's path, `{foo.bar: p, _}`,
+  - `cond-pattern.paths` — built 2026-12-20 — a key's path, `{foo.bar: p, _}`,
     `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
     dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
     `{a:{b:1, c:2}}`, an optional member `k?:[v]`), which is not built
@@ -618,10 +619,11 @@ one before it failed.
       where exact with a path or an optional key, the test that nothing
       remains, after its members; every rest so taken now, single keys
       as paths of one. A member not yet computed met by a take an error
-      until the walker. Not yet: a computed path, `(PathExpr): p`; a
-      member taken whole and by a path under it, `{a: x, a.b: y}`, whose
-      written order Syntax.md gives (deeper first), read as two separate
-      reads. Sample hello_match_paths.g. Costs: hello_match_keys.g
+      until the walker. Not yet then, built since
+      (`cond-pattern.paths.computed`, `cond-pattern.paths.order`): a
+      computed path, `(PathExpr): p`; a member taken whole and by a path
+      under it, `{a: x, a.b: y}`, whose written order Syntax.md gives
+      (deeper first), read as two separate reads. Sample hello_match_paths.g. Costs: hello_match_keys.g
       1.7% dearer (its rests' take, a path's list for each key), six
       samples 0.5%, the rest alike. The kernel's workloads alike in the
       four builds for ops 26, 27, op 25's mode 10 and the introduction's
@@ -697,18 +699,43 @@ one before it failed.
       part.w, after_dot): `'.where` and `d.where`, which failed on main
       too ("a separator outside a binding group"), as Syntax.md has
       them; looked at only where the word is a keyword, a test of every
-      token costing 56 samples 0.5% to 1.1%. Not done: a keyword
-      spelling before a joint `:`, `where: v`, tagged data by Syntax.md,
-      refused on main too ("expected an expression, found where").
+      token costing 56 samples 0.5% to 1.1%. Not done then, built since
+      (`cond-pattern.paths.keywords`): a keyword spelling before a joint
+      `:`, `where: v`, tagged data by Syntax.md, refused on main too.
       Samples hello_quoted_paths.g, invalid/syntax/quoted_path_forms.g.
       Cost (results/patterns/cmp5.txt, against the order's build): of
       130 files 129 alike, the new sample failing before.
-    - `cond-pattern.paths.keywords` — planned — a keyword spelling as a
-      tag's key before a joint `:`, `where: v`, tagged data by
-      docs/Syntax.md (Keywords: explicit key positions may use keyword
-      spellings), refused on main ("expected an expression, found
-      where"); its field read `d.where` and quoted path `'.where` built
-      by `.quoted`.
+    - `cond-pattern.paths.keywords` — built 2026-12-20 — a keyword
+      spelling as a tag's key before a joint `:`, `where: v`, tagged data
+      by docs/Syntax.md (Keywords: explicit key positions may use
+      keyword spellings), refused on main ("expected an expression,
+      found where"); its field read `d.where` and quoted path `'.where`
+      built by `.quoted`. The lexer makes a word, no number, before a
+      lone `:` or an optional member's `?:` joint to it a key token of
+      its own (glam/lex.bend's TKey), and each word joined before it by a
+      joint `.` (`let.do:`); layout
+      gives it no part, and the parser reads it as a name, a number or
+      an atom, never a keyword, as an operand, an argument, a field's
+      name after `.` and a quoted path's component (glam/parse.bend's
+      word.key). Made as the tokens are put in order (lex.bend's rj, a
+      state carried from each token to the one before it: rj.push,
+      rj.next). Two placements failed first: in the byte loop, where
+      the colon is made, a call split the loop out of its segment, 1.8%
+      on the smallest samples; a look past each word in the final pass,
+      1%. Sample hello_keyword_keys.g (literal, path key, optional
+      member, pattern, section; `where` a group where it is the
+      keyword); probed too (results/walker/w*.g, kw/k*.g): an arm, a
+      continuation line in braces, a `where` group's line, after `then`
+      and `else`, an argument, a lambda's match. Every word a parser's
+      site matches was looked at: the header's, a definition's head and
+      parameters, `import` and `object` declarations, effect paths and
+      puns meet no word before a joint `:`. A key's path with a number
+      in it, `where.0:`, refused either way, reports the keyword
+      ("expected an expression, found where") where `a.0:` reports the
+      field's name. Cost (results/walker/cmp_kwd6.txt, against the
+      unions' build): of 135 files 121 alike, 13 0.5% to 0.68% dearer,
+      the final pass's state a step a token (five, to 0.63%, before `?:`
+      was a key's place).
     - `cond-pattern.paths.union` — built 2026-12-20 — a parenthesized
       member of a literal, `{(a.b: 1)}`, a dict joined by shallow union,
       where it was introduced: they differ where another member
