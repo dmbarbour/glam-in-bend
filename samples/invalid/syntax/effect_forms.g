@@ -9,7 +9,7 @@ e = do { .r 1;; .r 2 }
 f = do
   x <- .r 1
 g = do
-  f x <- .r 1
+  xs ++ ys <- .r 1
   .r x
 h = x <- .r 1
 i = (\x -> x) do .r 1

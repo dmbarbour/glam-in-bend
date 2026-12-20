@@ -459,10 +459,33 @@ one before it failed.
     match_forms.g's unsupported pattern, `f x` a predicate now, `xs ++ ys`.
     Not yet: views in a `do`
     statement's or a guard's pattern (refused), `(p as Nat n)`.
-    - `cond-pattern.views.places` — planned — views, predicates and
-      local guards in a `do` statement's pattern and a guard's (refused
-      today), and after `as` or a view's arrow, before `when`:
-      `(p as Nat n)`, `(f -> Nat n)` (docs/Syntax.md, Pattern Matching).
+    - `cond-pattern.views.places` — built 2026-12-20 — views,
+      predicates and local guards in a `do` statement's pattern and a
+      guard's (refused before), and after `as` or a view's arrow, before
+      `when`: `(p as Nat n)`, `(f -> Nat n)` (docs/Syntax.md, Pattern
+      Matching); the last two already read, `as` within brackets
+      refused before ("`as` without its `match`"). A statement's views
+      statements of their own after it (glam/parse.bend's do.expand, a
+      pass before the block is folded, do.fold's recursion having to
+      shrink): its pattern with each view a fresh name (px.p), then each
+      clause they make (px.v) as a statement, a view `P <- f $w`, a
+      predicate's effect a bare statement and `P = $w`, a local guard's
+      answer a comparison's effect; their subjects named apart by
+      place. A guard's clauses expanded alike before they are lowered
+      (gd.views, at an `if`'s, an arm's, a `try`'s and a `try_match`'s
+      lowering), each clause's views named apart by its place, past any
+      arm's. Within a bracket, a statement's frame or a guard's is a
+      pattern's for a view's arrow (pt.scan.b), so that `(f -> P) <- E`
+      and `if (f -> P) = E` read the view where a bare arrow is still
+      the statement's or the guard's bind; a bracketed `as` within a
+      pattern the pattern's operator (code 43, as.inner), the loosest of
+      the operators below a view's arrow (op_prec). guard_forms.g and
+      effect_forms.g refused `f y` as a pattern, a predicate's now: two
+      rests in its place, as match_forms.g did; invalid/syntax/
+      view_forms.g, which pinned a statement's view as not supported,
+      retired. Sample hello_views_places.g. Cost (results/patterns/cmp7.txt, against the
+      union's build): of 132 files 131 alike, the new sample failing
+      before.
   - `cond-pattern.paths` — active — a key's path, `{foo.bar: p, _}`,
     `[k1, k2]: p`, `(PathExpr): p`, and constant paths `'.Path`, with the
     dict literal's (docs/Syntax.md, Dicts: `{a.b:1, a.c:2}` is
@@ -582,6 +605,12 @@ one before it failed.
       Samples hello_quoted_paths.g, invalid/syntax/quoted_path_forms.g.
       Cost (results/patterns/cmp5.txt, against the order's build): of
       130 files 129 alike, the new sample failing before.
+    - `cond-pattern.paths.keywords` — planned — a keyword spelling as a
+      tag's key before a joint `:`, `where: v`, tagged data by
+      docs/Syntax.md (Keywords: explicit key positions may use keyword
+      spellings), refused on main ("expected an expression, found
+      where"); its field read `d.where` and quoted path `'.where` built
+      by `.quoted`.
     - `cond-pattern.paths.union` — built 2026-12-20 — a parenthesized
       member of a literal, `{(a.b: 1)}`, a dict joined by shallow union,
       where it was introduced: they differ where another member
