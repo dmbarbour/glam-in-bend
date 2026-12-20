@@ -158,13 +158,10 @@ one before it failed.
       reached (GLAM_MEMORY_MB 64 or the default alike; results/walker/
       k1.g, k3.g on 893d7b0), where 2b1193c refused the comparison ("not
       supported yet"); unequal ones answer (k2.g). A plain divergence,
-      `loop n = loop n`, runs without end too (k4.g). Ending it is a
-      question of meaning for the maintainer: a member shared by both
-      sides counted equal unread (ends `x == x`, not `mk 1 == mk 1`, and
-      answers `{a: f} == {a: f}` true where forcing f compares a
-      function, an error); pairs of members under comparison assumed
-      equal (equality by bisimulation, ending both); a budget of members
-      forced per comparison, past it an error. The same handle met again, in the other operand or twice
+      `loop n = loop n`, runs without end too (k4.g). The maintainer
+      left it diverging (2026-12-20, cyclic-equality-diverges), asked
+      among that, a member shared by both sides counted equal unread,
+      equality by bisimulation, and a budget of members forced. The same handle met again, in the other operand or twice
       in one, finds its cell forced already, a value the core resumes at
       once. A comparison whose operands hold an error answers with it
       (val.bend's held.go), so that a member failing where a comparison
