@@ -305,17 +305,21 @@ def bound.short(+lam: Bool, +f: G.Expr, +n: U32) -> Bool:
 
 # A dict literal made at once with its dict, as a member, where it cannot
 # fail as it is made (the Conditionals plan's cond-compare.lazy.form): its
-# keys literals, a union's pairwise distinct, so that no key it computes
-# fails nor two clash, its members collected lazily by their tags in
-# turn, each lifted where it is no value. A literal whose key it computes
-# is lifted, a lazy member (dict-members-lazy), where dict_form, a
-# stopgap until the walks stopped at a member not yet computed, built
-# every literal with its dict, a failing or clashing key inside an
-# unread member reported (the Cells plan's probes a1, a2, a4, a5). The
-# test shallow, its members' own asked as their payloads are, a union's
-# keys compared pairwise for 32 members at most, a larger union lifted:
-# a test asked at each level and walking all below cost a literal n deep
-# n² (bench/glam/superlinear.py's dict_nest, path_depth).
+# keys literals, a union's pairwise distinct, each of its leaves a tag
+# (`{d, k: v}`, a name's dict joined, may share a key: lifted), so that
+# no key it computes fails nor two clash, its members collected lazily by
+# their tags in turn, each lifted where it is no value. A literal whose
+# key it computes is lifted, a lazy member (dict-members-lazy), where
+# dict_form, a stopgap until the walks stopped at a member not yet
+# computed, built every literal with its dict, a failing or clashing key
+# inside an unread member reported (the Cells plan's probes a1, a2, a4,
+# a5). The float pass keeps a literal's tags in place
+# (glam/float.bend's sp.work), so that its leaves are tags here
+# (cond-compare.lazy.form.unions). The test shallow, its members' own
+# asked as their payloads are, a union's keys compared pairwise for 32
+# members at most, a larger union lifted: a test asked at each level and
+# walking all below cost a literal n deep n² (bench/glam/superlinear.py's
+# dict_nest, path_depth).
 def ms.lit(+k: G.Expr) -> Bool:
   lit(k)
 
@@ -418,7 +422,7 @@ def ms.keq.m(+k: G.Expr, j: Maybe<&2, G.Expr>) -> Bool:
     case Some{x}:
       ms.keq(k, x)
     case None{}:
-      False{}
+      True{}
 
 def ms.none_eq(+k: G.Expr, ks: List<&2, Maybe<&2, G.Expr>>) -> Bool:
   match ks:
@@ -432,7 +436,7 @@ def ms.one(m: Maybe<&2, G.Expr>, +rest: List<&2, Maybe<&2, G.Expr>>) -> Bool:
     case Some{+k}:
       ms.lit(k) && ms.none_eq(k, rest)
     case None{}:
-      True{}
+      False{}
 
 # the keys literals and pairwise distinct, each leaf a tag
 def ms.distinct(ks: List<&2, Maybe<&2, G.Expr>>) -> Bool:

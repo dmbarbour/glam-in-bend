@@ -263,23 +263,36 @@ one before it failed.
       key's and a path's, at a module's level and in a `let`, answer as
       on main (kc1.g to kc5.g). A literal ending in a path or an optional
       member is lifted, its introduction's fold no union of tags; one
-      with the introduction first is a union whose leaf is no tag, built
-      with its dict: its laziness hangs on its members' order
-      (`.form.unions`).
-    - `cond-compare.lazy.form.unions` — planned — a union in a nested
-      literal holding a leaf that is no tag (a name, `{d, k: v}`) is
-      built with its dict, as dict_form built every literal: a key it
-      shares with another member, which the union fails on, is reported
-      where the member is unread. Refusing such a leaf, every leaf a tag
-      required, cost the let samples 3.3% to 6.4% and
-      `f s h = {a: {text: s, result: h}}` 5.5% (results/walker/lk.g), a
-      build accepting name leaves alone recovering the probe: some union
-      the values pass judges there has a name for a leaf, where the name
-      comes from not traced. A literal whose introduction comes first,
-      `{a.b: x, c: y}`, is such a union too, built with its dict, where
-      with the introduction last it is lifted. A repair traces the name,
-      then reads what the leaf holds, or names the cost of lifting such
-      unions.
+      with the introduction first was a union whose leaf is no tag, built
+      with its dict, its laziness hanging on its members' order, until
+      `.form.unions`.
+    - `cond-compare.lazy.form.unions` — built 2026-12-20 — a union in a
+      nested literal whose leaf was no tag was built with its dict, as
+      dict_form built every literal, a key it shared with another member
+      reported where the member was unread. Traced: the float pass
+      (glam/float.bend) counted the tag builtin given its key and
+      payload work by its head, so that a literal's member needing only
+      an earlier parameter, `text: s` in `f s h = {a: {text: s, result:
+      h}}`, was floated out to that parameter's stage, bound `$tXY`, its
+      literal's union left holding the name: a leaf whose key the test
+      could not read. A tag is no work by its head now (sp.work), as a
+      literal tag (ETag) never was, so that a literal's members stay in
+      place; and the test requires each leaf a tag (values.bend's
+      made_safe), so that a name's dict joined, `{d, k: v}`, which may
+      share a key, is lifted, lazy. Floating the tags had cost more than
+      it saved: `f s h = {a: {text: s, result: h}}` 28% cheaper
+      (results/walker/ln.g), the let samples 4.6% to 6.8%,
+      hello_not.g 3.9%, hello_dict_function.g 3.3% (results/walker/
+      cmp_uni1.txt, against main's b669ae7: of 134 files 6 cheaper,
+      123 alike, 5 dearer, hello_lazy_member.g 2.4% the most, the
+      others 0.5% to 0.7%; hello_lazy_nested_literal.g failing on
+      main); the sharing families alike. A clash of a key a name's dict
+      shares, and of a key written twice across two locals, lazy now
+      (hello_lazy_nested_literal.g's `joined`, `twice`). A literal ending
+      in a path or an optional member is lifted, its introduction's fold
+      no union of tags, and so is one with the introduction first, a
+      union whose leaf is no tag: both lazy, the member order no longer
+      deciding.
     - `cond-compare.lazy.batch` — built 2026-12-20 — a comparison's
       forcing linear in its operands. Not by a stop naming several
       members: which an equality needs depends on what the first holds,
@@ -328,10 +341,12 @@ one before it failed.
       Samples' cost (results/walker/cmp_batch2.txt, against main's
       ddfe4ac): of 132 files 127 alike; hello_compare_lazy.g 2.1% and
       hello_compare_lazy_calls.g 1.6% cheaper; hello_number_keys.g
-      1.8%, hello_arith_keys.g 1.2%, hello_mod_signs.g 0.8% dearer, a
-      number's hash dearer than a few keys' scan, noted, not chased (a
-      list below 32 keys, the lowering's sets' threshold, would repair
-      it).
+      1.8%, hello_arith_keys.g 1.2%, hello_mod_signs.g 0.8% dearer, a number's hash dearer than a few
+      keys' scan; repaired 2026-12-20 (`.form.unions`' branch): the keys
+      seen a list up to 32, the lowering's threshold for its sets, then
+      the trie (glam/lower.bend's Ks), the three 0.75% to 1.7% cheaper
+      again, const_dict still k 1.08, a key twice past the switch still
+      reported (results/walker/dup40b.g).
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before
