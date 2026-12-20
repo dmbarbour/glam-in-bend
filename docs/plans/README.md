@@ -123,11 +123,12 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   `try`, the pattern forms, comparisons and paths forcing the members
   they need. Open items to home before it retires: keys holding a
   member not yet computed, refused where made (waiting in the Cells
-  plan's `cells-lazy-data.walkers`; the law `tag_key_strict`); `_name`
-  in an object or a module override naming the prior definition
-  (`cond-match`'s, the objects' and overrides' work); `not` of a
-  comparison as its answer reversed, and a binding guard against a
-  literal taken apart when compiled (`cond-measure`'s, costs).
+  plan's `cells-lazy-data.walkers`; the law `tag_key_strict`); a file's
+  `let` declarations, where `_name` would read the prior too, which no
+  step owns (`cond-match`'s note; body `let` members are the Cells
+  plan's `cells-objects.syntax`); `not` of a comparison as its answer
+  reversed, and a binding guard against a literal taken apart when
+  compiled (`cond-measure`'s, costs).
 - [`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md): `copied-set`
   steps carrying, across a materialization's serves, the source nodes a
   copy has copied, so that a serve's crossings are none of the index's

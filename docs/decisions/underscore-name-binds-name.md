@@ -1,6 +1,6 @@
 # `_name` binds `name`
 
-`underscore-name-binds-name` · maintainer · rev 7238883
+`underscore-name-binds-name` · maintainer · rev dd88861
 
 **Context.** docs/Syntax.md's patterns list `_Name`, "don't warn if Name
 unused", and a name begins with a letter. What `_name` binds was open; a
@@ -19,6 +19,11 @@ overrides, `_name` doesn't bind nothing."
   but `_name` binds the prior definition." There `_name` is no
   definition of its own: it names the definition of `name` before the
   one being made.
+- Not in overrides alone (the maintainer, 2026-12-20: "The use of
+  `_name` isn't limited to overrides"): wherever a namespace has a
+  prior, a module's declarations, an object's body, a `with` update,
+  `_name` names the prior definition of `name`, an introduction's body
+  as an override's (docs/Syntax.md, Introductions and Overrides).
 
 **Consequences.**
 - A body reads `name`, never `_name`, which is no name.
