@@ -53,9 +53,6 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Active Plans
 
-- [`Conditionals_2026-12-19.md`](Conditionals_2026-12-19.md): `cond-*`
-  steps: comparisons as pass/fail effects, `and`/`or`/`not`, `if` and
-  `match` with guards under a local handler, `try`.
 - [`Effects_2026-12-18.md`](Effects_2026-12-18.md): `effects-*` steps,
   the ladder's effect rung: effect paths, `do` blocks and the bind
   operators parsed and lowered, application's ad hoc cases, `list.pure`.
@@ -120,6 +117,18 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Settling
 
+- [`Conditionals_2026-12-19.md`](Conditionals_2026-12-19.md): `cond-*`
+  steps, every one built (2026-12-20): comparisons as pass/fail effects,
+  `and`/`or`/`not`, `if` and `match` with guards under a local handler,
+  `try`, the pattern forms, comparisons and paths forcing the members
+  they need. Open items to home before it retires: keys holding a
+  member not yet computed, refused where made (the Cells plan's
+  `cells-lazy-data.walkers`; the law `tag_key_strict`); `_name` in an
+  object or a module override naming the prior definition (`cond-match`'s,
+  the objects' and overrides' work); a `try` without `else` reported as an
+  `if`'s (`cond-try`'s); `not` of a comparison as its answer reversed, and
+  a binding guard against a literal taken apart when compiled
+  (`cond-measure`'s, costs).
 - [`CopiedSet_2026-11-29.md`](CopiedSet_2026-11-29.md): `copied-set`
   steps carrying, across a materialization's serves, the source nodes a
   copy has copied, so that a serve's crossings are none of the index's
