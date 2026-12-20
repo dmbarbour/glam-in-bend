@@ -123,7 +123,6 @@ cells-lazy-data.premerge.pins samples/invalid/eval/module_cycle.g
 cells-lazy-data.premerge.scc samples/hello/hello_let_components.g
 cells-lazy-data.walkers.path samples/hello/hello_path_member_call.g
 cells-lazy-data.modcycles samples/invalid/eval/module_knot.g
-cells-lazy-data.walkers.path samples/invalid/eval/lazy_path.g
 cells-lazy-data.premerge.scc samples/hello/hello_let_named_twice.g
 cells-freeze.templates.apply.celldata samples/hello/hello_cell_function_data.g
 cells-freeze.templates.apply.thunk.switch.perf.call.linear samples/hello/hello_linear_copy.g
@@ -184,3 +183,8 @@ cond-pattern.paths samples/hello/hello_dict_paths.g
 cond-pattern.paths samples/invalid/eval/dict_path_twice.g
 cond-pattern.paths samples/invalid/eval/dict_path_through.g
 cond-pattern.paths samples/hello/hello_match_paths.g
+cond-compare.lazy.need samples/hello/hello_compare_lazy.g
+cond-compare.lazy.core samples/invalid/eval/compare_member_fails.g
+cond-compare.lazy.core samples/hello/hello_compare_lazy_calls.g
+cond-compare.lazy.dicts samples/hello/hello_lazy_path.g
+cond-compare.lazy.dicts samples/hello/hello_dict_paths_lazy.g

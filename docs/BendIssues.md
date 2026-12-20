@@ -159,6 +159,22 @@ since 2026-12-11.
   first, matched before any statement.
 - **Revisit:** at the next Bend release adopted.
 
+### A two-value match's wildcard cases expand the compile
+
+- **Need:** a step over a pair of values that treats one shape on either
+  side first (a handle, `VLazy`), then compares the rest as equality's
+  step does (spike/val.bend's need walk, `cond-compare.lazy.need`).
+- **Upstream:** none sought; noted for the record.
+- **Evidence:** Bend 2.0.41: `match a b` with `case VLazy{+h} _:` and
+  `case _ VLazy{+h}:` before the step's eight pairs of constructors took
+  glam/main.bend's build past the ladder's 4000 MB cap (killed after
+  38 s, 2026-12-19), where it fit before; a wildcard on one side is
+  written under each constructor of the other.
+- **Workaround:** the special shape tested by a function of one value at a
+  time (`ord.lz`), its answer a helper's parameter, and the rest handed
+  to the existing step (`veq.step`) unchanged: the build fits again.
+- **Revisit:** at the next Bend release adopted.
+
 ### BendTT emission time
 
 - **Need:** a proof file's verdict (`bend X.bend --verdict`) bounds how

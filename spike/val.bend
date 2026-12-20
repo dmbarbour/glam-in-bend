@@ -1612,8 +1612,9 @@ def std.two(+op: U32, args: List<&2, Val>) -> Val:
 # comparison can force it (cond-compare.lazy).
 
 # what a value holds that keeps it from comparing: 0 nothing, 1 a
-# function, 2 a value not yet computed, 3 an error; a work list under
-# fuel, as settled's
+# function, 3 an error, 2 too deep to scan; a work list under fuel, as
+# settled's. A value not yet computed is no bar: the comparison needs
+# it, or not (cmp.need)
 def cmpable.go(k: Nat, xs: List<&2, Val>) -> U32:
   match k:
     case 0n:
@@ -1625,7 +1626,7 @@ def cmpable.go(k: Nat, xs: List<&2, Val>) -> U32:
         case Con{x, rest}:
           match x:
             case VLazy{+h}:
-              2
+              cmpable.go(p, rest)
             case VFun{+op, +need, args}:
               1
             case VP2{+op, +need, +a, +b}:
@@ -1806,34 +1807,551 @@ def cmp.k(+mode: U32, +eq: Bool, a: Val, b: Val) -> Val:
     case False{}:
       cmp.ord(mode, ord(a, b))
 
-def cmp.why2(+e: Bool) -> Val:
+# the first error a value holds, in a list, a dict's member or a tag's
+# key or payload, walked as cmpable walks
+def held.go(k: Nat, xs: List<&2, Val>) -> Maybe<&2, Val>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          None{}
+        case Con{x, rest}:
+          match x:
+            case VErr{e}:
+              Some{VErr{e}}
+            case VList{ys}:
+              held.go(p, List.append(&2, Val, ys, rest))
+            case VDict{es}:
+              held.go(p, ents.vals(es, rest))
+            case VTag{+h, k2, v}:
+              held.go(p, Con{k2, Con{v, rest}})
+            case _:
+              held.go(p, rest)
+
+def held.d(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{e}:
+      e
+    case None{}:
+      err("comparing a value that holds an error")
+
+def held.or(m: Maybe<&2, Val>, b: Val) -> Val:
+  match m:
+    case Some{e}:
+      e
+    case None{}:
+      held.d(held.go(1048576n, [b]))
+
+# a comparison whose operands hold an error answers with it, the first
+# operand's first (a member a comparison forced failing, say: the
+# Conditionals plan's cond-compare.lazy.core); a value past cmpable's
+# budget is refused
+def cmp.why2(+e: Bool, a: Val, b: Val) -> Val:
   match e:
     case True{}:
-      err("comparing a value that holds an error")
+      held.or(held.go(1048576n, [a]), b)
     case False{}:
-      err("comparing a value not yet computed is not supported yet")
+      err("comparing a value too large to walk")
 
-def cmp.why.k(+f: Bool, +ka: U32, +kb: U32) -> Val:
+def cmp.why.k(+f: Bool, +ka: U32, +kb: U32, a: Val, b: Val) -> Val:
   match f:
     case True{}:
       err("comparing a function: only numbers, lists, dicts and unit compare")
     case False{}:
-      cmp.why2(U32.is_eq(ka, 3) || U32.is_eq(kb, 3))
+      cmp.why2(U32.is_eq(ka, 3) || U32.is_eq(kb, 3), a, b)
 
-def cmp.why(+ka: U32, +kb: U32) -> Val:
-  cmp.why.k(U32.is_eq(ka, 1) || U32.is_eq(kb, 1), ka, kb)
+def cmp.why(+ka: U32, +kb: U32, a: Val, b: Val) -> Val:
+  cmp.why.k(U32.is_eq(ka, 1) || U32.is_eq(kb, 1), ka, kb, a, b)
 
 def cmp.ok(+ok: Bool, +ka: U32, +kb: U32, +mode: U32, a: Val, b: Val) -> Val:
   match ok:
     case True{}:
       cmp.k(mode, U32.is_lt(mode, 2), a, b)
     case False{}:
-      cmp.why(ka, kb)
+      cmp.why(ka, kb, a, b)
+
+# The handle a comparison needs before it can answer (the Conditionals
+# plan's cond-compare.lazy; dict-members-lazy: comparing forces a value
+# whole, only-comparables-compare: a dict's members compare only where
+# its keys match): for equality, none where two parts differ outside any
+# handle, its answer then false whatever they hold, else the first handle
+# met; for ordering, the first handle met before the first difference.
+# None needed, the comparison answers, handles where it never looks.
+type Nd is Data:
+  NdOn{ps: List<&2, Pq>, first: Maybe<&2, U32>}
+  NdAt{m: Maybe<&2, U32>}
+
+def nd.first(m: Maybe<&2, U32>, +h: U32) -> Maybe<&2, U32>:
+  match m:
+    case Some{+x}:
+      Some{x}
+    case None{}:
+      Some{h}
+
+def nd.keep(m: Maybe<&2, List<&2, Pq>>, first: Maybe<&2, U32>) -> Nd:
+  match m:
+    case Some{ps}:
+      NdOn{ps, first}
+    case None{}:
+      NdAt{None{}}
+
+def ord.lz(a: Val, b: Val) -> Maybe<&2, U32>:
+  match a:
+    case VLazy{+h}:
+      Some{h}
+    case _:
+      match b:
+        case VLazy{+h}:
+          Some{h}
+        case _:
+          None{}
+
+# a pair, where neither side is a handle, compared as equality's step does
+def eq.need.k(m: Maybe<&2, U32>, a: Val, b: Val, rest: List<&2, Pq>, first: Maybe<&2, U32>) -> Nd:
+  match m:
+    case Some{+h}:
+      NdOn{rest, nd.first(first, h)}
+    case None{}:
+      nd.keep(veq.step(Pq{a, b}, rest), first)
+
+def eq.need.step(q: Pq, rest: List<&2, Pq>, first: Maybe<&2, U32>) -> Nd:
+  match q:
+    case Pq{+a, +b}:
+      eq.need.k(ord.lz(a, b), a, b, rest, first)
+
+def eq.need.go(k: Nat, s: Nd) -> Maybe<&2, U32>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match s:
+        case NdAt{m}:
+          m
+        case NdOn{ps, first}:
+          match ps:
+            case Nil{}:
+              first
+            case Con{q, rest}:
+              eq.need.go(p, eq.need.step(q, rest, first))
+
+type Ons is Data:
+  OnNeed{+h: U32}
+  OnOs{s: Os}
+
+def ord.need.k(m: Maybe<&2, U32>, +a: Val, +b: Val, rest: List<&2, Pq>) -> Ons:
+  match m:
+    case Some{+h}:
+      OnNeed{h}
+    case None{}:
+      OnOs{ord.pair(ord.kind(a), ord.kind(b), a, b, rest)}
+
+def ord.need.go(k: Nat, s: Ons) -> Maybe<&2, U32>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+p:
+      match s:
+        case OnNeed{+h}:
+          Some{h}
+        case OnOs{os}:
+          match os:
+            case OsAt{o}:
+              None{}
+            case OsOn{ps}:
+              match ps:
+                case Nil{}:
+                  None{}
+                case Con{q, rest}:
+                  match q:
+                    case Pq{+a, +b}:
+                      ord.need.go(p, ord.need.k(ord.lz(a, b), a, b, rest))
+
+def cmp.need.k(+eq: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
+  match eq:
+    case True{}:
+      eq.need.go(1048576n, NdOn{[Pq{a, b}], None{}})
+    case False{}:
+      ord.need.go(1048576n, OnOs{OsOn{[Pq{a, b}]}})
+
+def cmp.need(+mode: U32, +a: Val, +b: Val) -> Maybe<&2, U32>:
+  cmp.need.k(U32.is_lt(mode, 2), a, b)
+
+# A handle's place in a value, and a value put there
+# (cond-compare.lazy.core): once a comparison needs a handle and the core
+# has forced its cell, its value is put where the handle stood, along the
+# handle's path, list indices and dict keys; Bend admitting no mutual
+# recursion between a value and its parts, the path found by a search
+# under fuel (a work list of values and their paths) and the value put by
+# a recursion on the path alone
+type St is Data:
+  SIdx{+i: U32}
+  SKey{k: Val}
+
+type Hw is Data:
+  Hw{v: Val, p: List<&2, St>}
+
+type Hs is Data:
+  HsOn{ws: List<&2, Hw>}
+  HsAt{p: List<&2, St>}
+
+def hpath.items(xs: List<&2, Val>, +i: U32, +p: List<&2, St>, rest: List<&2, Hw>) -> List<&2, Hw>:
+  match xs:
+    case Nil{}:
+      rest
+    case Con{x, more}:
+      Con{Hw{x, Con{SIdx{i}, p}}, hpath.items(more, (i + 1 : U32), p, rest)}
+
+def hpath.ents(es: List<&2, Ent>, +p: List<&2, St>, rest: List<&2, Hw>) -> List<&2, Hw>:
+  match es:
+    case Nil{}:
+      rest
+    case Con{e, more}:
+      match e:
+        case Ent{k, v}:
+          Con{Hw{v, Con{SKey{k}, p}}, hpath.ents(more, p, rest)}
+
+def hpath.lz(+hit: Bool, p: List<&2, St>, rest: List<&2, Hw>) -> Hs:
+  match hit:
+    case True{}:
+      HsAt{List.reverse(&2, St, p)}
+    case False{}:
+      HsOn{rest}
+
+def hpath.step(w: Hw, rest: List<&2, Hw>, +h: U32) -> Hs:
+  match w:
+    case Hw{v, +p}:
+      match v:
+        case VLazy{+h2}:
+          hpath.lz(U32.is_eq(h, h2), p, rest)
+        case VList{xs}:
+          HsOn{hpath.items(xs, 0, p, rest)}
+        case VDict{es}:
+          HsOn{hpath.ents(dents(es, Nil{}), p, rest)}
+        case VTag{+hh, k, x}:
+          HsOn{Con{Hw{x, Con{SKey{k}, p}}, rest}}
+        case _:
+          HsOn{rest}
+
+def hpath.go(f: Nat, s: Hs, +h: U32) -> Maybe<&2, List<&2, St>>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+q:
+      match s:
+        case HsAt{p}:
+          Some{p}
+        case HsOn{ws}:
+          match ws:
+            case Nil{}:
+              None{}
+            case Con{w, rest}:
+              hpath.go(q, hpath.step(w, rest, h), h)
+
+# the path of the handle h in v, none where v holds it nowhere
+def hpath(v: Val, +h: U32) -> Maybe<&2, List<&2, St>>:
+  hpath.go(1048576n, HsOn{[Hw{v, Nil{}}]}, h)
+
+def list.at(xs: List<&2, Val>, +i: U32) -> Val:
+  match xs:
+    case Nil{}:
+      VUnit{}
+    case Con{x, rest}:
+      match i:
+        case 0:
+          x
+        case _:
+          list.at(rest, (i - 1 : U32))
+
+def list.put(xs: List<&2, Val>, +i: U32, x: Val) -> List<&2, Val>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{y, rest}:
+      match i:
+        case 0:
+          Con{x, rest}
+        case _:
+          Con{y, list.put(rest, (i - 1 : U32), x)}
+
+def put.get.d(m: Maybe<&2, Val>) -> Val:
+  match m:
+    case Some{x}:
+      x
+    case None{}:
+      VUnit{}
+
+# a step's part of v, and v with that part made x
+def put.get(s: St, v: Val) -> Val:
+  match s:
+    case SIdx{+i}:
+      match v:
+        case VList{xs}:
+          list.at(xs, i)
+        case _:
+          VUnit{}
+    case SKey{+k}:
+      match v:
+        case VDict{es}:
+          put.get.d(dfind.m(es, k))
+        case VTag{+h, k2, x}:
+          x
+        case _:
+          VUnit{}
+
+def put.set(s: St, v: Val, x: Val) -> Val:
+  match s:
+    case SIdx{+i}:
+      match v:
+        case VList{xs}:
+          VList{list.put(xs, i, x)}
+        case _:
+          v
+    case SKey{+k}:
+      match v:
+        case VDict{es}:
+          dnorm(tput(es, k, x))
+        case VTag{+h, k2, y}:
+          VTag{h, k2, x}
+        case _:
+          v
+
+def put.path(p: List<&2, St>, +v: Val, x: Val) -> Val:
+  match p:
+    case Nil{}:
+      x
+    case Con{+s, rest}:
+      put.set(s, v, put.path(rest, put.get(s, v), x))
+
+def put.at(m: Maybe<&2, List<&2, St>>, +v: Val, x: Val) -> Val:
+  match m:
+    case Some{p}:
+      put.path(p, v, x)
+    case None{}:
+      v
+
+# a comparison taking its last value (op 24 holding its mode and its first
+# value, kprim.bend's walk_fld): the handle it needs, its first value from
+# its collected arguments and its last b
+def cmp.need.a(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rest:
+    case Con{a, more}:
+      cmp.need(mode, a, b)
+    case Nil{}:
+      None{}
+
+def cmp.need.args(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{m, rest}:
+      match m:
+        case VNum{+mode}:
+          cmp.need.a(mode, rest, b)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+# A path's walk (the Conditionals plan's cond-compare.lazy.dicts): the
+# handle it needs, the first of the dicts it reads a key from that is a
+# member not yet computed, d, then each member its keys but the last name;
+# none where one is absent or no dict, the walk answering as it does. The
+# path's read (op 22), the take of a path (op 25, mode 10) and a literal's
+# introduction (ops 26 and 27, the optional one where its value is `[v]`)
+# walk the same dicts
+def dpath.need(ks: List<&2, Val>, d: Val) -> Maybe<&2, U32>:
+  match ks:
+    case Nil{}:
+      None{}
+    case Con{k, rest}:
+      match d:
+        case VLazy{+h}:
+          Some{h}
+        case _:
+          dpath.need(rest, path.step(k, d))
+
+def walk.need.p(p: Val, b: Val) -> Maybe<&2, U32>:
+  match p:
+    case VList{ks}:
+      dpath.need(ks, b)
+    case _:
+      None{}
+
+def walk.need.r(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{keys, rest}:
+      walk.need.p(keys, b)
+    case Nil{}:
+      None{}
+
+def walk.need.tk(+take: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
+  match take:
+    case True{}:
+      walk.need.p(a, b)
+    case False{}:
+      None{}
+
+def walk.need.t(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rest:
+    case Con{a, more}:
+      walk.need.tk(U32.is_eq(mode, 10), a, b)
+    case Nil{}:
+      None{}
+
+def walk.need.test(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{m, rest}:
+      match m:
+        case VNum{+mode}:
+          walk.need.t(mode, rest, b)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def walk.need.o(l: Val, path: Val, b: Val) -> Maybe<&2, U32>:
+  match l:
+    case VList{xs}:
+      match xs:
+        case Con{x, more}:
+          match more:
+            case Nil{}:
+              walk.need.p(path, b)
+            case _:
+              None{}
+        case Nil{}:
+          None{}
+    case _:
+      None{}
+
+def walk.need.ik(+opt: Bool, path: Val, x: Val, b: Val) -> Maybe<&2, U32>:
+  match opt:
+    case True{}:
+      walk.need.o(x, path, b)
+    case False{}:
+      walk.need.p(path, b)
+
+def walk.need.i(+opt: Bool, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{path, rest}:
+      match rest:
+        case Con{x, more}:
+          walk.need.ik(opt, path, x, b)
+        case Nil{}:
+          None{}
+    case Nil{}:
+      None{}
+
+def walk.need.e(+ts: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match ts:
+    case True{}:
+      walk.need.test(args, b)
+    case False{}:
+      walk.need.i(U32.is_eq(op, 27), args, b)
+
+def walk.need.c(+cm: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match cm:
+    case True{}:
+      cmp.need.args(args, b)
+    case False{}:
+      walk.need.e(U32.is_eq(op, 25), op, args, b)
+
+def walk.need.k(+rd: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rd:
+    case True{}:
+      walk.need.r(args, b)
+    case False{}:
+      walk.need.c(U32.is_eq(op, 24), op, args, b)
+
+# the handle a walk taking its last value needs (kprim.bend's walk_op,
+# walk_fld), of its collected arguments and its last value b
+def walk.need.fun(f: Val, b: Val) -> Maybe<&2, U32>:
+  match f:
+    case VFun{+op, +need, args}:
+      walk.need.k(U32.is_eq(op, 22), op, args, b)
+    case _:
+      None{}
+
+# a comparison's collected arguments with the handle h's value x put in
+# its first value
+def put.args(args: List<&2, Val>, +h: U32, x: Val) -> List<&2, Val>:
+  match args:
+    case Con{m, rest}:
+      match rest:
+        case Con{+a, more}:
+          Con{m, Con{put.at(hpath(a, h), a, x), more}}
+        case Nil{}:
+          Con{m, Nil{}}
+    case Nil{}:
+      Nil{}
+
+def put.fun(f: Val, +h: U32, x: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      VFun{op, need, put.args(args, h, x)}
+    case _:
+      f
+
+# v with the handle h's value x put where h stands, v as it is where it
+# holds no h
+def put.handle(+v: Val, +h: U32, x: Val) -> Val:
+  put.at(hpath(v, h), v, x)
+
+def hp.some(m: Maybe<&2, List<&2, St>>) -> Bool:
+  match m:
+    case Some{p}:
+      True{}
+    case None{}:
+      False{}
+
+# a comparison's first value, of its collected arguments
+def cmp.first.a(args: List<&2, Val>) -> Val:
+  match args:
+    case Con{m, rest}:
+      match rest:
+        case Con{a, more}:
+          a
+        case Nil{}:
+          VUnit{}
+    case Nil{}:
+      VUnit{}
+
+def cmp.first(f: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      cmp.first.a(args)
+    case _:
+      VUnit{}
+
+def put.both.k(+found: Bool, vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match found:
+    case True{}:
+      (put.fun(vf, h, x), put.handle(vb, h, x))
+    case False{}:
+      (vf, err("a member not yet computed is needed where it cannot be reached"))
+
+# a walk's entry vf (a comparison's, a path's: kprim.bend's walk_op) and
+# the datum vb it meets, with the handle h's value x put where h stands in
+# each (the Conditionals plan's cond-compare.lazy.core); where neither
+# holds h on a path the search reaches, the datum an error instead, so
+# that a resume always changes what the walk meets and it never stops at
+# the same need again
+def put.both(+vf: Val, +vb: Val, +h: U32, x: Val) -> Val & Val:
+  put.both.k(hp.some(hpath(cmp.first(vf), h)) || hp.some(hpath(vb, h)), vf, vb, h, x)
+
+# a needed handle the comparison cannot force yet: an error until the
+# kernel stops at it for the core to force (cond-compare.lazy.kernel)
+def cmp.lz(m: Maybe<&2, U32>, +mode: U32, +a: Val, +b: Val) -> Val:
+  match m:
+    case Some{+h}:
+      err("comparing a value not yet computed is not supported yet")
+    case None{}:
+      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
 
 def cmp.mode(m: Maybe<&2, U32>, +a: Val, +b: Val) -> Val:
   match m:
     case Some{+mode}:
-      cmp.ok(U32.is_eq(cmpable(a), 0) && U32.is_eq(cmpable(b), 0), cmpable(a), cmpable(b), mode, a, b)
+      cmp.lz(cmp.need(mode, a, b), mode, a, b)
     case None{}:
       err("a comparison's mode is no count")
 

@@ -216,3 +216,58 @@ copy runs the call
 >>> witness copies_stop_at_calls
 ha = 3
 hb = 2053
+
+=== walk_plain walk_entry
+the comparison taking its last value held as a plain entry, so that the
+walk never asks its values for a handle and a comparison over members
+not yet computed fails
+--- kprim.bend
+  entry_fld.c(walk_op(op) && U32.is_eq(need, 1), op, need)
++++
+  entry_fld.c(walk_op(op) && U32.is_eq(need, 11), op, need)
+>>> witness walk_entry
+op = 24
+need = 1
+
+=== walk_no_intro walk_ops
+a literal's introduction taking its last value no walk, so that a member
+introduced through a member not yet computed fails
+--- kprim.bend
+  U32.is_eq(op, 22) || U32.is_eq(op, 24) || U32.is_eq(op, 25) || U32.is_eq(op, 26) || U32.is_eq(op, 27)
++++
+  U32.is_eq(op, 22) || U32.is_eq(op, 24) || U32.is_eq(op, 25) || U32.is_eq(op, 266) || U32.is_eq(op, 27)
+
+=== walk_in_more walk_forces_handles
+the walks classed with the operators short of more, so that a comparison
+takes a handle it meets as a value, comparing a value not yet computed
+--- kprim.bend
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), more_fld()), passes(rk(ha)), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
++++
+  nk.k(U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), apply_fld()), U32.is_eq(rk(ha), 9) && (U32.is_eq(fld(ha), more_fld()) || U32.is_eq(fld(ha), walk_fld())), passes(rk(ha)), is_copy(rk(ha)), U32.is_eq(rk(ha), 2) || U32.is_eq(rk(ha), 9))
+>>> witness walk_forces_handles
+ha = 3081
+hb = 2821
+
+=== walk_stops_data walk_takes_data
+a strict operator stopping at every datum in the table, so that a walk
+waits on the core at every list or dict it meets
+--- kprim.bend
+    case NkForce{}:
+      table_data(hb) && (U32.is_eq(fld(hb), marker_fld()) || U32.is_eq(fld(hb), handle_fld()))
++++
+    case NkForce{}:
+      table_data(hb)
+>>> witness walk_takes_data
+ha = 3081
+hb = 5
+
+=== walk_unknown walk_asks_nested
+a walk's pair known only meeting other kinds, so that the demand loop
+rewrites a comparison over members not yet computed, failing it
+--- kprim.bend
+  U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), walk_fld()) && U32.is_eq(rk(hb), 5)
++++
+  U32.is_eq(rk(ha), 9) && U32.is_eq(fld(ha), walk_fld()) && U32.is_eq(rk(hb), 55)
+>>> witness walk_asks_nested
+ha = 3081
+hb = 5

@@ -258,3 +258,84 @@ law operators_force_handles:
   for +hm: {P.form(hb) == 0 : U32}
   for +hc: {P.fld(hb) == P.handle_fld() : U32}
   {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a walk taking its last value is known by its field (the
+# Conditionals plan's cond-compare.lazy.kernel, .dicts): a builtin that
+# walks the value it takes last (kprim.bend's walk_op), needing one value
+# more, is held as an entry whose field is walk_fld, which an application
+# meeting it makes the operator's (walk_forces_handles',
+# walk_takes_data's and walk_asks_nested's premise): the walk known from
+# the headers alone.
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law walk_entry:
+  for +op: U32
+  for +need: U32
+  for +hw: {P.walk_op(op) == True{} : Bool}
+  for +hn: {need == 1 : U32}
+  {P.entry_fld(op, need) == P.walk_fld() : U32}
+
+# LAW: the walks (cond-compare.lazy.kernel, .dicts): the comparison
+# (val.bend's op 24), a path's read (22), a pattern's test (25, its take
+# of a path), a literal's introductions (26, 27), each asking for a
+# member not yet computed that it needs (walk_entry).
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law walk_ops:
+  {(P.walk_op(22) && P.walk_op(24) && P.walk_op(25) && P.walk_op(26) && P.walk_op(27)) == True{} : Bool}
+
+# LAW: a walk forces a handle it meets (cond-compare.lazy.kernel): an
+# operator of field walk_fld meeting a handle needs the core, as a strict
+# operator does (operators_force_handles), its field none of the apply
+# family's.
+# Record: only-comparables-compare
+# Record: split-heap
+law walk_forces_handles:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.walk_fld() : U32}
+  for +hr: {P.rk(hb) == 5 : U32}
+  for +hm: {P.form(hb) == 0 : U32}
+  for +hc: {P.fld(hb) == P.handle_fld() : U32}
+  {P.need_at(ha, hb) == True{} : Bool}
+
+# LAW: a walk meeting data that holds no handle directly needs nothing at
+# once (cond-compare.lazy.kernel): an operator of field walk_fld meeting
+# data neither a handle nor a call's marker passes the need test
+# (kprim.bend's need_at), so that the walk asks its values for a handle
+# nested in them (walk_asks_nested) rather than stopping at every list or
+# dict it meets.
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law walk_takes_data:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.walk_fld() : U32}
+  for +hc: {U32.is_eq(P.fld(hb), P.marker_fld()) == False{} : Bool}
+  for +hh: {U32.is_eq(P.fld(hb), P.handle_fld()) == False{} : Bool}
+  {P.need_at(ha, hb) == False{} : Bool}
+
+# LAW: a walk meeting data asks for a handle nested in its values
+# (cond-compare.lazy.kernel): an operator of field walk_fld meeting data
+# is a walk's pair (kprim.bend's is_walk), which the demand loop
+# (kdemand.blend's nd.go, nd.walk) and the core's need (kstrat.bend's
+# need.ha) test where the need test passes it (walk_takes_data), asking
+# its values for a handle its answer needs (walk_lazy): a comparison over
+# members not yet computed, or a path through them, forcing those its
+# answer needs, and only those (only-comparables-compare). Not claimed
+# (the Conditionals plan's cond-compare.lazy.kernel lists them): that the
+# demand loop and the core's need find the same handle (each calls
+# walk_lazy on the same pair); that a resume removes the handle from what
+# the walk meets (val.bend's put.both, an error put where the search
+# finds it nowhere); that the handle found is one the answer needs.
+# Record: only-comparables-compare
+# Record: dict-members-lazy
+law walk_asks_nested:
+  for +ha: U32
+  for +hb: U32
+  for +hk: {P.rk(ha) == 9 : U32}
+  for +hf: {P.fld(ha) == P.walk_fld() : U32}
+  for +hr: {P.rk(hb) == 5 : U32}
+  {P.is_walk(ha, hb) == True{} : Bool}

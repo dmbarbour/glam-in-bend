@@ -412,7 +412,9 @@ anything else, a function, a net, an opaque value, a volume handle, a
 resolver or a sealed carrier, for equality or order, directly or within a
 list or dict, is an error that reports it incomparable, so `.try` answers it
 `err`, never `'fail`. Nor is `x == {}` a test of definedness: `dict.defines`
-asks that.
+asks that. A comparison computes the members its answer needs, and values
+that unfold without end, two equal knots through lazy members, may compare
+without end (`cyclic-equality-diverges`).
 
 Subtraction and division are non-associative. Their repeated chains also
 require parentheses.

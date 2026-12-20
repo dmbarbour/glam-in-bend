@@ -151,6 +151,8 @@ Surface and semantic rules settled for this implementation.
 - [`numbers-small-tier-immediate`](decisions/numbers-small-tier-immediate.md):
   a number's small form is the signed range NetData's integer immediates
   will hold (29 bits); every other number a rational in lowest terms.
+- [`cyclic-equality-diverges`](decisions/cyclic-equality-diverges.md):
+  comparing values that unfold without end, equal knots, may diverge.
 
 ## Language, from the Rust bootstrap
 

@@ -1419,20 +1419,74 @@ def resume.pb(r: P.H & U32, +at: U32, +hb: U32, v: V.Val) -> P.H:
   (h, +pb) = r
   resume.put(P.put(P.drop(h, P.form(hb), pb), v), at)
 
-def resume.hb(r: P.H & U32, +at: U32, v: V.Val) -> P.H:
+# A walk stopped needing a handle nested in its values (the Conditionals
+# plan's cond-compare.lazy; kprim.bend's walk_lazy): the handle's value
+# put where it stood, in the walk's collected first value (a comparison's)
+# and in its last (the data it meets), the rest of each as it was, or the
+# datum an error where neither holds it on a path the search reaches
+# (val.bend's put.both), so that a resume always changes what the walk
+# meets
+def rc.op.put(r: P.H & P.PW, +a: U32) -> P.H:
+  (h, pw) = r
+  match pw:
+    case P.PW{+m, +f, +w}:
+      P.wr(P.wr(h, a, P.hd2(9, m, f)), (a + 3 : U32), w)
+
+def rc.put2(r: V.Val & V.Val, h: P.H, +a: U32, +b: U32) -> P.H:
+  (vf, vb) = r
+  resume.put(P.put(rc.op.put(P.put(h, vf), a), vb), b)
+
+def rc.vb(r: P.H & V.Val, vf: V.Val, +a: U32, +b: U32, +k: U32, v: V.Val) -> P.H:
+  (h, vb) = r
+  rc.put2(V.put.both(vf, vb, k, v), h, a, b)
+
+def rc.pb(r: P.H & U32, vf: V.Val, +a: U32, +b: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
+  (h, +pb) = r
+  rc.vb(P.take(h, P.form(hb), P.fld(hb), pb), vf, a, b, k, v)
+
+def rc.vf(r: P.H & V.Val, +a: U32, +b: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
+  (h, vf) = r
+  rc.pb(P.rd(h, (b + 2 : U32)), vf, a, b, hb, k, v)
+
+def rc.pa(r: P.H & U32, +a: U32, +b: U32, +ha: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
+  (h, +pa) = r
+  rc.vf(P.take(h, P.form(ha), P.fld(ha), pa), a, b, hb, k, v)
+
+def rc.z(z: P.Lz, +a: U32, +b: U32, +ha: U32, +hb: U32, v: V.Val) -> P.H:
+  match z:
+    case P.Lz{h, +lazy, +k}:
+      match lazy:
+        case True{}:
+          rc.pa(P.rd(h, (a + 3 : U32)), a, b, ha, hb, k, v)
+        case False{}:
+          h
+
+def resume.c(nest: Bool, h: P.H, +top: U32, +at: U32, +ha: U32, +hb: U32, v: V.Val) -> P.H:
+  match nest:
+    case True{}:
+      rc.z(P.walk_lazy(h, top, at, ha, hb), top, at, ha, hb, v)
+    case False{}:
+      resume.pb(P.rd(h, (at + 2 : U32)), at, hb, v)
+
+def resume.hb(r: P.H & U32, +top: U32, +at: U32, +ha: U32, v: V.Val) -> P.H:
   (h, +hb) = r
-  resume.pb(P.rd(h, (at + 2 : U32)), at, hb, v)
+  resume.c(P.is_walk(ha, hb) && Bool.not(P.need_at(ha, hb)), h, top, at, ha, hb, v)
 
-def resume.b(r: P.H & U32, v: V.Val) -> P.H:
+def resume.ha(r: P.H & U32, +top: U32, +at: U32, v: V.Val) -> P.H:
+  (h, +ha) = r
+  resume.hb(P.rd(h, at), top, at, ha, v)
+
+def resume.b(r: P.H & U32, +top: U32, v: V.Val) -> P.H:
   (h, +at) = r
-  resume.hb(P.rd(h, at), at, v)
+  resume.ha(P.rd(h, top), top, at, v)
 
-# a need met: the data node holding the handle holds v instead, and the
-# walk goes on where it stopped
+# a need met: the data node holding the handle holds v instead, or, a
+# walk's need nested in its values (a comparison's, a path's), v stands
+# where the handle stood (rc.z); the walk goes on where it stopped
 def resume(d: KD.D, v: V.Val) -> KD.D:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
-      KD.d.go(resume.b(d.at(h, top), v), path, top, depth, n)
+      KD.d.go(resume.b(d.at(h, top), top, v), path, top, depth, n)
 
 def need.z(z: P.Lz, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & U32:
   match z:
@@ -1443,9 +1497,22 @@ def need.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32,
   (h, +pb) = r
   need.z(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, st)
 
+# a walk meeting data that is no handle: the handle it needs nested in its
+# values (kprim.bend's walk_lazy), as the demand loop found it
+def need.c(nest: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32, +ha: U32, +hb: U32) -> KD.D & U32:
+  match nest:
+    case True{}:
+      need.z(P.walk_lazy(h, top, b, ha, hb), path, top, depth, n, st)
+    case False{}:
+      need.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, st, hb)
+
+def need.ha(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32, +hb: U32) -> KD.D & U32:
+  (h, +ha) = r
+  need.c(P.is_walk(ha, hb) && Bool.not(P.need_at(ha, hb)), h, path, top, depth, n, st, b, ha, hb)
+
 def need.hb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32) -> KD.D & U32:
   (h, +hb) = r
-  need.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, st, hb)
+  need.ha(P.rd(h, top), path, top, depth, n, st, b, hb)
 
 def need.b(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32) -> KD.D & U32:
   (h, +b) = r
