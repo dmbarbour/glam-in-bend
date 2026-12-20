@@ -14,8 +14,11 @@ read = d.(['a] ++ ['b]) ++ d.(['x, 'y, 'c] ++ ['d])
 pattern = match d as
   {a.b: v, x.y.c.d: w, _} => v ++ w
   _ => "?"
+taken = match d as
+  {a.b: v, rest} => if rest.a.c.d == "e" then "" else "?"
+  _ => "?"
 added = {a: inner 2, a.q: "llo"}
 optional = {a: unread, a.q?: []}
 untouched = if optional == {b: 1} then "?" else ", World!"
 
-asm.result = if read ++ pattern == "HeHe" then "He" ++ added.a.q ++ untouched else "?"
+asm.result = if read ++ pattern ++ taken == "HeHe" then "He" ++ added.a.q ++ untouched else "?"

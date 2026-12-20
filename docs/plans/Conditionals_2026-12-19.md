@@ -151,13 +151,20 @@ one before it failed.
       same need again. The core's other direct writes of a data node
       serve no need: glam/core.bend's src.node.c files a source's node as
       a cell's handle, glam/inline.bend's recipe writes a call's data
-      node. Two equal values tied in a knot (`let h = {a: h, n: n}`,
-      `mk 1 == mk 1`) compare without end, a level unrolled at each
-      resume until the memory budget reports it (memory-budget-reported),
-      as any divergence does; unequal ones answer. A member shared by
-      both sides counted equal unread would end it, but would answer
-      `{a: f} == {a: f}` true where forcing f compares a function, an
-      error: a question for the maintainer. The same handle met again, in the other operand or twice
+      node. Two equal values tied in a knot (`mk n = let h = {a: h, n:
+      n} in h`; `mk 1 == mk 1`, or `x == x` for `x = mk 1`) compare
+      without end, reporting nothing: each resume unrolls a level, so
+      little that a run holds 3 MB after 180 s, the memory budget never
+      reached (GLAM_MEMORY_MB 64 or the default alike; results/walker/
+      k1.g, k3.g on 893d7b0), where 2b1193c refused the comparison ("not
+      supported yet"); unequal ones answer (k2.g). A plain divergence,
+      `loop n = loop n`, runs without end too (k4.g). Ending it is a
+      question of meaning for the maintainer: a member shared by both
+      sides counted equal unread (ends `x == x`, not `mk 1 == mk 1`, and
+      answers `{a: f} == {a: f}` true where forcing f compares a
+      function, an error); pairs of members under comparison assumed
+      equal (equality by bisimulation, ending both); a budget of members
+      forced per comparison, past it an error. The same handle met again, in the other operand or twice
       in one, finds its cell forced already, a value the core resumes at
       once. A comparison whose operands hold an error answers with it
       (val.bend's held.go), so that a member failing where a comparison
@@ -199,7 +206,22 @@ one before it failed.
       (results/walker/cmp_dicts.txt, against 36d015b): of 127 files, 2
       worsen, hello_dict_paths.g 1.09% and hello_path_keys.g 0.57%, the
       introductions now searched; the rest alike, the two new samples
-      failing before. Left: keys holding a member not yet computed,
+      failing before. Checked against the build before the slice
+      (36d015b): the computed reads and the introductions failed there
+      and answer here; a dict pattern's path reading its member answered
+      there already (a projection, a step at a time), its take through
+      an unread member, a rest read, failing there and answering here
+      (results/walker/d7.g; hello_dict_paths_lazy.g's `taken`); a
+      pattern's path through a member that fails reports its error, the
+      arm not falling to the next (d8.g to d10.g). Ordering meets
+      members through tuples, `tuple:[...]` a tag whose payload is held
+      lazily: `(1 + 2, 1) < (3, 2)` failed before the walker and answers
+      (hello_compare_lazy.g's `ordered`; o4.g to o6.g). "Not supported
+      yet" stays reachable only from the spike's own evaluators:
+      kprim.bend's apply is reached through the rules (krules.bend's
+      rw.Op.Data, knet.bend's interpreted payload source) under the
+      demand walk alone, net.bend's src_pay is the spike's net model,
+      which glam never calls. Left: keys holding a member not yet computed,
       still refused where made (invalid/eval/lazy_key.g; tag_key_strict,
       a law); values.bend's dict_form, the Cells plan's stopgap for a
       computed path, may retire now that the read walks
@@ -213,6 +235,25 @@ one before it failed.
       compared; the count builds (store run 478, against run 477) alike
       on the strict workloads, 0.43% to 1.31% on demand's (lazy 1), the
       walk's step testing every pair the need test passes (is_walk).
+      Growth (results/walker/growth/, gen.py; instructions at n = 64,
+      128, 256, 512): a dict of n members not yet computed compared
+      equal to its values costs 106M, 402M, 1.60G, 6.31G, quadratic
+      (3.8 to 3.96 a doubling, some 24,000·n² instructions, 12M a member
+      at 512), each member a stop and a resume that walk both operands
+      whole some five times (the loop's search, the core's need, the
+      path's search, the put, the comparison again); the same dicts of
+      unlike keys, nothing forced, 16M, 36M, 87M, 234M, as before the
+      walker (095c015: 16M, 36M, 86M, 233M). A known loss, its repair
+      `cond-compare.lazy.batch`.
+    - `cond-compare.lazy.batch` — planned — a comparison's forcing
+      linear in its operands: a stop naming every member the
+      comparison would force before it could answer, those its answer
+      needs whatever the others hold (for equality, members compared
+      against each other where no difference outside them decides; the
+      ones before the first difference for an order), forced in one
+      round trip and put in one rebuild; or a walk that resumes where it
+      stopped rather than from the top. Measured by the growth family
+      above.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before

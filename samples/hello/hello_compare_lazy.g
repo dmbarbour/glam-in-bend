@@ -5,7 +5,8 @@ import 'std
 # dict's members compare only where its keys match; the Conditionals
 # plan's cond-compare.lazy): two dicts of different keys, or a difference
 # outside any unread member, answer without forcing one; a member the
-# answer needs is computed, however deep it lies, and put where it stood
+# answer needs is computed, however deep it lies, and put where it stood;
+# a tuple's list, a tag's payload, is one, ordered as equated
 unread = list.head []
 
 keys = if {a: unread} == {b: unread} then "Goodbye" else "Hello"
@@ -17,5 +18,6 @@ lists = if [{b: 2 + 2}, 1] == [{b: 4}, 1] then "" else "?"
 twice = if {p: shared, q: shared} == {p: 10, q: shared} then "" else "?"
 tags = if [(x: {y: 3 * 3}), 1] == [x:{y: 9}, 1] then "" else "?"
 unlike = if (some: 1 + 2) == some:4 then "?" else ""
+ordered = if (1 + 2, 1) < (3, 2) then "" else "?"
 
-asm.result = keys ++ values ++ dicts ++ lists ++ twice ++ tags ++ unlike
+asm.result = keys ++ values ++ dicts ++ lists ++ twice ++ tags ++ unlike ++ ordered
