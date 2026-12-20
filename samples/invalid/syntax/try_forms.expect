@@ -7,3 +7,5 @@ error|9|a `try_match*` requires `as`
 error|10|a `match*` requires `as`
 error|11|a `try` requires `then`
 error|12|a `try` requires `else`
+error|13|a `try` requires `then`
+error|14|a `try_match` requires `as`

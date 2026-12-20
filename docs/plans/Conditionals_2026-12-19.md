@@ -791,14 +791,20 @@ one before it failed.
     `if`'s or the `match`'s frame it is built on was named. Where a
     declaration ends, unclosed reads the frame below the open one too,
     the try's mark (glam/parse.bend's cond.what, try.name); where a
-    closer, a comma or a separator meets an open `if`, `try` or `match`
-    (`(try C then A)`, `[if C then A, B]`, `{k: try C then A}`, a `do`
-    line's end) its diagnostic now, where it was "unbalanced closing
-    delimiter", "a comma outside brackets" or "a separator outside a
-    binding group" (cond.stray), an `if`'s too. Only error paths
-    changed; invalid samples try_forms.g and compare_forms.g extended,
-    every other invalid sample's report alike; costs alike, 135 of 135
-    files (results/tryelse/cmp_try2.txt, against the keywords' build).
+    closer, a comma, a separator, a stray `then` or `else` meets an open
+    `if`, `try`, `match` or postfix `if` (`(try C then A)`, `[if C then
+    A, B]`, `{k: try C then A}`, a `do` line's end, `try C else B`,
+    `try_match E then A`, `(A if C)`) its diagnostic now, at the
+    conditional's line, where it was "unbalanced closing delimiter", "a
+    comma outside brackets", "a separator outside a binding group",
+    "`then` without its `if`" or "`else` without its `if ... then`" at
+    the token's (cond.stray), plain `if` and `match` too. The arms'
+    frame's wording ("a `try_match`'s arms are not closed") no probe
+    reached: an unclosed braced arm stops at its `=>`, "a `match` arm
+    requires `=>`", for a `try_match`'s too. Only error paths changed;
+    invalid samples try_forms.g and compare_forms.g extended, every
+    other invalid sample's report alike; costs alike, 135 of 135 files
+    (results/tryelse/cmp_try3.txt, against the keywords' build).
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a
   value's kind rather than `==`, which would report a result holding a

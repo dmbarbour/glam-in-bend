@@ -4183,8 +4183,8 @@ def unclosed.pm(f: Fr) -> Pm:
 # A conditional left open (the Conditionals plan's cond-try.unclosed): an
 # `if`'s or a `match`'s frame named by the try variant whose mark lies
 # below it (FTry's kind), not the `if` or the `match` it is built on,
-# where a declaration ends (unclosed) or a closer, a comma or a
-# separator meets it (cond.stray)
+# where a declaration ends (unclosed) or a closer, a comma, a separator,
+# a `then` or an `else` meets it (cond.stray)
 def try.name(+k: U32) -> String:
   match k:
     case 0:
@@ -4207,9 +4207,9 @@ def cond.what(rest: List<&2, Fr>, plain: String) -> String:
     case Nil{}:
       plain
 
-# a closer, a comma or a separator meeting an open conditional: its
-# diagnostic, `then`, `else` or `as` missing; any other frame msg's, at
-# the token's line
+# a closer, a comma, a separator, a `then` or an `else` meeting an open
+# conditional: its diagnostic, `then`, `else` or `as` missing; any other
+# frame msg's, at the token's line
 def cond.stray(rest: List<&2, Fr>, f: Fr, +line: U32, msg: String) -> Pm:
   match f:
     case FIf{+l, +d}:
@@ -4220,6 +4220,8 @@ def cond.stray(rest: List<&2, Fr>, f: Fr, +line: U32, msg: String) -> Pm:
       fail(l, cond.what(rest, "an `if`") ++ " requires `else`")
     case FMatch{+l, +d}:
       fail(l, cond.what(rest, "a `match`") ++ " requires `as`")
+    case FPIf{+l, +d, a}:
+      fail(l, "a postfix `if` requires `else`")
     case _:
       fail(line, msg)
 
@@ -4473,7 +4475,7 @@ def if.then(r: Rd, +line: U32) -> Pm:
             case FPIf{+l, +d, a}:
               fail(line, "a postfix `if` takes `else`, not `then`: `A if C else B`")
             case _:
-              fail(line, "`then` without its `if`")
+              cond.stray(rest, f, line, "`then` without its `if`")
         case Nil{}:
           fail(line, "`then` without its `if`")
 
@@ -4503,7 +4505,7 @@ def if.else(r: Rd, +line: U32) -> Pm:
             case FPIf{+l, +d, a}:
               if.else.g(gd.of(e), l, d, a, rest)
             case _:
-              fail(line, "`else` without its `if ... then`")
+              cond.stray(rest, f, line, "`else` without its `if ... then`")
         case Nil{}:
           fail(line, "`else` without its `if ... then`")
 

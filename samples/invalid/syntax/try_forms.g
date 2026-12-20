@@ -10,4 +10,6 @@ g = try_match* 1
 h = match* 1
 i = (try 1 < 2)
 j = {k: try 1 < 2 then 1}
+k = try 1 < 2 else 2
+l = try_match 1 then 2
 asm.result = [72]
