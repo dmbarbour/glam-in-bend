@@ -5999,10 +5999,24 @@ type Ms is Data:
   MsOk{alias: List<&2, U32>, defs: List<&2, Def>}
   MsErr{d: Diag}
 
-def omems.alias(+first: Bool, n: List<&2, U32>, +l: U32, ds: List<&2, Def>) -> Ms:
+# `alias self` (or `_self`, its other spelling) an object's default
+# (docs/Syntax.md, Object Namespaces: "The default for objects is `alias
+# self`"): no alias, bare names its members, where kept as a name it
+# made them the host's as any named alias does
+def omems.al.k(+dflt: Bool, n: List<&2, U32>) -> List<&2, U32>:
+  match dflt:
+    case True{}:
+      Nil{}
+    case False{}:
+      n
+
+def omems.al(+n: List<&2, U32>) -> List<&2, U32>:
+  omems.al.k(bytes_eq(n, [115, 101, 108, 102]) || bytes_eq(n, [95, 115, 101, 108, 102]), n)
+
+def omems.alias(+first: Bool, +n: List<&2, U32>, +l: U32, ds: List<&2, Def>) -> Ms:
   match first:
     case True{}:
-      MsOk{n, ds}
+      MsOk{omems.al(n), ds}
     case False{}:
       MsErr{Diag{l, "alias may only be an object's first member"}}
 

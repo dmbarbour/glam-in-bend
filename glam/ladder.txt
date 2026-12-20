@@ -201,3 +201,4 @@ cond-compare.lazy.form samples/hello/hello_lazy_nested_literal.g
 cond-compare.lazy.form samples/hello/hello_knot_nested_literal.g
 cond-pattern.paths.keywords samples/hello/hello_keyword_keys.g
 cells-objects.shadows samples/invalid/eval/object_shadowing.g
+cells-objects.alias-self samples/hello/hello_object_alias_self.g
