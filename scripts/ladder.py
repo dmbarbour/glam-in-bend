@@ -315,6 +315,8 @@ NO_APPLY_STRICT = {
     "samples/hello/hello_let_named_twice.g",
     "samples/hello/hello_dict_paths.g",
     "samples/hello/hello_compare_lazy.g",
+    "samples/hello/hello_lazy_nested_literal.g",
+    "samples/hello/hello_knot_nested_literal.g",
 }
 
 

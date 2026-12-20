@@ -197,3 +197,5 @@ cond-pattern.paths.quoted samples/invalid/syntax/quoted_path_forms.g
 cond-pattern.paths.union samples/hello/hello_dict_union_member.g
 cond-pattern.paths.union samples/invalid/eval/dict_union_member_shared.g
 cond-pattern.views.places samples/hello/hello_views_places.g
+cond-compare.lazy.form samples/hello/hello_lazy_nested_literal.g
+cond-compare.lazy.form samples/hello/hello_knot_nested_literal.g
