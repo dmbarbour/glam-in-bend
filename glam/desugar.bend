@@ -1180,7 +1180,7 @@ def lit.seen(n: Maybe<&2, List<&2, List<&2, U32>>>, +f: Nat, seen: Lq) -> Lq:
 def lit.plen(n: Maybe<&2, List<&2, List<&2, U32>>>) -> Nat:
   match n:
     case Some{p}:
-      List.length(&2, List<&2, U32>, p)
+      G.pq.len(p)
     case None{}:
       0n
 

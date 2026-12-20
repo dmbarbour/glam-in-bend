@@ -1899,6 +1899,32 @@ def mix(+h: U32) -> U32:
 # same as another, or a prefix of it, only where their first keys are,
 # so each is checked against that key's paths alone, where a scan of all
 # before it cost n keys n^2
+# lists walked by the trees' own walks (as their comparisons, pq.beq): a
+# template's instance given a caller here, List.reverse's or
+# List.length's of names, which the lowering calls throughout, split its
+# segment, the samples 0.8% to 2.7% dearer with this code reachable and
+# never run (measured, 2026-12-20)
+def pq.rev(xs: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{x, rest}:
+      pq.rev(rest, Con{x, acc})
+
+def pq.len(xs: List<&2, List<&2, U32>>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, rest}:
+      1n+pq.len(rest)
+
+def pq.cat(a: List<&2, List<&2, List<&2, U32>>>, b: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match a:
+    case Nil{}:
+      b
+    case Con{x, rest}:
+      Con{x, pq.cat(rest, b)}
+
 type Pg is Data:
   PgLeaf{}
   PgNode{+h: U32, ps: List<&2, List<&2, List<&2, U32>>>, l: Pg, r: Pg}
@@ -1937,7 +1963,7 @@ def pg.get(f: Nat, +go: Bool, +h: U32, t: Pg) -> List<&2, List<&2, List<&2, U32>
               Nil{}
             case PgNode{+h2, ps, l, r}:
               +c = pg.cmp(h, h2)
-              List.append(&2, List<&2, List<&2, U32>>, pg.here(U32.is_eq(c, 2), ps), List.append(&2, List<&2, List<&2, U32>>, pg.get(g, U32.is_eq(c, 0), h, l), pg.get(g, U32.is_eq(c, 1), h, r)))
+              pq.cat(pg.here(U32.is_eq(c, 2), ps), pq.cat(pg.get(g, U32.is_eq(c, 0), h, l), pg.get(g, U32.is_eq(c, 1), h, r)))
 
 def pg.ps(+hit: Bool, ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> List<&2, List<&2, List<&2, U32>>>:
   match hit:
@@ -2120,8 +2146,36 @@ def pq.h(p: List<&2, List<&2, U32>>) -> U32:
   +h = pq.hp(p, 0)
   pq.ms((pq.ms((pq.ms(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
 
+# names and paths compared by comparisons of the trees' own: a caller of
+# bytes_eq handing it a name it does not keep made Bend take that
+# parameter for every caller (glam/reach.bend's eq.go; docs/BendIssues.md,
+# A value named twice makes every cell its walk takes shared)
+def pq.beq(a: List<&2, U32>, b: List<&2, U32>, +same: Bool) -> Bool:
+  match a b:
+    case Con{+x, ra} Con{+y, rb}:
+      match same:
+        case True{}:
+          pq.beq(ra, rb, U32.is_eq(x, y))
+        case False{}:
+          False{}
+    case Nil{} Nil{}:
+      same
+    case _ _:
+      False{}
+
+def pq.pfx(a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Bool:
+  match a:
+    case Nil{}:
+      True{}
+    case Con{x, ar}:
+      match b:
+        case Nil{}:
+          False{}
+        case Con{y, br}:
+          pq.beq(x, y, True{}) && pq.pfx(ar, br)
+
 def pth.eq(+a: List<&2, List<&2, U32>>, +b: List<&2, List<&2, U32>>) -> Bool:
-  pth.pfx(a, b) && pth.pfx(b, a)
+  pq.pfx(a, b) && pq.pfx(b, a)
 
 def pth.inl(ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> Bool:
   match ps:
@@ -2136,7 +2190,7 @@ def pth.pres(p: List<&2, List<&2, U32>>, +cur: List<&2, List<&2, U32>>, acc: Lis
     case Nil{}:
       acc
     case Con{+x, rest}:
-      pth.pres(rest, Con{x, cur}, Con{List.reverse(&2, List<&2, U32>, Con{x, cur}), acc})
+      pth.pres(rest, Con{x, cur}, Con{pq.rev(Con{x, cur}, Nil{}), acc})
 
 def po.bad.k(+hit: Bool, +q: List<&2, List<&2, U32>>, later: Maybe<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, List<&2, List<&2, U32>>>:
   match hit:
@@ -2166,7 +2220,7 @@ def po.under(ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>,
     case Nil{}:
       acc
     case Con{+s, rest}:
-      po.under(rest, p, po.under.k(pth.pfx(p, s) && Bool.not(pth.eq(p, s)), s, acc))
+      po.under(rest, p, po.under.k(pq.pfx(p, s) && Bool.not(pth.eq(p, s)), s, acc))
 
 def po.check.k(m: Maybe<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, +f: Nat, u: Pg) -> Po:
   match m:
@@ -2262,7 +2316,7 @@ def pd.order(p: Pt, +f: Nat, +seen: Sq) -> Pt:
 def pd.plen(m: Maybe<&2, List<&2, List<&2, U32>>>) -> Nat:
   match m:
     case Some{p}:
-      List.length(&2, List<&2, U32>, p)
+      pq.len(p)
     case None{}:
       1n
 

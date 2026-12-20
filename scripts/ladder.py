@@ -139,9 +139,10 @@ TESTS = [os.path.join(ROOT, "glam", "test_freeze.bend"), os.path.join(ROOT, "gla
          os.path.join(ROOT, "glam", "test_materialize.bend"), os.path.join(ROOT, "glam", "test_mark.bend"),
          os.path.join(ROOT, "glam", "test_index.bend"), os.path.join(ROOT, "glam", "test_index_model.bend"),
          os.path.join(ROOT, "glam", "test_serve_end.bend"), os.path.join(ROOT, "glam", "test_book.bend"),
-         os.path.join(ROOT, "glam", "test_handles.bend"), os.path.join(ROOT, "glam", "test_compact.bend")]
+         os.path.join(ROOT, "glam", "test_handles.bend"), os.path.join(ROOT, "glam", "test_compact.bend"),
+         os.path.join(ROOT, "glam", "test_tdel.bend")]
 # tests too slow for Bend's interpreter, built and run as native programs
-NATIVE = {os.path.join(ROOT, "glam", "test_index_model.bend")}
+NATIVE = {os.path.join(ROOT, "glam", "test_index_model.bend"), os.path.join(ROOT, "glam", "test_tdel.bend")}
 
 
 def build(fresh):
