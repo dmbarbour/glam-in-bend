@@ -992,17 +992,60 @@ def dent.add(+twice: Bool, +l: U32, k: V.Val, v: V.Val, more: Dc) -> Dc:
     case False{} DcErr{d}:
       DcErr{d}
 
-# the keys seen so far a set, the dict's own trie (val.bend's dfind.m,
-# tput): a list searched for each key made a constant dict of n members
-# cost n² (bench/glam/superlinear.py's const_dict, k 1.80; the Cells
-# plan's cells-lazy-data.cheap.superlinear.hunt.constdict)
-def dents(ms: G.Expr, +seen: HM.HMap<V.Val, V.Val>) -> Dc:
+# the keys seen so far a list up to 32, then a set, the dict's own trie
+# (val.bend's dfind.m, tput): a list searched for each key made a
+# constant dict of n members cost n² (bench/glam/superlinear.py's
+# const_dict, k 1.80; the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt.constdict), a trie from the
+# first key 0.8% to 1.8% dearer for the few numeric keys of the smallest
+# samples, a number's hash dearer than their scan (the Conditionals
+# plan's cond-compare.lazy.batch)
+type Ks is Data:
+  KsL{+n: U32, ks: List<&2, V.Val>}
+  KsT{t: HM.HMap<V.Val, V.Val>}
+
+def ks.list(+k: V.Val, ks: List<&2, V.Val>) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{m, rest}:
+      V.veq(k, m) || ks.list(k, rest)
+
+def ks.has(+k: V.Val, s: Ks) -> Bool:
+  match s:
+    case KsL{+n, ks}:
+      ks.list(k, ks)
+    case KsT{t}:
+      V.dfind.some(V.dfind.m(t, k))
+
+def ks.trie(ks: List<&2, V.Val>, t: HM.HMap<V.Val, V.Val>) -> HM.HMap<V.Val, V.Val>:
+  match ks:
+    case Nil{}:
+      t
+    case Con{+k, rest}:
+      ks.trie(rest, V.tput(t, k, V.VUnit{}))
+
+def ks.add.k(+full: Bool, +n: U32, +k: V.Val, ks: List<&2, V.Val>) -> Ks:
+  match full:
+    case True{}:
+      KsT{ks.trie(Con{k, ks}, HM.HNil{})}
+    case False{}:
+      KsL{(n + 1 : U32), Con{k, ks}}
+
+def ks.add(+k: V.Val, s: Ks) -> Ks:
+  match s:
+    case KsL{+n, ks}:
+      ks.add.k(U32.is_ge(n, 32), n, k, ks)
+    case KsT{t}:
+      KsT{V.tput(t, k, V.VUnit{})}
+
+def dents(ms: G.Expr, +seen: Ks) -> Dc:
   match ms:
     case G.EMem{m, rest}:
       match m:
         case G.ETag{+l, k, v}:
           +kv = cval(consts([k]))
-          dent.add(V.dfind.some(V.dfind.m(seen, kv)), l, kv, cval(consts([v])), dents(rest, V.tput(seen, kv, V.VUnit{})))
+          dent.add(ks.has(kv, seen), l, kv, cval(consts([v])), dents(rest, ks.add(kv, seen)))
         case _:
           DcErr{G.Diag{0, "a dict member that is no tag of literals"}}
     case _:
@@ -1168,9 +1211,9 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +a
     case G.EBuiltin{+op, +need}:
       data(V.VFun{op, need, Nil{}}, b)
     case G.EDict{+l, ms}:
-      dict(dents(ms, HM.HNil{}), b)
+      dict(dents(ms, KsL{0, Nil{}}), b)
     case G.ETag{+l, k, v}:
-      dict(dents(G.EMem{G.ETag{l, k, v}, G.EMemEnd{}}, HM.HNil{}), b)
+      dict(dents(G.EMem{G.ETag{l, k, v}, G.EMemEnd{}}, KsL{0, Nil{}}), b)
     case G.EAtom{n}:
       data(atom(n), b)
     case G.EConst{v}:

@@ -341,10 +341,12 @@ one before it failed.
       Samples' cost (results/walker/cmp_batch2.txt, against main's
       ddfe4ac): of 132 files 127 alike; hello_compare_lazy.g 2.1% and
       hello_compare_lazy_calls.g 1.6% cheaper; hello_number_keys.g
-      1.8%, hello_arith_keys.g 1.2%, hello_mod_signs.g 0.8% dearer, a
-      number's hash dearer than a few keys' scan, noted, not chased (a
-      list below 32 keys, the lowering's sets' threshold, would repair
-      it).
+      1.8%, hello_arith_keys.g 1.2%, hello_mod_signs.g 0.8% dearer, a number's hash dearer than a few
+      keys' scan; repaired 2026-12-20 (`.form.unions`' branch): the keys
+      seen a list up to 32, the lowering's threshold for its sets, then
+      the trie (glam/lower.bend's Ks), the three 0.75% to 1.7% cheaper
+      again, const_dict still k 1.08, a key twice past the switch still
+      reported (results/walker/dup40b.g).
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before
