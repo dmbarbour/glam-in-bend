@@ -207,6 +207,12 @@ one before it failed.
     - `cond-compare.lazy.form` — planned — retire values.bend's
       dict_form if the computed path's walk covers what it kept strict,
       measured over the library and the samples.
+    - Cost of the walker whole (results/walker/cmp_total.txt, 095c015
+      against 893d7b0): of 127 files, 24 worsen 0.51% to 1.21%, 99
+      alike, the four new or flipped samples failing before and so not
+      compared; the count builds (store run 478, against run 477) alike
+      on the strict workloads, 0.43% to 1.31% on demand's (lazy 1), the
+      walk's step testing every pair the need test passes (is_walk).
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before
