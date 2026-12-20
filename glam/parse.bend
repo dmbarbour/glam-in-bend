@@ -5390,10 +5390,34 @@ def group(st: List<&2, Fr>, +t: L.Tok) -> Pm:
     case _:
       fail(L.tok_line(t), "expected a binding group, found " ++ tok_show(t))
 
-def bname.kw(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
+# a `with` body's group on top, and whether no member came before
+def with.top.k(+first: Bool, g: Fr) -> Bool:
+  match g:
+    case FGroup{+kind, +l, +a, +b, bs, body}:
+      U32.is_eq(kind, 3) && (Bool.not(first) || List.is_empty(&2, Bd, bs))
+    case _:
+      False{}
+
+def with.top(+first: Bool, st: List<&2, Fr>) -> Bool:
+  match st:
+    case Con{g, rest}:
+      with.top.k(first, g)
+    case Nil{}:
+      False{}
+
+# a `with` body's member never named `_x`: no definition is
+# (underscore-name-binds-name), `_x` naming the prior
+def bname.un(+bad: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match bad:
+    case True{}:
+      fail(line, "an update's member is never named `_name`: `" ++ str(s) ++ "` names the prior; `x := ...` overrides")
+    case False{}:
+      MBEq{st, line, un.name(s), Nil{}}
+
+def bname.kw(+kw: U32, +st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match kw:
     case 0:
-      MBEq{st, line, un.name(s), Nil{}}
+      bname.un(un.ok(s) && with.top(False{}, st), st, line, s)
     case _:
       fail(line, "a keyword cannot name a binding: " ++ str(s))
 
@@ -5435,21 +5459,6 @@ def beq.p(+ok: Bool, st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List
       MBEq{st, line, name, Con{s, ps}}
     case False{}:
       fail(line, "a parameter's name begins with a letter and is no keyword: " ++ str(s))
-
-# a `with` body's group on top, and whether no member came before
-def with.top.k(+first: Bool, g: Fr) -> Bool:
-  match g:
-    case FGroup{+kind, +l, +a, +b, bs, body}:
-      U32.is_eq(kind, 3) && (Bool.not(first) || List.is_empty(&2, Bd, bs))
-    case _:
-      False{}
-
-def with.top(+first: Bool, st: List<&2, Fr>) -> Bool:
-  match st:
-    case Con{g, rest}:
-      with.top.k(first, g)
-    case Nil{}:
-      False{}
 
 def beq.ov(+ok: Bool, st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List<&2, List<&2, U32>>, s: List<&2, U32>) -> Pm:
   match ok:
