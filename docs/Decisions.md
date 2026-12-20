@@ -154,8 +154,8 @@ Surface and semantic rules settled for this implementation.
 - [`cyclic-equality-diverges`](decisions/cyclic-equality-diverges.md):
   comparing values that unfold without end, equal knots, may diverge.
 - [`with-operand-atom`](decisions/with-operand-atom.md): a dict update
-  takes an atom or a parenthesized expression before `with`; anything
-  longer wants parentheses.
+  takes the atom or parenthesized expression before `with`; an
+  application wants parentheses.
 
 ## Language, from the Rust bootstrap
 

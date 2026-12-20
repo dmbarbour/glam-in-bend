@@ -952,9 +952,10 @@ Dictionaries and objects have access to a `with` syntax for definition-style upd
         {name1:Expr1a} with {}
 
 The dict updated is the operand before `with`, an atom or a parenthesized
-expression: a name, a literal, a path, or `( ... )`. Anything longer wants
-parentheses, `(f x) with ...`, so `f x with ...` is an error
-(`with-operand-atom`).
+expression: a name, a literal, a path, or `( ... )`. An application wants
+parentheses, `(f x) with ...`, so `f x with ...` is an error; after an
+infix operator the update is its right operand, `a ++ b with B` being
+`a ++ (b with B)` (`with-operand-atom`).
 
 In this notation, a '.' prefix is required when first path element is expression-indexed.
 

@@ -26,3 +26,7 @@ and to say what replaces it.
     spaced tags (`tag:f x` against `tag: f x`); layout's implicit
     groups and hanging anchors beside braced forms. Dict updates' `alias
     self` waits on this (the Cells plan's `cells-objects.syntax`).
+    Dict updates' own form: the postfix `X with body` "will probably
+    change to `dict ... with` later, or similar" (the maintainer,
+    2026-12-20), a prefix keyword ending the question of how much
+    before `with` is updated (`with-operand-atom`).
