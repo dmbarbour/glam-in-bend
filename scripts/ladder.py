@@ -285,6 +285,11 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_paths.g",
     "samples/hello/hello_compare_lazy_calls.g",
     "samples/hello/hello_dict_paths_lazy.g",
+    "samples/hello/hello_paths_computed.g",
+    "samples/invalid/eval/path_pattern_not_list.g",
+    "samples/hello/hello_match_order.g",
+    "samples/hello/hello_quoted_paths.g",
+    "samples/hello/hello_views_places.g",
 }
 
 

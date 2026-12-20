@@ -2158,7 +2158,8 @@ def cmp.need.args(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
 # none where one is absent or no dict, the walk answering as it does. The
 # path's read (op 22), the take of a path (op 25, mode 10) and a literal's
 # introduction (ops 26 and 27, the optional one where its value is `[v]`)
-# walk the same dicts
+# walk the same dicts, as does a pattern's test that a path is present
+# (op 25, mode 11)
 def dpath.need(ks: List<&2, Val>, d: Val) -> Maybe<&2, U32>:
   match ks:
     case Nil{}:
@@ -2194,7 +2195,7 @@ def walk.need.tk(+take: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
 def walk.need.t(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
   match rest:
     case Con{a, more}:
-      walk.need.tk(U32.is_eq(mode, 10), a, b)
+      walk.need.tk(U32.is_eq(mode, 10) || U32.is_eq(mode, 11), a, b)
     case Nil{}:
       None{}
 
@@ -2567,6 +2568,67 @@ def tst.take(a: Val, +b: Val) -> Val:
     case _:
       err("a dict pattern's path is a list of keys")
 
+# mode 11: whether the dict b holds the path a, each key present in the
+# dicts on the way (a computed path's pattern, the Conditionals plan's
+# cond-pattern.paths.computed): its last member unread, as a take leaves
+# it; a path through what is no dict absent, an error on the way the
+# answer; the dicts on the way computed first where not yet (walk.need)
+type Hc is Data:
+  HcIn{v: Val}
+  HcOut{}
+  HcErr{e: Val}
+
+def hc.of(m: Maybe<&2, Val>) -> Hc:
+  match m:
+    case Some{v}:
+      HcIn{v}
+    case None{}:
+      HcOut{}
+
+def hc.tag(+eq: Bool, v: Val) -> Hc:
+  match eq:
+    case True{}:
+      HcIn{v}
+    case False{}:
+      HcOut{}
+
+def has.child(d: Val, +k: Val) -> Hc:
+  match d:
+    case VDict{es}:
+      hc.of(dfind.m(es, k))
+    case VTag{+h, tk, tv}:
+      hc.tag(veq(tk, k), tv)
+    case VErr{e}:
+      HcErr{VErr{e}}
+    case _:
+      HcOut{}
+
+def has.path(ks: List<&2, Val>, c: Hc) -> Val:
+  match ks:
+    case Nil{}:
+      match c:
+        case HcIn{v}:
+          cmp.ans(True{})
+        case HcOut{}:
+          cmp.ans(False{})
+        case HcErr{e}:
+          e
+    case Con{k, rest}:
+      match c:
+        case HcIn{d}:
+          has.path(rest, has.child(d, k))
+        case HcOut{}:
+          cmp.ans(False{})
+        case HcErr{e}:
+          e
+
+def tst.path(a: Val, b: Val) -> Val:
+  match a:
+    case VList{ks}:
+      has.path(ks, HcIn{b})
+    case _:
+      err("a dict pattern's path is a list of keys")
+
 def tst.k2(+u: Bool, +mode: U32, a: Val, b: Val) -> Val:
   match u:
     case True{}:
@@ -2586,6 +2648,8 @@ def tst.k(+mode: U32, +a: Val, b: Val) -> Val:
       tst.opt(udict(b), a)
     case 10:
       tst.take(a, b)
+    case 11:
+      tst.path(a, b)
     case _:
       tst.k2(U32.is_ge(mode, 7) && U32.is_le(mode, 9), mode, a, b)
 

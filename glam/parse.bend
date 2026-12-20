@@ -452,6 +452,9 @@ type Bd is Data:
   Bd{+line: U32, name: List<&2, U32>, value: Expr}
 
 type Fr is Data:
+  # a quoted path's component open, `'.a.[k]` or `'.a.(t)`, its components
+  # so far, each a list's expression (cond-pattern.paths.quoted)
+  FQuote{+line: U32, segs: List<&2, Expr>}
   # an open `[`: its line, the members so far reversed, and how it
   # stands: 0 just opened, 1 after a leading comma, 2 after a member's
   # comma
@@ -567,11 +570,19 @@ type Sm is Data:
 type Dp is Data:
   DpName{n: List<&2, U32>}
   DpPat{p: Pt}
-  DpBad{}
+  DpBad{m: String}
 
 type Pm is Data:
   MWant{st: List<&2, Fr>}
   MHave{st: List<&2, Fr>, e: Expr}
+  # an operand a closing parenthesis ended: a joint `:` makes it a
+  # computed path, `(PathExpr):`, else as MHave
+  MClosed{st: List<&2, Fr>, +line: U32, e: Expr}
+  # a quoted path, `'.a.b` (cond-pattern.paths.quoted): after the quote or
+  # a component, its components so far, a joint `.` going on; after its
+  # `.`, a component wanted
+  MQuote{st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>}
+  MQKey{st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>}
   # after an operand and `.`: a field's name or an index wanted
   MDot{st: List<&2, Fr>, +line: U32, +col: U32, e: Expr}
   # after `.` where an operand is wanted: an effect path's first name
@@ -946,12 +957,19 @@ def name.k(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
 # an atom, `'name` (docs/Syntax.md, Atoms): the dict of the text "name"
 # to unit, glam/lower.bend's atom; `'` before no name, a quoted path
 # (`'.foo`), waits
-def atom.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>, n: List<&2, U32>) -> Pm:
+def atom.q(+quote: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match quote:
+    case True{}:
+      MQuote{st, line, Nil{}}
+    case False{}:
+      fail(line, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`: " ++ str(s))
+
+def atom.k(+ok: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>, +n: List<&2, U32>) -> Pm:
   match ok:
     case True{}:
       MHave{st, EAtom{n}}
     case False{}:
-      fail(line, "an atom is `'` before a name, `'name`; a quoted path is not supported yet: " ++ str(s))
+      atom.q(List.is_empty(&2, U32, n), st, line, s)
 
 def atom.w(st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match s:
@@ -1016,9 +1034,11 @@ def op_code.three(+b: U32, +b2: U32, +b3: U32, r: List<&2, U32>) -> U32:
 # in a pattern's expression alone (FArmAs, FDoAs), 42 `k?:p`, an
 # optional key, the tightest operator, and 44 a local guard, `(P when
 # G)` (bytes 0 and `w`), so that one met elsewhere the desugarer refuses;
-# 40 and 41 in an arm's pattern its views (pt.scan)
+# 40 and 41 in an arm's pattern its views (pt.scan); 45 a quoted path's
+# list (bytes 0 and `'`), a list compared whole where it is a pattern,
+# the list itself elsewhere (cond-pattern.paths.quoted)
 def op_code.z(+b2: U32) -> U32:
-  pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, pick(U32.is_eq(b2, 119), 44, 0)))))
+  pick(U32.is_eq(b2, 38), 38, pick(U32.is_eq(b2, 61), 39, pick(U32.is_eq(b2, 60), 40, pick(U32.is_eq(b2, 62), 41, pick(U32.is_eq(b2, 119), 44, pick(U32.is_eq(b2, 39), 45, 0))))))
 
 def op_code.two(+b: U32, +b2: U32, r: List<&2, U32>) -> U32:
   match r:
@@ -1163,12 +1183,12 @@ type Gi is Data:
   GiEq{+line: U32, p: Pt, e: Expr}
   GiFrom{+line: U32, p: Pt, e: Expr}
   GiPass{}
-  GiBad{+line: U32}
+  GiBad{+line: U32, m: String}
 
 # a guard read, or the line of a pattern it holds that is none
 type Gdr is Data:
   GdOk{g: Gd}
-  GdBad{+line: U32}
+  GdBad{+line: U32, m: String}
 
 # whether the frames are a guard's: its clauses' operators waiting on an
 # `if`'s, a postfix `if`'s or an arm's guard frame; the frames given back
@@ -1397,6 +1417,9 @@ type Pt is Data:
   # rest of it nested open dict patterns over p, and the path's list,
   # which the pattern's take drops
   PDPath{k: Expr, sub: Pt, path: Expr, rest: Pt}
+  # a computed path, `(PathExpr): p` (cond-pattern.paths.computed): the
+  # path's list, its presence tested and its value read whole
+  PDPathC{px: Expr, sub: Pt, rest: Pt}
   PDEnd{}
   PDRest{rest: Pt}
   # a dict pattern's rest named, `{k: p, rest}`: the dict without the
@@ -1415,7 +1438,13 @@ type Pt is Data:
   PView{f: Expr, p: Pt}
   PPred{f: Expr, p: Pt}
   PWhen{p: Pt, g: Expr}
+  # a member read from the dict without the deeper paths written before it
+  # (cond-pattern.paths.order): m a list of one member, read from the
+  # subject without ks, then the rest from the subject
+  PDFrom{ks: List<&2, Expr>, m: Pt, rest: Pt}
   PBad{}
+  # a pattern refused with a message of its own
+  PBadM{m: String}
 
 # an arm: its pattern, its guard if any, its result
 type Am is Data:
@@ -1513,6 +1542,18 @@ def pt.chain(p: Pt) -> Pt:
           PLit{k, v}
     case _:
       p
+
+# two counts' sum, none where either is none
+def pd.sum(a: Maybe<&2, U32>, b: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match a:
+    case Some{+x}:
+      match b:
+        case Some{+y}:
+          Some{(x + y : U32)}
+        case None{}:
+          None{}
+    case None{}:
+      None{}
 
 def pd.inc(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
   match m:
@@ -1632,7 +1673,7 @@ def path.pat(m: Maybe<&2, List<&2, Expr>>, p: Expr, v: Pt, rest: Pt) -> Pt:
         case Nil{}:
           PBad{}
     case None{}:
-      PBad{}
+      PDPathC{p, v, rest}
 
 # a member's key: a name's atom, computed, `[k]:`, or a path
 def pat.key(k: Expr, v: Pt, rest: Pt) -> Pt:
@@ -1692,6 +1733,8 @@ def pat.op4(+c: U32, a: Expr, b: Expr, pa: Pt, pb: Pt, other: Pt) -> Pt:
       PView{b, pa}
     case 44:
       PWhen{pa, b}
+    case 45:
+      PLit{2, a}
     case _:
       other
 
@@ -1718,6 +1761,10 @@ def pd.keys(p: Pt) -> List<&2, Expr>:
       Con{EList{[EAtom{k}]}, pd.keys(rest)}
     case PDPath{k, x, pa, rest}:
       Con{pa, pd.keys(rest)}
+    case PDPathC{px, x, rest}:
+      Con{px, pd.keys(rest)}
+    case PDFrom{fs, x, rest}:
+      List.append(&2, Expr, pd.keys(x), pd.keys(rest))
     case PDRest{rest}:
       pd.keys(rest)
     case PDRestN{n, ks, rest}:
@@ -1747,6 +1794,10 @@ def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
       PDOpt{k, x, pd.fill(rest, ks)}
     case PDPath{k, x, pa, rest}:
       PDPath{k, x, pa, pd.fill(rest, ks)}
+    case PDFrom{fs, x, rest}:
+      PDFrom{fs, x, pd.fill(rest, ks)}
+    case PDPathC{px, x, rest}:
+      PDPathC{px, x, pd.fill(rest, ks)}
     case PDRest{rest}:
       PDRest{pd.fill(rest, ks)}
     case PDRestN{n, k0, rest}:
@@ -1756,8 +1807,175 @@ def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
     case _:
       p
 
+# A dict pattern's members taken in written order, deeper paths before
+# shallower ones under them (docs/Syntax.md, Pattern Matching; the
+# Conditionals plan's cond-pattern.paths.order): a member whose path is a
+# prefix of paths written before it is read from the dict without them,
+# so that `{a.b: y, a: x}` binds x to what remains of `a`, and fails
+# where taking `a.b` emptied `a`, which the take prunes; one written
+# after a path that is its prefix, or the same, could never be found,
+# and is refused, the deeper path to be written first. Paths of names
+# alone are compared; a computed key or path the compiler cannot see.
+type Po is Data:
+  PoBad{s: List<&2, List<&2, U32>>}
+  PoOk{under: List<&2, List<&2, List<&2, U32>>>}
+
+# whether a is a prefix of b, or the same
+def pth.pfx(a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Bool:
+  match a:
+    case Nil{}:
+      True{}
+    case Con{x, ar}:
+      match b:
+        case Nil{}:
+          False{}
+        case Con{y, br}:
+          bytes_eq(x, y) && pth.pfx(ar, br)
+
+def pth.str(p: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match p:
+    case Nil{}:
+      Nil{}
+    case Con{n, rest}:
+      match rest:
+        case Nil{}:
+          n
+        case _:
+          List.append(&2, U32, n, Con{46, pth.str(rest)})
+
+def pth.cons(n: List<&2, U32>, m: Maybe<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match m:
+    case Some{ns}:
+      Some{Con{n, ns}}
+    case None{}:
+      None{}
+
+def pth.names(xs: List<&2, Expr>) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match xs:
+    case Nil{}:
+      Some{Nil{}}
+    case Con{x, rest}:
+      match x:
+        case EAtom{n}:
+          pth.cons(n, pth.names(rest))
+        case _:
+          None{}
+
+def pth.of.k(m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match m:
+    case Some{xs}:
+      pth.names(xs)
+    case None{}:
+      None{}
+
+# a path's names, none where a key is computed
+def pth.of(pa: Expr) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  pth.of.k(path.keys(pa))
+
+def pth.atoms(ns: List<&2, List<&2, U32>>) -> List<&2, Expr>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{n, rest}:
+      Con{EAtom{n}, pth.atoms(rest)}
+
+def pth.exprs(ps: List<&2, List<&2, List<&2, U32>>>) -> List<&2, Expr>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      Con{EList{pth.atoms(p)}, pth.exprs(rest)}
+
+def po.k(+bad: Bool, s: List<&2, List<&2, U32>>, r: Po) -> Po:
+  match bad:
+    case True{}:
+      PoBad{s}
+    case False{}:
+      r
+
+def po.add(+under: Bool, s: List<&2, List<&2, U32>>, us: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match under:
+    case True{}:
+      Con{s, us}
+    case False{}:
+      us
+
+# a path p against those written before it, seen: refused where one is
+# its prefix or the same, else those under it
+def po.scan(seen: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, us: List<&2, List<&2, List<&2, U32>>>) -> Po:
+  match seen:
+    case Nil{}:
+      PoOk{us}
+    case Con{+s, more}:
+      po.k(pth.pfx(s, p), s, po.scan(more, p, po.add(pth.pfx(p, s), s, us)))
+
+def po.msg(+same: Bool, s: List<&2, List<&2, U32>>, p: List<&2, List<&2, U32>>) -> String:
+  match same:
+    case True{}:
+      "a dict pattern takes `" ++ str(pth.str(p)) ++ "` twice"
+    case False{}:
+      "a dict pattern takes `" ++ str(pth.str(s)) ++ "` before `" ++ str(pth.str(p)) ++ "` under it, which it can then never find: write the deeper path first"
+
+# a list of one member joined to the rest
+def po.cat(m: Pt, rest: Pt) -> Pt:
+  match m:
+    case PDMem{k, x, e}:
+      PDMem{k, x, rest}
+    case PDOpt{k, x, e}:
+      PDOpt{k, x, rest}
+    case PDPath{k, x, pa, e}:
+      PDPath{k, x, pa, rest}
+    case _:
+      rest
+
+def po.mem(r: Po, +p: List<&2, List<&2, U32>>, m: Pt, rest: Pt) -> Pt:
+  match r:
+    case PoBad{+s}:
+      PDFrom{Nil{}, PBadM{po.msg(pth.pfx(p, s), s, p)}, rest}
+    case PoOk{us}:
+      match us:
+        case Nil{}:
+          po.cat(m, rest)
+        case _:
+          PDFrom{pth.exprs(us), m, rest}
+
+def po.path(n: Maybe<&2, List<&2, List<&2, U32>>>, m: Pt, +seen: List<&2, List<&2, List<&2, U32>>>, rest: Pt) -> Pt:
+  match n:
+    case Some{+p}:
+      po.mem(po.scan(seen, p, Nil{}), p, m, rest)
+    case None{}:
+      po.cat(m, rest)
+
+def po.pseen(n: Maybe<&2, List<&2, List<&2, U32>>>, seen: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match n:
+    case Some{p}:
+      Con{p, seen}
+    case None{}:
+      seen
+
+def pd.order(p: Pt, +seen: List<&2, List<&2, List<&2, U32>>>) -> Pt:
+  match p:
+    case PDMem{+k, x, rest}:
+      po.mem(po.scan(seen, [k], Nil{}), [k], PDMem{k, x, PDEnd{}}, pd.order(rest, Con{[k], seen}))
+    case PDOpt{+k, x, rest}:
+      po.mem(po.scan(seen, [k], Nil{}), [k], PDOpt{k, x, PDEnd{}}, pd.order(rest, Con{[k], seen}))
+    case PDPath{k, sub, +pa, rest}:
+      po.path(pth.of(pa), PDPath{k, sub, pa, PDEnd{}}, seen, pd.order(rest, po.pseen(pth.of(pa), seen)))
+    case PDMemC{kx, x, rest}:
+      PDMemC{kx, x, pd.order(rest, seen)}
+    case PDPathC{px, x, rest}:
+      PDPathC{px, x, pd.order(rest, seen)}
+    case PDRest{rest}:
+      PDRest{pd.order(rest, seen)}
+    case PDRestN{n, ks, rest}:
+      PDRestN{n, ks, pd.order(rest, seen)}
+    case PDRestP{x, ks, rest}:
+      PDRestP{x, ks, pd.order(rest, seen)}
+    case _:
+      p
+
 def pd.of(+ms: Pt) -> Pt:
-  PDict{pd.fill(ms, pd.keys(ms))}
+  PDict{pd.fill(pd.order(ms, Nil{}), pd.keys(ms))}
 
 # a dict pattern's member written with an operator: `k?: p`, an optional
 # key, or any other, a residual's pattern
@@ -1828,6 +2046,8 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x) && pt.ok(rest)
     case PDPath{k, x, pa, rest}:
       pt.ok(x) && pt.ok(rest)
+    case PDPathC{px, x, rest}:
+      pt.ok(x) && pt.ok(rest)
     case PDRest{rest}:
       pt.ok(rest)
     case PDRestN{n, ks, rest}:
@@ -1842,8 +2062,70 @@ def pt.ok(p: Pt) -> Bool:
       pt.ok(x)
     case PWhen{x, g}:
       pt.ok(x)
+    case PDFrom{ks, x, rest}:
+      pt.ok(x) && pt.ok(rest)
+    case PBadM{m}:
+      False{}
     case _:
       True{}
+
+def pt.msg2(a: Maybe<&2, String>, b: Maybe<&2, String>) -> Maybe<&2, String>:
+  match a:
+    case Some{m}:
+      Some{m}
+    case None{}:
+      b
+
+# a pattern's own refusal, its first (PBadM)
+def pt.msg(p: Pt) -> Maybe<&2, String>:
+  match p:
+    case PBadM{m}:
+      Some{m}
+    case PCons{x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PSuf{m, x, +k}:
+      pt.msg2(pt.msg(m), pt.msg(x))
+    case PDict{ms}:
+      pt.msg(ms)
+    case PDMem{k, x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PDMemC{kx, x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PDOpt{k, x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PDPath{k, x, pa, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PDPathC{px, x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PDRest{rest}:
+      pt.msg(rest)
+    case PDRestN{n, ks, rest}:
+      pt.msg(rest)
+    case PDRestP{x, ks, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case PBoth{x, y}:
+      pt.msg2(pt.msg(x), pt.msg(y))
+    case PView{f, x}:
+      pt.msg(x)
+    case PPred{f, x}:
+      pt.msg(x)
+    case PWhen{x, g}:
+      pt.msg(x)
+    case PDFrom{ks, x, rest}:
+      pt.msg2(pt.msg(x), pt.msg(rest))
+    case _:
+      None{}
+
+def pt.why.k(m: Maybe<&2, String>, d: String) -> String:
+  match m:
+    case Some{s}:
+      s
+    case None{}:
+      d
+
+# the refusal of a pattern not taken: its own, else d
+def pt.why(p: Pt, d: String) -> String:
+  pt.why.k(pt.msg(p), d)
 
 # whether a pattern holds a view, a predicate or a local guard, which a
 # `do` statement's and a guard's patterns do not take yet
@@ -1869,6 +2151,8 @@ def pt.view(p: Pt) -> Bool:
       pt.view(x) || pt.view(rest)
     case PDPath{k, x, pa, rest}:
       pt.view(x) || pt.view(rest)
+    case PDPathC{px, x, rest}:
+      pt.view(x) || pt.view(rest)
     case PDRest{rest}:
       pt.view(rest)
     case PDRestN{n, ks, rest}:
@@ -1877,6 +2161,8 @@ def pt.view(p: Pt) -> Bool:
       pt.view(x) || pt.view(rest)
     case PBoth{x, y}:
       pt.view(x) || pt.view(y)
+    case PDFrom{ks, x, rest}:
+      pt.view(x) || pt.view(rest)
     case _:
       False{}
 
@@ -1892,6 +2178,10 @@ def pd.count(p: Pt) -> Maybe<&2, U32>:
       pd.count(rest)
     case PDPath{k, x, pa, rest}:
       pd.count(rest)
+    case PDFrom{ks, x, rest}:
+      pd.sum(pd.count(x), pd.count(rest))
+    case PDPathC{px, x, rest}:
+      pd.count(rest)
     case PDEnd{}:
       Some{0}
     case _:
@@ -1905,6 +2195,10 @@ def pd.opt(p: Pt) -> Bool:
       True{}
     case PDPath{k, x, pa, rest}:
       True{}
+    case PDPathC{px, x, rest}:
+      True{}
+    case PDFrom{ks, x, rest}:
+      pd.opt(x) || pd.opt(rest)
     case PDMem{k, x, rest}:
       pd.opt(rest)
     case PDMemC{kx, x, rest}:
@@ -1998,6 +2292,10 @@ def pd.comp(p: Pt) -> Bool:
       True{}
     case PDPath{k, x, pa, rest}:
       pd.comp.p(pa) || pd.comp(rest)
+    case PDFrom{ks, x, rest}:
+      pd.comp(x) || pd.comp(rest)
+    case PDPathC{px, x, rest}:
+      True{}
     case PDMem{k, x, rest}:
       pd.comp(rest)
     case PDOpt{k, x, rest}:
@@ -2042,8 +2340,8 @@ def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
   match p:
     case PName{n}:
       gn.bind(a, Bd{l, n, e})
-    case PLit{+k, v}:
-      gn.tw(w, gn.tw(w, a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
+    case PLit{+k, +v}:
+      gn.tw(w || gn.cap(a, v), gn.tw(w, a, shape(l, 0, num.e(k), e)), cond.cmp(30, l, e, v))
     case PUnit{}:
       gn.tw(w, a, shape(l, 0, num.e(0), e))
     case PNil{}:
@@ -2062,6 +2360,8 @@ def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
       gen(rest, e, l, gen(x, shape(l, 6, EAtom{k}, e), l, a, w), w)
     case PDPath{+k, x, +pa, rest}:
       gen(rest, e, l, gen(x, pd.proj(l, k, e), l, gn.tw(w || gn.cap(a, k), a, shape(l, 1, k, e)), w || gn.cap(a, k) || pd.comp.p(pa)), w)
+    case PDPathC{+px, x, rest}:
+      gen(rest, e, l, gen(x, EApp{l, EApp{l, EBuiltin{22, 2}, px}, e}, l, gn.tw(w || gn.cap(a, px), a, shape(l, 11, px, e)), True{}), w)
     case PDRest{rest}:
       gen(rest, e, l, a, w)
     case PDRestN{n, ks, rest}:
@@ -2070,6 +2370,8 @@ def gen(p: Pt, +e: Expr, +l: U32, +a: Gn, +w: Bool) -> Gn:
       gen(rest, e, l, gen(p, pd.without(ks, l, e), l, a, w), w)
     case PBoth{x, y}:
       gen(y, e, l, gen(x, e, l, a, w), w)
+    case PDFrom{ks, x, rest}:
+      gen(rest, e, l, gen(x, pd.without(ks, l, e), l, a, w), w)
     case _:
       a
 
@@ -2126,17 +2428,20 @@ def gd.leaf.k(+pass: Bool, m: Maybe<&2, Expr>, e: Expr) -> Gi:
 def gd.leaf(+e: Expr) -> Gi:
   gd.leaf.k(arm.gd.u(e), cond.ans(e), e)
 
+def gd.msg() -> String:
+  "a guard's pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
+
 def gd.bind(+ok: Bool, +from: Bool, +l: U32, p: Pt, e: Expr) -> Gi:
   match ok from:
     case False{} _:
-      GiBad{l}
+      GiBad{l, pt.why(p, gd.msg())}
     case True{} True{}:
       GiFrom{l, p, e}
     case True{} False{}:
       GiEq{l, p, e}
 
 def gd.bind.p(+from: Bool, +l: U32, +p: Pt, e: Expr) -> Gi:
-  gd.bind(pt.ok(p) && Bool.not(pt.view(p)), from, l, p, e)
+  gd.bind(pt.ok(p), from, l, p, e)
 
 # a binding clause by its mark's second byte: `=`, `<` (`P <- E`), `>`
 # (`E -> P`)
@@ -2170,23 +2475,27 @@ def gd.flat(e: Expr, acc: List<&2, Gi>) -> List<&2, Gi>:
     case _:
       Con{gd.leaf(e), acc}
 
-def gd.badl(cl: List<&2, Gi>) -> U32:
+def gd.badl(cl: List<&2, Gi>) -> Maybe<&2, Gi>:
   match cl:
     case Nil{}:
-      0
+      None{}
     case Con{i, rest}:
       match i:
-        case GiBad{+l}:
-          (l + 1 : U32)
+        case GiBad{+l, m}:
+          Some{GiBad{l, m}}
         case _:
           gd.badl(rest)
 
-def gd.seq.k(+bad: U32, cl: List<&2, Gi>) -> Gdr:
+def gd.seq.k(bad: Maybe<&2, Gi>, cl: List<&2, Gi>) -> Gdr:
   match bad:
-    case 0:
+    case Some{i}:
+      match i:
+        case GiBad{+l, m}:
+          GdBad{l, m}
+        case _:
+          GdOk{GSeq{cl}}
+    case None{}:
       GdOk{GSeq{cl}}
-    case _:
-      GdBad{(bad - 1 : U32)}
 
 def gd.seq(+cl: List<&2, Gi>) -> Gdr:
   gd.seq.k(gd.badl(cl), cl)
@@ -2208,9 +2517,6 @@ def gd.of.k(+binds: Bool, +e: Expr) -> Gdr:
 # a guard read: its clauses where one binds, else an answer or an effect
 def gd.of(+e: Expr) -> Gdr:
   gd.of.k(gd.is(e), e)
-
-def gd.msg() -> String:
-  "a guard's pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
 
 # whether a guard's clauses hold an effect, run then under the local
 # handler; else chosen on directly
@@ -2300,44 +2606,15 @@ def arm.seq(+eff: Bool, +l: U32, +d: U32, +i: U32, cl: List<&2, Gi>, r: Expr, +n
     case False{}:
       gd.pure(cl, l, d, (i + 1 : U32), 0, r, next)
 
+def arm.seq.v(+cl: List<&2, Gi>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr) -> Expr:
+  arm.seq(gd.effful(cl), l, d, i, cl, r, next)
+
 # an `if` whose guard binds: its `else` branch named once, `$e`, where
 # the clauses are chosen on directly
 # a tentative branch (`then?`, `=>?`; docs/Syntax.md, Tentative Choice):
 # an effect run as the guard's last clause, under the guard's handler,
 # its result the branch's, `$t` (n); a `.fail` there the guard's failure,
 # so that the next alternative is tried
-def gd.items(m: Maybe<&2, Gd>) -> List<&2, Gi>:
-  match m:
-    case Some{g}:
-      match g:
-        case GAns{x}:
-          [GiAns{x}]
-        case GEff{x}:
-          [GiEff{x}]
-        case GSeq{cl}:
-          cl
-    case None{}:
-      Nil{}
-
-def gd.tent(m: Maybe<&2, Gd>, +l: U32, +n: List<&2, U32>, e: Expr) -> Gd:
-  GSeq{List.append(&2, Gi, gd.items(m), [GiFrom{l, PName{n}, e}])}
-
-def if.seq(+eff: Bool, +l: U32, +c: U32, cl: List<&2, Gi>, a: Expr, b: Expr) -> Expr:
-  match eff:
-    case True{}:
-      gd.run(cl, l, c, 0, a, b)
-    case False{}:
-      ELet{l, EBind{l, nm2(101, l, c, 0, 0), b, EIn{gd.pure(cl, l, c, 0, 0, a, EName{l, [nm2(101, l, c, 0, 0)]})}}}
-
-def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
-  match g:
-    case GAns{x}:
-      if.answer(l, c, x, a, b)
-    case GEff{x}:
-      if.effect(l, c, x, a, b)
-    case GSeq{+cl}:
-      if.seq(gd.effful(cl), l, c, cl, a, b)
-
 # An arm's pattern's views, predicates and local guards (cond-pattern.views)
 # taken out of it: each view or predicate a fresh name, `$w` and the arm's
 # line, depth, place and its count among them (px.count, so that no pair
@@ -2366,6 +2643,8 @@ def px.count(p: Pt) -> U32:
       (px.count(x) + px.count(rest) : U32)
     case PDPath{k, x, pa, rest}:
       (px.count(x) + px.count(rest) : U32)
+    case PDPathC{px, x, rest}:
+      (px.count(x) + px.count(rest) : U32)
     case PDRest{rest}:
       px.count(rest)
     case PDRestN{n, ks, rest}:
@@ -2374,6 +2653,8 @@ def px.count(p: Pt) -> U32:
       (px.count(x) + px.count(rest) : U32)
     case PBoth{x, y}:
       (px.count(x) + px.count(y) : U32)
+    case PDFrom{ks, x, rest}:
+      (px.count(x) + px.count(rest) : U32)
     case _:
       0
 
@@ -2400,6 +2681,8 @@ def px.p(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> Pt:
       PDOpt{k, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDPath{k, +x, pa, rest}:
       PDPath{k, px.p(x, l, d, a, j), pa, px.p(rest, l, d, a, (j + px.count(x) : U32))}
+    case PDPathC{px, +x, rest}:
+      PDPathC{px, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PDRest{rest}:
       PDRest{px.p(rest, l, d, a, j)}
     case PDRestN{n, ks, rest}:
@@ -2408,6 +2691,8 @@ def px.p(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> Pt:
       PDRestP{px.p(x, l, d, a, j), ks, px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case PBoth{+x, y}:
       PBoth{px.p(x, l, d, a, j), px.p(y, l, d, a, (j + px.count(x) : U32))}
+    case PDFrom{ks, +x, rest}:
+      PDFrom{ks, px.p(x, l, d, a, j), px.p(rest, l, d, a, (j + px.count(x) : U32))}
     case _:
       p
 
@@ -2434,6 +2719,8 @@ def px.v(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, Gi>:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDPath{k, +x, pa, rest}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
+    case PDPathC{px, +x, rest}:
+      List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PDRest{rest}:
       px.v(rest, l, d, a, j)
     case PDRestN{n, ks, rest}:
@@ -2442,8 +2729,80 @@ def px.v(p: Pt, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, Gi>:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case PBoth{+x, y}:
       List.append(&2, Gi, px.v(x, l, d, a, j), px.v(y, l, d, a, (j + px.count(x) : U32)))
+    case PDFrom{ks, +x, rest}:
+      List.append(&2, Gi, px.v(x, l, d, a, j), px.v(rest, l, d, a, (j + px.count(x) : U32)))
     case _:
       Nil{}
+
+# A guard's clauses whose patterns hold views, predicates or local guards
+# (the Conditionals plan's cond-pattern.views.places): each such pattern
+# its views fresh names and its clauses next, as an arm's (px.p, px.v),
+# named apart by the clause's place, `(j + 1) * 65536 + a`, past any
+# arm's place
+def gd.mk(+from: Bool, +l: U32, p: Pt, e: Expr) -> Gi:
+  match from:
+    case True{}:
+      GiFrom{l, p, e}
+    case False{}:
+      GiEq{l, p, e}
+
+def gd.vk(+view: Bool, +from: Bool, +l2: U32, +p: Pt, e: Expr, +l: U32, +d: U32, +aa: U32) -> List<&2, Gi>:
+  match view:
+    case True{}:
+      Con{gd.mk(from, l2, px.p(p, l, d, aa, 0), e), px.v(p, l, d, aa, 0)}
+    case False{}:
+      [gd.mk(from, l2, p, e)]
+
+def gd.view1(i: Gi, +l: U32, +d: U32, +aa: U32) -> List<&2, Gi>:
+  match i:
+    case GiFrom{+l2, +p, e}:
+      gd.vk(pt.view(p), True{}, l2, p, e, l, d, aa)
+    case GiEq{+l2, +p, e}:
+      gd.vk(pt.view(p), False{}, l2, p, e, l, d, aa)
+    case _:
+      [i]
+
+def gd.views(cl: List<&2, Gi>, +l: U32, +d: U32, +a: U32, +j: U32) -> List<&2, Gi>:
+  match cl:
+    case Nil{}:
+      Nil{}
+    case Con{i, rest}:
+      List.append(&2, Gi, gd.view1(i, l, d, (((j + 1 : U32) * 65536 : U32) + a : U32)), gd.views(rest, l, d, a, (j + 1 : U32)))
+
+def gd.items(m: Maybe<&2, Gd>) -> List<&2, Gi>:
+  match m:
+    case Some{g}:
+      match g:
+        case GAns{x}:
+          [GiAns{x}]
+        case GEff{x}:
+          [GiEff{x}]
+        case GSeq{cl}:
+          cl
+    case None{}:
+      Nil{}
+
+def gd.tent(m: Maybe<&2, Gd>, +l: U32, +n: List<&2, U32>, e: Expr) -> Gd:
+  GSeq{List.append(&2, Gi, gd.items(m), [GiFrom{l, PName{n}, e}])}
+
+def if.seq(+eff: Bool, +l: U32, +c: U32, cl: List<&2, Gi>, a: Expr, b: Expr) -> Expr:
+  match eff:
+    case True{}:
+      gd.run(cl, l, c, 0, a, b)
+    case False{}:
+      ELet{l, EBind{l, nm2(101, l, c, 0, 0), b, EIn{gd.pure(cl, l, c, 0, 0, a, EName{l, [nm2(101, l, c, 0, 0)]})}}}
+
+def if.seq.v(+cl: List<&2, Gi>, +l: U32, +c: U32, a: Expr, b: Expr) -> Expr:
+  if.seq(gd.effful(cl), l, c, cl, a, b)
+
+def if.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
+  match g:
+    case GAns{x}:
+      if.answer(l, c, x, a, b)
+    case GEff{x}:
+      if.effect(l, c, x, a, b)
+    case GSeq{cl}:
+      if.seq.v(gd.views(cl, l, c, 0, 0), l, c, a, b)
 
 # an arm's guard, its pattern's clauses first
 def arm.vg(vs: List<&2, Gi>, g: Maybe<&2, Gd>) -> Maybe<&2, Gd>:
@@ -2467,7 +2826,7 @@ def eff.alt(+l: U32, x: Expr, y: Expr) -> Expr:
 
 # `try C then A else B`: `.cut (.alt (C's clauses, then .r A) (.r B))`
 def try.build(+l: U32, +c: U32, g: Gd, a: Expr, b: Expr) -> Expr:
-  eff.app1(l, [99, 117, 116], eff.alt(l, gd.eff(gd.items(Some{g}), l, c, 0, 0, eff.app1(l, [114], a)), eff.app1(l, [114], b)))
+  eff.app1(l, [99, 117, 116], eff.alt(l, gd.eff(gd.views(gd.items(Some{g}), l, c, 0, 0), l, c, 0, 0, eff.app1(l, [114], a)), eff.app1(l, [114], b)))
 
 # an arm: its pattern's tests on the subject s, its guard's clauses, then
 # `.r R`; a mismatch `.fail`
@@ -2482,7 +2841,7 @@ def tm.res(+nest: Bool, +l: U32, r: Expr) -> Expr:
 def tm.arm(a: Am, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
   match a:
     case Am{+l2, +p, g, r, +nest}:
-      gd.pat(gen(px.p(p, l2, d, (i + 1 : U32), 0), EName{l2, [s]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(117, l, d, (i + 1 : U32), 0), gd.fail(l2), gd.eff(List.append(&2, Gi, px.v(p, l2, d, (i + 1 : U32), 0), gd.items(g)), l, d, (i + 1 : U32), 0, tm.res(nest, l2, r)))
+      gd.pat(gen(px.p(p, l2, d, (i + 1 : U32), 0), EName{l2, [s]}, l2, Gn{Nil{}, Nil{}}, False{}), l2, nm2(117, l, d, (i + 1 : U32), 0), gd.fail(l2), gd.eff(List.append(&2, Gi, px.v(p, l2, d, (i + 1 : U32), 0), gd.views(gd.items(g), l, d, (i + 1 : U32), 0)), l, d, (i + 1 : U32), 0, tm.res(nest, l2, r)))
 
 # the arms in order, each the next's alternative
 def tm.alts(as: List<&2, Am>, +l: U32, +d: U32, +i: U32, +s: List<&2, U32>) -> Expr:
@@ -2520,8 +2879,8 @@ def arm.guard(m: Maybe<&2, Gd>, +l: U32, +d: U32, +i: U32, r: Expr, +next: Expr)
           choose(l, x, nm.mk(103, l, d, i), next, r)
         case GEff{x}:
           EApp{l, EApp{l, EApp{l, EName{l, [cond_if_name()]}, x}, ELam{l, nm.mk(103, l, d, i), r}}, ELam{l, nm.mk(103, l, d, i), next}}
-        case GSeq{+cl}:
-          arm.seq(gd.effful(cl), l, d, i, cl, r, next)
+        case GSeq{cl}:
+          arm.seq.v(gd.views(cl, l, d, (i + 1 : U32), 0), l, d, i, r, next)
     case None{}:
       r
 
@@ -2657,10 +3016,68 @@ def do.lone.k(+pure: Bool, +l: U32, e: Expr) -> Expr:
 def do.last.msg() -> String:
   "a `do` block cannot end with a binding: its last statement is its effect"
 
+# A `do` statement whose pattern holds views, predicates or local guards
+# (the Conditionals plan's cond-pattern.views.places): the statement with
+# its views fresh names, then a statement for each clause they make, as
+# an arm's guard runs them (px.p, px.v): a view `P <- f $w`, a
+# predicate's effect a bare statement, its pattern `P = $w`, a local
+# guard's answer a comparison's effect; each statement's subject named
+# apart by its place, `(k + 1) * 65536 + i`
+def do.st(+from: Bool, +l: U32, +d: U32, +i: U32, p: Pt, x: Expr) -> Sm:
+  match from:
+    case True{}:
+      SBindP{l, d, i, p, x}
+    case False{}:
+      SEqP{l, d, i, p, x}
+
+def do.gi(g: Gi, +l: U32, +d: U32, +i: U32) -> List<&2, Sm>:
+  match g:
+    case GiAns{t}:
+      [SOp{l, cond.eff(l, t)}]
+    case GiEff{e}:
+      [SOp{l, e}]
+    case GiEq{+l2, p, e}:
+      [SEqP{l2, d, i, p, e}]
+    case GiFrom{+l2, p, e}:
+      [SBindP{l2, d, i, p, e}]
+    case _:
+      Nil{}
+
+def do.gis(gs: List<&2, Gi>, +l: U32, +d: U32, +i: U32, +k: U32) -> List<&2, Sm>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      List.append(&2, Sm, do.gi(g, l, d, (((k + 1 : U32) * 65536 : U32) + i : U32)), do.gis(rest, l, d, i, (k + 1 : U32)))
+
+# the statement's expansion, last first as a block's statements are
+def do.ev(+view: Bool, +from: Bool, +l: U32, +d: U32, +i: U32, +p: Pt, x: Expr) -> List<&2, Sm>:
+  match view:
+    case True{}:
+      List.append(&2, Sm, List.reverse(&2, Sm, do.gis(px.v(p, l, d, (16777216 + i : U32), 0), l, d, i, 0)), [do.st(from, l, d, i, px.p(p, l, d, (16777216 + i : U32), 0), x)])
+    case False{}:
+      [do.st(from, l, d, i, p, x)]
+
+def do.exp1(s: Sm) -> List<&2, Sm>:
+  match s:
+    case SBindP{+l, +d, +i, +p, op}:
+      do.ev(pt.view(p), True{}, l, d, i, p, op)
+    case SEqP{+l, +d, +i, +p, v}:
+      do.ev(pt.view(p), False{}, l, d, i, p, v)
+    case _:
+      [s]
+
+def do.expand(ss: List<&2, Sm>) -> List<&2, Sm>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{s, rest}:
+      List.append(&2, Sm, do.exp1(s), do.expand(rest))
+
 def do.close.k(s: Sm, +rest: List<&2, Sm>, st: List<&2, Fr>, +line: U32) -> Pm:
   match s:
     case SOp{+l, op}:
-      MHave{st, do.lone.k(do.pure(rest), l, do.fold(rest, op))}
+      MHave{st, do.lone.k(do.pure(rest), l, do.fold(do.expand(rest), op))}
     case SBind{+l, n, op}:
       fail(line, do.last.msg())
     case SEq{+l, n, v}:
@@ -2740,12 +3157,15 @@ def do.pat.p(path: List<&2, List<&2, U32>>) -> Maybe<&2, List<&2, U32>>:
     case Nil{}:
       None{}
 
+def do.pat.msg() -> String:
+  "this pattern is not supported yet in a `do` statement: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
+
 def do.pat.m(m: Maybe<&2, List<&2, U32>>) -> Dp:
   match m:
     case Some{n}:
       DpName{n}
     case None{}:
-      DpBad{}
+      DpBad{do.pat.msg()}
 
 # a pattern other than a name: matched as an arm's is
 def do.pat.ok(+ok: Bool, p: Pt) -> Dp:
@@ -2753,10 +3173,10 @@ def do.pat.ok(+ok: Bool, p: Pt) -> Dp:
     case True{}:
       DpPat{p}
     case False{}:
-      DpBad{}
+      DpBad{pt.why(p, do.pat.msg())}
 
 def do.pat.o(+p: Pt) -> Dp:
-  do.pat.ok(pt.ok(p) && Bool.not(pt.view(p)), p)
+  do.pat.ok(pt.ok(p), p)
 
 def do.pat(e: Expr) -> Dp:
   match e:
@@ -2764,9 +3184,6 @@ def do.pat(e: Expr) -> Dp:
       do.pat.m(do.pat.p(path))
     case _:
       do.pat.o(pat(e))
-
-def do.pat.msg() -> String:
-  "this pattern is not supported yet in a `do` statement: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"
 
 # the frame depth and the statement's place in its block, which name a
 # refutable pattern's subject apart from any other
@@ -2807,8 +3224,8 @@ def do.arrow.end(m: Dp, +bl: U32, op: Expr, +rest: List<&2, Fr>, +how: U32, +lin
       do.stmt(rest, SBind{bl, n, op}, how, line)
     case DpPat{p}:
       do.arrow.p(do.di(rest), bl, p, op, rest, how, line)
-    case DpBad{}:
-      fail(bl, do.pat.msg())
+    case DpBad{m}:
+      fail(bl, m)
 
 def do.bind.p(r: U32 & U32, +line: U32, p: Pt, st: List<&2, Fr>) -> Pm:
   (+d, +i) = r
@@ -2820,8 +3237,8 @@ def do.bind.pat(m: Dp, +line: U32, +st: List<&2, Fr>) -> Pm:
       MWant{Con{FDoBind{line, n}, st}}
     case DpPat{p}:
       do.bind.p(do.di(st), line, p, st)
-    case DpBad{}:
-      fail(line, do.pat.msg())
+    case DpBad{m}:
+      fail(line, m)
 
 def do.eq.p(r: U32 & U32, +line: U32, p: Pt, st: List<&2, Fr>) -> Pm:
   (+d, +i) = r
@@ -2833,8 +3250,8 @@ def do.eq.pat(m: Dp, +line: U32, +st: List<&2, Fr>) -> Pm:
       MWant{Con{FDoEq{line, n}, st}}
     case DpPat{p}:
       do.eq.p(do.di(st), line, p, st)
-    case DpBad{}:
-      fail(line, do.pat.msg())
+    case DpBad{m}:
+      fail(line, m)
 
 def mismatch(+line: U32, want: String, +b: U32) -> Pm:
   fail(line, "mismatched closing delimiter: expected `" ++ want ++ "`, found `" ++ str([b]) ++ "`")
@@ -3219,12 +3636,43 @@ type Rd is Data:
 # the frames that end where their expression ends applied, the latest
 # first: an operator waiting, so that a chain of one operator groups to
 # the right, and a `let`'s body, a tail form (tail-forms-end-at-separators)
+# A quoted path's list (docs/Syntax.md, Names and Paths; the Conditionals
+# plan's cond-pattern.paths.quoted): its components joined, `'.a.[k]` the
+# list `['a, k]`, `'.a.(t)` `['a] ++ t`, written lists merged; marked
+# (op 45) so that a pattern compares it whole
+def q.cat(+line: U32, a: Expr, b: Expr) -> Expr:
+  match a:
+    case EList{xs}:
+      match b:
+        case EList{ys}:
+          EList{List.append(&2, Expr, xs, ys)}
+        case _:
+          EOp2{line, [43, 43], EList{xs}, b}
+    case _:
+      EOp2{line, [43, 43], a, b}
+
+def q.join(+line: U32, segs: List<&2, Expr>) -> Expr:
+  match segs:
+    case Nil{}:
+      EList{Nil{}}
+    case Con{x, rest}:
+      match rest:
+        case Nil{}:
+          x
+        case _:
+          q.cat(line, x, q.join(line, rest))
+
+def q.expr(+line: U32, segs: List<&2, Expr>) -> Expr:
+  EOp2{line, [0, 39], q.join(line, segs), EList{Nil{}}}
+
 def reduce(st: List<&2, Fr>, e: Expr) -> Rd:
   match st:
     case Nil{}:
       Rd{Nil{}, e}
     case Con{f, rest}:
       match f:
+        case FQuote{+line, segs}:
+          reduce(rest, q.expr(line, List.append(&2, Expr, segs, [e])))
         case FOp{+line, op, a}:
           reduce(rest, mk.op2(line, op, a, e))
         case FLetBody{+line, +anchor, bs}:
@@ -3300,8 +3748,10 @@ def is_bool_op(+c: U32) -> Bool:
 # the effects' operators the loosest, below `++`; the boolean ones above
 # them, the comparisons above those (docs/Syntax.md, Operators:
 # arithmetic within a comparison, comparisons within a boolean chain)
+# a pattern's `as` (43) loosest of the operators, below a view's arrow
+# only (docs/Syntax.md, Pattern Matching)
 def op_prec(+c: U32) -> U32:
-  pick(U32.is_eq(c, 42), 9, pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8))))))
+  pick(U32.is_eq(c, 43), 1, pick(U32.is_eq(c, 42), 9, pick(is_eff_op(c), 3, pick(is_bool_op(c), 4, pick(is_cmp_op(c) || U32.is_eq(c, 38), 5, pick(U32.is_eq(c, 4), 6, pick(U32.is_lt(c, 11), 7, 8)))))))
 
 def is_arith(+c: U32) -> Bool:
   Bool.and(U32.is_ge(c, 9), U32.is_le(c, 12))
@@ -3438,30 +3888,6 @@ def do.arrow(r: Rd, +line: U32, +left: Bool) -> Pm:
             case _:
               fail(line, do.arrow.msg(left))
 
-# `as` after a match's subject: its arms next
-def match.as(r: Rd, +line: U32) -> Pm:
-  match r:
-    case Rd{st, e}:
-      match st:
-        case Con{f, rest}:
-          match f:
-            case FMatch{+l, +d}:
-              MArmsOpen{Con{FArms{l, d, False{}, False{}, e, Nil{}}, rest}, line}
-            case FArmPat{+l}:
-              MWant{Con{FArmAs{line, e}, Con{FArmPat{l}, rest}}}
-            case FArmAs{+l, a}:
-              MWant{Con{FArmAs{line, EOp2{l, [97, 115], a, e}}, rest}}
-            case FDo{+l, +brace, ss}:
-              MWant{Con{FDoAs{line, e}, Con{FDo{l, brace, ss}, rest}}}
-            case FDoArrow{+l, op}:
-              MWant{Con{FDoAs{line, e}, Con{FDoArrow{l, op}, rest}}}
-            case FDoAs{+l, a}:
-              MWant{Con{FDoAs{line, EOp2{l, [97, 115], a, e}}, rest}}
-            case _:
-              fail(line, "`as` without its `match`")
-        case Nil{}:
-          fail(line, "`as` without its `match`")
-
 def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   match ok guard:
     case True{} True{}:
@@ -3469,7 +3895,7 @@ def arm.pat.k(+ok: Bool, p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm
     case True{} False{}:
       MWant{Con{FArmRes{l, p, None{}}, rest}}
     case False{} _:
-      fail(l, "this pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are")
+      fail(l, pt.why(p, "this pattern is not supported yet: names, `_`, literals, unit, lists with one rest at most, `[p] ++ rest ++ [q]`, tuples, dicts and tags are"))
 
 def arm.pat(+p: Pt, +l: U32, +guard: Bool, rest: List<&2, Fr>) -> Pm:
   arm.pat.k(pt.ok(p), p, l, guard, rest)
@@ -3492,8 +3918,8 @@ def when.guard(r: Gdr, +l: U32, p: Pt, rest: List<&2, Fr>, +line: U32) -> Pm:
   match r:
     case GdOk{g}:
       MWhen{Con{FArmNest{l, p, Some{g}}, rest}, line, True{}}
-    case GdBad{+bl}:
-      fail(bl, gd.msg())
+    case GdBad{+bl, m}:
+      fail(bl, m)
 
 def arm.when(r: Rd, +line: U32) -> Pm:
   match r:
@@ -3519,8 +3945,8 @@ def arm.res.g(r: Gdr, +l: U32, p: Pt, rest: List<&2, Fr>) -> Pm:
   match r:
     case GdOk{g}:
       MWant{Con{FArmRes{l, p, Some{g}}, rest}}
-    case GdBad{+bl}:
-      fail(bl, gd.msg())
+    case GdBad{+bl, m}:
+      fail(bl, m)
 
 # an arm's guard; `_` none, a pass
 def arm.res(+any: Bool, +e: Expr, +l: U32, p: Pt, rest: List<&2, Fr>) -> Pm:
@@ -3573,38 +3999,90 @@ def gd.scan(st: List<&2, Fr>) -> Gc:
         case _:
           Gc{False{}, Con{f, rest}}
 
-# whether the frames are an arm's pattern's: past the operators, brackets
-# and tags within it, an arm's pattern frame; the frames given back
-def pt.scan(st: List<&2, Fr>) -> Gc:
+# whether the frames are a pattern's: past the operators, brackets and
+# tags within it, an arm's pattern frame; or, within a bracket, a `do`
+# statement's frame, or a guard's (the Conditionals plan's
+# cond-pattern.views.places: `(f -> P) <- E`, `if (f -> P) = E`), where a
+# bare arrow is the statement's or the guard's bind; the frames given
+# back
+def pt.scan.b(st: List<&2, Fr>, +inb: Bool) -> Gc:
   match st:
     case Nil{}:
       Gc{False{}, Nil{}}
     case Con{f, rest}:
       match f:
         case FOp{+l, op, a}:
-          gd.scan.k(FOp{l, op, a}, pt.scan(rest))
+          gd.scan.k(FOp{l, op, a}, pt.scan.b(rest, inb))
         case FParen{+l}:
-          gd.scan.k(FParen{l}, pt.scan(rest))
+          gd.scan.k(FParen{l}, pt.scan.b(rest, True{}))
         case FList{+l, xs, +sep}:
-          gd.scan.k(FList{l, xs, sep}, pt.scan(rest))
+          gd.scan.k(FList{l, xs, sep}, pt.scan.b(rest, True{}))
         case FTup{+l, xs, +sep}:
-          gd.scan.k(FTup{l, xs, sep}, pt.scan(rest))
+          gd.scan.k(FTup{l, xs, sep}, pt.scan.b(rest, True{}))
         case FDict{+l, ms, +sep}:
-          gd.scan.k(FDict{l, ms, sep}, pt.scan(rest))
+          gd.scan.k(FDict{l, ms, sep}, pt.scan.b(rest, True{}))
         case FTagJ{+l, k}:
-          gd.scan.k(FTagJ{l, k}, pt.scan(rest))
+          gd.scan.k(FTagJ{l, k}, pt.scan.b(rest, inb))
         case FTagS{+l, k}:
-          gd.scan.k(FTagS{l, k}, pt.scan(rest))
+          gd.scan.k(FTagS{l, k}, pt.scan.b(rest, inb))
         case FArmPat{+l}:
           Gc{True{}, Con{FArmPat{l}, rest}}
         case FArmAs{+l, a}:
           Gc{True{}, Con{FArmAs{l, a}, rest}}
+        case FDo{+l, +brace, ss}:
+          Gc{inb, Con{FDo{l, brace, ss}, rest}}
+        case FDoArrow{+l, op}:
+          Gc{inb, Con{FDoArrow{l, op}, rest}}
+        case FIf{+l, +d}:
+          Gc{inb, Con{FIf{l, d}, rest}}
+        case FPIf{+l, +d, a}:
+          Gc{inb, Con{FPIf{l, d, a}, rest}}
+        case FArmGuard{+l, p}:
+          Gc{inb, Con{FArmGuard{l, p}, rest}}
         case _:
           Gc{False{}, Con{f, rest}}
 
-# `<-` or `->` in an arm's pattern: a view (docs/Syntax.md, View
-# Patterns), marked as a guard's binding clause is, which pat reads as a
-# view; elsewhere a `do` statement's
+def pt.scan(st: List<&2, Fr>) -> Gc:
+  pt.scan.b(st, False{})
+
+# `as` within a pattern's brackets, `(p as Nat n)`: the pattern's `as`,
+# an operator (43) there (the Conditionals plan's cond-pattern.views.places)
+def as.inner.k(+ok: Bool, st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
+  match ok:
+    case True{}:
+      have.op.at(st, e, line, [97, 115], 43)
+    case False{}:
+      fail(line, "`as` without its `match`")
+
+def as.inner(g: Gc, e: Expr, +line: U32) -> Pm:
+  match g:
+    case Gc{+ok, st}:
+      as.inner.k(ok, st, e, line)
+
+# `as` after a match's subject: its arms next
+def match.as(r: Rd, +line: U32) -> Pm:
+  match r:
+    case Rd{st, e}:
+      match st:
+        case Con{f, rest}:
+          match f:
+            case FMatch{+l, +d}:
+              MArmsOpen{Con{FArms{l, d, False{}, False{}, e, Nil{}}, rest}, line}
+            case FArmPat{+l}:
+              MWant{Con{FArmAs{line, e}, Con{FArmPat{l}, rest}}}
+            case FArmAs{+l, a}:
+              MWant{Con{FArmAs{line, EOp2{l, [97, 115], a, e}}, rest}}
+            case FDo{+l, +brace, ss}:
+              MWant{Con{FDoAs{line, e}, Con{FDo{l, brace, ss}, rest}}}
+            case FDoArrow{+l, op}:
+              MWant{Con{FDoAs{line, e}, Con{FDoArrow{l, op}, rest}}}
+            case FDoAs{+l, a}:
+              MWant{Con{FDoAs{line, EOp2{l, [97, 115], a, e}}, rest}}
+            case _:
+              as.inner(pt.scan(Con{f, rest}), e, line)
+        case Nil{}:
+          fail(line, "`as` without its `match`")
+
 def pt.arrow.k(+ok: Bool, st: List<&2, Fr>, e: Expr, +line: U32, +left: Bool) -> Pm:
   match ok left:
     case True{} True{}:
@@ -3714,7 +4192,7 @@ def have.close.list(+sq: Bool, xs: List<&2, Expr>, e: Expr, rest: List<&2, Fr>, 
 def have.close.paren(+round: Bool, e: Expr, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match round:
     case True{}:
-      MHave{rest, e}
+      MClosed{rest, line, e}
     case False{}:
       mismatch(line, ")", b)
 
@@ -3913,15 +4391,15 @@ def if.then.g(r: Gdr, +l: U32, +d: U32, rest: List<&2, Fr>) -> Pm:
   match r:
     case GdOk{g}:
       MWant{Con{FIfThen{l, d, g}, rest}}
-    case GdBad{+bl}:
-      fail(bl, gd.msg())
+    case GdBad{+bl, m}:
+      fail(bl, m)
 
 def if.else.g(r: Gdr, +l: U32, +d: U32, a: Expr, rest: List<&2, Fr>) -> Pm:
   match r:
     case GdOk{g}:
       MWant{Con{FIfElse{l, d, g, a}, rest}}
-    case GdBad{+bl}:
-      fail(bl, gd.msg())
+    case GdBad{+bl, m}:
+      fail(bl, m)
 
 # `then` after the guard: its answer kept, the `then` branch next
 def if.then(r: Rd, +line: U32) -> Pm:
@@ -4351,12 +4829,30 @@ def armn.have(+ok: Bool, +l: U32, p: Pt, g: Maybe<&2, Gd>, rest: List<&2, Fr>, e
 
 # an operand in hand: the application, joint tag or escape awaiting it
 # done first, unless the operand goes on; an index's bracket done at once
+def is_jdot(t: L.Tok) -> Bool:
+  match t:
+    case L.TDot{+l, +c, +jl}:
+      jl
+    case _:
+      False{}
+
+# a component a frame held ended: a joint `.` goes on, else the path is
+# done, its list an operand (more)
+def have.q.if(more: Unit -> Pm, +dot: Bool, +l: U32, segs: List<&2, Expr>, rest: List<&2, Fr>) -> Pm:
+  match dot:
+    case True{}:
+      MQKey{rest, l, segs}
+    case False{}:
+      more(Unit{})
+
 def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
   match st:
     case Nil{}:
       have.t(Nil{}, e, t)
     case Con{f, +rest}:
       match f:
+        case FQuote{+l, +segs}:
+          have.q.if(u => have(rest, q.expr(l, List.append(&2, Expr, segs, [e])), t), is_jdot(t), l, List.append(&2, Expr, segs, [e]), rest)
         case FApp{+l, +g}:
           have.app.if(u => have(rest, EApp{l, g, e}, t), postfix(t), l, g, rest, e, t)
         case FTagJ{+l, +k}:
@@ -4375,6 +4871,123 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.t(Con{f, rest}, e, t)
 
 # a field of e: a name's path goes on, any other operand reads the field
+
+# after an operand a closing parenthesis ended: a joint `:` makes it a
+# computed path, `(PathExpr):` (docs/Syntax.md, Dicts; the Conditionals
+# plan's cond-pattern.paths.computed), its value the path's list, where
+# the same operand bare, a name or a path read, would name its keys
+# (key_of); any other token goes on as after an operand
+def closed.tag(+jl: Bool, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32) -> Pm:
+  match jl:
+    case True{}:
+      tag_key(st, Some{path.mark(line, e)}, line, col)
+    case False{}:
+      tag_start(False{}, st, e, line, col)
+
+def closed.top(+colon: Bool, +jl: Bool, st: List<&2, Fr>, +e: Expr, +line: U32, +col: U32, +t: L.Tok) -> Pm:
+  match colon:
+    case True{}:
+      closed.tag(jl, st, e, line, col)
+    case False{}:
+      have(st, e, t)
+
+# A parenthesized tag that is a dict literal's member, `{(a.b: 1)}`, a
+# dict whose keys join the root by shallow union, as any other member
+# not a tag (docs/Syntax.md, Dicts; the Conditionals plan's
+# cond-pattern.paths.union), where its path would otherwise be introduced
+def top.dict(st: List<&2, Fr>) -> Bool:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FDict{+l, ms, +sep}:
+          True{}
+        case _:
+          False{}
+    case Nil{}:
+      False{}
+
+def mem.end(t: L.Tok) -> Bool:
+  match t:
+    case L.TPun{+l, +c, +b}:
+      U32.is_eq(b, 44) || U32.is_eq(b, 125)
+    case _:
+      False{}
+
+# the tag as `{k: v, {}}`: alone, `{k: v}` lowers to the introduction into
+# `{}` that a literal folds as its own member (glam/desugar.bend's
+# intro.of), the union with `{}` keeping it a dict joined whole
+def union.of(e: Expr) -> Expr:
+  match e:
+    case ETag{+l, k, v}:
+      EDict{l, EMem{ETag{l, k, v}, EMem{EDict{l, EMemEnd{}}, EMemEnd{}}}}
+    case _:
+      e
+
+def closed.mem(+dict: Bool, st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
+  match dict:
+    case True{}:
+      have(st, union.of(e), t)
+    case False{}:
+      have(st, e, t)
+
+def closed(+st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
+  match t:
+    case L.TOp{+l, +c, +s, +jl}:
+      closed.top(bytes_eq(s, [58]), jl, st, e, l, c, L.TOp{l, c, s, jl})
+    case _:
+      closed.mem(top.dict(st) && mem.end(t), st, e, t)
+
+# after a quoted path's quote or component: a joint `.` wants the next
+# component; else the path is done, an operand (refused where it has
+# none, a lone `'`)
+def quote.end(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match segs:
+    case Nil{}:
+      fail(line, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`")
+    case _:
+      have(st, q.expr(line, segs), t)
+
+def quote.dot(+jl: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match jl:
+    case True{}:
+      MQKey{st, line, segs}
+    case False{}:
+      quote.end(st, line, segs, t)
+
+def quote.next(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match t:
+    case L.TDot{+l, +c, +jl}:
+      quote.dot(jl, st, line, segs, L.TDot{l, c, jl})
+    case _:
+      quote.end(st, line, segs, t)
+
+def qkey.msg() -> String:
+  "a quoted path's component is a name, `[keys]` or `(path)` after a joint `.`: `'.a.[k].(t)`"
+
+def qkey.word(+ok: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, s: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MQuote{st, line, List.append(&2, Expr, segs, [EList{[EAtom{s}]}])}
+    case False{}:
+      fail(line, qkey.msg())
+
+def qkey.pun(+open: Bool, st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, +t: L.Tok) -> Pm:
+  match open:
+    case True{}:
+      want(Con{FQuote{line, segs}, st}, t)
+    case False{}:
+      fail(line, qkey.msg())
+
+# after a quoted path's `.`: a name, keyword spellings among them, its
+# atom; `[` or `(` a component held by a frame (FQuote)
+def qkey.next(st: List<&2, Fr>, +line: U32, segs: List<&2, Expr>, t: L.Tok) -> Pm:
+  match t:
+    case L.TWord{+l, +c, +s}:
+      qkey.word(name_ok(s), st, line, segs, s)
+    case L.TPun{+l, +c, +b}:
+      qkey.pun(U32.is_eq(b, 91) || U32.is_eq(b, 40), st, line, segs, L.TPun{l, c, b})
+    case _:
+      fail(line, qkey.msg())
 def dot.name(e: Expr, +line: U32, s: List<&2, U32>) -> Expr:
   match e:
     case EName{+l, path}:
@@ -4608,13 +5221,25 @@ def tag.payload(+joint: Bool, +st: List<&2, Fr>, +line: U32, k: Expr, +t: L.Tok)
     case False{}:
       tag.spaced(top_is_app(st), st, line, k, t)
 
+# a section: a tag's constructor, `(k:)`; a path's, `(a.b:)` or
+# `((PathExpr):)`, the lambda `\v -> path:v`, introduced as a literal's
+# member at a path is (cond-pattern.paths.computed: a section of a path
+# was taken for a tag's whose key is a section, a function), its name
+# apart by line and depth
+def sec.of(+line: U32, +d: U32, k: Expr) -> Expr:
+  match k:
+    case ESection{+l, p}:
+      ELam{line, nm.mk(83, line, d, 0), ETag{line, ESection{l, p}, EName{line, [nm.mk(83, line, d, 0)]}}}
+    case _:
+      ESection{line, k}
+
 # `)` after `key:`: the section, where a `(` opened it
 def tag.section(st: List<&2, Fr>, +line: U32, k: Expr) -> Pm:
   match st:
-    case Con{f, rest}:
+    case Con{f, +rest}:
       match f:
         case FParen{+l}:
-          MHave{rest, ESection{line, k}}
+          MHave{rest, sec.of(line, U32.from_nat(List.length(&2, Fr, rest)), k)}
         case _:
           no_payload(line)
     case Nil{}:
@@ -4820,6 +5445,12 @@ def step(m: Pm, +t: L.Tok) -> Pm:
       want(st, t)
     case MHave{st, e}:
       have(st, e, t)
+    case MClosed{st, +line, e}:
+      closed(st, e, t)
+    case MQuote{st, +line, segs}:
+      quote.next(st, line, segs, t)
+    case MQKey{st, +line, segs}:
+      qkey.next(st, line, segs, t)
     case MDot{st, +line, +col, e}:
       dot(st, line, col, e, t)
     case MEff{st, +line, +col}:
@@ -4865,6 +5496,8 @@ def expr.go(ts: List<&2, L.Tok>, m: Pm) -> Pm:
 
 def unclosed(f: Fr) -> Ex:
   match f:
+    case FQuote{+l, segs}:
+      XErr{Diag{l, "a quoted path's component is not closed"}}
     case FList{+l, xs, +sep}:
       XErr{Diag{l, "unclosed delimiter: expected `]`"}}
     case FParen{+l}:
@@ -4990,6 +5623,13 @@ def end.eff(m: Maybe<&2, U32>, more: Unit -> Ex) -> Ex:
     case None{}:
       more(Unit{})
 
+def end.q(+st: List<&2, Fr>, +l: U32, segs: List<&2, Expr>) -> Ex:
+  match segs:
+    case Nil{}:
+      XErr{Diag{l, "an atom is `'` before a name, `'name`, a quoted path `'` before a joint `.`, `'.a.b`"}}
+    case _:
+      end.have(reduce(st, q.expr(l, segs)))
+
 def end(m: Pm, +line: U32) -> Ex:
   match m:
     case MFail{d}:
@@ -5018,6 +5658,12 @@ def end(m: Pm, +line: U32) -> Ex:
       end.want(st, line)
     case MHave{+st, +e}:
       end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
+    case MClosed{+st, +l, +e}:
+      end.eff(eff.bad(st, e), u => end.have(reduce(st, e)))
+    case MQuote{+st, +l, segs}:
+      end.q(st, l, segs)
+    case MQKey{st, +l, segs}:
+      XErr{Diag{l, qkey.msg()}}
     case MWhereDone{st, e, +anchor}:
       end.have(reduce(st, e))
     case MLetAfter{st, +l, +anchor, +brace, bs}:

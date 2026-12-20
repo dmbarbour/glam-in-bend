@@ -177,7 +177,6 @@ cond-match.open samples/hello/hello_underscore_names.g
 cond-match.keys samples/hello/hello_match_residual.g
 cond-pattern.lists samples/hello/hello_match_lists.g
 cond-pattern.views samples/hello/hello_match_views.g
-cond-pattern.views samples/invalid/syntax/view_forms.g
 cond-pattern.views samples/invalid/syntax/local_guard_stray.g
 cond-pattern.paths samples/hello/hello_dict_paths.g
 cond-pattern.paths samples/invalid/eval/dict_path_twice.g
@@ -188,3 +187,13 @@ cond-compare.lazy.core samples/invalid/eval/compare_member_fails.g
 cond-compare.lazy.core samples/hello/hello_compare_lazy_calls.g
 cond-compare.lazy.dicts samples/hello/hello_lazy_path.g
 cond-compare.lazy.dicts samples/hello/hello_dict_paths_lazy.g
+cond-pattern.paths.computed samples/hello/hello_paths_computed.g
+cond-pattern.paths.computed samples/invalid/eval/path_pattern_not_list.g
+cond-pattern.paths.order samples/hello/hello_match_order.g
+cond-pattern.paths.order samples/invalid/eval/dict_path_order.g
+cond-pattern.paths.order samples/invalid/syntax/pattern_order.g
+cond-pattern.paths.quoted samples/hello/hello_quoted_paths.g
+cond-pattern.paths.quoted samples/invalid/syntax/quoted_path_forms.g
+cond-pattern.paths.union samples/hello/hello_dict_union_member.g
+cond-pattern.paths.union samples/invalid/eval/dict_union_member_shared.g
+cond-pattern.views.places samples/hello/hello_views_places.g
