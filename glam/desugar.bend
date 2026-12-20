@@ -1105,6 +1105,32 @@ def lit.msg(+same: Bool, s: List<&2, List<&2, U32>>, p: List<&2, List<&2, U32>>)
     case False{}:
       "a dict literal introduces `" ++ G.str(G.pth.str(p)) ++ "` after `" ++ G.str(G.pth.str(s)) ++ "` under it, which made it already: write the shallower path first"
 
+# the paths written before, the pattern's two trees (glam/parse.bend's
+# Pq: the paths, and each under its proper prefixes; the Cells plan's
+# cells-objects.syntax.with.paths.cost): a path written before at the
+# same place, or one under it, found in its depth's lookups, where a
+# scan of every path before it cost n paths n^2
+def lit.under(ss: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> Maybe<&2, String>:
+  match ss:
+    case Nil{}:
+      None{}
+    case Con{+s, more}:
+      Some{lit.msg(False{}, s, p)}
+
+def lit.check.k(+same: Bool, +p: List<&2, List<&2, U32>>, +f: Nat, u: G.Pg) -> Maybe<&2, String>:
+  match same:
+    case True{}:
+      Some{lit.msg(True{}, p, p)}
+    case False{}:
+      lit.under(G.po.under(G.pg.get(f, True{}, G.pq.h(p), u), p, Nil{}), p)
+
+def lit.check(+p: List<&2, List<&2, U32>>, +f: Nat, q: G.Pq) -> Maybe<&2, String>:
+  match q:
+    case G.Pq{e, u}:
+      lit.check.k(G.pth.inl(G.pg.get(f, True{}, G.pq.h(p), e), p), p, f, u)
+
+# a literal of few paths scanned whole as it was, its trees costing
+# more than the scan; the trees past 16
 def lit.k(+bad: Bool, +s: List<&2, List<&2, U32>>, +p: List<&2, List<&2, U32>>, r: Maybe<&2, String>) -> Maybe<&2, String>:
   match bad:
     case True{}:
@@ -1119,19 +1145,52 @@ def lit.scan(seen: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>
     case Con{+s, more}:
       lit.k(G.pth.pfx(p, s), s, p, lit.scan(more, p))
 
-def lit.at(n: Maybe<&2, List<&2, List<&2, U32>>>, +seen: List<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, String>:
+type Lq is Data:
+  LqL{ps: List<&2, List<&2, List<&2, U32>>>}
+  LqT{q: G.Pq}
+
+def lit.at.p(+p: List<&2, List<&2, U32>>, +f: Nat, seen: Lq) -> Maybe<&2, String>:
+  match seen:
+    case LqL{ps}:
+      lit.scan(ps, p)
+    case LqT{q}:
+      lit.check(p, f, q)
+
+def lit.at(n: Maybe<&2, List<&2, List<&2, U32>>>, +f: Nat, +seen: Lq) -> Maybe<&2, String>:
   match n:
     case Some{+p}:
-      lit.scan(seen, p)
+      lit.at.p(p, f, seen)
     case None{}:
       None{}
 
-def lit.seen(n: Maybe<&2, List<&2, List<&2, U32>>>, seen: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+def lit.seen.p(+p: List<&2, List<&2, U32>>, +f: Nat, seen: Lq) -> Lq:
+  match seen:
+    case LqL{ps}:
+      LqL{Con{p, ps}}
+    case LqT{q}:
+      LqT{G.pq.put(p, f, q)}
+
+def lit.seen(n: Maybe<&2, List<&2, List<&2, U32>>>, +f: Nat, seen: Lq) -> Lq:
   match n:
-    case Some{p}:
-      Con{p, seen}
+    case Some{+p}:
+      lit.seen.p(p, f, seen)
     case None{}:
       seen
+
+def lit.plen(n: Maybe<&2, List<&2, List<&2, U32>>>) -> Nat:
+  match n:
+    case Some{p}:
+      List.length(&2, List<&2, U32>, p)
+    case None{}:
+      0n
+
+# the paths' names, the trees' fuel, past their depth
+def lit.puts(ms: G.Expr) -> Nat:
+  match ms:
+    case G.EMem{+m, rest}:
+      Nat.add(lit.plen(lit.path(m)), lit.puts(rest))
+    case _:
+      2n
 
 def lit.first(a: Maybe<&2, String>, b: Maybe<&2, String>) -> Maybe<&2, String>:
   match a:
@@ -1140,10 +1199,17 @@ def lit.first(a: Maybe<&2, String>, b: Maybe<&2, String>) -> Maybe<&2, String>:
     case None{}:
       b
 
-def lit.order(ms: G.Expr, +seen: List<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, String>:
+def lit.lq(+few: Bool) -> Lq:
+  match few:
+    case True{}:
+      LqL{Nil{}}
+    case False{}:
+      LqT{G.Pq{G.PgLeaf{}, G.PgLeaf{}}}
+
+def lit.order(ms: G.Expr, +f: Nat, +seen: Lq) -> Maybe<&2, String>:
   match ms:
     case G.EMem{+m, rest}:
-      lit.first(lit.at(lit.path(m), seen), lit.order(rest, lit.seen(lit.path(m), seen)))
+      lit.first(lit.at(lit.path(m), f, seen), lit.order(rest, f, lit.seen(lit.path(m), f, seen)))
     case _:
       None{}
 
@@ -1172,10 +1238,10 @@ def lit.has(ms: G.Expr) -> Bool:
     case _:
       False{}
 
-def lit.dict.if(+has: Bool, ms: G.Expr, +l: U32, more: Unit -> Ds) -> Ds:
+def lit.dict.if(+has: Bool, +ms: G.Expr, +l: U32, more: Unit -> Ds) -> Ds:
   match has:
     case True{}:
-      lit.dict(lit.order(ms, Nil{}), l, more)
+      lit.dict(lit.order(ms, lit.puts(ms), lit.lq(Nat.is_le(lit.puts(ms), 18n))), l, more)
     case False{}:
       more(Unit{})
 

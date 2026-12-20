@@ -924,6 +924,89 @@ def tput.go(n: Nat, m: HM.HMap<Val, Val>, +mask: U32, +hash: U32, +k: Val, +v: V
 def tput(m: HM.HMap<Val, Val>, +k: Val, +v: Val) -> HM.HMap<Val, Val>:
   tput.go(32n, m, 1, khash(k), k, v)
 
+# A key dropped from a trie, level by level as tput's, in about log n
+# (the Cells plan's cells-objects.syntax.with.paths.cost: a path's take
+# rebuilt its last dict from its entries, n paths under one key n^2): a
+# leaf left alone under a branch lifted, two empty sides none, so that
+# the trie is the one a put of the keys left makes, a dict of one entry
+# still a tag (dnorm)
+def tdel.k(+hit: Bool, rest: List<&2, HM.Entry<Val, Val>>, kept: List<&2, HM.Entry<Val, Val>>) -> List<&2, HM.Entry<Val, Val>>:
+  match hit:
+    case True{}:
+      rest
+    case False{}:
+      kept
+
+def tdel.b(bs: List<&2, HM.Entry<Val, Val>>, +key: Val) -> List<&2, HM.Entry<Val, Val>>:
+  match bs:
+    case Nil{}:
+      Nil{}
+    case Con{e, +rest}:
+      match e:
+        case HM.Entry{+k, +v}:
+          tdel.k(veq(k, key), rest, Con{HM.Entry{k, v}, tdel.b(rest, key)})
+
+def tdel.leaf(+h: U32, bs: List<&2, HM.Entry<Val, Val>>) -> HM.HMap<Val, Val>:
+  match bs:
+    case Nil{}:
+      HM.HNil{}
+    case Con{e, rest}:
+      HM.HLeaf{h, Con{e, rest}}
+
+def tdel.lf(+same: Bool, +oh: U32, bs: List<&2, HM.Entry<Val, Val>>, +key: Val) -> HM.HMap<Val, Val>:
+  match same:
+    case True{}:
+      tdel.leaf(oh, tdel.b(bs, key))
+    case False{}:
+      HM.HLeaf{oh, bs}
+
+# a branch rebuilt, a leaf alone on it lifted, both sides empty none
+def tdel.join(lo: HM.HMap<Val, Val>, hi: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match lo:
+    case HM.HNil{}:
+      match hi:
+        case HM.HNil{}:
+          HM.HNil{}
+        case HM.HLeaf{+h, bs}:
+          HM.HLeaf{h, bs}
+        case HM.HBranch{a, b}:
+          HM.HBranch{HM.HNil{}, HM.HBranch{a, b}}
+    case HM.HLeaf{+h, bs}:
+      match hi:
+        case HM.HNil{}:
+          HM.HLeaf{h, bs}
+        case _:
+          HM.HBranch{HM.HLeaf{h, bs}, hi}
+    case HM.HBranch{a, b}:
+      HM.HBranch{HM.HBranch{a, b}, hi}
+
+def tdel.side(+zero: Bool, nc: HM.HMap<Val, Val>, lo: HM.HMap<Val, Val>, hi: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
+  match zero:
+    case True{}:
+      tdel.join(nc, hi)
+    case False{}:
+      tdel.join(lo, nc)
+
+def tdel.go(n: Nat, m: HM.HMap<Val, Val>, +mask: U32, +hash: U32, +key: Val) -> HM.HMap<Val, Val>:
+  match n:
+    case 0n:
+      match m:
+        case HM.HLeaf{+oh, bs}:
+          tdel.leaf(oh, tdel.b(bs, key))
+        case _:
+          m
+    case 1n+p:
+      match m:
+        case HM.HNil{}:
+          HM.HNil{}
+        case HM.HLeaf{+oh, bs}:
+          tdel.lf(U32.is_eq(oh, hash), oh, bs, key)
+        case HM.HBranch{+lo, +hi}:
+          tdel.side(U32.is_eq((hash .&. mask : U32), 0), tdel.go(p, tpick(U32.is_eq((hash .&. mask : U32), 0), lo, hi), (mask << 1n : U32), hash, key), lo, hi)
+
+def tdel(m: HM.HMap<Val, Val>, +k: Val) -> HM.HMap<Val, Val>:
+  tdel.go(32n, m, 1, khash(k), k)
+
 # b's entries put in acc
 def dmerge(b: List<&2, Ent>, acc: HM.HMap<Val, Val>) -> HM.HMap<Val, Val>:
   match b:
@@ -2854,7 +2937,7 @@ def take.child(+d: Val, +k: Val) -> Val:
 def take.last(m: Maybe<&2, HM.HMap<Val, Val>>, +k: Val, d: Val) -> Val:
   match m:
     case Some{es}:
-      dict_of(ents.drop(dents(es, Nil{}), k))
+      dnorm(tdel(es, k))
     case None{}:
       d
 
