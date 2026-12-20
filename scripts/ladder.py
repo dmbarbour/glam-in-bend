@@ -153,7 +153,10 @@ def build(fresh):
             if f.read().strip() == key:
                 return True
     os.makedirs(os.path.dirname(EXE), exist_ok=True)
-    r = subprocess.run([os.path.join(HERE, "capped.sh"), "4000", "600", bend, MAIN, "-o", EXE],
+    # capped near the build's cost: Bend's compiler peaks at 3.9 to 4.0 GB
+    # on main at 2b1193c, 4.1 to 4.2 GB with the walker (the Conditionals
+    # plan's cond-compare.lazy.core, 2026-12-20), varying run to run
+    r = subprocess.run([os.path.join(HERE, "capped.sh"), "5000", "600", bend, MAIN, "-o", EXE],
                        capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(EXE):
         print("ladder: the build failed")
@@ -280,6 +283,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_match_lists.g",
     "samples/hello/hello_match_views.g",
     "samples/hello/hello_match_paths.g",
+    "samples/hello/hello_compare_lazy_calls.g",
 }
 
 

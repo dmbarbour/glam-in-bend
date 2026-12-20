@@ -312,7 +312,12 @@ law cmp_takes_data:
 # need.ha) test where the need test passes it (cmp_takes_data), asking
 # its values for a handle its answer needs (cmp_lazy): a comparison over
 # members not yet computed forcing those its answer needs, and only
-# those (only-comparables-compare).
+# those (only-comparables-compare). Not claimed (the Conditionals plan's
+# cond-compare.lazy.core lists them): that the demand loop and the core's
+# need find the same handle (each calls cmp_lazy on the same pair); that
+# a resume removes the handle from what the comparison meets
+# (val.bend's put.both, an error put where the search finds it nowhere);
+# that cmp.need's handle is one the answer needs.
 # Record: only-comparables-compare
 # Record: dict-members-lazy
 law cmp_asks_nested:

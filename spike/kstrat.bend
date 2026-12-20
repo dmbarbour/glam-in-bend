@@ -1423,28 +1423,34 @@ def resume.pb(r: P.H & U32, +at: U32, +hb: U32, v: V.Val) -> P.H:
 # Conditionals plan's cond-compare.lazy; kprim.bend's cmp_lazy): the
 # handle's value put where it stood, in the comparison's first value (its
 # entry's collected arguments) and in its last (the data it meets), the
-# rest of each as it was
-def rc.data(r: P.H & V.Val, +b: U32, +k: U32, v: V.Val) -> P.H:
-  (h, vb) = r
-  resume.put(P.put(h, V.put.handle(vb, k, v)), b)
-
+# rest of each as it was, or the datum an error where neither holds it on
+# a path the search reaches (val.bend's put.both), so that a resume always
+# changes what the comparison meets
 def rc.op.put(r: P.H & P.PW, +a: U32) -> P.H:
   (h, pw) = r
   match pw:
     case P.PW{+m, +f, +w}:
       P.wr(P.wr(h, a, P.hd2(9, m, f)), (a + 3 : U32), w)
 
-def rc.op(r: P.H & V.Val, +a: U32, +k: U32, v: V.Val) -> P.H:
-  (h, vf) = r
-  rc.op.put(P.put(h, V.put.fun(vf, k, v)), a)
+def rc.put2(r: V.Val & V.Val, h: P.H, +a: U32, +b: U32) -> P.H:
+  (vf, vb) = r
+  resume.put(P.put(rc.op.put(P.put(h, vf), a), vb), b)
 
-def rc.pb(r: P.H & U32, +b: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
+def rc.vb(r: P.H & V.Val, vf: V.Val, +a: U32, +b: U32, +k: U32, v: V.Val) -> P.H:
+  (h, vb) = r
+  rc.put2(V.put.both(vf, vb, k, v), h, a, b)
+
+def rc.pb(r: P.H & U32, vf: V.Val, +a: U32, +b: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
   (h, +pb) = r
-  rc.data(P.take(h, P.form(hb), P.fld(hb), pb), b, k, v)
+  rc.vb(P.take(h, P.form(hb), P.fld(hb), pb), vf, a, b, k, v)
 
-def rc.pa(r: P.H & U32, +a: U32, +b: U32, +ha: U32, +hb: U32, +k: U32, +v: V.Val) -> P.H:
+def rc.vf(r: P.H & V.Val, +a: U32, +b: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
+  (h, vf) = r
+  rc.pb(P.rd(h, (b + 2 : U32)), vf, a, b, hb, k, v)
+
+def rc.pa(r: P.H & U32, +a: U32, +b: U32, +ha: U32, +hb: U32, +k: U32, v: V.Val) -> P.H:
   (h, +pa) = r
-  rc.pb(P.rd(rc.op(P.take(h, P.form(ha), P.fld(ha), pa), a, k, v), (b + 2 : U32)), b, hb, k, v)
+  rc.vf(P.take(h, P.form(ha), P.fld(ha), pa), a, b, hb, k, v)
 
 def rc.z(z: P.Lz, +a: U32, +b: U32, +ha: U32, +hb: U32, v: V.Val) -> P.H:
   match z:

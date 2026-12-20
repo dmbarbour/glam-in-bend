@@ -2184,6 +2184,48 @@ def put.fun(f: Val, +h: U32, x: Val) -> Val:
 def put.handle(+v: Val, +h: U32, x: Val) -> Val:
   put.at(hpath(v, h), v, x)
 
+def hp.some(m: Maybe<&2, List<&2, St>>) -> Bool:
+  match m:
+    case Some{p}:
+      True{}
+    case None{}:
+      False{}
+
+# a comparison's first value, of its collected arguments
+def cmp.first.a(args: List<&2, Val>) -> Val:
+  match args:
+    case Con{m, rest}:
+      match rest:
+        case Con{a, more}:
+          a
+        case Nil{}:
+          VUnit{}
+    case Nil{}:
+      VUnit{}
+
+def cmp.first(f: Val) -> Val:
+  match f:
+    case VFun{+op, +need, args}:
+      cmp.first.a(args)
+    case _:
+      VUnit{}
+
+def put.both.k(+found: Bool, vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
+  match found:
+    case True{}:
+      (put.fun(vf, h, x), put.handle(vb, h, x))
+    case False{}:
+      (vf, err("a comparison needs a member not yet computed that it cannot reach"))
+
+# a comparison's entry vf and the datum vb it meets, with the handle h's
+# value x put where h stands in each (the Conditionals plan's
+# cond-compare.lazy.core); where neither holds h on a path the search
+# reaches, the datum an error instead, so that a resume always changes
+# what the comparison meets and the walk never stops at the same need
+# again
+def put.both(+vf: Val, +vb: Val, +h: U32, x: Val) -> Val & Val:
+  put.both.k(hp.some(hpath(cmp.first(vf), h)) || hp.some(hpath(vb, h)), vf, vb, h, x)
+
 # a needed handle the comparison cannot force yet: an error until the
 # kernel stops at it for the core to force (cond-compare.lazy.kernel)
 def cmp.lz(m: Maybe<&2, U32>, +mode: U32, +a: Val, +b: Val) -> Val:

@@ -118,8 +118,18 @@ one before it failed.
       cmp_takes_data, cmp_asks_nested, each with a mutant
       (CALL_MUTANTS.txt). The demand loop is the only rewriter of an
       operator meeting data, so a comparison the kernel applies has
-      passed the search; cmp.lz's error stays for evaluators outside the
-      kernel.
+      passed the search: glam reaches the rules through the walk
+      (spike/kdemand.blend's wk.rw) and the inliner's preparation, which
+      fires an application meeting a binder alone (glam/inline.bend's
+      fire.ok; INLINE_LAWS.bend's fires_only_binders,
+      fires_only_applications); kstrat.bend's eager strategies (run,
+      run2, prun) serve the spike's kernel, never glam (glam calls
+      kstrat's d.start, need, resume, d.at, d.path). cmp.lz's error
+      stays for evaluators outside the kernel. Not claimed by the laws,
+      a missing piece each: that the demand loop and the core's need
+      find the same handle (both call cmp_lazy on the pair); that a
+      resume removes it from what the comparison meets; that cmp.need's
+      handle is one the answer needs.
     - `cond-compare.lazy.core` — built 2026-12-19 — the core's resume
       putting the forced value where the handle stood, then the need
       test again. Bend admits no mutual recursion, so no deep rebuild of
@@ -131,18 +141,45 @@ one before it failed.
       the handle again by the same search rather than being given it
       (kstrat.bend's resume.hb, rc.z), so that no resume site in
       glam/core.bend changed: a cold path, a second walk of the values
-      per need. The same handle met again, in the other operand or twice
+      per need. Where the search finds the handle in neither operand (a
+      tag's key, which cmp.need walks and hpath does not, though keys
+      holding a member not yet computed are refused where made,
+      invalid/eval/lazy_key.g; or the search's budget spent), the datum
+      is put an error instead (val.bend's put.both), so that a resume
+      always changes what the comparison meets and never stops at the
+      same need again. The core's other direct writes of a data node
+      serve no need: glam/core.bend's src.node.c files a source's node as
+      a cell's handle, glam/inline.bend's recipe writes a call's data
+      node. Two equal values tied in a knot (`let h = {a: h, n: n}`,
+      `mk 1 == mk 1`) compare without end, a level unrolled at each
+      resume until the memory budget reports it (memory-budget-reported),
+      as any divergence does; unequal ones answer. A member shared by
+      both sides counted equal unread would end it, but would answer
+      `{a: f} == {a: f}` true where forcing f compares a function, an
+      error: a question for the maintainer. The same handle met again, in the other operand or twice
       in one, finds its cell forced already, a value the core resumes at
       once. A comparison whose operands hold an error answers with it
       (val.bend's held.go), so that a member failing where a comparison
       forced it reports its own error, as reading it would; a value past
       cmpable's budget is refused as too large, no longer as not yet
       computed. Samples hello_compare_lazy.g (dicts, lists of dicts,
-      tags, a handle twice in one operand, unlike payloads) and
+      tags, a handle twice in one operand, unlike payloads),
+      hello_compare_lazy_calls.g (in a function's body, a lambda applied,
+      a recursion, a chain of `<>`, a match's patterns and guards) and
       invalid/eval/compare_member_fails.g. Cost (results/walker/cmp1.txt,
       the kernel slice): of 125 files, 12 worsen 0.50% to 1.04%, the
-      rest alike, the walk's need test passing a pair now testing it as
-      the comparison's; noted, not chased.
+      rest alike, samples comparing little among them (hello_map,
+      hello_std): the walk's step tests every pair the need test passes
+      (is_cmp, a native call of three header tests) and gained a piece
+      taken by a comparison's search alone (spike/tools/sharing.py
+      compare: kdemand's Demand.wk.q and DemandEv.wk.q 2 segments to 3;
+      a tail call into a segment of its own folded back, no change);
+      noted, not chased. Bend's compiler, building glam/main.bend, peaks
+      at 3924 and 4016 MB on main (2b1193c), 4052 and 4130 MB at the
+      kernel slice (c4fe7f5), 4195 MB with the fail-closed resume, two
+      runs each but the last: main already at the ladder's build cap of
+      4000 MB, which failed the gate at random; the cap raised to 5000
+      MB, near the build's cost still (scripts/ladder.py's build).
     - `cond-compare.lazy.dicts` — planned — the take and the introduction
       meeting a member not yet computed, through the same stop.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
