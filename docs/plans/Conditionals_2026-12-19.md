@@ -264,11 +264,24 @@ one before it failed.
       pair left, several times each stop. Order keeps its operands: its
       answer reads the pairs between the handles and the operands'
       lengths. Growth (results/walker/growth/, instructions at n = 64 to
-      2,048): a dict of n members not yet computed compared equal to its
-      values 19M, 43M, 102M, 264M, 767M, 2.52G, less the same dicts of
-      unlike keys (16M to 2.39G, their own growth the front end's) 3.1M,
-      6.7M, 14M, 30M, 62M, 131M, linear, about 64 K a member forced;
-      before, 6.31G at 512, the forcing 6.08G. A superlinear family
+      2,048, dee5e73): a dict of n members not yet computed compared
+      equal to its values 18M, 37M, 75M, 153M, 313M, 648M, each doubling
+      2.02 to 2.07 times, linear, the same dicts of unlike keys 15M to
+      515M alike (their growth before was the constant dict's, below);
+      before, 6.31G at 512, the forcing 6.08G. The residual answering
+      as the comparison it replaces is not claimed by a law: tried by
+      a differential at the value level (results/walker/t_resid.bend:
+      the comparison driven to its answer by the residual's put and the
+      walker's before it, put.both.n, from one table of handles; lists
+      with a handle shared by several pairs, handles on both sides,
+      forced values holding handles, a forced error and a function:
+      the same answers and the same members forced, each its first
+      time, in order; the walker before stopped again at a handle it
+      had forced, putting one occurrence a stop) and the samples
+      (hello_compare_lazy.g's `refined` and `spared`: a member forced
+      holding more not yet computed, a difference it shows sparing a
+      member that fails). The kernel's workloads alike in the four
+      builds (store run 480, against 479). A superlinear family
       guards it (bench/glam/superlinear.py's dict_compare, k 1.05, 2.02
       before). Fitting it found a dict of constant members quadratic in
       the front end, on main too (k 1.80): its keys checked against a

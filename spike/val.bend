@@ -1977,13 +1977,15 @@ def cmp.need.k(+eq: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
 
 # A residual equality (modes 6 and 7, `==` and `<>` of an equality's
 # residual, put.eq; the Conditionals plan's cond-compare.lazy.batch): two
-# lists of pairs, the first perhaps a value just forced against its pair,
-# each other holding a handle at its top, so that no difference lies but
-# in pairs walked first. Its need: each pair from the first walked as
-# equality's need walks (eq.need.step), one found equal and without
-# handles passed, the first handle met the need, a difference the
+# lists of pairs, each holding a handle at its top or a value put for one
+# (the first a value just forced, a later one a handle the first shared,
+# its every top filled at once). Its need: each pair from the first
+# walked as equality's need walks (eq.need.step), one found equal and
+# without handles passed, the first handle met the need, a difference the
 # comparison's answer; a pair holding a handle at its top decides at
-# once, so that what lies beyond is not walked.
+# once, so that what lies beyond is not walked, the walker before it
+# reaching no difference there either before forcing that handle
+# (results/walker/t_resid.bend: the same answers and members forced).
 type Rn is Data:
   RnNeed{+h: U32}
   RnEq{}
