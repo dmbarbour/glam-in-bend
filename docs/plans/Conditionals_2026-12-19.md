@@ -771,8 +771,9 @@ one before it failed.
   opens its arms as `match` does. Nested arms there (2026-12-19) their
   arm's alternatives, an effect its success runs, so that where none
   takes, the next arm is tried, `match*` collecting each
-  (glam/parse.bend's try.ctx, nest.k). A `try` without `else` is
-  reported as an `if`'s, its frame's diagnostic seeing the `if` alone. `list.pure`'s `.cut` of a failure was an error, a
+  (glam/parse.bend's try.ctx, nest.k). A `try` without `else` was
+  reported as an `if`'s, its frame's diagnostic seeing the `if` alone
+  (`cond-try.unclosed` since). `list.pure`'s `.cut` of a failure was an error, a
   slice past an empty list; it chooses on the list now, its outcomes
   bound once (glam/parse.bend's imp.pure): the samples using
   `list.pure` 3.7% to 5.7% dearer, about 400 K instructions each, its
@@ -784,6 +785,20 @@ one before it failed.
   more, 9%. The front end's price per lambda is for
   `effects-measure.frontend`. The try forms' keywords 0.5% on the
   smallest samples. Samples hello_try.g, try_forms.g.
+  - `cond-try.unclosed` — built 2026-12-20 — a try variant left open
+    reported as its own, "a `try` requires `else`" (or `then`), "a
+    `try_match` requires `as`" (`try_match*`, `match*` alike), where the
+    `if`'s or the `match`'s frame it is built on was named. Where a
+    declaration ends, unclosed reads the frame below the open one too,
+    the try's mark (glam/parse.bend's cond.what, try.name); where a
+    closer, a comma or a separator meets an open `if`, `try` or `match`
+    (`(try C then A)`, `[if C then A, B]`, `{k: try C then A}`, a `do`
+    line's end) its diagnostic now, where it was "unbalanced closing
+    delimiter", "a comma outside brackets" or "a separator outside a
+    binding group" (cond.stray), an `if`'s too. Only error paths
+    changed; invalid samples try_forms.g and compare_forms.g extended,
+    every other invalid sample's report alike; costs alike, 135 of 135
+    files (results/tryelse/cmp_try2.txt, against the keywords' build).
 - `cond-unit` — built 2026-12-19 — effects' unit results checked
   (the Effects plan's `effects-syntax.unit`), by the pattern test of a
   value's kind rather than `==`, which would report a result holding a

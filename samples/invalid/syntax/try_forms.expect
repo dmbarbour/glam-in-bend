@@ -1,2 +1,9 @@
 error|4|a `try` as an argument
-error|5|requires `else`
+error|5|a `try` requires `else`
+error|6|a `try` requires `else`
+error|7|a `try` requires `else`
+error|8|a `try_match` requires `as`
+error|9|a `try_match*` requires `as`
+error|10|a `match*` requires `as`
+error|11|a `try` requires `then`
+error|12|a `try` requires `else`

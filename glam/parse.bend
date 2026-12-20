@@ -4180,6 +4180,49 @@ def unclosed.pm(f: Fr) -> Pm:
     case _:
       fail(0, "an expression ended where its frame does not")
 
+# A conditional left open (the Conditionals plan's cond-try.unclosed): an
+# `if`'s or a `match`'s frame named by the try variant whose mark lies
+# below it (FTry's kind), not the `if` or the `match` it is built on,
+# where a declaration ends (unclosed) or a closer, a comma or a
+# separator meets it (cond.stray)
+def try.name(+k: U32) -> String:
+  match k:
+    case 0:
+      "a `try`"
+    case 1:
+      "a `try_match`"
+    case 2:
+      "a `try_match*`"
+    case _:
+      "a `match*`"
+
+def cond.what(rest: List<&2, Fr>, plain: String) -> String:
+  match rest:
+    case Con{g, more}:
+      match g:
+        case FTry{+l, +k}:
+          try.name(k)
+        case _:
+          plain
+    case Nil{}:
+      plain
+
+# a closer, a comma or a separator meeting an open conditional: its
+# diagnostic, `then`, `else` or `as` missing; any other frame msg's, at
+# the token's line
+def cond.stray(rest: List<&2, Fr>, f: Fr, +line: U32, msg: String) -> Pm:
+  match f:
+    case FIf{+l, +d}:
+      fail(l, cond.what(rest, "an `if`") ++ " requires `then`")
+    case FIfThen{+l, +d, g}:
+      fail(l, cond.what(rest, "an `if`") ++ " requires `else`")
+    case FIfThenT{+l, +d, g}:
+      fail(l, cond.what(rest, "an `if`") ++ " requires `else`")
+    case FMatch{+l, +d}:
+      fail(l, cond.what(rest, "a `match`") ++ " requires `as`")
+    case _:
+      fail(line, msg)
+
 def have.comma(r: Rd, +line: U32) -> Pm:
   match r:
     case Rd{st, e}:
@@ -4197,7 +4240,7 @@ def have.comma(r: Rd, +line: U32) -> Pm:
             case FDict{+l, ms, +sep}:
               MWant{Con{FDict{l, Con{e, ms}, 2}, rest}}
             case _:
-              fail(line, "a comma outside brackets")
+              cond.stray(rest, f, line, "a comma outside brackets")
 
 def have.close.list(+sq: Bool, xs: List<&2, Expr>, e: Expr, rest: List<&2, Fr>, +line: U32, +b: U32) -> Pm:
   match sq:
@@ -4230,7 +4273,7 @@ def have.close(r: Rd, +line: U32, +b: U32) -> Pm:
             case FDict{+l, ms, +sep}:
               mismatch(line, "}", b)
             case _:
-              fail(line, "unbalanced closing delimiter `" ++ str([b]) ++ "`")
+              cond.stray(rest, f, line, "unbalanced closing delimiter `" ++ str([b]) ++ "`")
 
 # Binding groups
 # --------------
@@ -4363,7 +4406,7 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
             case FTup{+l, xs, +sep}:
               fail(l, "unclosed delimiter: expected `)`")
             case _:
-              fail(line, "a separator outside a binding group")
+              cond.stray(rest, f, line, "a separator outside a binding group")
 
 # where a binding's name is wanted, the group's frame on top: the group
 # goes on or closes by what came
@@ -5517,7 +5560,7 @@ def expr.go(ts: List<&2, L.Tok>, m: Pm) -> Pm:
 # The end of a declaration
 # ------------------------
 
-def unclosed(f: Fr) -> Ex:
+def unclosed(rest: List<&2, Fr>, f: Fr) -> Ex:
   match f:
     case FQuote{+l, segs}:
       XErr{Diag{l, "a quoted path's component is not closed"}}
@@ -5566,11 +5609,11 @@ def unclosed(f: Fr) -> Ex:
     case FDoArrow{+l, op}:
       XErr{Diag{l, "a `do` binding's pattern is missing after `->`"}}
     case FIf{+l, +d}:
-      XErr{Diag{l, "an `if` requires `then`"}}
+      XErr{Diag{l, cond.what(rest, "an `if`") ++ " requires `then`"}}
     case FIfThen{+l, +d, g}:
-      XErr{Diag{l, "an `if` requires `else`"}}
+      XErr{Diag{l, cond.what(rest, "an `if`") ++ " requires `else`"}}
     case FIfThenT{+l, +d, g}:
-      XErr{Diag{l, "an `if` requires `else`"}}
+      XErr{Diag{l, cond.what(rest, "an `if`") ++ " requires `else`"}}
     case FIfElse{+l, +d, g, a}:
       XErr{Diag{l, "an `if`'s `else` branch is missing"}}
     case FTry{+l, +k}:
@@ -5580,9 +5623,9 @@ def unclosed(f: Fr) -> Ex:
     case FPIf{+l, +d, a}:
       XErr{Diag{l, "a postfix `if` requires `else`"}}
     case FMatch{+l, +d}:
-      XErr{Diag{l, "a `match` requires `as`"}}
+      XErr{Diag{l, cond.what(rest, "a `match`") ++ " requires `as`"}}
     case FArms{+l, +d, +brace, +gm, subj, as}:
-      XErr{Diag{l, "a `match`'s arms are not closed"}}
+      XErr{Diag{l, cond.what(rest, "a `match`") ++ "'s arms are not closed"}}
     case FArmPat{+l}:
       XErr{Diag{l, "a `match` arm requires `=>`"}}
     case FArmAs{+l, a}:
@@ -5607,7 +5650,7 @@ def end.want(st: List<&2, Fr>, +line: U32) -> Ex:
     case Nil{}:
       XErr{Diag{line, "expected an expression after ="}}
     case Con{f, rest}:
-      unclosed(f)
+      unclosed(rest, f)
 
 def end.have(r: Rd) -> Ex:
   match r:
@@ -5616,7 +5659,7 @@ def end.have(r: Rd) -> Ex:
         case Nil{}:
           XOk{e}
         case Con{f, rest}:
-          unclosed(f)
+          unclosed(rest, f)
 
 def eff.bad.k(+ok: Bool, +l: U32) -> Maybe<&2, U32>:
   match ok:
