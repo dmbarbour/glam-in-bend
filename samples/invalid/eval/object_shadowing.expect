@@ -1,0 +1,4 @@
+error|10|local `x` shadows the definition `x`
+error|12|local `x` shadows the definition `x`
+error|14|local `x` shadows the definition `x`
+error|24|local `me` shadows the definition `me`

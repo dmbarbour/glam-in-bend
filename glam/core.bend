@@ -3571,15 +3571,170 @@ def ob.put(r: Oa, +line: U32, name: List<&2, U32>, al: List<&2, U32>, ps: List<&
     case Oa{ms, es1}:
       ob.put.k(pn(ps, line), ms, es1, line, name, al, z)
 
-# gs the module's names as one set, each body's members' put on it
-def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
+# An object's namespace for the shadow check (docs/Syntax.md, Forbidden
+# Shadows: a local may not reuse a name the file defines in a visible
+# namespace): its own members and its extends', and those of every
+# ancestor the file declares, each object walked once by a seen set, so
+# that a parameter `x` beside a parent's member `x` is refused as beside
+# the object's own; a parent the file does not declare adds nothing
+type Onm is Data:
+  Onm{ms: List<&2, List<&2, U32>>, ps: List<&2, List<&2, U32>>}
+
+# the walk's state: the names to visit, those visited, the names so far
+type Ow is Data:
+  Ow{todo: List<&2, List<&2, U32>>, seen: D.Sc, acc: D.Sc}
+
+# a parent named by one name; any other parent names no object the file
+# declares, refused later (pn)
+def ns.par1(path: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match path:
+    case Con{n, more}:
+      match more:
+        case Nil{}:
+          Con{n, acc}
+        case _:
+          acc
+    case Nil{}:
+      acc
+
+def ns.pars(ps: List<&2, G.Expr>) -> List<&2, List<&2, U32>>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      match p:
+        case G.EName{+l, path}:
+          ns.par1(path, ns.pars(rest))
+        case _:
+          ns.pars(rest)
+
+def ns.got(r: Maybe<&2, Onm>) -> Onm:
+  match r:
+    case Some{o}:
+      o
+    case None{}:
+      Onm{Nil{}, Nil{}}
+
+def ns.add.k(o: Onm, m: HM.HMap<List<&2, U32>, Onm>, +k: List<&2, U32>, ms: List<&2, List<&2, U32>>, ps: List<&2, List<&2, U32>>) -> HM.HMap<List<&2, U32>, Onm>:
+  match o:
+    case Onm{ms0, ps0}:
+      NT.nt.put(Onm, m, k, Onm{List.append(&2, List<&2, U32>, ms, ms0), List.append(&2, List<&2, U32>, ps, ps0)})
+
+# every object's and extend's members, and its parents, under its name
+def ns.map(os: List<&2, G.Obj>, +m: HM.HMap<List<&2, U32>, Onm>) -> HM.HMap<List<&2, U32>, Onm>:
+  match os:
+    case Nil{}:
+      m
+    case Con{o, rest}:
+      match o:
+        case G.Obj{+line, +name, ps, al, members}:
+          ns.map(rest, ns.add.k(ns.got(NT.nt.get(Onm, m, name)), m, name, globals(members), ns.pars(ps)))
+
+# the walk's fuel: each visit pops a name its parent pushed, the first
+# its own, so a name and each parent once suffice
+def ns.fuel.k(ps: List<&2, G.Expr>, +n: Nat) -> Nat:
+  match ps:
+    case Nil{}:
+      1n+n
+    case Con{p, rest}:
+      1n+ns.fuel.k(rest, n)
+
+def ns.fuel(os: List<&2, G.Obj>, +n: Nat) -> Nat:
+  match os:
+    case Nil{}:
+      n
+    case Con{o, rest}:
+      match o:
+        case G.Obj{+line, name, ps, al, members}:
+          ns.fuel.k(ps, ns.fuel(rest, n))
+
+def ns.into(o: Onm, +n: List<&2, U32>, rest: List<&2, List<&2, U32>>, seen: D.Sc, acc: D.Sc) -> Ow:
+  match o:
+    case Onm{ms, ps}:
+      Ow{List.append(&2, List<&2, U32>, ps, rest), D.sc.add(n, seen), D.sc.adds(ms, acc)}
+
+def ns.next(+been: Bool, +n: List<&2, U32>, rest: List<&2, List<&2, U32>>, seen: D.Sc, acc: D.Sc, +nm: HM.HMap<List<&2, U32>, Onm>) -> Ow:
+  match been:
+    case True{}:
+      Ow{rest, seen, acc}
+    case False{}:
+      ns.into(ns.got(NT.nt.get(Onm, nm, n)), n, rest, seen, acc)
+
+def ns.step(fuel: Nat, w: Ow, +nm: HM.HMap<List<&2, U32>, Onm>) -> D.Sc:
+  match fuel:
+    case 0n:
+      match w:
+        case Ow{todo, seen, acc}:
+          acc
+    case 1n+f:
+      match w:
+        case Ow{todo, +seen, acc}:
+          match todo:
+            case Nil{}:
+              acc
+            case Con{+n, rest}:
+              ns.step(f, ns.next(D.sc.has(n, seen), n, rest, seen, acc, nm), nm)
+
+# the names a body of the object `name` may not rebind: the module's, gs,
+# and its namespace's
+def ns.sc(+fuel: Nat, +name: List<&2, U32>, gs: D.Sc, +nm: HM.HMap<List<&2, U32>, Onm>) -> D.Sc:
+  ns.step(fuel, Ow{[name], D.sc.none(), gs}, nm)
+
+# each object name's set once, for every body of the name to look up:
+# walked for each body, n `extend` bodies of one object cost n^2
+# (bench/glam/superlinear.py's object_extends, k 1.63)
+def ns.has(r: Maybe<&2, D.Sc>) -> Bool:
+  match r:
+    case Some{s}:
+      True{}
+    case None{}:
+      False{}
+
+def ns.of(r: Maybe<&2, D.Sc>, gs: D.Sc) -> D.Sc:
+  match r:
+    case Some{s}:
+      s
+    case None{}:
+      gs
+
+def ns.sets.k(+has: Bool, +name: List<&2, U32>, +gs: D.Sc, +nm: HM.HMap<List<&2, U32>, Onm>, +fuel: Nat, sets: HM.HMap<List<&2, U32>, D.Sc>) -> HM.HMap<List<&2, U32>, D.Sc>:
+  match has:
+    case True{}:
+      sets
+    case False{}:
+      NT.nt.put(D.Sc, sets, name, ns.sc(fuel, name, gs, nm))
+
+def ns.sets(os: List<&2, G.Obj>, +gs: D.Sc, +nm: HM.HMap<List<&2, U32>, Onm>, +fuel: Nat, +sets: HM.HMap<List<&2, U32>, D.Sc>) -> HM.HMap<List<&2, U32>, D.Sc>:
+  match os:
+    case Nil{}:
+      sets
+    case Con{o, rest}:
+      match o:
+        case G.Obj{+line, +name, ps, al, members}:
+          ns.sets(rest, gs, nm, fuel, ns.sets.k(ns.has(NT.nt.get(D.Sc, sets, name)), name, gs, nm, fuel, sets))
+
+# the names in scope in a body, as glam/objects.bend's rewrite reads its
+# bare names: under the default alias the namespace's members (the
+# object's set); under `alias f` the host's, the members only `f.x`, so
+# the module's names and the alias's own, plain spelt (the maintainer,
+# 2026-12-20: a local `x` there "is just not shadowing a name that isn't
+# defined"; one use of `alias f` is to manage shadowing)
+def ns.body(+al: List<&2, U32>, r: Maybe<&2, D.Sc>, +gs: D.Sc) -> D.Sc:
+  match al:
+    case Nil{}:
+      ns.of(r, gs)
+    case Con{a, rest}:
+      D.sc.add(O.plain(Con{a, rest}), gs)
+
+# gs the module's names as one set, each body's namespace put on it
+def ob.all(os: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, z: Oz) -> Oz:
   match os:
     case Nil{}:
       z
     case Con{o, rest}:
       match o:
-        case G.Obj{+line, name, ps, al, +members}:
-          ob.all(rest, gs, ob.put(om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}}), line, name, al, ps, z))
+        case G.Obj{+line, +name, ps, +al, +members}:
+          ob.all(rest, gs, sets, ob.put(om.all.s(members, ns.body(al, NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, ps, z))
 
 # Extends: each `extend Name with body` appended to Name's bodies
 
@@ -3622,14 +3777,14 @@ def ext.k(+has: Bool, r: Oa, +line: U32, +name: List<&2, U32>, al: List<&2, U32>
     case False{} Oa{ms, es1} Ez{m, es}:
       Ez{m, Con{G.Diag{line, "`extend " ++ G.str(name) ++ "` names no declared object"}, List.append(&2, G.Diag, es1, es)}}
 
-def ext.go(xs: List<&2, G.Obj>, +gs: D.Sc, +on: HM.HMap<List<&2, U32>, U32>, a: Ez) -> Ez:
+def ext.go(xs: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, +on: HM.HMap<List<&2, U32>, U32>, a: Ez) -> Ez:
   match xs:
     case Nil{}:
       a
     case Con{x, rest}:
       match x:
-        case G.Obj{+line, +name, ps, al, +members}:
-          ext.go(rest, gs, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, D.sc.adds(globals(members), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
+        case G.Obj{+line, +name, ps, +al, +members}:
+          ext.go(rest, gs, sets, on, ext.k(ext.got(NT.nt.get(U32, on, name)), om.all.s(members, ns.body(al, NT.nt.get(D.Sc, sets, name), gs), Oa{Nil{}, Nil{}}), line, name, al, a))
 
 # each object with its extends' bodies after its own, in order
 def ext.attach(obs: List<&2, Ob>, +m: HM.HMap<List<&2, U32>, List<&2, Bo>>) -> List<&2, Ob>:
@@ -3646,18 +3801,18 @@ def ext.fin(a: Ez, obs: List<&2, Ob>) -> Oz:
     case Ez{m, es}:
       Oz{ext.attach(obs, m), es}
 
-def ext.all.k(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
+def ext.all.k(xs: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, z: Oz) -> Oz:
   match z:
     case Oz{+obs, es}:
-      ext.fin(ext.go(xs, gs, ob.names(obs), Ez{HM.HNil{}, es}), obs)
+      ext.fin(ext.go(xs, gs, sets, ob.names(obs), Ez{HM.HNil{}, es}), obs)
 
 # no extends, nothing built
-def ext.all(xs: List<&2, G.Obj>, +gs: D.Sc, z: Oz) -> Oz:
+def ext.all(xs: List<&2, G.Obj>, +gs: D.Sc, +sets: HM.HMap<List<&2, U32>, D.Sc>, z: Oz) -> Oz:
   match xs:
     case Nil{}:
       z
     case Con{x, rest}:
-      ext.all.k(Con{x, rest}, gs, z)
+      ext.all.k(Con{x, rest}, gs, sets, z)
 
 def onames(os: List<&2, G.Obj>) -> List<&2, List<&2, U32>>:
   match os:
@@ -4391,9 +4546,12 @@ def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
 
 # the module's names made one set once, for its definitions and every
 # object's body
-def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, objs: List<&2, G.Obj>, exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   +gs = D.sc.of(gl)
-  start.d(dall.s(defs, gs, Dd{Nil{}, Nil{}}), ext.all(exts, gs, ob.all(objs, gs, Oz{Nil{}, Nil{}})), lk, ap, cv)
+  +nm = ns.map(exts, ns.map(objs, HM.HNil{}))
+  +fuel = ns.fuel(exts, ns.fuel(objs, 2n))
+  +sets = ns.sets(exts, gs, nm, fuel, ns.sets(objs, gs, nm, fuel, HM.HNil{}))
+  start.d(dall.s(defs, gs, Dd{Nil{}, Nil{}}), ext.all(exts, gs, sets, ob.all(objs, gs, sets, Oz{Nil{}, Nil{}})), lk, ap, cv)
 
 # the module's definitions, effects' hidden helpers among them where it
 # uses them (glam/effects.bend); its names reckoned from them all, the

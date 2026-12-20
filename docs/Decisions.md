@@ -183,7 +183,8 @@ docs cite them. The rest remain in the Rust decision log
 - [`not-commits`](decisions/not-commits.md): `not C` cuts its choice,
   failing where `C` has any success.
 - [`underscore-name-binds-name`](decisions/underscore-name-binds-name.md):
-  `_name` binds `name` in a `let`, a parameter or a pattern.
+  `_name` binds `name` in a `let`, a parameter or a pattern; where a
+  namespace has a prior, it names the prior definition.
 
 ## Values and representation
 
