@@ -1,0 +1,6 @@
+error|4|an application before `with`: parenthesize it, `(f x) with ...`
+error|5|alias may only be an update's first member
+error|6|`alias self` in an update is not supported yet
+error|7|a `with` body is missing: write `with {}` for no update
+error|9|expected = after the binding's name, found :=
+error|10|an update's member is never named `_name`: `_x` names the prior; `x := ...` overrides

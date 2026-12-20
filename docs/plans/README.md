@@ -100,6 +100,10 @@ topic, and unique across all docs, e.g. `spike-net-store`.
 
 ## Future Plans
 
+- [`AIPrimary_2026-12-20.md`](AIPrimary_2026-12-20.md): `ai-primary`
+  steps weighing glam's concise forms, bare names first, for code an AI
+  mostly writes: keep, deprecate or replace. At the maintainer's
+  request, to discuss before building.
 - [`KernelRefine_2026-11-24.md`](KernelRefine_2026-11-24.md): `kernel-refine`
   steps showing the kernel's heap does what the wiring model does, so
   that the materializer's premises on the source's wiring are discharged

@@ -291,6 +291,9 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_quoted_paths.g",
     "samples/hello/hello_views_places.g",
     "samples/hello/hello_keyword_keys.g",
+    "samples/hello/hello_dict_as_with.g",
+    "samples/hello/hello_dict_with.g",
+    "samples/invalid/eval/with_keys.g",
 }
 
 

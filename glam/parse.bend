@@ -473,6 +473,9 @@ type Fr is Data:
   FGroup{+kind: U32, +line: U32, +anchor: U32, +brace: Bool, bs: List<&2, Bd>, body: Expr}
   # a binding whose value is being read, and its parameters
   FBind{+line: U32, name: List<&2, U32>, ps: List<&2, List<&2, U32>>}
+  # an update's override, `name := value` in a `with` body (docs/Syntax.md,
+  # Dicts; the Cells plan's cells-objects.syntax.with): its value next
+  FBindO{+line: U32, name: List<&2, U32>, ps: List<&2, List<&2, U32>>}
   # a `let`'s body being read, its group closed
   FLetBody{+line: U32, +anchor: U32, bs: List<&2, Bd>}
   # a function awaiting its argument: application by juxtaposition, the
@@ -4284,6 +4287,8 @@ def group_word(+kind: U32) -> String:
   match kind:
     case 1:
       "let"
+    case 3:
+      "with"
     case _:
       "where"
 
@@ -4291,14 +4296,234 @@ def naked(+kind: U32, +line: U32) -> Pm:
   match kind:
     case 1:
       fail(line, "naked semicolon-separated `let` bindings: use `let { ... } in ...`")
+    case 3:
+      fail(line, "naked semicolon-separated `with` members: use `with { ... }`")
     case _:
       fail(line, "naked semicolon-separated `where` bindings: use `where { ... }`")
+
+# Dict updates (docs/Syntax.md, Dicts; the Cells plan's
+# cells-objects.syntax.with): `D with body` lowered onto what exists. The
+# prior D bound once; a dict pattern takes each override's key, its old
+# value dropped unread, and tests each introduction's key absent,
+# `{x: _, y?: [], rest}`; the result the literal `{rest, x: ..., y: ...}`,
+# its members in written order and lazy; keys that do not fit the prior a
+# failure of their own. Under `alias d` the result a local knot `d` and
+# `_d` the prior; under the default `alias _` a name for neither. A
+# body's members are a binding group's (kind 3): an override's value
+# marked by EOver, the alias a first member with no name.
+def upd.rn.hd(+hit: Bool, +x: List<&2, U32>, rest: List<&2, List<&2, U32>>, +to: List<&2, U32>, +l: U32) -> Expr:
+  match hit:
+    case True{}:
+      EName{l, Con{to, rest}}
+    case False{}:
+      EName{l, Con{x, rest}}
+
+def upd.rn.name(path: List<&2, List<&2, U32>>, +from: List<&2, U32>, +to: List<&2, U32>, +l: U32) -> Expr:
+  match path:
+    case Con{+x, rest}:
+      upd.rn.hd(bytes_eq(x, from), x, rest, to, l)
+    case Nil{}:
+      EName{l, Nil{}}
+
+# a member's value, the alias's prior spelling `_d` the prior's hidden
+# name; an escape's operand the host's, left as it is
+def upd.rn(e: Expr, +from: List<&2, U32>, +to: List<&2, U32>) -> Expr:
+  match e:
+    case EName{+l, path}:
+      upd.rn.name(path, from, to, l)
+    case EOp2{+l, op, a, b}:
+      EOp2{l, op, upd.rn(a, from, to), upd.rn(b, from, to)}
+    case ELet{+l, g}:
+      ELet{l, upd.rn(g, from, to)}
+    case EBind{+l, n, v, rest}:
+      EBind{l, n, upd.rn(v, from, to), upd.rn(rest, from, to)}
+    case EIn{b}:
+      EIn{upd.rn(b, from, to)}
+    case ELam{+l, n, body}:
+      ELam{l, n, upd.rn(body, from, to)}
+    case EApp{+l, f, x}:
+      EApp{l, upd.rn(f, from, to), upd.rn(x, from, to)}
+    case EDict{+l, ms}:
+      EDict{l, upd.rn(ms, from, to)}
+    case EMem{m, rest}:
+      EMem{upd.rn(m, from, to), upd.rn(rest, from, to)}
+    case ETag{+l, k, v}:
+      ETag{l, upd.rn(k, from, to), upd.rn(v, from, to)}
+    case ESection{+l, k}:
+      ESection{l, upd.rn(k, from, to)}
+    case EIndex{+l, x, k}:
+      EIndex{l, upd.rn(x, from, to), upd.rn(k, from, to)}
+    case EOver{x}:
+      EOver{upd.rn(x, from, to)}
+    case _:
+      e
+
+# the body's alias, its plain spelling (`_d` is `d`), none for `alias _`,
+# and its members
+type Ub is Data:
+  Ub{al: List<&2, U32>, ms: List<&2, Bd>}
+
+def upd.alname.k(+none: Bool, +a: List<&2, U32>) -> List<&2, U32>:
+  match none:
+    case True{}:
+      Nil{}
+    case False{}:
+      un.name(a)
+
+def upd.alname(v: Expr) -> List<&2, U32>:
+  match v:
+    case EName{+l, path}:
+      match path:
+        case Con{+a, rest}:
+          upd.alname.k(bytes_eq(a, [95]), a)
+        case Nil{}:
+          Nil{}
+    case _:
+      Nil{}
+
+def upd.al.k(b: Bd, rest: List<&2, Bd>) -> Ub:
+  match b:
+    case Bd{+l, name, v}:
+      match name:
+        case Nil{}:
+          Ub{upd.alname(v), rest}
+        case Con{c, more}:
+          Ub{Nil{}, Con{Bd{l, Con{c, more}, v}, rest}}
+
+def upd.al(ms: List<&2, Bd>) -> Ub:
+  match ms:
+    case Con{b, rest}:
+      upd.al.k(b, rest)
+    case Nil{}:
+      Ub{Nil{}, Nil{}}
+
+def upd.isov(v: Expr) -> Bool:
+  match v:
+    case EOver{x}:
+      True{}
+    case _:
+      False{}
+
+def upd.pat.k(+ov: Bool, +name: List<&2, U32>, rest: Pt) -> Pt:
+  match ov:
+    case True{}:
+      PDMem{name, PAny{}, rest}
+    case False{}:
+      PDOpt{name, PNil{}, rest}
+
+# the take: each override's key present, each introduction's absent, the
+# rest named
+def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
+  match ms:
+    case Nil{}:
+      PDRestN{rr, Nil{}, PDEnd{}}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +name, v}:
+          upd.pat.k(upd.isov(v), name, upd.pat(rest, rr))
+
+def upd.unov(v: Expr) -> Expr:
+  match v:
+    case EOver{x}:
+      x
+    case _:
+      v
+
+def upd.val(+al: Bool, v: Expr, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
+  match al:
+    case True{}:
+      upd.rn(upd.unov(v), from, pr)
+    case False{}:
+      upd.unov(v)
+
+def upd.lit(ms: List<&2, Bd>, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
+  match ms:
+    case Nil{}:
+      EMemEnd{}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +name, v}:
+          EMem{ETag{l, EAtom{name}, upd.val(Bool.not(List.is_empty(&2, U32, from)), v, from, pr)}, upd.lit(rest, from, pr)}
+
+def upd.key(+ov: Bool, +name: List<&2, U32>) -> List<&2, U32>:
+  match ov:
+    case True{}:
+      List.append(&2, U32, name, [32, 58, 61])
+    case False{}:
+      List.append(&2, U32, name, [32, 61])
+
+def upd.keys(ms: List<&2, Bd>) -> List<&2, U32>:
+  match ms:
+    case Nil{}:
+      Nil{}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +name, v}:
+          List.append(&2, U32, [44, 32], List.append(&2, U32, upd.key(upd.isov(v), name), upd.keys(rest)))
+
+def upd.strip(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Con{a, rest}:
+      match rest:
+        case Con{b, more}:
+          more
+        case Nil{}:
+          Nil{}
+    case Nil{}:
+      Nil{}
+
+# "an update's keys do not fit its dict, line N: x :=, y =": an override
+# of a key the prior lacks, or an introduction of one it holds
+def upd.fault(+l: U32, ms: List<&2, Bd>) -> Expr:
+  shape(l, 4, EText{List.append(&2, U32, [97, 110, 32, 117, 112, 100, 97, 116, 101, 39, 115, 32, 107, 101, 121, 115, 32, 100, 111, 32, 110, 111, 116, 32, 102, 105, 116, 32, 105, 116, 115, 32, 100, 105, 99, 116, 44, 32, 108, 105, 110, 101, 32], List.append(&2, U32, digits.go(12n, l, True{}, Nil{}), List.append(&2, U32, [58, 32], upd.strip(upd.keys(ms)))))}, EConst{V.VUnit{}})
+
+def upd.from(+al: List<&2, U32>) -> List<&2, U32>:
+  match al:
+    case Nil{}:
+      Nil{}
+    case Con{a, rest}:
+      Con{95, Con{a, rest}}
+
+def upd.knot(+al: List<&2, U32>, +l: U32, r: Expr) -> Expr:
+  match al:
+    case Nil{}:
+      r
+    case Con{a, rest}:
+      ELet{l, EBind{l, Con{a, rest}, r, EIn{EName{l, [Con{a, rest}]}}}}
+
+# its hidden names its own (`$U`, which no other construct makes), its
+# match's apart from any other's by depth, past any a frame count reaches
+def upd.build.k(u: Ub, +l: U32, +d: U32, subj: Expr) -> Expr:
+  match u:
+    case Ub{+al, +ms}:
+      +d2 = (d + 1073741824 : U32)
+      +pr = nm.mk(85, l, d2, 0)
+      +rr = nm.mk(85, l, d2, 1)
+      +sn = nm.mk(115, l, d2, 0)
+      EApp{l, ELam{l, pr, upd.knot(al, l, EApp{l, ELam{l, sn, match.arms([Am{l, pd.of(upd.pat(ms, rr)), None{}, EDict{l, EMem{EName{l, [rr]}, upd.lit(ms, upd.from(al), pr)}}, False{}}], l, d2, 0, sn, upd.fault(l, ms))}, EName{l, [pr]}})}, subj}
+
+def upd.build(+l: U32, +d: U32, subj: Expr, bs: List<&2, Bd>) -> Expr:
+  upd.build.k(upd.al(List.reverse(&2, Bd, bs)), l, d, subj)
+
+# the body closed: the update an operand, an operator or a keyword after
+# it; a laid-out body with no member refused, `with {}` the empty update
+def upd.close.k(+empty: Bool, +line: U32, bs: List<&2, Bd>, body: Expr, +rest: List<&2, Fr>) -> Pm:
+  match empty:
+    case True{}:
+      fail(line, "a `with` body is missing: write `with {}` for no update")
+    case False{}:
+      MHave{rest, upd.build(line, U32.from_nat(List.length(&2, Fr, rest)), body, bs)}
+
+def upd.close(+line: U32, +brace: Bool, +bs: List<&2, Bd>, body: Expr, +rest: List<&2, Fr>) -> Pm:
+  upd.close.k(Bool.not(brace) && List.is_empty(&2, Bd, bs), line, bs, body, rest)
 
 # a group closed: a `let`'s body comes next, a `where` scopes its body
 def group_close(+kind: U32, +line: U32, +anchor: U32, +brace: Bool, bs: List<&2, Bd>, body: Expr, rest: List<&2, Fr>) -> Pm:
   match kind:
     case 1:
       MLetAfter{rest, line, anchor, brace, bs}
+    case 3:
+      upd.close(line, brace, bs, body, rest)
     case _:
       MWhereDone{rest, ELet{line, chain(bs, EIn{body})}, anchor}
 
@@ -4379,6 +4604,8 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
           match f:
             case FBind{+bl, name, ps}:
               bind_add(rest, Bd{bl, name, lams(ps, bl, e)}, how, line)
+            case FBindO{+bl, name, ps}:
+              bind_add(rest, Bd{bl, name, EOver{lams(ps, bl, e)}}, how, line)
             case FDo{+l, +brace, ss}:
               do.next(how, brace, l, Con{SOp{l, e}, ss}, rest, line)
             case FDoBind{+bl, name}:
@@ -4509,10 +4736,19 @@ def if.else(r: Rd, +line: U32) -> Pm:
         case Nil{}:
           fail(line, "`else` without its `if ... then`")
 
+# `with` after an operand: a dict update, its body a binding group of
+# kind 3 over the operand, the atom or parenthesized expression before it
+# (with-operand-atom): after an infix operator the update is its right
+# operand; an application before it refused where it folds (have.app.w)
+def with.start(+st: List<&2, Fr>, e: Expr, +line: U32) -> Pm:
+  MGroup{Con{FGroup{3, line, 0, False{}, Nil{}, e}, st}}
+
 def have.word.k(+kw: U32, st: List<&2, Fr>, e: Expr, +line: U32, +col: U32, s: List<&2, U32>) -> Pm:
   match kw:
     case 3:
       where_start(reduce(st, e), line)
+    case 18:
+      with.start(st, e, line)
     case 1:
       fail(line, "unexpected in")
     case 2:
@@ -4796,6 +5032,22 @@ def have.app.if(more: Unit -> Pm, +dot: Bool, +l: U32, f: Expr, rest: List<&2, F
     case False{}:
       more(Unit{})
 
+# `with` right after an application's argument: `f x with`, refused
+# (with-operand-atom), the application folded before `with` sees it
+def is_with(t: L.Tok) -> Bool:
+  match t:
+    case L.TWord{+l, +c, s}:
+      bytes_eq(s, [119, 105, 116, 104])
+    case _:
+      False{}
+
+def have.app.w(more: Unit -> Pm, +w: Bool, t: L.Tok) -> Pm:
+  match w:
+    case True{}:
+      fail(L.tok_line(t), "an application before `with`: parenthesize it, `(f x) with ...`")
+    case False{}:
+      more(Unit{})
+
 # a token that goes on with the operand in hand: `.` a field, `:` a tag
 # of it, so that an application or a joint tag awaiting it waits
 def postfix(t: L.Tok) -> Bool:
@@ -4918,7 +5170,7 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
         case FQuote{+l, +segs}:
           have.q.if(u => have(rest, q.expr(l, List.append(&2, Expr, segs, [e])), t), is_jdot(t), l, List.append(&2, Expr, segs, [e]), rest)
         case FApp{+l, +g}:
-          have.app.if(u => have(rest, EApp{l, g, e}, t), postfix(t), l, g, rest, e, t)
+          have.app.w(u => have.app.if(v => have(rest, EApp{l, g, e}, t), postfix(t), l, g, rest, e, t), is_with(t), t)
         case FTagJ{+l, +k}:
           have.tag.if(u => have(rest, ETag{l, k, e}, t), postfix(t), l, k, rest, e, t)
         case FIdx{+l, x}:
@@ -5138,10 +5390,34 @@ def group(st: List<&2, Fr>, +t: L.Tok) -> Pm:
     case _:
       fail(L.tok_line(t), "expected a binding group, found " ++ tok_show(t))
 
-def bname.kw(+kw: U32, st: List<&2, Fr>, +line: U32, s: List<&2, U32>) -> Pm:
+# a `with` body's group on top, and whether no member came before
+def with.top.k(+first: Bool, g: Fr) -> Bool:
+  match g:
+    case FGroup{+kind, +l, +a, +b, bs, body}:
+      U32.is_eq(kind, 3) && (Bool.not(first) || List.is_empty(&2, Bd, bs))
+    case _:
+      False{}
+
+def with.top(+first: Bool, st: List<&2, Fr>) -> Bool:
+  match st:
+    case Con{g, rest}:
+      with.top.k(first, g)
+    case Nil{}:
+      False{}
+
+# a `with` body's member never named `_x`: no definition is
+# (underscore-name-binds-name), `_x` naming the prior
+def bname.un(+bad: Bool, st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
+  match bad:
+    case True{}:
+      fail(line, "an update's member is never named `_name`: `" ++ str(s) ++ "` names the prior; `x := ...` overrides")
+    case False{}:
+      MBEq{st, line, un.name(s), Nil{}}
+
+def bname.kw(+kw: U32, +st: List<&2, Fr>, +line: U32, +s: List<&2, U32>) -> Pm:
   match kw:
     case 0:
-      MBEq{st, line, un.name(s), Nil{}}
+      bname.un(un.ok(s) && with.top(False{}, st), st, line, s)
     case _:
       fail(line, "a keyword cannot name a binding: " ++ str(s))
 
@@ -5184,14 +5460,66 @@ def beq.p(+ok: Bool, st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List
     case False{}:
       fail(line, "a parameter's name begins with a letter and is no keyword: " ++ str(s))
 
+def beq.ov(+ok: Bool, st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List<&2, List<&2, U32>>, s: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MWant{Con{FBindO{line, name, List.reverse(&2, List<&2, U32>, ps)}, st}}
+    case False{}:
+      fail(line, "expected = after the binding's name, found " ++ str(s))
+
+# `alias Name` ended by a separator or the body's close: a `with` body's
+# first member, its alias (docs/Syntax.md, Dicts), a member with no name;
+# `alias self` waits (cells-objects.syntax.with.self)
+def beq.al.k(+first: Bool, +self: Bool, st: List<&2, Fr>, +line: U32, +a: List<&2, U32>, +how: U32) -> Pm:
+  match first self:
+    case False{} _:
+      fail(line, "alias may only be an update's first member")
+    case True{} True{}:
+      fail(line, "`alias self` in an update is not supported yet")
+    case True{} False{}:
+      bind_add(st, Bd{line, Nil{}, EName{line, [a]}}, how, line)
+
+def beq.al(ps: List<&2, List<&2, U32>>, +st: List<&2, Fr>, +line: U32, +how: U32, +shown: String) -> Pm:
+  match ps:
+    case Con{+a, rest}:
+      match rest:
+        case Nil{}:
+          beq.al.k(with.top(True{}, st), bytes_eq(a, [115, 101, 108, 102]), st, line, a, how)
+        case _:
+          fail(line, "alias names one name")
+    case Nil{}:
+      fail(line, "expected = after the binding's name, found " ++ shown)
+
+def beq.end(+al: Bool, ps: List<&2, List<&2, U32>>, st: List<&2, Fr>, +line: U32, +how: U32, +shown: String) -> Pm:
+  match al:
+    case True{}:
+      beq.al(ps, st, line, how, shown)
+    case False{}:
+      fail(line, "expected = after the binding's name, found " ++ shown)
+
+def beq.how(+b: U32) -> U32:
+  match b:
+    case 59:
+      3
+    case 125:
+      4
+    case _:
+      0
+
 # after a binding's name: its parameters, then `=`, its value's frame
-# pushed
-def beq(st: List<&2, Fr>, +line: U32, name: List<&2, U32>, ps: List<&2, List<&2, U32>>, +t: L.Tok) -> Pm:
+# pushed; in a `with` body `:=` an override, and `alias Name` its alias
+def beq(+st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: List<&2, List<&2, U32>>, +t: L.Tok) -> Pm:
   match t:
     case L.TEq{+l, +c}:
       MWant{Con{FBind{line, name, List.reverse(&2, List<&2, U32>, ps)}, st}}
     case L.TWord{+l, +c, +s}:
-      beq.p(param_ok(s) || un.ok(s), st, line, name, ps, un.name(s))
+      beq.p(param_ok(s) || un.ok(s) || (bytes_eq(s, [95]) && bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st)), st, line, name, ps, un.name(s))
+    case L.TOp{+l, +c, +s, +jl}:
+      beq.ov(bytes_eq(s, [58, 61]) && with.top(False{}, st), st, line, name, ps, s)
+    case L.TLay{+l, +c, +k}:
+      beq.end(bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st) && U32.is_ge(k, 1), ps, st, line, k, "a line's end")
+    case L.TPun{+l, +c, +b}:
+      beq.end(bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st) && U32.is_ge(beq.how(b), 3), ps, st, line, beq.how(b), str([b]))
     case _:
       fail(line, "expected = after the binding's name, found " ++ tok_show(t))
 
@@ -5578,6 +5906,8 @@ def unclosed(rest: List<&2, Fr>, f: Fr) -> Ex:
       XErr{Diag{l, "a `" ++ group_word(kind) ++ "` group is not closed"}}
     case FBind{+l, name, ps}:
       XErr{Diag{l, "a binding's value is missing"}}
+    case FBindO{+l, name, ps}:
+      XErr{Diag{l, "an override's value is missing"}}
     case FLetBody{+l, +anchor, bs}:
       XErr{Diag{l, "a `let`'s body is missing"}}
     case FApp{+l, f}:

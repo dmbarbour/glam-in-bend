@@ -22,7 +22,7 @@ import ./lex.bend as L
 
 # a context: 0 a bracket, 3 an explicit group's `{`, 6 a `match` whose
 # `as` is to come, or an implicit group, 1 `let`'s, 2 `where`'s, 4 a `do`
-# block's or 5 a `match`'s arms, anchored at a column
+# block's, 5 a `match`'s arms or 8 a `with` body's, anchored at a column
 type Cx is Data:
   Cx{+kind: U32, +col: U32}
 
@@ -43,7 +43,7 @@ def vclose(+line: U32, +col: U32) -> L.Tok:
   L.TLay{line, col, 2}
 
 def is_implicit(+k: U32) -> Bool:
-  U32.is_eq(k, 1) || U32.is_eq(k, 2) || U32.is_eq(k, 4) || U32.is_eq(k, 5)
+  U32.is_eq(k, 1) || U32.is_eq(k, 2) || U32.is_eq(k, 4) || U32.is_eq(k, 5) || U32.is_eq(k, 8)
 
 # the contexts and the tokens so far
 type Cs is Data:
@@ -111,13 +111,17 @@ def kw.a(+an: Bool, +az: Bool) -> U32:
     case False{} False{}:
       0
 
-def kw.w(+wh: Bool, +wn: Bool) -> U32:
-  match wh wn:
-    case True{} _:
+# `where` 3, `when` 15, `with` 18 (a dict update's body, the Cells
+# plan's cells-objects.syntax.with)
+def kw.w(+wh: Bool, +wn: Bool, +wi: Bool) -> U32:
+  match wh wn wi:
+    case True{} _ _:
       3
-    case False{} True{}:
+    case False{} True{} _:
       15
-    case False{} False{}:
+    case False{} False{} True{}:
+      18
+    case False{} False{} False{}:
       0
 
 def kw.i(+i_n: Bool, +i_f: Bool) -> U32:
@@ -148,7 +152,7 @@ def kw.b(+b: U32, +s: List<&2, U32>) -> U32:
     case 108:
       kw.is(L.bytes_is(s, [108, 101, 116]), 2)
     case 119:
-      kw.w(L.bytes_is(s, [119, 104, 101, 114, 101]), L.bytes_is(s, [119, 104, 101, 110]))
+      kw.w(L.bytes_is(s, [119, 104, 101, 114, 101]), L.bytes_is(s, [119, 104, 101, 110]), L.bytes_is(s, [119, 105, 116, 104]))
     case 100:
       kw.is(L.bytes_is(s, [100, 111]), 7)
     case 116:
@@ -290,6 +294,8 @@ def token.k(+p: U32, ctx: List<&2, Cx>, out: List<&2, L.Tok>, +t: L.Tok) -> Ls:
       emit(Cs{ctx, out}, 1, t)
     case 3:
       emit(Cs{ctx, out}, 2, t)
+    case 18:
+      emit(Cs{ctx, out}, 8, t)
     case 7:
       emit(Cs{ctx, out}, 4, t)
     case 13:
