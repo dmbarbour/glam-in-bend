@@ -553,7 +553,9 @@ one before it failed.
       path:v` (glam/parse.bend's sec.of). Samples
       hello_paths_computed.g, invalid/eval/path_pattern_not_list.g.
       Cost (results/patterns/cmp1.txt, against main's 485ea26): of 128
-      files 127 alike, the new sample failing on main.
+      files 127 alike, the new sample failing on main; the kernel's
+      workloads alike in the four builds for mode 11 (store run 479,
+      against 478, at the branch's end, d849ca7).
     - `cond-pattern.paths.order` — built 2026-12-20 — a pattern's
       entries taken in written order, deeper paths before shallower ones
       under them: `{a.b: y, a: x}` binds x to what remains of `a`, read
