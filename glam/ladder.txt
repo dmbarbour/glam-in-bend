@@ -199,3 +199,4 @@ cond-pattern.paths.union samples/invalid/eval/dict_union_member_shared.g
 cond-pattern.views.places samples/hello/hello_views_places.g
 cond-compare.lazy.form samples/hello/hello_lazy_nested_literal.g
 cond-compare.lazy.form samples/hello/hello_knot_nested_literal.g
+cond-pattern.paths.keywords samples/hello/hello_keyword_keys.g

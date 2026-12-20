@@ -703,12 +703,27 @@ one before it failed.
       Samples hello_quoted_paths.g, invalid/syntax/quoted_path_forms.g.
       Cost (results/patterns/cmp5.txt, against the order's build): of
       130 files 129 alike, the new sample failing before.
-    - `cond-pattern.paths.keywords` — planned — a keyword spelling as a
-      tag's key before a joint `:`, `where: v`, tagged data by
-      docs/Syntax.md (Keywords: explicit key positions may use keyword
-      spellings), refused on main ("expected an expression, found
-      where"); its field read `d.where` and quoted path `'.where` built
-      by `.quoted`.
+    - `cond-pattern.paths.keywords` — built 2026-12-20 — a keyword
+      spelling as a tag's key before a joint `:`, `where: v`, tagged data
+      by docs/Syntax.md (Keywords: explicit key positions may use
+      keyword spellings), refused on main ("expected an expression,
+      found where"); its field read `d.where` and quoted path `'.where`
+      built by `.quoted`. The lexer makes a word, no number, before a
+      lone `:` joint to it a key token of its own (glam/lex.bend's TKey),
+      and each word joined before it by a joint `.` (`let.do:`); layout
+      gives it no part, and the parser reads it as a name, a number or
+      an atom, never a keyword, as an operand, an argument, a field's
+      name after `.` and a quoted path's component (glam/parse.bend's
+      word.key). Made as the tokens are put in order (lex.bend's rj, a
+      state carried from each token to the one before it: rj.push,
+      rj.next). Two placements failed first: in the byte loop, where
+      the colon is made, a call split the loop out of its segment, 1.8%
+      on the smallest samples; a look past each word in the final pass,
+      1%. Sample hello_keyword_keys.g (literal, path key, pattern,
+      section; `where` a group where it is the keyword). Cost
+      (results/walker/cmp_kwd5.txt, against the unions' build): of 135
+      files 129 alike, five 0.5% to 0.63% dearer, the final pass's state
+      a step a token.
     - `cond-pattern.paths.union` — built 2026-12-20 — a parenthesized
       member of a literal, `{(a.b: 1)}`, a dict joined by shallow union,
       where it was introduced: they differ where another member
