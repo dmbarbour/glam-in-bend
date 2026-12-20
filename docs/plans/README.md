@@ -122,8 +122,8 @@ topic, and unique across all docs, e.g. `spike-net-store`.
   `and`/`or`/`not`, `if` and `match` with guards under a local handler,
   `try`, the pattern forms, comparisons and paths forcing the members
   they need. Open items to home before it retires: keys holding a
-  member not yet computed, refused where made (the Cells plan's
-  `cells-lazy-data.walkers`; the law `tag_key_strict`); `_name` in an
+  member not yet computed, refused where made (waiting in the Cells
+  plan's `cells-lazy-data.walkers`; the law `tag_key_strict`); `_name` in an
   object or a module override naming the prior definition (`cond-match`'s,
   the objects' and overrides' work); a `try` without `else` reported as an
   `if`'s (`cond-try`'s); `not` of a comparison as its answer reversed, and

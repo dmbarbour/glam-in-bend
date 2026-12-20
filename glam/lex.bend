@@ -46,8 +46,8 @@ type Tok is Data:
   TLay{+line: U32, +col: U32, +k: U32}
   # any other byte, for the parser to name
   TOther{+line: U32, +col: U32, +b: U32}
-  # a word joint before a lone joint `:`, a tag's key, or before a joint
-  # `.` before such a key (`let.do:`): its spelling no keyword, so that
+  # a word joint before a lone joint `:` or `?:`, a tag's key, or before a
+  # joint `.` before such a key (`let.do:`): its spelling no keyword, so that
   # `where: v` is tagged data (docs/Syntax.md, Keywords:
   # explicit key positions may use keyword spellings; the Conditionals
   # plan's cond-pattern.paths.keywords)
@@ -488,11 +488,11 @@ def push.w(+num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) 
       Con{TWord{l, c, s}, acc}
 
 # A tag's key (TKey; the Conditionals plan's cond-pattern.paths.keywords):
-# a word, no number, before a lone `:` joint to it, or before a joint `.`
-# before such a key (`let.do:`), made a key as the tokens are put in
-# order, last first, a state carried from one token to the one before it:
-# 0 none, 1 the token before is a key's place, 2 a key was made (a joint
-# `.` before it carries the place on). Made in the byte loop, a call there
+# a word, no number, before a lone `:` or an optional member's `?:` joint
+# to it, or before a joint `.` before such a key (`let.do:`), made a key
+# as the tokens are put in order, last first, a state carried from one
+# token to the one before it: 0 none, 1 the token before is a key's
+# place, 2 a key was made (a joint `.` before it carries the place on). Made in the byte loop, a call there
 # split the loop out of its segment, and a look past each word cost the
 # smallest samples 1%.
 def rj.kw(+key: Bool, +num: Bool, +l: U32, +c: U32, +s: List<&2, U32>, acc: List<&2, Tok>) -> List<&2, Tok>:
@@ -535,8 +535,8 @@ def rj.next(+f: U32, t: Tok) -> U32:
   match t:
     case TWord{+l, +c, s}:
       rj.wnext(U32.is_eq(f, 1), s)
-    case TOp{+l, +c, s, +jl}:
-      rj.pick(jl && bytes_is(s, [58]), 1)
+    case TOp{+l, +c, +s, +jl}:
+      rj.pick(jl && (bytes_is(s, [58]) || bytes_is(s, [63, 58])), 1)
     case TDot{+l, +c, +jl}:
       rj.pick(jl && U32.is_eq(f, 2), 1)
     case _:
