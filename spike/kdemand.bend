@@ -1,5 +1,5 @@
 # Written by Blend from kdemand.blend; do not edit.
-# blend stamp: f6def9719dcd da0bf779bda2b109
+# blend stamp: f6def9719dcd 87aba1c40b270894
 import Base
 import ./val.bend as V
 import ./net.bend as N
@@ -408,10 +408,10 @@ def Demand.nd.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: 
   Demand.nd.lz.c1(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:310
-def Demand.nd.cmp(cmp: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
-  match cmp:
+def Demand.nd.walk(walk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
+  match walk:
     case True{}:
-      Demand.nd.lz.c2(P.cmp_lazy(h, a, b, ha, hb), path, top, depth, n, a, b, ha, hb)
+      Demand.nd.lz.c2(P.walk_lazy(h, a, b, ha, hb), path, top, depth, n, a, b, ha, hb)
     case False{}:
       Demand.wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
 
@@ -421,7 +421,7 @@ def Demand.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32,
     case True{}:
       Demand.nd.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, a, b, ha, hb)
     case False{}:
-      Demand.nd.cmp(P.is_cmp(ha, hb), h, path, top, depth, n, a, b, ha, hb)
+      Demand.nd.walk(P.is_walk(ha, hb), h, path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:327
 def Demand.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:
@@ -966,10 +966,10 @@ def DemandEv.nd.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +a
   DemandEv.nd.lz.c1(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:310
-def DemandEv.nd.cmp(cmp: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
-  match cmp:
+def DemandEv.nd.walk(walk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +a: U32, +b: U32, +ha: U32, +hb: U32) -> D:
+  match walk:
     case True{}:
-      DemandEv.nd.lz.c2(P.cmp_lazy(h, a, b, ha, hb), path, top, depth, n, a, b, ha, hb)
+      DemandEv.nd.lz.c2(P.walk_lazy(h, a, b, ha, hb), path, top, depth, n, a, b, ha, hb)
     case False{}:
       DemandEv.wk.rw(KR.stuck_by(P.rk(ha), P.rk(hb)), h, path, top, depth, n, a, b, ha, hb)
 
@@ -979,7 +979,7 @@ def DemandEv.nd.go(chk: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U3
     case True{}:
       DemandEv.nd.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, a, b, ha, hb)
     case False{}:
-      DemandEv.nd.cmp(P.is_cmp(ha, hb), h, path, top, depth, n, a, b, ha, hb)
+      DemandEv.nd.walk(P.is_walk(ha, hb), h, path, top, depth, n, a, b, ha, hb)
 
 # blend: kdemand.blend:327
 def DemandEv.nd.cur(cur: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +x: U32, +y: U32, +hx: U32, +hy: U32) -> D:

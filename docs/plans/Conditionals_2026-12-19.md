@@ -103,19 +103,20 @@ one before it failed.
       false, f and g unforced). Sample hello_compare_lazy.g.
     - `cond-compare.lazy.kernel` — built 2026-12-19 — a comparison
       taking its last value an entry of a field of its own (spike/
-      kprim.bend's cmp_fld, 12, given by entry_fld through a new wrapper
+      kprim.bend's walk_fld, 12, given by entry_fld through a new wrapper
       level, so that the lines the existing mutants patch stay as
       written). No class of its own in the need test: its field is none
       of the apply family's, so it forces a handle or stops at a call's
       marker met directly as any strict operator does; where the need
       test passes it, meeting other data, the pair is tested as the
-      comparison's (is_cmp, from the headers) and its values asked for a
-      handle it needs (cmp_lazy: cmp.need on the entry's collected first
+      comparison's (is_walk, from the headers) and its values asked for a
+      handle it needs (walk_lazy: cmp.need on the entry's collected first
       value and the datum's), a stop of the walk as a handle met is
-      (spike/kdemand.blend's nd.cmp; nd.lz now `copied`, two callers);
+      (spike/kdemand.blend's nd.walk; nd.lz now `copied`, two callers);
       the core's need (spike/kstrat.bend's need.ha) the same test and
-      search. Laws (spike/CALL_LAWS.bend): cmp_entry, cmp_forces_handles,
-      cmp_takes_data, cmp_asks_nested, each with a mutant
+      search. Laws (spike/CALL_LAWS.bend), named for the walks since
+      `.dicts`: walk_entry, walk_ops, walk_forces_handles,
+      walk_takes_data, walk_asks_nested, each with a mutant
       (CALL_MUTANTS.txt). The demand loop is the only rewriter of an
       operator meeting data, so a comparison the kernel applies has
       passed the search: glam reaches the rules through the walk
@@ -127,7 +128,7 @@ one before it failed.
       kstrat's d.start, need, resume, d.at, d.path). cmp.lz's error
       stays for evaluators outside the kernel. Not claimed by the laws,
       a missing piece each: that the demand loop and the core's need
-      find the same handle (both call cmp_lazy on the pair); that a
+      find the same handle (both call walk_lazy on the pair); that a
       resume removes it from what the comparison meets; that cmp.need's
       handle is one the answer needs.
     - `cond-compare.lazy.core` — built 2026-12-19 — the core's resume
@@ -170,7 +171,7 @@ one before it failed.
       the kernel slice): of 125 files, 12 worsen 0.50% to 1.04%, the
       rest alike, samples comparing little among them (hello_map,
       hello_std): the walk's step tests every pair the need test passes
-      (is_cmp, a native call of three header tests) and gained a piece
+      (is_walk, a native call of three header tests) and gained a piece
       taken by a comparison's search alone (spike/tools/sharing.py
       compare: kdemand's Demand.wk.q and DemandEv.wk.q 2 segments to 3;
       a tail call into a segment of its own folded back, no change);
@@ -180,8 +181,32 @@ one before it failed.
       runs each but the last: main already at the ladder's build cap of
       4000 MB, which failed the gate at random; the cap raised to 5000
       MB, near the build's cost still (scripts/ladder.py's build).
-    - `cond-compare.lazy.dicts` — planned — the take and the introduction
-      meeting a member not yet computed, through the same stop.
+    - `cond-compare.lazy.dicts` — built 2026-12-20 — the comparison's
+      field made the walks' (kprim.bend's walk_fld, walk_op): a path's
+      read at run time (op 22), a pattern's test (op 25, its take of a
+      path, mode 10) and a literal's introductions (ops 26 and 27)
+      taking their last value ask it for a member not yet computed as
+      the comparison does. All walk the same dicts, the value taken and
+      each member the path's keys but the last name (val.bend's
+      dpath.need): the last member is read, removed or found absent
+      unforced; `k?: []` walks nothing. The resume, the fail-closed put
+      and the laws serve them unchanged (renamed: is_walk, walk_lazy,
+      walk.need.fun, nd.walk; the laws walk_entry for every walk op,
+      walk_ops naming them). invalid/eval/lazy_path.g flipped to
+      hello_lazy_path.g (the Cells plan's cells-lazy-data.walkers.path),
+      hello_dict_paths_lazy.g added; a literal's member introduced
+      through a member that fails fails the literal. Cost
+      (results/walker/cmp_dicts.txt, against 36d015b): of 127 files, 2
+      worsen, hello_dict_paths.g 1.09% and hello_path_keys.g 0.57%, the
+      introductions now searched; the rest alike, the two new samples
+      failing before. Left: keys holding a member not yet computed,
+      still refused where made (invalid/eval/lazy_key.g; tag_key_strict,
+      a law); values.bend's dict_form, the Cells plan's stopgap for a
+      computed path, may retire now that the read walks
+      (`cond-compare.lazy.form`).
+    - `cond-compare.lazy.form` — planned — retire values.bend's
+      dict_form if the computed path's walk covers what it kept strict,
+      measured over the library and the samples.
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before

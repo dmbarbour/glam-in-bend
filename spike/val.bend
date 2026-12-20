@@ -2132,7 +2132,7 @@ def put.at(m: Maybe<&2, List<&2, St>>, +v: Val, x: Val) -> Val:
       v
 
 # a comparison taking its last value (op 24 holding its mode and its first
-# value, kprim.bend's cmp_fld): the handle it needs, its first value from
+# value, kprim.bend's walk_fld): the handle it needs, its first value from
 # its collected arguments and its last b
 def cmp.need.a(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
   match rest:
@@ -2152,10 +2152,123 @@ def cmp.need.args(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
     case Nil{}:
       None{}
 
-def cmp.need.fun(f: Val, b: Val) -> Maybe<&2, U32>:
+# A path's walk (the Conditionals plan's cond-compare.lazy.dicts): the
+# handle it needs, the first of the dicts it reads a key from that is a
+# member not yet computed, d, then each member its keys but the last name;
+# none where one is absent or no dict, the walk answering as it does. The
+# path's read (op 22), the take of a path (op 25, mode 10) and a literal's
+# introduction (ops 26 and 27, the optional one where its value is `[v]`)
+# walk the same dicts
+def dpath.need(ks: List<&2, Val>, d: Val) -> Maybe<&2, U32>:
+  match ks:
+    case Nil{}:
+      None{}
+    case Con{k, rest}:
+      match d:
+        case VLazy{+h}:
+          Some{h}
+        case _:
+          dpath.need(rest, path.step(k, d))
+
+def walk.need.p(p: Val, b: Val) -> Maybe<&2, U32>:
+  match p:
+    case VList{ks}:
+      dpath.need(ks, b)
+    case _:
+      None{}
+
+def walk.need.r(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{keys, rest}:
+      walk.need.p(keys, b)
+    case Nil{}:
+      None{}
+
+def walk.need.tk(+take: Bool, a: Val, b: Val) -> Maybe<&2, U32>:
+  match take:
+    case True{}:
+      walk.need.p(a, b)
+    case False{}:
+      None{}
+
+def walk.need.t(+mode: U32, rest: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rest:
+    case Con{a, more}:
+      walk.need.tk(U32.is_eq(mode, 10), a, b)
+    case Nil{}:
+      None{}
+
+def walk.need.test(args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{m, rest}:
+      match m:
+        case VNum{+mode}:
+          walk.need.t(mode, rest, b)
+        case _:
+          None{}
+    case Nil{}:
+      None{}
+
+def walk.need.o(l: Val, path: Val, b: Val) -> Maybe<&2, U32>:
+  match l:
+    case VList{xs}:
+      match xs:
+        case Con{x, more}:
+          match more:
+            case Nil{}:
+              walk.need.p(path, b)
+            case _:
+              None{}
+        case Nil{}:
+          None{}
+    case _:
+      None{}
+
+def walk.need.ik(+opt: Bool, path: Val, x: Val, b: Val) -> Maybe<&2, U32>:
+  match opt:
+    case True{}:
+      walk.need.o(x, path, b)
+    case False{}:
+      walk.need.p(path, b)
+
+def walk.need.i(+opt: Bool, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match args:
+    case Con{path, rest}:
+      match rest:
+        case Con{x, more}:
+          walk.need.ik(opt, path, x, b)
+        case Nil{}:
+          None{}
+    case Nil{}:
+      None{}
+
+def walk.need.e(+ts: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match ts:
+    case True{}:
+      walk.need.test(args, b)
+    case False{}:
+      walk.need.i(U32.is_eq(op, 27), args, b)
+
+def walk.need.c(+cm: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match cm:
+    case True{}:
+      cmp.need.args(args, b)
+    case False{}:
+      walk.need.e(U32.is_eq(op, 25), op, args, b)
+
+def walk.need.k(+rd: Bool, +op: U32, args: List<&2, Val>, b: Val) -> Maybe<&2, U32>:
+  match rd:
+    case True{}:
+      walk.need.r(args, b)
+    case False{}:
+      walk.need.c(U32.is_eq(op, 24), op, args, b)
+
+# the handle a walk taking its last value needs (kprim.bend's walk_op,
+# walk_fld), of its collected arguments and its last value b
+def walk.need.fun(f: Val, b: Val) -> Maybe<&2, U32>:
   match f:
     case VFun{+op, +need, args}:
-      cmp.need.args(args, b)
+      walk.need.k(U32.is_eq(op, 22), op, args, b)
     case _:
       None{}
 
@@ -2215,14 +2328,14 @@ def put.both.k(+found: Bool, vf: Val, +vb: Val, +h: U32, +x: Val) -> Val & Val:
     case True{}:
       (put.fun(vf, h, x), put.handle(vb, h, x))
     case False{}:
-      (vf, err("a comparison needs a member not yet computed that it cannot reach"))
+      (vf, err("a member not yet computed is needed where it cannot be reached"))
 
-# a comparison's entry vf and the datum vb it meets, with the handle h's
-# value x put where h stands in each (the Conditionals plan's
-# cond-compare.lazy.core); where neither holds h on a path the search
-# reaches, the datum an error instead, so that a resume always changes
-# what the comparison meets and the walk never stops at the same need
-# again
+# a walk's entry vf (a comparison's, a path's: kprim.bend's walk_op) and
+# the datum vb it meets, with the handle h's value x put where h stands in
+# each (the Conditionals plan's cond-compare.lazy.core); where neither
+# holds h on a path the search reaches, the datum an error instead, so
+# that a resume always changes what the walk meets and it never stops at
+# the same need again
 def put.both(+vf: Val, +vb: Val, +h: U32, x: Val) -> Val & Val:
   put.both.k(hp.some(hpath(cmp.first(vf), h)) || hp.some(hpath(vb, h)), vf, vb, h, x)
 

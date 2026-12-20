@@ -1419,13 +1419,13 @@ def resume.pb(r: P.H & U32, +at: U32, +hb: U32, v: V.Val) -> P.H:
   (h, +pb) = r
   resume.put(P.put(P.drop(h, P.form(hb), pb), v), at)
 
-# A comparison stopped needing a handle nested in its values (the
-# Conditionals plan's cond-compare.lazy; kprim.bend's cmp_lazy): the
-# handle's value put where it stood, in the comparison's first value (its
-# entry's collected arguments) and in its last (the data it meets), the
-# rest of each as it was, or the datum an error where neither holds it on
-# a path the search reaches (val.bend's put.both), so that a resume always
-# changes what the comparison meets
+# A walk stopped needing a handle nested in its values (the Conditionals
+# plan's cond-compare.lazy; kprim.bend's walk_lazy): the handle's value
+# put where it stood, in the walk's collected first value (a comparison's)
+# and in its last (the data it meets), the rest of each as it was, or the
+# datum an error where neither holds it on a path the search reaches
+# (val.bend's put.both), so that a resume always changes what the walk
+# meets
 def rc.op.put(r: P.H & P.PW, +a: U32) -> P.H:
   (h, pw) = r
   match pw:
@@ -1464,13 +1464,13 @@ def rc.z(z: P.Lz, +a: U32, +b: U32, +ha: U32, +hb: U32, v: V.Val) -> P.H:
 def resume.c(nest: Bool, h: P.H, +top: U32, +at: U32, +ha: U32, +hb: U32, v: V.Val) -> P.H:
   match nest:
     case True{}:
-      rc.z(P.cmp_lazy(h, top, at, ha, hb), top, at, ha, hb, v)
+      rc.z(P.walk_lazy(h, top, at, ha, hb), top, at, ha, hb, v)
     case False{}:
       resume.pb(P.rd(h, (at + 2 : U32)), at, hb, v)
 
 def resume.hb(r: P.H & U32, +top: U32, +at: U32, +ha: U32, v: V.Val) -> P.H:
   (h, +hb) = r
-  resume.c(P.is_cmp(ha, hb) && Bool.not(P.need_at(ha, hb)), h, top, at, ha, hb, v)
+  resume.c(P.is_walk(ha, hb) && Bool.not(P.need_at(ha, hb)), h, top, at, ha, hb, v)
 
 def resume.ha(r: P.H & U32, +top: U32, +at: U32, v: V.Val) -> P.H:
   (h, +ha) = r
@@ -1481,8 +1481,8 @@ def resume.b(r: P.H & U32, +top: U32, v: V.Val) -> P.H:
   resume.ha(P.rd(h, top), top, at, v)
 
 # a need met: the data node holding the handle holds v instead, or, a
-# comparison's need nested in its values, v stands where the handle stood
-# (rc.z); the walk goes on where it stopped
+# walk's need nested in its values (a comparison's, a path's), v stands
+# where the handle stood (rc.z); the walk goes on where it stopped
 def resume(d: KD.D, v: V.Val) -> KD.D:
   match d:
     case KD.D{h, path, +top, +depth, +n, +st}:
@@ -1497,18 +1497,18 @@ def need.pb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32,
   (h, +pb) = r
   need.z(P.val_lazy(h, P.form(hb), P.fld(hb), pb), path, top, depth, n, st)
 
-# a comparison meeting data that is no handle: the handle it needs nested
-# in its values (kprim.bend's cmp_lazy), as the demand loop found it
+# a walk meeting data that is no handle: the handle it needs nested in its
+# values (kprim.bend's walk_lazy), as the demand loop found it
 def need.c(nest: Bool, h: P.H, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32, +ha: U32, +hb: U32) -> KD.D & U32:
   match nest:
     case True{}:
-      need.z(P.cmp_lazy(h, top, b, ha, hb), path, top, depth, n, st)
+      need.z(P.walk_lazy(h, top, b, ha, hb), path, top, depth, n, st)
     case False{}:
       need.pb(P.rd(h, (b + 2 : U32)), path, top, depth, n, st, hb)
 
 def need.ha(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32, +hb: U32) -> KD.D & U32:
   (h, +ha) = r
-  need.c(P.is_cmp(ha, hb) && Bool.not(P.need_at(ha, hb)), h, path, top, depth, n, st, b, ha, hb)
+  need.c(P.is_walk(ha, hb) && Bool.not(P.need_at(ha, hb)), h, path, top, depth, n, st, b, ha, hb)
 
 def need.hb(r: P.H & U32, path: KM.M, +top: U32, +depth: U32, +n: U32, +st: U32, +b: U32) -> KD.D & U32:
   (h, +hb) = r
