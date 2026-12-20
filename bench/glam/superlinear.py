@@ -81,6 +81,9 @@ FAMILIES = {
     # of one body, and n updates chained in one expression
     'with_members': (1, lambda n: HEAD + F + 'd = {m0: 72} with\n' + ''.join(f'  m{i} = f {i}\n' for i in range(1, n)) + 'asm.result = [d.m0]\n'),
     'with_chain': (1, lambda n: HEAD + 'd = {m: 72}' + ' with { m := 72 }' * n + '\nasm.result = [d.m]\n'),
+    # a file's `let` declarations (the Cells plan's cells-modules.lets): n
+    # groups, each reading the one before through the names' tree
+    'file_lets': (1, lambda n: HEAD + 'let a0 = 72\n' + ''.join(f'let a{i} = a{i - 1}\n' for i in range(1, n)) + f'asm.result = [a{n - 1}]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }

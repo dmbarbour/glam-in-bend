@@ -294,6 +294,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_dict_as_with.g",
     "samples/hello/hello_dict_with.g",
     "samples/invalid/eval/with_keys.g",
+    "samples/hello/hello_file_let.g",
 }
 
 

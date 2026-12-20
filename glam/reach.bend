@@ -3,6 +3,8 @@ import ./parse.bend as G
 import ./desugar.bend as D
 import ./effects.bend as EF
 import ../spike/val.bend as V
+import ./ntrie.bend as NT
+import ../vendor/bend-kit-collections/hmap.bend as HM
 
 # Generated definitions reached (the Effects plan's effects-list.reach):
 # a definition the front end writes, an import's dict, a built-in
@@ -521,6 +523,44 @@ def gd.size(gs: List<&2, Gd>) -> Nat:
         case Gd{m, rs}:
           (List.length(&2, List<&2, U32>, rs) + gd.size(rest) : Nat)
 
+# the generated definitions' reads by name: a list scanned where they are
+# few, a name trie past 16 (a file's `let` bindings, each a generated
+# definition, the Cells plan's cells-modules.lets: n of them cost the
+# scan n^2, a chain of them k 1.62)
+type Gx is Data:
+  GxL{gs: List<&2, Gd>}
+  GxM{m: HM.HMap<List<&2, U32>, List<&2, List<&2, U32>>>}
+
+def gx.got(r: Maybe<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, U32>>:
+  match r:
+    case Some{x}:
+      x
+    case None{}:
+      Nil{}
+
+def gx.put(gs: List<&2, Gd>, +m: HM.HMap<List<&2, U32>, List<&2, List<&2, U32>>>) -> HM.HMap<List<&2, U32>, List<&2, List<&2, U32>>>:
+  match gs:
+    case Nil{}:
+      m
+    case Con{g, rest}:
+      match g:
+        case Gd{+n, rs}:
+          gx.put(rest, NT.nt.put(List<&2, List<&2, U32>>, m, n, List.append(&2, List<&2, U32>, rs, gx.got(NT.nt.get(List<&2, List<&2, U32>>, m, n)))))
+
+def gx.of(+few: Bool, gs: List<&2, Gd>) -> Gx:
+  match few:
+    case True{}:
+      GxL{gs}
+    case False{}:
+      GxM{gx.put(gs, HM.HNil{})}
+
+def refs.x(+n: List<&2, U32>, x: Gx) -> List<&2, List<&2, U32>>:
+  match x:
+    case GxL{gs}:
+      refs_of(n, gs)
+    case GxM{m}:
+      gx.got(NT.nt.get(List<&2, List<&2, U32>>, m, n))
+
 # the reached set and the names still to walk
 type Rc is Data:
   Rc{s: D.Sc, fr: List<&2, List<&2, U32>>}
@@ -543,7 +583,7 @@ def push(ns: List<&2, List<&2, U32>>, a: Rc) -> Rc:
 
 # each name reached walked once: fuel the roots and every generated
 # definition's reads, each pushed at most once
-def reach.go(f: Nat, a: Rc, +gs: List<&2, Gd>) -> D.Sc:
+def reach.go(f: Nat, a: Rc, +gs: Gx) -> D.Sc:
   match f:
     case 0n:
       match a:
@@ -556,7 +596,7 @@ def reach.go(f: Nat, a: Rc, +gs: List<&2, Gd>) -> D.Sc:
             case Nil{}:
               s
             case Con{+n, rest}:
-              reach.go(p, push(refs_of(n, gs), Rc{s, rest}), gs)
+              reach.go(p, push(refs.x(n, gs), Rc{s, rest}), gs)
 
 def def.head(d: G.Def) -> List<&2, U32>:
   match d:
@@ -579,7 +619,7 @@ def keep(ds: List<&2, G.Def>, +s: D.Sc) -> List<&2, G.Def>:
 
 def pruned(+ds: List<&2, G.Def>, +rs: List<&2, List<&2, U32>>) -> List<&2, G.Def>:
   +gs = gds(ds)
-  keep(ds, reach.go((List.length(&2, List<&2, U32>, rs) + gd.size(gs) + 1n : Nat), push(rs, Rc{D.sc.none(), Nil{}}), gs))
+  keep(ds, reach.go((List.length(&2, List<&2, U32>, rs) + gd.size(gs) + 1n : Nat), push(rs, Rc{D.sc.none(), Nil{}}), gx.of(U32.is_le(U32.from_nat(List.length(&2, Gd, gs)), 16), gs)))
 
 def read(+ds: List<&2, G.Def>) -> List<&2, G.Def>:
   rw.defs(ds, rds(ds, dups(ds, Dup{D.sc.none(), D.sc.none()})), (List.length(&2, G.Def, ds) + 1n : Nat))

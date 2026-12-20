@@ -1,0 +1,5 @@
+error|3|`g` is the file's `let` (line 4): read only after it
+error|5|`g` is the file's `let` (line 4) and a definition
+error|6|local `g` shadows the file's `let` `g`
+error|8|the file's `let` `h` is bound twice
+error|10|`g` is the file's `let` (line 4): read only after it, as `^g` in an object's body
