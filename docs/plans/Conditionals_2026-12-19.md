@@ -582,10 +582,20 @@ one before it failed.
       Samples hello_quoted_paths.g, invalid/syntax/quoted_path_forms.g.
       Cost (results/patterns/cmp5.txt, against the order's build): of
       130 files 129 alike, the new sample failing before.
-    - `cond-pattern.paths.union` — planned — a parenthesized member of a
-      literal, `{(a.b: 1)}`, a dict joined by shallow union, where it is
-      introduced today: they differ where another member introduces
-      under `a` first.
+    - `cond-pattern.paths.union` — built 2026-12-20 — a parenthesized
+      member of a literal, `{(a.b: 1)}`, a dict joined by shallow union,
+      where it was introduced: they differ where another member
+      introduced under `a` first, `{a.c: 2, (a.b: 1)}` an error now. A
+      tag a parenthesis closed, a dict's frame on top and `,` or `}`
+      next (glam/parse.bend's closed.mem), is read as the dict
+      `{k: v, {}}` (union.of): alone, `{k: v}` lowers to the
+      introduction into `{}` that the literal's fold takes for a member
+      of its own (glam/desugar.bend's intro.of), as a first version
+      found. A list's member, `[(x: 1), 2]`, is left alone. Samples
+      hello_dict_union_member.g, invalid/eval/dict_union_member_shared.g.
+      Cost (results/patterns/cmp6.txt, against the quoted paths'
+      build): of 131 files 130 alike; the new sample 7.4% dearer than
+      its introduced reading, the member a dict joined by union.
   - `cond-pattern.captures` — built 2026-12-19 — a computed key or path
     reading a capture made before it, `{selector: key, root.[key]: p}`:
     a pattern's bindings are applications in member order, a later one's

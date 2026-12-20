@@ -4762,12 +4762,51 @@ def closed.top(+colon: Bool, +jl: Bool, st: List<&2, Fr>, +e: Expr, +line: U32, 
     case False{}:
       have(st, e, t)
 
-def closed(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
+# A parenthesized tag that is a dict literal's member, `{(a.b: 1)}`, a
+# dict whose keys join the root by shallow union, as any other member
+# not a tag (docs/Syntax.md, Dicts; the Conditionals plan's
+# cond-pattern.paths.union), where its path would otherwise be introduced
+def top.dict(st: List<&2, Fr>) -> Bool:
+  match st:
+    case Con{f, rest}:
+      match f:
+        case FDict{+l, ms, +sep}:
+          True{}
+        case _:
+          False{}
+    case Nil{}:
+      False{}
+
+def mem.end(t: L.Tok) -> Bool:
+  match t:
+    case L.TPun{+l, +c, +b}:
+      U32.is_eq(b, 44) || U32.is_eq(b, 125)
+    case _:
+      False{}
+
+# the tag as `{k: v, {}}`: alone, `{k: v}` lowers to the introduction into
+# `{}` that a literal folds as its own member (glam/desugar.bend's
+# intro.of), the union with `{}` keeping it a dict joined whole
+def union.of(e: Expr) -> Expr:
+  match e:
+    case ETag{+l, k, v}:
+      EDict{l, EMem{ETag{l, k, v}, EMem{EDict{l, EMemEnd{}}, EMemEnd{}}}}
+    case _:
+      e
+
+def closed.mem(+dict: Bool, st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
+  match dict:
+    case True{}:
+      have(st, union.of(e), t)
+    case False{}:
+      have(st, e, t)
+
+def closed(+st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
   match t:
     case L.TOp{+l, +c, +s, +jl}:
       closed.top(bytes_eq(s, [58]), jl, st, e, l, c, L.TOp{l, c, s, jl})
     case _:
-      have(st, e, t)
+      closed.mem(top.dict(st) && mem.end(t), st, e, t)
 
 # after a quoted path's quote or component: a joint `.` wants the next
 # component; else the path is done, an operand (refused where it has

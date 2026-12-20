@@ -195,3 +195,5 @@ cond-pattern.paths.order samples/invalid/eval/dict_path_order.g
 cond-pattern.paths.order samples/invalid/syntax/pattern_order.g
 cond-pattern.paths.quoted samples/hello/hello_quoted_paths.g
 cond-pattern.paths.quoted samples/invalid/syntax/quoted_path_forms.g
+cond-pattern.paths.union samples/hello/hello_dict_union_member.g
+cond-pattern.paths.union samples/invalid/eval/dict_union_member_shared.g
