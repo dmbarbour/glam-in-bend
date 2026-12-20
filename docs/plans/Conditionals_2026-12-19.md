@@ -232,7 +232,7 @@ one before it failed.
       compared; the count builds (store run 478, against run 477) alike
       on the strict workloads, 0.43% to 1.31% on demand's (lazy 1), the
       walk's step testing every pair the need test passes (is_walk).
-      Growth (results/walker/growth/, gen.py; instructions at n = 64,
+      Growth before `.batch` (results/walker/growth/, gen.py; instructions at n = 64,
       128, 256, 512): a dict of n members not yet computed compared
       equal to its values costs 106M, 402M, 1.60G, 6.31G, quadratic
       (3.8 to 3.96 a doubling, some 24,000·n² instructions, 12M a member
@@ -242,15 +242,58 @@ one before it failed.
       unlike keys, nothing forced, 16M, 36M, 87M, 234M, as before the
       walker (095c015: 16M, 36M, 86M, 233M). A known loss, its repair
       `cond-compare.lazy.batch`.
-    - `cond-compare.lazy.batch` — planned — a comparison's forcing
-      linear in its operands: a stop naming every member the
-      comparison would force before it could answer, those its answer
-      needs whatever the others hold (for equality, members compared
-      against each other where no difference outside them decides; the
-      ones before the first difference for an order), forced in one
-      round trip and put in one rebuild; or a walk that resumes where it
-      stopped rather than from the top. Measured by the growth family
-      above.
+    - `cond-compare.lazy.batch` — built 2026-12-20 — a comparison's
+      forcing linear in its operands. Not by a stop naming several
+      members: which an equality needs depends on what the first holds,
+      a difference there sparing the rest, so that forcing more at once
+      would force what the answer does not need, failing where it would
+      answer. By a residual: an equality stops only where its operands
+      are equal outside the handles they hold, so at its first stop it
+      is the equality of the pairs holding a handle at their top, in its
+      walk's order; the resume writes that, two lists, the handle's value
+      put in, as a comparison of a mode of its own (spike/val.bend's
+      modes 6 and 7, `==` and `<>` of a residual, put.eq, resid.go;
+      cmp.base answering them as 0 and 1). Its need walks its pairs from
+      the first, one found equal and without handles passed, the first
+      handle met the need, a pair with a handle at its top deciding at
+      once (res.need, res.go reading eq.need's states three ways); its
+      later resumes drop the pairs found equal and refine the first left
+      to its own pairs holding a handle (res.drop.go, res.refine), the
+      rest kept. A first version wrote the residual as modes 0 and 1,
+      9 times cheaper, still quadratic: equality's need steps over every
+      pair left, several times each stop. Order keeps its operands: its
+      answer reads the pairs between the handles and the operands'
+      lengths. Growth (results/walker/growth/, instructions at n = 64 to
+      2,048, dee5e73): a dict of n members not yet computed compared
+      equal to its values 18M, 37M, 75M, 153M, 313M, 648M, each doubling
+      2.02 to 2.07 times, linear, the same dicts of unlike keys 15M to
+      515M alike (their growth before was the constant dict's, below);
+      before, 6.31G at 512, the forcing 6.08G. The residual answering
+      as the comparison it replaces is not claimed by a law: tried by
+      a differential at the value level (results/walker/t_resid.bend:
+      the comparison driven to its answer by the residual's put and the
+      walker's before it, put.both.n, from one table of handles; lists
+      with a handle shared by several pairs, handles on both sides,
+      forced values holding handles, a forced error and a function:
+      the same answers and the same members forced, each its first
+      time, in order; the walker before stopped again at a handle it
+      had forced, putting one occurrence a stop) and the samples
+      (hello_compare_lazy.g's `refined` and `spared`: a member forced
+      holding more not yet computed, a difference it shows sparing a
+      member that fails). The kernel's workloads alike in the four
+      builds (store run 480, against 479). A superlinear family
+      guards it (bench/glam/superlinear.py's dict_compare, k 1.05, 2.02
+      before). Fitting it found a dict of constant members quadratic in
+      the front end, on main too (k 1.80): its keys checked against a
+      list of those seen (glam/lower.bend's dents), now the dict's own
+      trie (the Cells plan's cells-lazy-data.cheap.superlinear.hunt.constdict).
+      Samples' cost (results/walker/cmp_batch2.txt, against main's
+      ddfe4ac): of 132 files 127 alike; hello_compare_lazy.g 2.1% and
+      hello_compare_lazy_calls.g 1.6% cheaper; hello_number_keys.g
+      1.8%, hello_arith_keys.g 1.2%, hello_mod_signs.g 0.8% dearer, a
+      number's hash dearer than a few keys' scan, noted, not chased (a
+      list below 32 keys, the lowering's sets' threshold, would repair
+      it).
   - `cond-compare.not` — built 2026-12-19 — `not`, a function of `'std`
     (no keyword): `.cut (.alt (C =>> .r (.fail)) (.r (.r ()))) >>= \op ->
     op`, the cut the maintainer's (not-commits), Syntax.md's text before

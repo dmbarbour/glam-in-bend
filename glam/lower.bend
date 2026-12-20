@@ -983,13 +983,6 @@ def bytes_of(xs: List<&2, V.Val>) -> List<&2, U32>:
         case _:
           Con{63, bytes_of(rest)}
 
-def has_val(+k: V.Val, ks: List<&2, V.Val>) -> Bool:
-  match ks:
-    case Nil{}:
-      False{}
-    case Con{m, rest}:
-      V.veq(k, m) || has_val(k, rest)
-
 def dent.add(+twice: Bool, +l: U32, k: V.Val, v: V.Val, more: Dc) -> Dc:
   match twice more:
     case True{} _:
@@ -999,13 +992,17 @@ def dent.add(+twice: Bool, +l: U32, k: V.Val, v: V.Val, more: Dc) -> Dc:
     case False{} DcErr{d}:
       DcErr{d}
 
-def dents(ms: G.Expr, +seen: List<&2, V.Val>) -> Dc:
+# the keys seen so far a set, the dict's own trie (val.bend's dfind.m,
+# tput): a list searched for each key made a constant dict of n members
+# cost n² (bench/glam/superlinear.py's const_dict, k 1.80; the Cells
+# plan's cells-lazy-data.cheap.superlinear.hunt.constdict)
+def dents(ms: G.Expr, +seen: HM.HMap<V.Val, V.Val>) -> Dc:
   match ms:
     case G.EMem{m, rest}:
       match m:
         case G.ETag{+l, k, v}:
           +kv = cval(consts([k]))
-          dent.add(has_val(kv, seen), l, kv, cval(consts([v])), dents(rest, Con{kv, seen}))
+          dent.add(V.dfind.some(V.dfind.m(seen, kv)), l, kv, cval(consts([v])), dents(rest, V.tput(seen, kv, V.VUnit{})))
         case _:
           DcErr{G.Diag{0, "a dict member that is no tag of literals"}}
     case _:
@@ -1171,9 +1168,9 @@ def expr(e: G.Expr, +line: U32, +depth: U32, +boxes: List<&2, List<&2, U32>>, +a
     case G.EBuiltin{+op, +need}:
       data(V.VFun{op, need, Nil{}}, b)
     case G.EDict{+l, ms}:
-      dict(dents(ms, Nil{}), b)
+      dict(dents(ms, HM.HNil{}), b)
     case G.ETag{+l, k, v}:
-      dict(dents(G.EMem{G.ETag{l, k, v}, G.EMemEnd{}}, Nil{}), b)
+      dict(dents(G.EMem{G.ETag{l, k, v}, G.EMemEnd{}}, HM.HNil{}), b)
     case G.EAtom{n}:
       data(atom(n), b)
     case G.EConst{v}:
