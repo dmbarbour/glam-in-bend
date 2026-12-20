@@ -496,21 +496,23 @@ one before it failed.
     `_name` binds `name` (the maintainer's, underscore-name-binds-name;
     a first build took it for a wildcard binding none): in a pattern, a
     `do` statement, a `let`'s binding and a lambda's or a definition's
-    parameter (glam/parse.bend's un.ok, un.name). Wherever a
-    namespace has a prior, `_name` defines nothing but names the prior
-    definition of `name` (the maintainer's, in the same record, and
-    2026-12-20: "The use of `_name` isn't limited to overrides"): built
-    with the objects (`bridge-objects.static`) for a module's
-    declarations, introductions and overrides alike, an object's body,
-    `alias f`'s `_f.x` and `_self.x`, a `with` update of a name; `_x =`
-    refused ("a name begins with a letter"). Probed 2026-12-20
-    (results/prior/p*.g, q*.g): the forms Syntax.md gives a prior that
-    do not parse yet, with or without `_name`, are a file's `let`
-    declarations (no step owns them; `inline-let` waits on them), and
-    `let` members, `with` on a dict literal and `using` scopes (the
-    Cells plan's `cells-objects.syntax`). `_x` where only a lambda's `x`
-    is in scope says "`_x` is not defined", not that a local has no
-    prior. `P as
+    parameter (glam/parse.bend's un.ok, un.name). Two senses by
+    position (the maintainer, 2026-12-20, in the same record): a binder
+    binds a local, in a module or an object too (`f _x = ...`, a file's
+    or a body's `let _x`); a read names the prior definition of a
+    namespace's member, never a local's, in an introduction's body as
+    in an override's ("The use of `_name` isn't limited to overrides");
+    `_x = ...` defines nothing. Both built for the forms that parse
+    (reads with the objects, `bridge-objects.static`; binders here),
+    probed 2026-12-20 (results/prior/*.g); `f x = _x` beside a parent's
+    `x`, which read the parent's past the parameter, is a forbidden
+    shadow, refused since (the Cells plan's `cells-objects.shadows`).
+    Not built: the forms Syntax.md gives a prior or a binder that do
+    not parse yet, a file's `let` declarations (no step owns them;
+    `inline-let` waits on them) and `let` members, `with` on a dict
+    literal and `using` scopes (`cells-objects.syntax`); `_x` where only
+    a lambda's `x` is in scope says "`_x` is not defined", not that a
+    local has no prior (`cells-objects.hints`). `P as
     Q` in a `do` statement's pattern (FDoAs). `as` has an operator's
     code of its own, 43, which the desugarer refuses: a stray `as` in a
     bare statement, `f 1 as y`, was read as `f 1 y`. Samples

@@ -1628,7 +1628,7 @@ def shadow.if(more: Unit -> Maybe<&2, G.Diag>, +local: Bool, +global: Bool, +n: 
     case True{} _:
       Some{G.Diag{l, "local `" ++ G.str(n) ++ "` shadows existing local `" ++ G.str(n) ++ "`"}}
     case False{} True{}:
-      Some{G.Diag{l, "local `" ++ G.str(n) ++ "` shadows the top-level definition `" ++ G.str(n) ++ "`"}}
+      Some{G.Diag{l, "local `" ++ G.str(n) ++ "` shadows the definition `" ++ G.str(n) ++ "`"}}
     case False{} False{}:
       more(Unit{})
 
