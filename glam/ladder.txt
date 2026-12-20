@@ -211,3 +211,5 @@ cells-modules.lets samples/invalid/syntax/let_forms.g
 cells-objects.syntax.where samples/hello/hello_nested_where.g
 cells-objects.syntax.with.let samples/hello/hello_body_lets.g
 cells-objects.syntax.with.let samples/invalid/syntax/body_let_forms.g
+cells-objects.syntax.with.paths samples/hello/hello_with_paths.g
+cells-objects.syntax.with.spec samples/invalid/syntax/with_paths.g

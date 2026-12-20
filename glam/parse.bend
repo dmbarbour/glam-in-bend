@@ -4596,12 +4596,76 @@ def upd.isov(v: Expr) -> Bool:
     case _:
       False{}
 
-def upd.pat.k(+ov: Bool, +name: List<&2, U32>, rest: Pt) -> Pt:
+# A member's key on a path, `a.b := v` (the Cells plan's
+# cells-objects.syntax.with.paths): its name the path's names joined by
+# `.`, read as a literal's path key, `ESection` over the path's atoms
+# (glam/parse.bend's path.key), so that the take and the literal read it
+# as theirs do: an override's path taken, absent a failure, the dicts it
+# empties pruned; the result introducing it again, the dicts on the way
+# made where absent; an introduction's left to the literal, which
+# refuses a key it holds
+def upd.split(xs: List<&2, U32>, cur: List<&2, U32>) -> List<&2, List<&2, U32>>:
+  match xs:
+    case Nil{}:
+      [List.reverse(&2, U32, cur)]
+    case Con{c, rest}:
+      match c:
+        case 46:
+          Con{List.reverse(&2, U32, cur), upd.split(rest, Nil{})}
+        case _:
+          upd.split(rest, Con{c, cur})
+
+def upd.atoms(ns: List<&2, List<&2, U32>>) -> List<&2, Expr>:
+  match ns:
+    case Nil{}:
+      Nil{}
+    case Con{n, rest}:
+      Con{EAtom{n}, upd.atoms(rest)}
+
+def upd.haspath(xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{+c, rest}:
+      U32.is_eq(c, 46) || upd.haspath(rest)
+
+def upd.pkey.k(+segs: List<&2, List<&2, U32>>, +l: U32) -> Expr:
+  ESection{l, list.app(upd.atoms(segs), EBuiltin{13, U32.from_nat(List.length(&2, List<&2, U32>, segs))}, l)}
+
+def upd.pkey(+l: U32, name: List<&2, U32>) -> Expr:
+  upd.pkey.k(upd.split(name, Nil{}), l)
+
+# a member's key as a literal reads it: a name its atom, a path its key
+def upd.key.e(+path: Bool, +l: U32, name: List<&2, U32>) -> Expr:
+  match path:
+    case True{}:
+      upd.pkey(l, name)
+    case False{}:
+      EAtom{name}
+
+def upd.pat.p(+ov: Bool, +l: U32, name: List<&2, U32>, rest: Pt) -> Pt:
+  match ov:
+    case True{}:
+      pat.key(upd.pkey(l, name), PAny{}, rest)
+    case False{}:
+      rest
+
+def upd.pat.n(+ov: Bool, +name: List<&2, U32>, rest: Pt) -> Pt:
   match ov:
     case True{}:
       PDMem{name, PAny{}, rest}
     case False{}:
       PDOpt{name, PNil{}, rest}
+
+def upd.pat.h(+path: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -> Pt:
+  match path:
+    case True{}:
+      upd.pat.p(ov, l, name, rest)
+    case False{}:
+      upd.pat.n(ov, name, rest)
+
+def upd.pat.k(+ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -> Pt:
+  upd.pat.h(upd.haspath(name), ov, l, name, rest)
 
 # the take: each override's key present, each introduction's absent, the
 # rest named
@@ -4616,7 +4680,7 @@ def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
             case Nil{}:
               upd.pat(rest, rr)
             case Con{c, more}:
-              upd.pat.k(upd.isov(v), Con{c, more}, upd.pat(rest, rr))
+              upd.pat.k(upd.isov(v), l, Con{c, more}, upd.pat(rest, rr))
 
 def upd.unov(v: Expr) -> Expr:
   match v:
@@ -4642,8 +4706,8 @@ def upd.lit(ms: List<&2, Bd>, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
           match name:
             case Nil{}:
               upd.lit(rest, from, pr)
-            case Con{c, more}:
-              EMem{ETag{l, EAtom{Con{c, more}}, upd.val(Bool.not(List.is_empty(&2, U32, from)), v, from, pr)}, upd.lit(rest, from, pr)}
+            case Con{+c, +more}:
+              EMem{ETag{l, upd.key.e(upd.haspath(Con{c, more}), l, Con{c, more}), upd.val(Bool.not(List.is_empty(&2, U32, from)), v, from, pr)}, upd.lit(rest, from, pr)}
 
 def upd.key(+ov: Bool, +name: List<&2, U32>) -> List<&2, U32>:
   match ov:
@@ -4784,12 +4848,48 @@ def upd.close.g(+ls: List<&2, Bn>, +line: U32, +bs: List<&2, Bd>, body: Expr, +r
     case Con{b, more}:
       upd.close.c(upd.chk(List.reverse(&2, Bd, bs), 1, Con{b, more}), line, bs, body, rest)
 
+# a member writing `spec`, whole or on a path: refused, the name the
+# compiler models objects by (docs/Syntax.md, Dicts)
+def upd.head(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{c, rest}:
+      match c:
+        case 46:
+          Nil{}
+        case _:
+          Con{c, upd.head(rest)}
+
+def upd.spec.k(+hit: Bool, +l: U32, other: Maybe<&2, Diag>) -> Maybe<&2, Diag>:
+  match hit:
+    case True{}:
+      Some{Diag{l, "an update never writes `spec`: the name objects are modelled by (docs/Syntax.md, Dicts)"}}
+    case False{}:
+      other
+
+def upd.spec(ms: List<&2, Bd>) -> Maybe<&2, Diag>:
+  match ms:
+    case Nil{}:
+      None{}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, name, v}:
+          upd.spec.k(bytes_eq(upd.head(name), [115, 112, 101, 99]), l, upd.spec(rest))
+
+def upd.close.s(m: Maybe<&2, Diag>, +line: U32, +bs: List<&2, Bd>, body: Expr, +rest: List<&2, Fr>) -> Pm:
+  match m:
+    case Some{d}:
+      MFail{d}
+    case None{}:
+      upd.close.g(upd.gnames(List.reverse(&2, Bd, bs), 1, Nil{}), line, bs, body, rest)
+
 def upd.close.k(+empty: Bool, +line: U32, +bs: List<&2, Bd>, body: Expr, +rest: List<&2, Fr>) -> Pm:
   match empty:
     case True{}:
       fail(line, "a `with` body is missing: write `with {}` for no update")
     case False{}:
-      upd.close.g(upd.gnames(List.reverse(&2, Bd, bs), 1, Nil{}), line, bs, body, rest)
+      upd.close.s(upd.spec(bs), line, bs, body, rest)
 
 def upd.close(+line: U32, +brace: Bool, +bs: List<&2, Bd>, body: Expr, +rest: List<&2, Fr>) -> Pm:
   upd.close.k(Bool.not(brace) && List.is_empty(&2, Bd, bs), line, bs, body, rest)
@@ -5795,14 +5895,45 @@ def beq.how(+b: U32) -> U32:
     case _:
       0
 
+# a `with` body's member on a path, `a.b := v` (the Cells plan's
+# cells-objects.syntax.with.paths): a joint `.` after its name, before
+# any parameter, the path's next name to come, the names joined by `.`
+def ends.dot(xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{+c, rest}:
+      match rest:
+        case Nil{}:
+          U32.is_eq(c, 46)
+        case _:
+          ends.dot(rest)
+
+def beq.dot(+ok: Bool, st: List<&2, Fr>, +line: U32, +name: List<&2, U32>) -> Pm:
+  match ok:
+    case True{}:
+      MBEq{st, line, List.append(&2, U32, name, [46]), Nil{}}
+    case False{}:
+      fail(line, "expected = after the binding's name, found .")
+
+def beq.w(+next: Bool, +st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: List<&2, List<&2, U32>>, +s: List<&2, U32>) -> Pm:
+  match next:
+    case True{}:
+      MBEq{st, line, List.append(&2, U32, name, s), ps}
+    case False{}:
+      beq.p(param_ok(s) || un.ok(s) || (bytes_eq(s, [95]) && bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st)), st, line, name, ps, un.name(s))
+
 # after a binding's name: its parameters, then `=`, its value's frame
-# pushed; in a `with` body `:=` an override, and `alias Name` its alias
+# pushed; in a `with` body `:=` an override, `alias Name` its alias, and
+# a name on a path
 def beq(+st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: List<&2, List<&2, U32>>, +t: L.Tok) -> Pm:
   match t:
     case L.TEq{+l, +c}:
       MWant{Con{FBind{line, name, List.reverse(&2, List<&2, U32>, ps)}, st}}
     case L.TWord{+l, +c, +s}:
-      beq.p(param_ok(s) || un.ok(s) || (bytes_eq(s, [95]) && bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st)), st, line, name, ps, un.name(s))
+      beq.w(ends.dot(name) && name_ok(s), st, line, name, ps, s)
+    case L.TDot{+l, +c, +jl}:
+      beq.dot(jl && List.is_empty(&2, List<&2, U32>, ps) && with.top(False{}, st) && Bool.not(ends.dot(name)), st, line, name)
     case L.TOp{+l, +c, +s, +jl}:
       beq.ov(bytes_eq(s, [58, 61]) && with.top(False{}, st), st, line, name, ps, s)
     case L.TLay{+l, +c, +k}:
