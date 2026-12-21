@@ -55,12 +55,12 @@ def pt.n(r: C.Pt) -> U32:
 def dd.v(a: C.Dd) -> U32:
   match a:
     case C.Dd{ds, es}:
-      ndefs(C.vforms(True{}, C.vers(List.reverse(&2, G.Def, ds))))
+      ndefs(C.vforms(True{}, True{}, C.vers(List.reverse(&2, G.Def, ds))))
 
 def dd.p(a: C.Dd) -> U32:
   match a:
     case C.Dd{ds, es}:
-      pt.n(C.part(C.vforms(True{}, C.vers(List.reverse(&2, G.Def, ds))), False{}, C.Pt{Nil{}, Nil{}}))
+      pt.n(C.part(C.vforms(True{}, True{}, C.vers(List.reverse(&2, G.Def, ds))), False{}, C.Pt{Nil{}, Nil{}}))
 
 def sel(+hit: Bool, a: Unit -> U32, b: Unit -> U32) -> U32:
   match hit:

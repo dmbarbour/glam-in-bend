@@ -99,6 +99,9 @@ FAMILIES = {
     # picked from every group, k 1.5 for an object before)
     'object_lets': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  let t{i} = {i}\n  m{i} = t{i}\n' for i in range(n)) + 'asm.result = if o.m0 == 0 then [72] else [63]\n'),
     'update_lets': (1, lambda n: HEAD + 'd = {m0: 0} with\n' + ''.join(f'  let t{i} = {i}\n  n{i} = t{i}\n' for i in range(n)) + 'asm.result = if d.m0 == 0 then [72] else [63]\n'),
+    # n calls of a file's `let` forwarders inlined (the Inlining plan's
+    # inline-let), each in a definition of its own
+    'let_inline': (1, lambda n: HEAD + 'let k x y = x\nlet e x = k x ""\n' + ''.join(f'v{i} = e "m{i}"\n' for i in range(n)) + 'asm.result = [72]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }
