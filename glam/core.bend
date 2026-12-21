@@ -3272,6 +3272,25 @@ def ask.name(x: List<&2, U32>) -> Bool:
     case Nil{}:
       False{}
 
+# whether a name is a definition's own, no lifted part's: a lifted
+# definition's name its base's with `$` and a letter after it (the float
+# and values passes' names), where a lifted helper whose first parameter
+# is a capture of the mark's would read as asked; a `let`'s hidden name,
+# `$F...`, its `$` first
+def ask.user.k(xs: List<&2, U32>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+c, rest}:
+      U32.is_ne(c, 36) && ask.user.k(rest)
+
+def ask.user(n: List<&2, U32>) -> Bool:
+  match n:
+    case Nil{}:
+      True{}
+    case Con{c, rest}:
+      ask.user.k(rest)
+
 # whether a template's first parameter carries the asked mark (asked
 # before the lowering walks the body, so that the walk meets it unshared:
 # docs/BendIssues.md, a value named twice)
@@ -3285,10 +3304,10 @@ def ask.asked(e: G.Expr) -> Bool:
 # a template lowered from its body (its arity, the lambdas the body begins
 # with as the lift counts them, glam/lift.bend, travels in the references
 # to it, W.Ref, not in the book)
-def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
+def book.tl(r: LF.Ln, +line: U32, +name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
   match r:
     case LF.Ln{+n, +e}:
-      +fw = ask.asked(e) || IN.forwarder(e)
+      +fw = (ask.asked(e) && ask.user(name)) || IN.forwarder(e)
       book.tk(W.top_g(e, line, gm), line, name, fw, rest)
 
 def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
