@@ -215,3 +215,4 @@ cells-objects.syntax.with.paths samples/hello/hello_with_paths.g
 cells-objects.syntax.with.spec samples/invalid/syntax/with_paths.g
 inline-let samples/hello/hello_inline_let.g
 inline-let samples/invalid/eval/let_inline_cycle.g
+inline-let samples/invalid/eval/let_inline_kept_cycle.g

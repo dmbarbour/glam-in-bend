@@ -22,8 +22,8 @@ import ../vendor/bend-kit-collections/hmap.bend as HM
 # What the module's static checks refuse stays refused
 # (docs/reviews/InliningFable_2026-12-18.md F15): a module value reaching
 # itself through the definitions' names is refused after this pass, so
-# that a call is inlined only where no argument the forwarder drops names
-# a module's definition or a `let`'s: the definition then names what it
+# that a call is inlined only where each argument the forwarder drops is
+# a literal or a local's bare name: the definition then names what it
 # named, a local's binder keeping its binding where it stands, and the
 # forwarder's own head stands for the forwarder. A value reaching itself
 # through an argument kept (`v = k v "a"`) is refused still, by the group
@@ -128,45 +128,38 @@ def il.len(xs: List<&2, G.Expr>) -> U32:
     case Con{x, rest}:
       (1 + il.len(rest) : U32)
 
-# whether an expression holds a name no binder around the call binds: a
-# module's, a `let`'s; a local's dropped reads no module value, so that
-# a parameter dropped (`k x x`) is no hazard (a lambda in it counted as
-# one, as a whole)
-def il.named.p(path: List<&2, List<&2, U32>>, +bd: List<&2, List<&2, U32>>) -> Bool:
+# whether an argument may be dropped: a literal, or a bare name a binder
+# around the call binds, whose binding stays where it stands; anything
+# else, a module's name or what may hold one, kept, so that the
+# definition names what it named and holds what the checks after this
+# pass read
+def il.local(path: List<&2, List<&2, U32>>, +bd: List<&2, List<&2, U32>>) -> Bool:
   match path:
-    case Con{x, rest}:
-      Bool.not(IN.nm.has(bd, x))
+    case Con{+x, rest}:
+      match rest:
+        case Nil{}:
+          IN.nm.has(bd, x)
+        case _:
+          False{}
     case Nil{}:
       False{}
 
-def il.named(e: G.Expr, +bd: List<&2, List<&2, U32>>) -> Bool:
+def il.safe(e: G.Expr, +bd: List<&2, List<&2, U32>>) -> Bool:
   match e:
     case G.EName{+l, path}:
-      il.named.p(path, bd)
-    case G.EApp{+l, f, x}:
-      il.named(f, bd) || il.named(x, bd)
-    case G.ELam{+l, n, body}:
+      il.local(path, bd)
+    case G.EText{s}:
       True{}
-    case G.ELet{+l, g}:
+    case G.ENum{n}:
       True{}
-    case G.EDict{+l, ms}:
-      il.named(ms, bd)
-    case G.EMem{m, rest}:
-      il.named(m, bd) || il.named(rest, bd)
-    case G.ETag{+l, k, v}:
-      il.named(k, bd) || il.named(v, bd)
-    case G.EIndex{+l, x, k}:
-      il.named(x, bd) || il.named(k, bd)
-    case G.ESection{+l, k}:
-      il.named(k, bd)
-    case G.EOver{x}:
-      il.named(x, bd)
-    case G.EEsc{x}:
+    case G.EAtom{n}:
+      True{}
+    case G.EConst{v}:
       True{}
     case _:
       False{}
 
-# every argument the forwarder drops closed
+# every argument the forwarder drops one it may drop
 def il.drops(used: List<&2, Bool>, args: List<&2, G.Expr>, +bd: List<&2, List<&2, U32>>) -> Bool:
   match used:
     case Nil{}:
@@ -176,7 +169,7 @@ def il.drops(used: List<&2, Bool>, args: List<&2, G.Expr>, +bd: List<&2, List<&2
         case Nil{}:
           True{}
         case Con{a, more}:
-          (u || Bool.not(il.named(a, bd))) && il.drops(rest, more, bd)
+          (u || il.safe(a, bd)) && il.drops(rest, more, bd)
 
 def il.sel(+hit: Bool, a: G.Expr, other: G.Expr) -> G.Expr:
   match hit:
