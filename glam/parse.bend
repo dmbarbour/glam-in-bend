@@ -5155,25 +5155,34 @@ def upd.pat.h(+path: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -
 def upd.pat.k(+ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -> Pt:
   upd.pat.h(upd.haspath(name), ov, l, name, rest)
 
+# a key under the alias, `_d` the prior's hidden name, as the literal's
+# copy of it reads (upd.val)
+def upd.rk(+al: Bool, k: Expr, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
+  match al:
+    case True{}:
+      upd.rn(k, from, pr)
+    case False{}:
+      k
+
 # a computed key's take: an override's key present, read as a pattern's;
 # an introduction's left to the literal, which refuses a key it holds
-def upd.pat.c(+ov: Bool, v: Expr, rest: Pt) -> Pt:
+def upd.pat.c(+ov: Bool, v: Expr, rest: Pt, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>) -> Pt:
   match ov:
     case True{}:
-      pat.key(upd.kx(v), PAny{}, rest)
+      pat.key(upd.rk(al, upd.kx(v), from, pr), PAny{}, rest)
     case False{}:
       rest
 
-def upd.pat.m(+key: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, v: Expr, rest: Pt) -> Pt:
+def upd.pat.m(+key: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, v: Expr, rest: Pt, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>) -> Pt:
   match key:
     case True{}:
-      upd.pat.c(ov, v, rest)
+      upd.pat.c(ov, v, rest, al, from, pr)
     case False{}:
       upd.pat.k(ov, l, name, rest)
 
 # the take: each override's key present, each introduction's absent, the
 # rest named
-def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
+def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>) -> Pt:
   match ms:
     case Nil{}:
       PDRestN{rr, Nil{}, PDEnd{}}
@@ -5182,9 +5191,9 @@ def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
         case Bd{+l, name, +v}:
           match name:
             case Nil{}:
-              upd.pat(rest, rr)
+              upd.pat(rest, rr, al, from, pr)
             case Con{+c, +more}:
-              upd.pat.m(upd.iskey(Con{c, more}), upd.isov(v), l, Con{c, more}, v, upd.pat(rest, rr))
+              upd.pat.m(upd.iskey(Con{c, more}), upd.isov(v), l, Con{c, more}, v, upd.pat(rest, rr, al, from, pr), al, from, pr)
 
 def upd.unov(v: Expr) -> Expr:
   match v:
@@ -5315,7 +5324,7 @@ def upd.build.k(u: Ub, +l: U32, +d: U32, subj: Expr) -> Expr:
       +pr = nm.mk(85, l, d2, 0)
       +rr = nm.mk(85, l, d2, 1)
       +sn = nm.mk(115, l, d2, 0)
-      EApp{l, ELam{l, pr, upd.knot(al, l, upd.grps(ms, Bool.not(List.is_empty(&2, U32, al)), upd.from(al), pr, EApp{l, ELam{l, sn, match.arms([Am{l, pd.of(upd.pat(ms, rr)), None{}, EDict{l, EMem{EName{l, [rr]}, upd.lit(ms, upd.from(al), pr)}}, False{}}], l, d2, 0, sn, upd.fault(l, ms))}, EName{l, [pr]}}))}, subj}
+      EApp{l, ELam{l, pr, upd.knot(al, l, upd.grps(ms, Bool.not(List.is_empty(&2, U32, al)), upd.from(al), pr, EApp{l, ELam{l, sn, match.arms([Am{l, pd.of(upd.pat(ms, rr, Bool.not(List.is_empty(&2, U32, al)), upd.from(al), pr)), None{}, EDict{l, EMem{EName{l, [rr]}, upd.lit(ms, upd.from(al), pr)}}, False{}}], l, d2, 0, sn, upd.fault(l, ms))}, EName{l, [pr]}}))}, subj}
 
 def upd.build(+l: U32, +d: U32, subj: Expr, bs: List<&2, Bd>) -> Expr:
   upd.build.k(upd.al(List.reverse(&2, Bd, bs)), l, d, subj)
@@ -6080,7 +6089,10 @@ def kof.root(+root: Bool, rest: List<&2, List<&2, U32>>) -> Maybe<&2, List<&2, E
     case False{}:
       None{}
 
-# a one-key path's read, `.([k])` as a literal list unrolls (path.unroll)
+# a path's read: a one-key list's, `.([k])` as a literal list unrolls
+# (path.unroll), its key; an empty list's none, nothing; any other list
+# expression a computed path, held as a marker, ESection, which no key
+# else is, so that the key joins it (kof.cat)
 def kof.lst(p: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
   match p:
     case EList{xs}:
@@ -6092,9 +6104,9 @@ def kof.lst(p: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
             case _:
               None{}
         case Nil{}:
-          None{}
+          m
     case _:
-      None{}
+      path.of.k(m, ESection{0, p})
 
 def kof.p22(g: Expr, p: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
   match g:
@@ -6133,84 +6145,153 @@ def kof.of(e: Expr) -> Maybe<&2, List<&2, Expr>>:
     case _:
       None{}
 
-def kof.one(k: Expr, +l: U32) -> Expr:
+def kof.atom(k: Expr) -> Bool:
   match k:
     case EAtom{n}:
-      EAtom{n}
-    case _:
-      k
-
-def kof.ks(m: Maybe<&2, List<&2, Expr>>, +l: U32) -> Maybe<&2, Expr>:
-  match m:
-    case Some{+ks}:
-      match ks:
-        case Con{k, rest}:
-          match rest:
-            case Nil{}:
-              Some{kof.one(k, l)}
-            case _:
-              path.key(Some{Con{k, rest}}, l)
-        case Nil{}:
-          None{}
-    case None{}:
-      None{}
-
-def kof.isroot(e: Expr) -> Bool:
-  match e:
-    case EName{+l, path}:
-      match path:
-        case Con{+p, rest}:
-          bytes_eq(p, upd.ph()) && List.is_empty(&2, List<&2, U32>, rest)
-        case Nil{}:
-          False{}
+      True{}
     case _:
       False{}
 
-# a computed path's read on the placeholder alone, `.(p)`: its section;
-# any other read its components'
-def kof.cp(+ok: Bool, +l: U32, p: Expr, +e: Expr) -> Maybe<&2, Expr>:
-  match ok:
-    case True{}:
-      Some{path.mark(l, p)}
-    case False{}:
-      kof.ks(kof.of(e), l)
-
-def kof.cg(g: Expr, +p: Expr, +x: Expr, +e: Expr, +l: U32) -> Maybe<&2, Expr>:
-  match g:
-    case EBuiltin{+op, +need}:
-      kof.cp(U32.is_eq(op, 22) && kof.isroot(x), l, p, e)
+def kof.mark(k: Expr) -> Bool:
+  match k:
+    case ESection{+l, p}:
+      True{}
     case _:
-      kof.ks(kof.of(e), l)
+      False{}
 
-def upd.kof(+e: Expr, +l: U32) -> Maybe<&2, Expr>:
-  match e:
-    case EApp{+l1, f, +x}:
-      match f:
-        case EApp{+l2, g, +p}:
-          kof.cg(g, p, x, e, l)
+def kof.atoms(ks: List<&2, Expr>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+k, rest}:
+      kof.atom(k) && kof.atoms(rest)
+
+def kof.marks(ks: List<&2, Expr>) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{+k, rest}:
+      kof.mark(k) || kof.marks(rest)
+
+def kof.spec.k(k: Expr) -> Bool:
+  match k:
+    case EAtom{n}:
+      bytes_eq(n, [115, 112, 101, 99])
+    case _:
+      False{}
+
+def kof.spec(ks: List<&2, Expr>) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{k, rest}:
+      kof.spec.k(k)
+
+# the names of a key of names alone, joined by `.`, as a named member's
+def kof.name.k(k: Expr) -> List<&2, U32>:
+  match k:
+    case EAtom{n}:
+      n
+    case _:
+      Nil{}
+
+def kof.join(ks: List<&2, Expr>) -> List<&2, U32>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, rest}:
+      match rest:
+        case Nil{}:
+          kof.name.k(k)
         case _:
-          kof.ks(kof.of(e), l)
-    case _:
-      kof.ks(kof.of(e), l)
+          List.append(&2, U32, kof.name.k(k), Con{46, kof.join(rest)})
 
-def keyl.k(+ov: Bool, m: Maybe<&2, Expr>, +l: U32, rest: List<&2, Fr>) -> Pm:
+# a component as a list: a key the list of it, a computed path its own
+def kof.piece(k: Expr, +l: U32) -> Expr:
+  match k:
+    case ESection{+l2, p}:
+      p
+    case _:
+      list.app([k], EBuiltin{13, 1}, l)
+
+# a key holding a computed path: its components' lists joined by `++`
+def kof.cat(ks: List<&2, Expr>, +l: U32) -> Expr:
+  match ks:
+    case Nil{}:
+      EList{Nil{}}
+    case Con{k, rest}:
+      match rest:
+        case Nil{}:
+          kof.piece(k, l)
+        case _:
+          EOp2{l, [43, 43], kof.piece(k, l), kof.cat(rest, l)}
+
+# the key made of its components, ks (none empty, not names alone): one
+# key alone the computed key, as a literal's `[k]:` is; keys alone a
+# path's list; with a computed path, the components' lists joined
+def kof.list(+ks: List<&2, Expr>, +l: U32) -> Expr:
+  list.app(ks, EBuiltin{13, U32.from_nat(List.length(&2, Expr, ks))}, l)
+
+def kof.keys(ks: List<&2, Expr>, +l: U32) -> Expr:
+  match ks:
+    case Con{+k, +rest}:
+      match rest:
+        case Nil{}:
+          k
+        case _:
+          path.mark(l, kof.list(Con{k, rest}, l))
+    case Nil{}:
+      EList{Nil{}}
+
+def kof.key.k(+marks: Bool, ks: List<&2, Expr>, +l: U32) -> Expr:
+  match marks:
+    case True{}:
+      path.mark(l, kof.cat(ks, l))
+    case False{}:
+      kof.keys(ks, l)
+
+# a member's key made, its frame pushed: names alone (`.x`, `.['x]`) a
+# named member's, read as `x := v` is, so that a name's checks hold
+# (`spec`, a `let`'s name); `spec` first refused (an update never writes
+# it); no key refused; any other the key of its components
+def keyl.named(+ov: Bool, +name: List<&2, U32>, +l: U32, rest: List<&2, Fr>) -> Pm:
+  match ov:
+    case True{}:
+      MWant{Con{FBindO{l, name, Nil{}}, rest}}
+    case False{}:
+      MWant{Con{FBind{l, name, Nil{}}, rest}}
+
+def keyl.ks(+ov: Bool, +names: Bool, +spec: Bool, +ks: List<&2, Expr>, +l: U32, rest: List<&2, Fr>) -> Pm:
+  match names spec:
+    case True{} _:
+      keyl.named(ov, kof.join(ks), l, rest)
+    case False{} True{}:
+      fail(l, "an update never writes `spec`: the name objects are modelled by (docs/Syntax.md, Dicts)")
+    case False{} False{}:
+      MWant{Con{FBindK{l, kof.key.k(kof.marks(ks), ks, l), ov}, rest}}
+
+def keyl.k(+ov: Bool, m: Maybe<&2, List<&2, Expr>>, +l: U32, rest: List<&2, Fr>) -> Pm:
   match m:
-    case Some{k}:
-      MWant{Con{FBindK{l, k, ov}, rest}}
+    case Some{ks}:
+      match ks:
+        case Nil{}:
+          fail(l, "an update's computed key holds no key: `.[k]`, `.(path)` with a key in it")
+        case Con{+k, +more}:
+          keyl.ks(ov, kof.atoms(Con{k, more}), kof.spec(Con{k, more}), Con{k, more}, l, rest)
     case None{}:
-      fail(l, "an update's computed key is a path of names and keys after `.`: `.[k] := v`, `.[k].x = v`, `.(path) := v`")
+      fail(l, "an update's computed key is a path of names, keys and paths after `.`: `.[k] := v`, `.[k].x = v`, `.(path) := v`")
 
 def keyl.op(+ov: Bool, s: List<&2, U32>, +l: U32, rest: List<&2, Fr>, e: Expr) -> Pm:
   match ov:
     case True{}:
-      keyl.k(True{}, upd.kof(e, l), l, rest)
+      keyl.k(True{}, kof.of(e), l, rest)
     case False{}:
       fail(l, "expected := or = after an update's computed key, found " ++ str(s))
 
 def have.keyl(t: L.Tok, +l: U32, rest: List<&2, Fr>, e: Expr) -> Pm:
   match t:
     case L.TEq{+l2, +c}:
-      keyl.k(False{}, upd.kof(e, l), l, rest)
+      keyl.k(False{}, kof.of(e), l, rest)
     case L.TOp{+l2, +c, +s, +jl}:
       keyl.op(bytes_eq(s, [58, 61]), s, l, rest, e)
     case L.TDot{+l2, +c, +jl}:

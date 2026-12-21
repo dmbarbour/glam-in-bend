@@ -1,1 +1,3 @@
-error|6|expected := or = after an update's computed key
+error|7|expected := or = after an update's computed key
+error|9|an update's computed key holds no key
+error|11|an update never writes `spec`
