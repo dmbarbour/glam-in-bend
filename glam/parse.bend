@@ -7647,24 +7647,151 @@ def ob.exprs(ps: List<&2, U32>, +ix: Ix, +f: Nat) -> List<&2, Expr>:
     case Con{+p, rest}:
       ob.expr.m(ix.get(f, True{}, ix.h(p), p, ix), ob.exprs(rest, ix, f))
 
-def ob.used(ps: List<&2, U32>, +f: Nat, t: Ix) -> Ix:
+# A body's groups shared (the Cells plan's
+# cells-objects.syntax.with.let.share): each group two or more members
+# read that computes (ob.cheap: not literals and names alone), and each
+# group those read, an entry of its own under a hidden key,
+# `$G<line>_<place>`, its value the group around a dict of the names it
+# binds, taking the entries of the groups it reads; glam/core.bend gives
+# each a cell of each instance, no key in its dict, and passes it to
+# whatever takes it. A member reading shared groups, itself or through a
+# group of its own, takes their cells' values, `$g<line>_<place>` each,
+# their names bound from them around its body, so that such a group is
+# desugared once and computed once an instance, however many members read
+# it. An entry each, not one for the body: a binding group of n computed
+# bindings costs the values pass n^2 (values.bend's `uses` asked at each,
+# bound_escapes), where n groups would have made one. A group one member
+# reads (or one only naming values) is wrapped around it as before,
+# inside those names (a group a shared one reads is read by as many
+# members, so shared too); one no member reads is checked around a
+# placeholder (ob.lone).
+def ob.gsuffix(+line: U32, +q: U32) -> List<&2, U32>:
+  digits.go(12n, line, True{}, Con{95, digits.go(12n, q, True{}, Nil{})})
+
+def ob.gkey(+line: U32, +q: U32) -> List<&2, U32>:
+  Con{36, Con{71, ob.gsuffix(line, q)}}
+
+def ob.gparam(+line: U32, +q: U32) -> List<&2, U32>:
+  Con{36, Con{103, ob.gsuffix(line, q)}}
+
+# a group's names as a dict's fields, `{t: t, ...}`
+def ob.fields(bs: List<&2, Bd>, acc: Expr) -> Expr:
+  match bs:
+    case Nil{}:
+      acc
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +n, v}:
+          ob.fields(rest, EMem{ETag{l, EAtom{n}, EName{l, [n]}}, acc})
+
+# a group's names bound from its entry, `t = $g<line>_<place>.t`, before acc
+def ob.access(bs: List<&2, Bd>, +g: List<&2, U32>, acc: Expr) -> Expr:
+  match bs:
+    case Nil{}:
+      acc
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +n, v}:
+          ob.access(rest, g, EBind{l, n, EName{l, [g, n]}, acc})
+
+def ob.binds.m(m: Maybe<&2, Gp>) -> List<&2, Bd>:
+  match m:
+    case Some{g}:
+      match g:
+        case Gp{+q, e, ds}:
+          bl.binds(e, Nil{})
+    case None{}:
+      Nil{}
+
+def ob.accs(ps: List<&2, U32>, +line: U32, +ix: Ix, +f: Nat, acc: Expr) -> Expr:
+  match ps:
+    case Nil{}:
+      acc
+    case Con{+p, rest}:
+      ob.accs(rest, line, ix, f, ob.access(ob.binds.m(ix.get(f, True{}, ix.h(p), p, ix)), ob.gparam(line, p), acc))
+
+def ob.glams(ps: List<&2, U32>, +line: U32, b: Expr) -> Expr:
+  match ps:
+    case Nil{}:
+      b
+    case Con{+p, rest}:
+      ELam{line, ob.gparam(line, p), ob.glams(rest, line, b)}
+
+# b taking the entries of the shared groups ps, in order, their names
+# bound around it
+def ob.takes.k(+any: Bool, +ps: List<&2, U32>, +line: U32, +ix: Ix, +f: Nat, b: Expr) -> Expr:
+  match any:
+    case False{}:
+      b
+    case True{}:
+      ob.glams(ps, line, ELet{line, ob.accs(ps, line, ix, f, EIn{b})})
+
+def ob.takes(+ps: List<&2, U32>, +line: U32, +ix: Ix, +f: Nat, b: Expr) -> Expr:
+  ob.takes.k(Bool.not(List.is_empty(&2, U32, ps)), ps, line, ix, f, b)
+
+def ob.takesov(+ps: List<&2, U32>, +line: U32, +ix: Ix, +f: Nat, b: Expr) -> Expr:
+  match b:
+    case EOver{x}:
+      EOver{ob.takes(ps, line, ix, f, x)}
+    case _:
+      ob.takes(ps, line, ix, f, b)
+
+# places sorted, each once
+def ob.uniq.j(+same: Bool, +x: U32, +y: U32, more: List<&2, U32>) -> List<&2, U32>:
+  match same:
+    case True{}:
+      Con{y, more}
+    case False{}:
+      Con{x, Con{y, more}}
+
+def ob.uniq.k(+x: U32, ys: List<&2, U32>) -> List<&2, U32>:
+  match ys:
+    case Nil{}:
+      [x]
+    case Con{+y, more}:
+      ob.uniq.j(U32.is_eq(x, y), x, y, more)
+
+def ob.uniq(xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, rest}:
+      ob.uniq.k(x, ob.uniq(rest))
+
+# A member and its closure, the groups it reads, sorted
+type Mc is Data:
+  Mc{+l: U32, p: List<&2, List<&2, U32>>, b: Expr, need: List<&2, U32>, seen: List<&2, U32>}
+
+# the groups some member reads, and those two or more read
+type Tw is Data:
+  Tw{once: Ix, twice: Ix}
+
+# the members with their closures, reversed, and the groups' readers
+type Lw is Data:
+  Lw{acc: List<&2, Mc>, t: Tw}
+
+def ob.mark.k(+had: Bool, +p: U32, +f: Nat, once: Ix, twice: Ix) -> Tw:
+  match had:
+    case True{}:
+      Tw{once, ix.put(f, True{}, ix.h(p), p, Gp{p, ENum{N.NSmall{0}}, Nil{}}, twice)}
+    case False{}:
+      Tw{ix.put(f, True{}, ix.h(p), p, Gp{p, ENum{N.NSmall{0}}, Nil{}}, once), twice}
+
+def ob.mark(ps: List<&2, U32>, +f: Nat, t: Tw) -> Tw:
   match ps:
     case Nil{}:
       t
     case Con{+p, rest}:
-      ob.used(rest, f, ix.put(f, True{}, ix.h(p), p, Gp{p, ENum{N.NSmall{0}}, Nil{}}, t))
-
-# the members wrapped, reversed, and the set of the groups some member
-# reads
-type Lw is Data:
-  Lw{acc: List<&2, Def>, used: Ix}
+      match t:
+        case Tw{+once, twice}:
+          ob.mark(rest, f, ob.mark.k(ix.has(f, p, once), p, f, once, twice))
 
 def ob.mem(+l: U32, p: List<&2, List<&2, U32>>, +b: Expr, +i: U32, +ls: Bs, +ix: Ix, +f: Nat, +nd: Nat, a: Lw) -> Lw:
   match a:
-    case Lw{acc, used}:
+    case Lw{acc, t}:
       +need = ob.reads(b, ls, i, Nil{})
-      +seen = ob.close(Nat.add(ob.ulen(need), nd), Cl{need, Nil{}}, ix, f)
-      Lw{Con{Def{l, p, ob.wrapov(ob.exprs(ob.sort(seen, Nil{}), ix, f), b)}, acc}, ob.used(seen, f, used)}
+      +seen = ob.sort(ob.close(Nat.add(ob.ulen(need), nd), Cl{need, Nil{}}, ix, f), Nil{})
+      Lw{Con{Mc{l, p, b, need, seen}, acc}, ob.mark(seen, f, t)}
 
 def ob.lets(ds: List<&2, Def>, +i: U32, +ls: Bs, +ix: Ix, +f: Nat, +nd: Nat, a: Lw) -> Lw:
   match ds:
@@ -7679,49 +7806,195 @@ def ob.lets(ds: List<&2, Def>, +i: U32, +ls: Bs, +ix: Ix, +f: Nat, +nd: Nat, a: 
             case Con{x, more}:
               ob.lets(rest, (i + 1 : U32), ls, ix, f, nd, ob.mem(l, Con{x, more}, b, i, ls, ix, f, nd, a))
 
-def ob.unused.k(+has: Bool, e: Expr, acc: List<&2, Expr>) -> List<&2, Expr>:
-  match has:
-    case True{}:
-      acc
-    case False{}:
-      Con{e, acc}
+# a closure split: the groups shared, those its member's alone, in order
+type Sh is Data:
+  Sh{sh: List<&2, U32>, own: List<&2, U32>}
 
-# the groups no member reads, in order
-def ob.unused(gs: List<&2, Gp>, +f: Nat, +used: Ix) -> List<&2, Expr>:
+def ob.split.k(+in2: Bool, +p: U32, r: Sh) -> Sh:
+  match in2 r:
+    case True{} Sh{sh, own}:
+      Sh{Con{p, sh}, own}
+    case False{} Sh{sh, own}:
+      Sh{sh, Con{p, own}}
+
+def ob.split(ps: List<&2, U32>, +f: Nat, +tw: Ix) -> Sh:
+  match ps:
+    case Nil{}:
+      Sh{Nil{}, Nil{}}
+    case Con{+p, rest}:
+      ob.split.k(ix.has(f, p, tw), p, ob.split(rest, f, tw))
+
+# the shared groups a member takes: those it reads and those its own
+# groups read, sorted, each once
+def ob.odeps(own: List<&2, U32>, +ix: Ix, +f: Nat, acc: List<&2, U32>) -> List<&2, U32>:
+  match own:
+    case Nil{}:
+      acc
+    case Con{+o, rest}:
+      ob.odeps(rest, ix, f, ob.cat(ob.deps(ix, f, o), acc))
+
+def ob.keep.k(+go: Bool, +q: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match go:
+    case True{}:
+      Con{q, acc}
+    case False{}:
+      acc
+
+def ob.insh(xs: List<&2, U32>, +f: Nat, +sh: Ix) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, rest}:
+      ob.keep.k(ix.has(f, x, sh), x, ob.insh(rest, f, sh))
+
+def ob.mparams(need: List<&2, U32>, +own: List<&2, U32>, +ix: Ix, +f: Nat, +sh: Ix) -> List<&2, U32>:
+  ob.uniq(ob.sort(ob.insh(ob.cat(need, ob.odeps(own, ix, f, Nil{})), f, sh), Nil{}))
+
+# a member: the shared groups' names bound from their entries, its own
+# groups within, its body within those
+def ob.build.k(s: Sh, +l: U32, p: List<&2, List<&2, U32>>, b: Expr, need: List<&2, U32>, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32) -> Def:
+  match s:
+    case Sh{shs, +own}:
+      Def{l, p, ob.takesov(ob.mparams(need, own, ix, f, sh), bl, ix, f, ob.wrapov(ob.exprs(own, ix, f), b))}
+
+def ob.build(m: Mc, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32) -> Def:
+  match m:
+    case Mc{+l, p, b, need, seen}:
+      ob.build.k(ob.split(seen, f, sh), l, p, b, need, ix, f, sh, bl)
+
+def ob.builds(ms: List<&2, Mc>, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32, acc: List<&2, Def>) -> List<&2, Def>:
+  match ms:
+    case Nil{}:
+      acc
+    case Con{m, rest}:
+      ob.builds(rest, ix, f, sh, bl, Con{ob.build(m, ix, f, sh, bl), acc})
+
+# the groups in t (want) or not in it, in order
+def ob.pick.k(+has: Bool, +want: Bool, e: Expr, acc: List<&2, Expr>) -> List<&2, Expr>:
+  match has want:
+    case True{} True{}:
+      Con{e, acc}
+    case False{} False{}:
+      Con{e, acc}
+    case _ _:
+      acc
+
+def ob.pick(gs: List<&2, Gp>, +f: Nat, +t: Ix, +want: Bool) -> List<&2, Expr>:
   match gs:
     case Nil{}:
       Nil{}
     case Con{g, rest}:
       match g:
         case Gp{+q, e, ds}:
-          ob.unused.k(ix.has(f, q, used), e, ob.unused(rest, f, used))
+          ob.pick.k(ix.has(f, q, t), want, e, ob.pick(rest, f, t, want))
 
-# a body of groups alone: its groups kept around a placeholder, under no
-# name, so that the desugarer checks them in the body's scope as it would
-# around a member, and the core adds no member for it (glam/core.bend's
-# om.one)
-def ob.lone(gs: List<&2, Expr>, +l: U32) -> List<&2, Def>:
+# the groups no member reads around a placeholder under no name, which
+# the desugarer checks in the body's scope and the core adds as no member
+# (glam/core.bend's om.one)
+def ob.lone(gs: List<&2, Expr>, +l: U32, ms: List<&2, Def>) -> List<&2, Def>:
+  match gs:
+    case Nil{}:
+      ms
+    case Con{g, rest}:
+      Con{Def{l, Nil{}, ob.wrap(Con{g, rest}, ENum{N.NSmall{0}})}, ms}
+
+# a shared group's entry: the group around a dict of its names, taking
+# the entries of the groups it reads (all shared)
+def ob.entry(g: Gp, +ix: Ix, +f: Nat, +bl: U32) -> Def:
+  match g:
+    case Gp{+q, +e, ds}:
+      Def{bl, [ob.gkey(bl, q)], ob.takes(ob.uniq(ob.sort(ds, Nil{})), bl, ix, f, bl.merge([e], EDict{bl, ob.fields(bl.binds(e, Nil{}), EMemEnd{})}))}
+
+def ob.ent.k(+hit: Bool, g: Gp, +ix: Ix, +f: Nat, +bl: U32, acc: List<&2, Def>) -> List<&2, Def>:
+  match hit:
+    case True{}:
+      Con{ob.entry(g, ix, f, bl), acc}
+    case False{}:
+      acc
+
+def ob.ent(g: Gp, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32, acc: List<&2, Def>) -> List<&2, Def>:
+  match g:
+    case Gp{+q, e, ds}:
+      ob.ent.k(ix.has(f, q, sh), Gp{q, e, ds}, ix, f, bl, acc)
+
+# the shared groups' entries, in order, before ms
+def ob.entries(gs: List<&2, Gp>, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32, ms: List<&2, Def>) -> List<&2, Def>:
+  match gs:
+    case Nil{}:
+      ms
+    case Con{g, rest}:
+      ob.ent(g, ix, f, sh, bl, ob.entries(rest, ix, f, sh, bl, ms))
+
+# whether a group only names values: each binding a literal or a name,
+# nothing computed, so that a copy around each reader repeats no work
+def ob.cheapv(v: Expr) -> Bool:
+  match v:
+    case EText{t}:
+      True{}
+    case ENum{n}:
+      True{}
+    case EAtom{n}:
+      True{}
+    case EConst{c}:
+      True{}
+    case EName{+l, path}:
+      True{}
+    case _:
+      False{}
+
+def ob.cheap(e: Expr) -> Bool:
+  match e:
+    case ELet{+l, g}:
+      ob.cheap(g)
+    case EBind{+l, n, v, rest}:
+      ob.cheapv(v) && ob.cheap(rest)
+    case _:
+      True{}
+
+# the groups to share: read by two members or more and computing, and
+# the groups those read
+def ob.seeds.k(+go: Bool, +q: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match go:
+    case True{}:
+      Con{q, acc}
+    case False{}:
+      acc
+
+def ob.seeds(gs: List<&2, Gp>, +f: Nat, +twice: Ix) -> List<&2, U32>:
   match gs:
     case Nil{}:
       Nil{}
     case Con{g, rest}:
-      [Def{l, Nil{}, ob.wrap(Con{g, rest}, ENum{N.NSmall{0}})}]
+      match g:
+        case Gp{+q, e, ds}:
+          ob.seeds.k(ix.has(f, q, twice) && Bool.not(ob.cheap(e)), q, ob.seeds(rest, f, twice))
 
-def ob.fin(r: Lw, gs: List<&2, Gp>, +f: Nat, +l: U32) -> List<&2, Def>:
+def ob.set(ps: List<&2, U32>, +f: Nat, t: Ix) -> Ix:
+  match ps:
+    case Nil{}:
+      t
+    case Con{+p, rest}:
+      ob.set(rest, f, ix.put(f, True{}, ix.h(p), p, Gp{p, ENum{N.NSmall{0}}, Nil{}}, t))
+
+def ob.shared(+seeds: List<&2, U32>, +ix: Ix, +f: Nat, +nd: Nat) -> Ix:
+  ob.set(ob.close(Nat.add(ob.ulen(seeds), nd), Cl{seeds, Nil{}}, ix, f), f, IxLeaf{})
+
+def ob.fin.k(acc: List<&2, Mc>, +once: Ix, +sh: Ix, +gs: List<&2, Gp>, +ix: Ix, +f: Nat, +l: U32) -> List<&2, Def>:
+  ob.lone(ob.pick(gs, f, once, False{}), l, ob.entries(gs, ix, f, sh, l, ob.builds(acc, ix, f, sh, l, Nil{})))
+
+def ob.fin(r: Lw, +gs: List<&2, Gp>, +ix: Ix, +f: Nat, +nd: Nat, +l: U32) -> List<&2, Def>:
   match r:
-    case Lw{acc, +used}:
-      match acc:
-        case Nil{}:
-          ob.lone(ob.unused(gs, f, used), l)
-        case Con{d, rest}:
-          match d:
-            case Def{+l, p, b}:
-              ob.rev(Con{Def{l, p, ob.wrapov(ob.unused(gs, f, used), b)}, rest}, Nil{})
+    case Lw{acc, t}:
+      match t:
+        case Tw{+once, twice}:
+          ob.fin.k(acc, once, ob.shared(ob.seeds(gs, f, twice), ix, f, nd), gs, ix, f, l)
 
 def ob.wrapped(+ds: List<&2, Def>, +ls: Bs, +l: U32) -> List<&2, Def>:
   +gs = ob.groups(ds, 1, ls)
   +f = ob.count(ds)
-  ob.fin(ob.lets(ds, 1, ls, ix.of(gs, f, IxLeaf{}), f, ob.ndeps(gs), Lw{Nil{}, IxLeaf{}}), gs, f, l)
+  +ix = ix.of(gs, f, IxLeaf{})
+  +nd = ob.ndeps(gs)
+  ob.fin(ob.lets(ds, 1, ls, ix, f, nd, Lw{Nil{}, Tw{IxLeaf{}, IxLeaf{}}}), gs, ix, f, nd, l)
 
 def ob.done(m: Maybe<&2, Diag>, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, ds: List<&2, Def>, +ls: Bs) -> Dc:
   match m:

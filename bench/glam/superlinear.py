@@ -42,6 +42,11 @@ FAMILIES = {
     'var_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join('(x * 0)' for i in range(n)) + ' + 72] where\n  x = 1\n'),
     'let_chain': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {"72" if i == 0 else f"x{i - 1}"} in ' for i in range(n)) + f'x{n - 1}]\n'),
     'lets_read_all': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {i} in ' for i in range(n)) + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72]\n'),
+    # a binding group of n computed bindings, each read once: the values
+    # pass asks each binding whether its name escapes, walking all below
+    # it (glam/values.bend's bound_escapes; the Cells plan's
+    # cells-lazy-data.cheap.superlinear.hunt.groups.escapes)
+    'where_computed': (1, lambda n: HEAD + 'd = {' + ', '.join(f't{i}: t{i}' for i in range(n)) + '} where\n' + ''.join(f'  t{i} = "a" ++ "{i}"\n' for i in range(n)) + 'asm.result = if d.t0 == "a0" then [72] else [63]\n'),
     'where_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72] where\n' + ''.join(f'  x{i} = {i}\n' for i in range(n))),
     'fn_defs': (1, lambda n: HEAD + ''.join(f'g{i} x = x\n' for i in range(n)) + 'asm.result = [g0 72]\n'),
     'fn_chain': (1, lambda n: HEAD + 'g0 x = x\n' + ''.join(f'g{i} x = g{i - 1} x\n' for i in range(1, n)) + f'asm.result = [g{n - 1} 72]\n'),
@@ -98,6 +103,9 @@ FAMILIES = {
     # name read looked up in a list of the body's, each member's groups
     # picked from every group, k 1.5 for an object before)
     'object_lets': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  let t{i} = {i}\n  m{i} = t{i}\n' for i in range(n)) + 'asm.result = if o.m0 == 0 then [72] else [63]\n'),
+    # n computing groups each read by two members, shared in one entry
+    # of n names (cells-objects.syntax.with.let.share)
+    'object_shared': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  let t{i} = "a" ++ "{i}"\n  m{i} = t{i}\n  p{i} = t{i}\n' for i in range(n)) + 'asm.result = if o.m0 == "a0" then [72] else [63]\n'),
     'update_lets': (1, lambda n: HEAD + 'd = {m0: 0} with\n' + ''.join(f'  let t{i} = {i}\n  n{i} = t{i}\n' for i in range(n)) + 'asm.result = if d.m0 == 0 then [72] else [63]\n'),
     # n calls of a file's `let` forwarders inlined (the Inlining plan's
     # inline-let), each in a definition of its own

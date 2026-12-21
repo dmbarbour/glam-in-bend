@@ -326,6 +326,9 @@ NO_APPLY_STRICT = {
     "samples/hello/hello_compare_lazy.g",
     "samples/hello/hello_lazy_nested_literal.g",
     "samples/hello/hello_knot_nested_literal.g",
+    # a shared `let` group's entry is a dict literal of its names, whose
+    # fields the earlier lowering forces (cells-objects.syntax.with.let.share)
+    "samples/hello/hello_body_lets_shared_lazy.g",
 }
 
 
