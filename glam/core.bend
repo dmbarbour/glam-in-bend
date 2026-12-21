@@ -3525,6 +3525,22 @@ def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -
     case D.DErr{d} _ Oa{ms, es}:
       Oa{ms, Con{d, es}}
 
+# a body's groups alone, under no name (glam/parse.bend's ob.lone):
+# desugared for their errors, no member
+def om.chk(r: D.Ds, a: Oa) -> Oa:
+  match r a:
+    case D.DOk{e, f} Oa{ms, es}:
+      Oa{ms, es}
+    case D.DErr{d} Oa{ms, es}:
+      Oa{ms, Con{d, es}}
+
+def om.one(path: List<&2, List<&2, U32>>, +line: U32, +body: G.Expr, +globals: D.Sc, a: Oa) -> Oa:
+  match path:
+    case Nil{}:
+      om.chk(D.expr(body, D.sc.none(), globals, False{}), a)
+    case Con{n, more}:
+      om.put(D.expr(unover(body), D.sc.none(), globals, False{}), one_name(Con{n, more}), line, G.is_over(body), a)
+
 def om.all.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Oa) -> Oa:
   match defs:
     case Nil{}:
@@ -3532,7 +3548,7 @@ def om.all.s(defs: List<&2, G.Def>, +globals: D.Sc, a: Oa) -> Oa:
     case Con{d, rest}:
       match d:
         case G.Def{+line, path, +body}:
-          om.all.s(rest, globals, om.put(D.expr(unover(body), D.sc.none(), globals, False{}), one_name(path), line, G.is_over(body), a))
+          om.all.s(rest, globals, om.one(path, line, body, globals, a))
 
 # the objects desugared and the trouble so far, each reversed
 type Oz is Data:

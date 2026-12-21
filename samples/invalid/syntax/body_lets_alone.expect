@@ -1,0 +1,3 @@
+error|8|local `t` is defined twice in its group
+error|10|local `w` shadows the definition `w`
+error|14|local `u` is defined twice in its group
