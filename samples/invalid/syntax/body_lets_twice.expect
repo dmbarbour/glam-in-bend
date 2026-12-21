@@ -1,0 +1,3 @@
+error|10|local `t` is bound by an earlier `let` of this body
+error|15|local `t` is bound by an earlier `let` of this body
+error|20|local `u` is bound by an earlier `let` of this body

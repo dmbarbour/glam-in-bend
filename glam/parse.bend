@@ -7353,16 +7353,65 @@ def ob.gnames(ds: List<&2, Def>, +i: U32, acc: List<&2, Bn>) -> List<&2, Bn>:
             case Con{x, more}:
               ob.gnames(rest, (i + 1 : U32), acc)
 
+# a name an earlier group of the body binds: refused, as two groups
+# merged around one member once refused it, so that no placement of
+# the groups (shared, wrapped, checked alone) lets it pass
+def bt.before(es: List<&2, Bn>, +n: List<&2, U32>, +pos: U32) -> Bool:
+  match es:
+    case Nil{}:
+      False{}
+    case Con{e, rest}:
+      match e:
+        case Bn{m, +p}:
+          (bytes_eq(m, n) && U32.is_lt(p, pos)) || bt.before(rest, n, pos)
+
+def bt.has.before(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, +pos: U32, t: Bt) -> Bool:
+  match f:
+    case 0n:
+      False{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          False{}
+        case True{}:
+          match t:
+            case BtLeaf{}:
+              False{}
+            case BtNode{+h2, es, l, r}:
+              +c = pg.cmp(h, h2)
+              (U32.is_eq(c, 2) && bt.before(es, n, pos)) || bt.has.before(g, U32.is_eq(c, 0), h, n, pos, l) || bt.has.before(g, U32.is_eq(c, 1), h, n, pos, r)
+
+def bl.before(ls: Bs, +n: List<&2, U32>, +pos: U32) -> Bool:
+  match ls:
+    case Bs{t, +f, +any}:
+      any && bt.has.before(f, True{}, bt.h(n), n, pos, t)
+
+def bl.twice.k(+hit: Bool, +l: U32, +n: List<&2, U32>) -> Maybe<&2, Diag>:
+  match hit:
+    case True{}:
+      Some{Diag{l, "local `" ++ str(n) ++ "` is bound by an earlier `let` of this body"}}
+    case False{}:
+      None{}
+
+def bl.twice(bs: List<&2, Bd>, +i: U32, +ls: Bs) -> Maybe<&2, Diag>:
+  match bs:
+    case Nil{}:
+      None{}
+    case Con{b, rest}:
+      match b:
+        case Bd{+l, +n, v}:
+          bl.or(bl.twice.k(bl.before(ls, n, i), l, n), u => bl.twice(rest, i, ls))
+
 def ob.chk(ds: List<&2, Def>, +i: U32, +ls: Bs) -> Maybe<&2, Diag>:
   match ds:
     case Nil{}:
       None{}
     case Con{d, rest}:
       match d:
-        case Def{+l, p, b}:
+        case Def{+l, p, +b}:
           match p:
             case Nil{}:
-              bl.or(bl.use(b, ls, i), u => ob.chk(rest, (i + 1 : U32), ls))
+              bl.or(bl.twice(bl.binds(b, Nil{}), i, ls), v => bl.or(bl.use(b, ls, i), u => ob.chk(rest, (i + 1 : U32), ls)))
             case Con{+x, more}:
               bl.or(bl.mem(x, l, i, b, ls), u => ob.chk(rest, (i + 1 : U32), ls))
 
@@ -7674,7 +7723,23 @@ def ob.gkey(+line: U32, +q: U32) -> List<&2, U32>:
 def ob.gparam(+line: U32, +q: U32) -> List<&2, U32>:
   Con{36, Con{103, ob.gsuffix(line, q)}}
 
-# a group's names as a dict's fields, `{t: t, ...}`
+def ob.islam(v: Expr) -> Bool:
+  match v:
+    case ELam{+l, n, b}:
+      True{}
+    case _:
+      False{}
+
+def ob.field.k(+fun: Bool, +l: U32, +n: List<&2, U32>, acc: Expr) -> Expr:
+  match fun:
+    case True{}:
+      acc
+    case False{}:
+      EMem{ETag{l, EAtom{n}, EName{l, [n]}}, acc}
+
+# a group's names as a dict's fields, `{t: t, ...}`, its functions apart:
+# a function held in data the earlier lowering cannot run, and binding
+# one computes nothing, so that each reader binds its own (ob.access)
 def ob.fields(bs: List<&2, Bd>, acc: Expr) -> Expr:
   match bs:
     case Nil{}:
@@ -7682,17 +7747,25 @@ def ob.fields(bs: List<&2, Bd>, acc: Expr) -> Expr:
     case Con{b, rest}:
       match b:
         case Bd{+l, +n, v}:
-          ob.fields(rest, EMem{ETag{l, EAtom{n}, EName{l, [n]}}, acc})
+          ob.fields(rest, ob.field.k(ob.islam(v), l, n, acc))
 
-# a group's names bound from its entry, `t = $g<line>_<place>.t`, before acc
+def ob.acc.k(+fun: Bool, +l: U32, +n: List<&2, U32>, v: Expr, +g: List<&2, U32>, acc: Expr) -> Expr:
+  match fun:
+    case True{}:
+      EBind{l, n, v, acc}
+    case False{}:
+      EBind{l, n, EName{l, [g, n]}, acc}
+
+# a group's names bound from its entry, `t = $g<line>_<place>.t`, its
+# functions bound as written, before acc
 def ob.access(bs: List<&2, Bd>, +g: List<&2, U32>, acc: Expr) -> Expr:
   match bs:
     case Nil{}:
       acc
     case Con{b, rest}:
       match b:
-        case Bd{+l, +n, v}:
-          ob.access(rest, g, EBind{l, n, EName{l, [g, n]}, acc})
+        case Bd{+l, +n, +v}:
+          ob.access(rest, g, ob.acc.k(ob.islam(v), l, n, v, g, acc))
 
 def ob.binds.m(m: Maybe<&2, Gp>) -> List<&2, Bd>:
   match m:
@@ -7925,8 +7998,9 @@ def ob.entries(gs: List<&2, Gp>, +ix: Ix, +f: Nat, +sh: Ix, +bl: U32, ms: List<&
     case Con{g, rest}:
       ob.ent(g, ix, f, sh, bl, ob.entries(rest, ix, f, sh, bl, ms))
 
-# whether a group only names values: each binding a literal or a name,
-# nothing computed, so that a copy around each reader repeats no work
+# whether a group only names values: each binding a literal, a name or a
+# function, nothing computed as it is bound, so that a copy around each
+# reader repeats no work (a function's calls are its callers' own)
 def ob.cheapv(v: Expr) -> Bool:
   match v:
     case EText{t}:
@@ -7938,6 +8012,8 @@ def ob.cheapv(v: Expr) -> Bool:
     case EConst{c}:
       True{}
     case EName{+l, path}:
+      True{}
+    case ELam{+l, n, b}:
       True{}
     case _:
       False{}

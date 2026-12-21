@@ -4317,6 +4317,11 @@ def om.params(e: G.Expr) -> List<&2, List<&2, U32>>:
     case _:
       Nil{}
 
+# an entry's handle by its suffix: found always, an entry preceding
+# whatever takes it in its body (glam/parse.bend places a body's entries
+# first, in place order, a group reading only those before it, and a
+# body's names are hidden, `$`, which no source writes); 0, a template's
+# handle, never a cell's, where that failed
 def om.h.m(m: Maybe<&2, U32>) -> U32:
   match m:
     case Some{h}:
