@@ -63,12 +63,20 @@ import ../vendor/bend-kit-collections/hmap.bend as HM
 type Wt is Data:
   Wt{+db: U32, +seen: Bool, +esc: Bool, +mink: U32}
 
+# the watch: the binders watched, by name; the answers of watched
+# binders their binding groups have yet to ask, newest first; the
+# entries the lambdas walked hide or replace, newest first. WsBox is
+# never built: a type with a variant holding itself travels as one word,
+# where a record's fields are flattened into every call and result
+# (bend2: the pass's state at five words cost it 10% where nothing asks)
+type Ws is Data:
+  Ws{w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>}
+  WsBox{ws: Ws}
+
 # the lifts so far: the next one's number and the definitions, newest
-# first; the binders watched, by name; the answers of watched binders
-# their binding groups have yet to ask, newest first; the entries the
-# lambdas walked hide or replace, newest first
+# first; the watch
 type Vf is Data:
-  Vf{+n: U32, ds: List<&2, G.Def>, w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>}
+  Vf{+n: U32, ds: List<&2, G.Def>, ws: Ws}
 
 type Vr is Data:
   Vr{e: G.Expr, a: Vf}
@@ -579,10 +587,24 @@ def wt.head(path: List<&2, List<&2, U32>>) -> List<&2, U32>:
 
 # a name read at depth dp under sk arguments: its first name's watch,
 # a path read by its first name
+def ws.leaf(+path: List<&2, List<&2, U32>>, +dp: U32, +sk: U32, ws: Ws) -> Ws:
+  match ws:
+    case Ws{+w, bs, sv}:
+      Ws{wt.at(wt.head(path), False{}, dp, sk, w), bs, sv}
+    case WsBox{y}:
+      WsBox{y}
+
 def wt.leaf(+path: List<&2, List<&2, U32>>, +dp: U32, +sk: U32, a: Vf) -> Vf:
   match a:
-    case Vf{+n, ds, +w, bs, sv}:
-      Vf{n, ds, wt.at(wt.head(path), False{}, dp, sk, w), bs, sv}
+    case Vf{+n, ds, ws}:
+      Vf{n, ds, ws.leaf(path, dp, sk, ws)}
+
+def ws.caps(cs: List<&2, List<&2, U32>>, ws: Ws) -> Ws:
+  match ws:
+    case Ws{+w, bs, sv}:
+      Ws{wt.caps(cs, w), bs, sv}
+    case WsBox{y}:
+      WsBox{y}
 
 def wt.got(m: Maybe<&2, Wt>) -> Wt:
   match m:
@@ -625,68 +647,67 @@ def wt.keep(old: Maybe<&2, Wt>, +x: List<&2, U32>, w: HM.HMap<List<&2, U32>, Wt>
 # a lambda entered: an asking one's binder watched afresh, any other
 # hiding a watched name it rebinds, whose uses below are its own;
 # what it replaced saved
-def lam.pre.k(+ask: Bool, +x: List<&2, U32>, +dp: U32, +old: Maybe<&2, Wt>, a: Vf) -> Vf:
-  match ask a:
-    case True{} Vf{+n, ds, w, bs, sv}:
-      Vf{n, ds, NT.nt.put(Wt, w, x, Wt{dp, False{}, False{}, 4294967295}), bs, Con{old, sv}}
-    case False{} Vf{+n, ds, w, bs, sv}:
-      Vf{n, ds, wt.hide(old, x, w), bs, Con{old, sv}}
+def ws.pre.k(+ask: Bool, +x: List<&2, U32>, +dp: U32, +old: Maybe<&2, Wt>, w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>) -> Ws:
+  match ask:
+    case True{}:
+      Ws{NT.nt.put(Wt, w, x, Wt{dp, False{}, False{}, 4294967295}), bs, Con{old, sv}}
+    case False{}:
+      Ws{wt.hide(old, x, w), bs, Con{old, sv}}
+
+def ws.pre(+ask: Bool, +x: List<&2, U32>, +dp: U32, ws: Ws) -> Ws:
+  match ws:
+    case Ws{+w, bs, sv}:
+      ws.pre.k(ask, x, dp, wt.get(x, w), w, bs, sv)
+    case WsBox{y}:
+      WsBox{y}
 
 def lam.pre.on(+ask: Bool, +x: List<&2, U32>, +dp: U32, a: Vf) -> Vf:
   match a:
-    case Vf{+n, ds, +w, bs, sv}:
-      lam.pre.k(ask, x, dp, wt.get(x, w), Vf{n, ds, w, bs, sv})
-
-# act: a binder watched here or above, else nothing to watch or hide
-def lam.pre(+act: Bool, +ask: Bool, +x: List<&2, U32>, +dp: U32, a: Vf) -> Vf:
-  match act:
-    case True{}:
-      lam.pre.on(ask, x, dp, a)
-    case False{}:
-      a
+    case Vf{+n, ds, ws}:
+      Vf{n, ds, ws.pre(ask, x, dp, ws)}
 
 # a lambda left: an asking one's answer pushed for its group, the entry
 # it replaced put back
-def lam.fin.k(+ask: Bool, +x: List<&2, U32>, old: Maybe<&2, Wt>, +n: U32, ds: List<&2, G.Def>, +w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>) -> Vf:
+def ws.fin.k(+ask: Bool, +x: List<&2, U32>, old: Maybe<&2, Wt>, +w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>) -> Ws:
   match ask:
     case True{}:
-      Vf{n, ds, wt.back(old, x, w), Con{wt.got(wt.get(x, w)), bs}, sv}
+      Ws{wt.back(old, x, w), Con{wt.got(wt.get(x, w)), bs}, sv}
     case False{}:
-      Vf{n, ds, wt.keep(old, x, w), bs, sv}
+      Ws{wt.keep(old, x, w), bs, sv}
+
+def ws.fin(+ask: Bool, +x: List<&2, U32>, ws: Ws) -> Ws:
+  match ws:
+    case Ws{w, bs, sv}:
+      match sv:
+        case Con{old, rest}:
+          ws.fin.k(ask, x, old, w, bs, rest)
+        case Nil{}:
+          Ws{w, bs, Nil{}}
+    case WsBox{y}:
+      WsBox{y}
 
 def lam.fin.on(+ask: Bool, +x: List<&2, U32>, r: Vr) -> Vr:
   match r:
     case Vr{e, a}:
       match a:
-        case Vf{+n, ds, w, bs, sv}:
-          match sv:
-            case Con{old, rest}:
-              Vr{e, lam.fin.k(ask, x, old, n, ds, w, bs, rest)}
-            case Nil{}:
-              Vr{e, Vf{n, ds, w, bs, Nil{}}}
-
-def lam.fin(+act: Bool, +ask: Bool, +x: List<&2, U32>, r: Vr) -> Vr:
-  match act:
-    case True{}:
-      lam.fin.on(ask, x, r)
-    case False{}:
-      r
+        case Vf{+n, ds, ws}:
+          Vr{e, Vf{n, ds, ws.fin(ask, x, ws)}}
 
 # an argument lifted under the next name, its captures cs its parameters
 # and the call its place
 def app.t(+l: U32, f2: G.Expr, x2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds, w, bs, sv}:
+    case Vf{+n, ds, ws}:
       Vr{G.EApp{l, f2, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}, wt.caps(cs, w), bs, sv}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}, ws.caps(cs, ws)}}
 
 # a dict member's value lifted where it is a lambda, as a builtin's
 # argument is
 def tag.t(+l: U32, k2: G.Expr, v2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds, w, bs, sv}:
+    case Vf{+n, ds, ws}:
       Vr{G.ETag{l, k2, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}, wt.caps(cs, w), bs, sv}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}, ws.caps(cs, ws)}}
 
 def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
@@ -722,14 +743,30 @@ def app.lift.k(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +loca
 
 # a binding group that asks takes its binder's answer off the stack; any
 # other application passes the state on as it is
+# a binder's answer and the watch without it
+type Wp is Data:
+  Wp{bi: Wt, ws: Ws}
+
+def ws.pop(ws: Ws) -> Wp:
+  match ws:
+    case Ws{w, bs, sv}:
+      match bs:
+        case Con{bi, rest}:
+          Wp{bi, Ws{w, rest, sv}}
+        case Nil{}:
+          Wp{wt.all(), Ws{w, Nil{}, sv}}
+    case WsBox{y}:
+      Wp{wt.all(), WsBox{y}}
+
+def app.pop.k(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, +n: U32, ds: List<&2, G.Def>, p: Wp) -> Vr:
+  match p:
+    case Wp{+bi, ws}:
+      app.lift.k(l, f2, x, x2, fns, locals, m, base, bi, Vf{n, ds, ws})
+
 def app.pop(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds, w, bs, sv}:
-      match bs:
-        case Con{+bi, rest}:
-          app.lift.k(l, f2, x, x2, fns, locals, m, base, bi, Vf{n, ds, w, rest, sv})
-        case Nil{}:
-          app.lift.k(l, f2, x, x2, fns, locals, m, base, wt.all(), Vf{n, ds, w, Nil{}, sv})
+    case Vf{+n, ds, ws}:
+      app.pop.k(l, f2, x, x2, fns, locals, m, base, n, ds, ws.pop(ws))
 
 def app.lift(+ask: Bool, +l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
   match ask:
@@ -765,9 +802,9 @@ def app.d(+f: G.Expr, +dp: U32) -> U32:
 # leading lambdas stay.
 def lam.t(+l: U32, +x: List<&2, U32>, b2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds, w, bs, sv}:
+    case Vf{+n, ds, ws}:
       Vr{G.ELam{l, x, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}, wt.caps(cs, w), bs, sv}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}, ws.caps(cs, ws)}}
 
 def lam.k(+lift: Bool, +l: U32, +x: List<&2, U32>, +b2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lift:
@@ -797,37 +834,37 @@ def vf.q(+lam: Bool, +x: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
     case False{}:
       False{}
 
-def vf.dp(+on: Bool, +f: G.Expr, +dp: U32) -> U32:
-  match on:
-    case True{}:
-      app.d(f, dp)
-    case False{}:
-      dp
-
-def vf.name(+on: Bool, +e: G.Expr, +path: List<&2, List<&2, U32>>, +dp: U32, +sk: U32, a: Vf) -> Vr:
-  match on:
-    case True{}:
-      Vr{e, wt.leaf(path, dp, sk, a)}
-    case False{}:
-      Vr{e, a}
-
 # dp the depth of call arguments, sk the arguments the spine around e
 # applies as Wt counts them (none in a lambda's body, a tag, an
 # index or a member), ask whether e, a binding group's head, has its
 # name watched (its argument no value, so that its group asks), on
-# whether a binder is watched here or above, so that a definition with
-# no such group walks as it did
+# whether a binder is watched here or above: where none is, an
+# application, a lambda and a name take paths of their own, matched in
+# place, the counts left as they are (a binder watched below counts from
+# its own), so that a definition with no such group walks as it did but
+# for the tests (the Cells plan's ...groups.escapes.pack)
 def vf(+e: G.Expr, +m: U32, +locals: D.Sc, +fns: LF.At, +base: List<&2, U32>, +dp: U32, +sk: U32, +ask: Bool, +on: Bool, a: Vf) -> Vr:
   match e:
     case G.EApp{+l, +f, +x}:
-      +q = vf.q(is_lam(f), x, fns, locals)
-      vr.then(vf(f, (m + 1 : U32), locals, fns, base, dp, (sk + 1 : U32), q, on, a), f2 => a1 =>
-        vr.then(vf(x, 0, locals, fns, base, vf.dp(on, f, dp), 0, False{}, on, a1), x2 => a2 =>
-          app.lift(q, l, f2, x, x2, fns, locals, m, base, a2)))
+      match on:
+        case True{}:
+          +q = vf.q(is_lam(f), x, fns, locals)
+          vr.then(vf(f, (m + 1 : U32), locals, fns, base, dp, (sk + 1 : U32), q, True{}, a), f2 => a1 =>
+            vr.then(vf(x, 0, locals, fns, base, app.d(f, dp), 0, False{}, True{}, a1), x2 => a2 =>
+              app.lift(q, l, f2, x, x2, fns, locals, m, base, a2)))
+        case False{}:
+          +q = vf.q(is_lam(f), x, fns, locals)
+          vr.then(vf(f, (m + 1 : U32), locals, fns, base, dp, sk, q, False{}, a), f2 => a1 =>
+            vr.then(vf(x, 0, locals, fns, base, dp, sk, False{}, False{}, a1), x2 => a2 =>
+              app.lift(q, l, f2, x, x2, fns, locals, m, base, a2)))
     case G.ELam{+l, +x, +body}:
-      +act = on || ask
-      lam.fin(act, ask, x, vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, dp, 0, False{}, act, lam.pre(act, ask, x, dp, a)), b2 => a1 =>
-        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1)))
+      match ask on:
+        case False{} False{}:
+          vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, dp, sk, False{}, False{}, a), b2 => a1 =>
+            lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1))
+        case _ _:
+          lam.fin.on(ask, x, vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, dp, 0, False{}, True{}, lam.pre.on(ask, x, dp, a)), b2 => a1 =>
+            lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1)))
     case G.ETag{+l, +k, +v}:
       vr.then(vf(k, 0, locals, fns, base, dp, 0, False{}, on, a), k2 => a1 =>
         vr.then(vf(v, 0, locals, fns, base, dp, 0, False{}, on, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
@@ -840,7 +877,11 @@ def vf(+e: G.Expr, +m: U32, +locals: D.Sc, +fns: LF.At, +base: List<&2, U32>, +d
       vr.then(vf(mm, 0, locals, fns, base, dp, 0, False{}, on, a), m2 => a1 =>
         vr.then(vf(rest, 0, locals, fns, base, dp, 0, False{}, on, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
     case G.EName{+l, +path}:
-      vf.name(on, e, path, dp, sk, a)
+      match on:
+        case True{}:
+          Vr{e, wt.leaf(path, dp, sk, a)}
+        case False{}:
+          Vr{e, a}
     case _:
       Vr{e, a}
 
@@ -848,7 +889,7 @@ def defs.k(+line: U32, path: List<&2, List<&2, U32>>, r: Vr) -> List<&2, G.Def>:
   match r:
     case Vr{e, a}:
       match a:
-        case Vf{+n, ds, w, bs, sv}:
+        case Vf{+n, ds, ws}:
           Con{G.Def{line, path, e}, ds}
 
 # data by its form: a dict, a tag, an index, or a builtin's or a field
@@ -900,9 +941,9 @@ def bound.k(+lifted: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +base: Li
       match r:
         case Vr{e, a}:
           match a:
-            case Vf{+n, ds, w, bs, sv}:
+            case Vf{+n, ds, ws}:
               Vr{call(G.EName{line, [vname(base, n)]}, Nil{}, line),
-                Vf{(n + 1 : U32), Con{G.Def{line, [vname(base, n)], lams(params(Nil{}), line, e)}, ds}, w, bs, sv}}
+                Vf{(n + 1 : U32), Con{G.Def{line, [vname(base, n)], lams(params(Nil{}), line, e)}, ds}, ws}}
     case False{}:
       r
 
@@ -1022,7 +1063,7 @@ def lifted(+may: Bool, +path: List<&2, List<&2, U32>>, +live: List<&2, List<&2, 
       False{}
 
 def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> Vr:
-  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, D.sc.none(), fns, LF.base.of(path), 0, 0, False{}, False{}, Vf{0, Nil{}, HM.HNil{}, Nil{}, Nil{}}))
+  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, D.sc.none(), fns, LF.base.of(path), 0, 0, False{}, False{}, Vf{0, Nil{}, Ws{HM.HNil{}, Nil{}, Nil{}}}))
 
 # the module's values of one name as the chain the core binds them in
 # around asm.result's body (glam/core.bend's link), so that desugar.bend's
