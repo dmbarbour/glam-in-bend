@@ -299,6 +299,9 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_nested_where.g",
     "samples/hello/hello_body_lets.g",
     "samples/hello/hello_with_paths.g",
+    "samples/hello/hello_with_computed_keys.g",
+    "samples/invalid/eval/with_computed_keys.g",
+    "samples/invalid/eval/with_computed_twice.g",
 }
 
 
