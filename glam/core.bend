@@ -32,6 +32,7 @@ import ./collect.bend as GC
 import ./inline.bend as IN
 import ./effects.bend as EF
 import ./reach.bend as RC
+import ./inline_let.bend as IL
 
 # The core (pure-core-io-shell): a source's bytes to the assembly's
 # result, bytes, or its diagnostics; it never prints. As far as the hello
@@ -2827,13 +2828,23 @@ def reover(+ov: Bool, r: D.Ds) -> D.Ds:
 def vforms.k(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
   VF.defs(ds, List.append(&2, LF.Ar, FL.ars(ds), fns))
 
-def vforms.f(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>) -> List<&2, G.Def>:
-  vforms.k(FL.defs(ds, fns), fns)
+# a file's `let` forwarders' calls inlined after the float and before the
+# values pass (glam/inline_let.bend; the Inlining plan's inline-let), not
+# with --no-inline
+def vforms.i(+il: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match il:
+    case True{}:
+      IL.inlined(ds)
+    case False{}:
+      ds
 
-def vforms(+ap: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
+def vforms.f(+ds: List<&2, G.Def>, +fns: List<&2, LF.Ar>, +il: Bool) -> List<&2, G.Def>:
+  vforms.k(vforms.i(il, FL.defs(ds, fns)), fns)
+
+def vforms(+ap: Bool, +il: Bool, +ds: List<&2, G.Def>) -> List<&2, G.Def>:
   match ap:
     case True{}:
-      vforms.f(ds, VF.fnames(ds))
+      vforms.f(ds, VF.fnames(ds), il)
     case False{}:
       ds
 
@@ -4532,26 +4543,26 @@ def start.vk(es: List<&2, G.Diag>, +ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk:
 def start.v(+ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
   start.vk(vcheck(ap && cv, ds), ds, obs, lk, ap)
 
-def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
   match es:
     case Nil{}:
-      start.v(vforms(ap, vers(List.reverse(&2, G.Def, ds))), obs, lk, ap, cv)
+      start.v(vforms(ap, il, vers(List.reverse(&2, G.Def, ds))), obs, lk, ap, cv)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 
-def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+def start.d(a: Dd, z: Oz, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
   match a z:
     case Dd{+ds, es} Oz{obs, oes}:
-      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap, cv)
+      start.e(List.append(&2, G.Diag, oes, es), ds, obs, lk, ap, cv, il)
 
 # the module's names made one set once, for its definitions and every
 # object's body
-def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
   +gs = D.sc.of(gl)
   +nm = ns.map(exts, ns.map(objs, HM.HNil{}))
   +fuel = ns.fuel(exts, ns.fuel(objs, 2n))
   +sets = ns.sets(exts, gs, nm, fuel, ns.sets(objs, gs, nm, fuel, HM.HNil{}))
-  start.d(dall.s(defs, gs, Dd{Nil{}, Nil{}}), ext.all(exts, gs, sets, ob.all(objs, gs, sets, Oz{Nil{}, Nil{}})), lk, ap, cv)
+  start.d(dall.s(defs, gs, Dd{Nil{}, Nil{}}), ext.all(exts, gs, sets, ob.all(objs, gs, sets, Oz{Nil{}, Nil{}})), lk, ap, cv, il)
 
 # the module's definitions, effects' hidden helpers among them where it
 # uses them (glam/effects.bend); its names reckoned from them all, the
@@ -4559,17 +4570,17 @@ def start.g(+gl: List<&2, List<&2, U32>>, defs: List<&2, G.Def>, +objs: List<&2,
 # a local named as a dropped one is refused as before, and an import's
 # members built from primitives written where reached (glam/parse.bend's
 # imp.expand)
-def start.ef(+defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
-  start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), G.imp.expand(RC.reached(defs, objs, exts)), objs, exts, lk, ap, cv)
+def start.ef(+defs: List<&2, G.Def>, +objs: List<&2, G.Obj>, +exts: List<&2, G.Obj>, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
+  start.g(List.append(&2, List<&2, U32>, globals(defs), onames(objs)), G.imp.expand(RC.reached(defs, objs, exts)), objs, exts, lk, ap, cv, il)
 
-def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
+def start.p(p: G.Parsed, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
   match p:
     case G.PErr{ds}:
       RDone{OErrs{ds}}
     case G.POk{m}:
       match m:
         case G.Mod{+utf8, defs, +objs, +exts}:
-          start.ef(EF.with_helpers(defs, objs, exts), objs, exts, lk, ap, cv)
+          start.ef(EF.with_helpers(defs, objs, exts), objs, exts, lk, ap, cv, il)
 
 # a ".g" source's bytes to its assembly, begun: parsed and lowered, its
 # evaluation not yet stepped; lk links every definition statically
@@ -4712,7 +4723,12 @@ def uninlined(+on: Bool, r: Run) -> Run:
 # cells-freeze.templates.apply.thunk, the default since
 # .thunk.switch.flip.default; not with --no-apply or --link)
 def start(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool) -> Run:
-  start.p(G.parse(L.lex(bs)), lk, ap, cv)
+  start.p(G.parse(L.lex(bs)), lk, ap, cv, True{})
+
+# as start, il whether a file's `let` forwarders are inlined (not with
+# --no-inline, glam/main.bend)
+def start.il(bs: List<&2, U32>, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
+  start.p(G.parse(L.lex(bs)), lk, ap, cv, il)
 
 # Collection, its first slice (the Cells plan's
 # cells-freeze.templates.apply.collect; store-collection): at the safe

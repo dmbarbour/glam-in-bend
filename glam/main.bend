@@ -277,7 +277,7 @@ def read(fr: File & Result<&1, &1, U32 & String, List<&2, U32>>, +count: Bool, +
     case Done{bs}:
       do IO<Unit>:
         File.close(f)
-        slices(budget(), False{}, C.uninlined(U32.is_eq((gm .&. 8 : U32), 8), C.refrozen(rf, C.start(bs, lk, ap, cv))), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start(), 0, False{})
+        slices(budget(), False{}, C.uninlined(U32.is_eq((gm .&. 8 : U32), 8), C.refrozen(rf, C.start.il(bs, lk, ap, cv, Bool.not(U32.is_eq((gm .&. 8 : U32), 8))))), count, gm, Bool.not(U32.is_eq((gm .&. 3 : U32), 0)), C.gc.start(), 0, False{})
     case Fail{e}:
       do IO<Unit>:
         File.close(f)
