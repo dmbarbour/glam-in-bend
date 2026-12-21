@@ -216,3 +216,5 @@ cells-objects.syntax.with.spec samples/invalid/syntax/with_paths.g
 inline-let samples/hello/hello_inline_let.g
 inline-let samples/invalid/eval/let_inline_cycle.g
 inline-let samples/invalid/eval/let_inline_kept_cycle.g
+cells-objects.syntax.with.let.alone samples/hello/hello_body_lets_alone.g
+cells-objects.syntax.with.let.alone samples/invalid/syntax/body_lets_alone.g

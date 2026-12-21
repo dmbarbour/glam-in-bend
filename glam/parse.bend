@@ -7696,28 +7696,39 @@ def ob.unused(gs: List<&2, Gp>, +f: Nat, +used: Ix) -> List<&2, Expr>:
         case Gp{+q, e, ds}:
           ob.unused.k(ix.has(f, q, used), e, ob.unused(rest, f, used))
 
-def ob.fin(r: Lw, gs: List<&2, Gp>, +f: Nat) -> List<&2, Def>:
+# a body of groups alone: its groups kept around a placeholder, under no
+# name, so that the desugarer checks them in the body's scope as it would
+# around a member, and the core adds no member for it (glam/core.bend's
+# om.one)
+def ob.lone(gs: List<&2, Expr>, +l: U32) -> List<&2, Def>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      [Def{l, Nil{}, ob.wrap(Con{g, rest}, ENum{N.NSmall{0}})}]
+
+def ob.fin(r: Lw, gs: List<&2, Gp>, +f: Nat, +l: U32) -> List<&2, Def>:
   match r:
     case Lw{acc, +used}:
       match acc:
         case Nil{}:
-          Nil{}
+          ob.lone(ob.unused(gs, f, used), l)
         case Con{d, rest}:
           match d:
             case Def{+l, p, b}:
               ob.rev(Con{Def{l, p, ob.wrapov(ob.unused(gs, f, used), b)}, rest}, Nil{})
 
-def ob.wrapped(+ds: List<&2, Def>, +ls: Bs) -> List<&2, Def>:
+def ob.wrapped(+ds: List<&2, Def>, +ls: Bs, +l: U32) -> List<&2, Def>:
   +gs = ob.groups(ds, 1, ls)
   +f = ob.count(ds)
-  ob.fin(ob.lets(ds, 1, ls, ix.of(gs, f, IxLeaf{}), f, ob.ndeps(gs), Lw{Nil{}, IxLeaf{}}), gs, f)
+  ob.fin(ob.lets(ds, 1, ls, ix.of(gs, f, IxLeaf{}), f, ob.ndeps(gs), Lw{Nil{}, IxLeaf{}}), gs, f, l)
 
 def ob.done(m: Maybe<&2, Diag>, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, ds: List<&2, Def>, +ls: Bs) -> Dc:
   match m:
     case Some{d}:
       DErr{d}
     case None{}:
-      DObj{Obj{line, name, parents, al, ob.wrapped(ds, ls)}}
+      DObj{Obj{line, name, parents, al, ob.wrapped(ds, ls, line)}}
 
 def ob.body.t(+bt: Bs, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, +ds: List<&2, Def>) -> Dc:
   ob.done(ob.chk(ds, 1, bt), line, name, parents, al, ds, bt)
