@@ -3,6 +3,8 @@ import ./parse.bend as G
 import ../spike/num.bend as N
 import ./desugar.bend as D
 import ./lift.bend as LF
+import ./ntrie.bend as NT
+import ../vendor/bend-kit-collections/hmap.bend as HM
 
 # Value forms (the Cells plan's cells-freeze.templates.apply.values, where
 # calls are applied by operator, the default; functions-applied-by-operator): a call takes values, so an
@@ -38,9 +40,35 @@ import ./lift.bend as LF
 # value. Lifted names join the definition's path with `$v` and two
 # letters, `$` in no name the lexer reads.
 
-# the lifts so far: the next one's number and the definitions, newest first
+# A bound name's uses (the Cells plan's
+# cells-freeze.templates.apply.values.local): whether it occurs, and
+# whether it escapes, free in an argument of an application whose head is
+# no builtin's (or a tag's), where a call would collect it or a lifted
+# argument capture it. A binding group's computation whose name never
+# escapes stays bound in the net, as in the earlier lowering: used by
+# builtins, applied, or returned, it is demanded where it is used, its
+# work shared by the net's copies, where a cell costs tens of thousands
+# of instructions. And whether a use applies it short of a lambda's
+# parameters (.closures.flow), named as the head of a spine of fewer, or
+# anywhere else (an argument, data, a body's value), where the lambda
+# bound to it would be left partly applied in the net.
+#
+# Each asked of a binding group whose argument is no value, of its body
+# as the pass transforms it: watched as the pass walks that body (the
+# Cells plan's cells-lazy-data.cheap.superlinear.hunt.groups.escapes),
+# its binder's depth of call arguments, whether its name occurs below,
+# escapes (deeper in call arguments, or a lifted part's capture), and the
+# fewest arguments a use applies, where a walk of the transformed body
+# at each group (`uses`, `short_use`) cost a chain of n groups n^2
+type Wt is Data:
+  Wt{+db: U32, +seen: Bool, +esc: Bool, +mink: U32}
+
+# the lifts so far: the next one's number and the definitions, newest
+# first; the binders watched, by name; the answers of watched binders
+# their binding groups have yet to ask, newest first; the entries the
+# lambdas walked hide or replace, newest first
 type Vf is Data:
-  Vf{+n: U32, ds: List<&2, G.Def>}
+  Vf{+n: U32, ds: List<&2, G.Def>, w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>}
 
 type Vr is Data:
   Vr{e: G.Expr, a: Vf}
@@ -148,53 +176,6 @@ def builtin_head(+e: G.Expr) -> Bool:
     case _:
       False{}
 
-# A bound name's uses (the Cells plan's
-# cells-freeze.templates.apply.values.local): whether it occurs free, and
-# whether it escapes, free in an argument of an application whose head is
-# no builtin's, where a call would collect it or a lifted argument capture
-# it. A binding group's computation whose name never escapes stays bound
-# in the net, as in the earlier lowering: used by builtins, applied, or returned,
-# it is demanded where it is used, its work shared by the net's copies,
-# where a cell costs tens of thousands of instructions. One walk of the
-# body gives both, so that no subtree's names are asked twice.
-type Es is Data:
-  Es{+free: Bool, +esc: Bool}
-
-def es.free(r: Es) -> Bool:
-  match r:
-    case Es{+free, +esc}:
-      free
-
-def es.esc(r: Es) -> Bool:
-  match r:
-    case Es{+free, +esc}:
-      esc
-
-def es.two(a: Es, b: Es) -> Es:
-  match a b:
-    case Es{+fa, +ea} Es{+fb, +eb}:
-      Es{fa || fb, ea || eb}
-
-# an application: its argument's free use an escape unless a builtin's
-def es.app(+call: Bool, sf: Es, sa: Es) -> Es:
-  match sf sa:
-    case Es{+ff, +ef} Es{+fa, +ea}:
-      Es{ff || fa, ef || (ea || (call && fa))}
-
-def es.lam(+shadow: Bool, sb: Es) -> Es:
-  match shadow:
-    case True{}:
-      Es{False{}, False{}}
-    case False{}:
-      sb
-
-def es.name(+x: List<&2, U32>, +path: List<&2, List<&2, U32>>) -> Es:
-  match path:
-    case Con{+n, more}:
-      Es{G.bytes_eq(n, x), False{}}
-    case Nil{}:
-      Es{False{}, False{}}
-
 # the tag applied to its key, or an introduction to its path (op 26), its
 # payload next: a dict's member, which they collect lazily
 # (cells-lazy-data.payload)
@@ -209,50 +190,11 @@ def tag_head(+f: G.Expr) -> Bool:
     case _:
       False{}
 
-def uses(+x: List<&2, U32>, +e: G.Expr) -> Es:
-  match e:
-    case G.EApp{+l, +f, +a}:
-      es.app(Bool.not(builtin_head(f)) || tag_head(f), uses(x, f), uses(x, a))
-    case G.EName{+l, +path}:
-      es.name(x, path)
-    case G.ELam{+l, +y, +body}:
-      es.lam(G.bytes_eq(x, y), uses(x, body))
-    case G.ETag{+l, +k, +v}:
-      es.two(uses(x, k), uses(x, v))
-    case G.EIndex{+l, +a, +k}:
-      es.two(uses(x, a), uses(x, k))
-    case G.EDict{+l, +ms}:
-      uses(x, ms)
-    case G.EMem{+m, +rest}:
-      es.two(uses(x, m), uses(x, rest))
-    case _:
-      Es{False{}, False{}}
-
 # a lambda, which no builtin takes as data
 def is_lam(+e: G.Expr) -> Bool:
   match e:
     case G.ELam{+l, x, b}:
       True{}
-    case _:
-      False{}
-
-# whether a binding group's argument must be a value: its name escapes;
-# any other application's argument must. Asked of the head as
-# transformed, so that a lambda lifted inside it, a call of its captures,
-# counts each capture an escape (.closures.calls)
-def bound_escapes(+f: G.Expr) -> Bool:
-  match f:
-    case G.ELam{+l, +y, +body}:
-      es.esc(uses(y, body))
-    case _:
-      True{}
-
-# whether f's argument x is lifted: x no value, f no builtin's spine, and
-# for a binding group, its name escaping
-def is_name(+x: List<&2, U32>, +e: G.Expr) -> Bool:
-  match e:
-    case G.EName{+l, +path}:
-      es.free(es.name(x, path))
     case _:
       False{}
 
@@ -263,45 +205,6 @@ def lam_arity(+e: G.Expr) -> U32:
       (1 + lam_arity(b) : U32)
     case _:
       0
-
-# whether x is used short of n arguments anywhere in e, k the arguments
-# the spine around e applies to it: named as the head of a spine of fewer
-# than n, or anywhere else (an argument, data, a body's value), where a
-# lambda bound to it would be left partly applied in the net
-# (.closures.flow); unshadowed
-def short_use(+x: List<&2, U32>, +n: U32, +e: G.Expr, +k: U32) -> Bool:
-  match e:
-    case G.EName{+l, +path}:
-      Bool.and(is_name(x, e), U32.is_lt(k, n))
-    case G.EApp{+l, +f, +a}:
-      Bool.or(short_use(x, n, f, (k + 1 : U32)), short_use(x, n, a, 0))
-    case G.ELam{+l, +y, +body}:
-      Bool.and(Bool.not(G.bytes_eq(x, y)), short_use(x, n, body, 0))
-    case G.ETag{+l, +kk, +v}:
-      Bool.or(short_use(x, n, kk, 0), short_use(x, n, v, 0))
-    case G.EIndex{+l, +a, +kk}:
-      Bool.or(short_use(x, n, a, 0), short_use(x, n, kk, 0))
-    case G.EDict{+l, +ms}:
-      short_use(x, n, ms, 0)
-    case G.EMem{+mm, +rest}:
-      Bool.or(short_use(x, n, mm, 0), short_use(x, n, rest, 0))
-    case _:
-      False{}
-
-# A binding group whose argument is a lambda that some use applies short
-# of its parameters (or stores, or returns, a use of none): the lambda
-# made a function value, as one passed to a call is, so that the partial
-# application is a function value, where left in the net whatever stored
-# or forced it stuck (.closures.flow; it subsumes .closures.calls' rules
-# for a lambda stored by its name and returned by it). A lambda every
-# use applies in full stays bound in the net, each application reduced
-# where it stands.
-def bound.short(+lam: Bool, +f: G.Expr, +n: U32) -> Bool:
-  match lam f:
-    case True{} G.ELam{+l, +y, +body}:
-      short_use(y, n, body, 0)
-    case _ _:
-      False{}
 
 # A dict literal made at once with its dict, as a member, where it cannot
 # fail as it is made (the Conditionals plan's cond-compare.lazy.form): its
@@ -486,34 +389,54 @@ def made_safe(+e: G.Expr) -> Bool:
 # the answer open, by a match, Bend's && and || taking both sides: a
 # chain of n bindings of values walked each body below it twice for
 # nothing, n^2 (the Cells plan's cells-lazy-data.cheap.superlinear.hunt)
-def lifts.short(+escapes: Bool, +f: G.Expr, +x: G.Expr) -> Bool:
+# a binding group's name escaping, and used short of n arguments, read
+# of its binder's watch, bi; any other head's argument must be a value
+def bi.esc(+f: G.Expr, bi: Wt) -> Bool:
+  match f:
+    case G.ELam{+l, +y, +body}:
+      match bi:
+        case Wt{+db, +seen, +esc, +mink}:
+          esc
+    case _:
+      True{}
+
+def bi.short(+lam: Bool, +f: G.Expr, +n: U32, bi: Wt) -> Bool:
+  match lam f:
+    case True{} G.ELam{+l, +y, +body}:
+      match bi:
+        case Wt{+db, +seen, +esc, +mink}:
+          seen && U32.is_lt(mink, n)
+    case _ _:
+      False{}
+
+def lifts.short(+escapes: Bool, +f: G.Expr, +x: G.Expr, +bi: Wt) -> Bool:
   match escapes:
     case True{}:
       True{}
     case False{}:
-      bound.short(is_lam(x), f, lam_arity(x))
+      bi.short(is_lam(x), f, lam_arity(x), bi)
 
-def lifts.g(+value: Bool, +f: G.Expr, +x: G.Expr) -> Bool:
+def lifts.g(+value: Bool, +f: G.Expr, +x: G.Expr, +bi: Wt) -> Bool:
   match value:
     case True{}:
       False{}
     case False{}:
-      lifts.short(bound_escapes(f), f, x)
+      lifts.short(bi.esc(f, bi), f, x, bi)
 
 # a builtin's argument lifted where it is a lambda, which no builtin takes
 # as data, or where it is a dict's member and no value
 # (cells-lazy-data.payload: the tag collects it lazily, a call made a
 # cell, so that the member is a lazy value; dict-members-lazy), but a
 # dict literal that cannot fail as it is made (made_safe)
-def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32) -> Bool:
+def lifts.k(+builtin: Bool, +f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +bi: Wt) -> Bool:
   match builtin:
     case True{}:
       is_lam(x) || (tag_head(f) && Bool.not(is_value(x, fns, locals)) && Bool.not(made_safe(x)))
     case False{}:
-      lifts.g(is_value(x, fns, locals), f, x)
+      lifts.g(is_value(x, fns, locals), f, x, bi)
 
-def lifts(+f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32) -> Bool:
-  lifts.k(builtin_head(f), f, x, fns, locals, m)
+def lifts(+f: G.Expr, +x: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +bi: Wt) -> Bool:
+  lifts.k(builtin_head(f), f, x, fns, locals, m, bi)
 
 # the captures so far, reversed, and the set of them
 type Cp is Data:
@@ -593,21 +516,177 @@ def call(f: G.Expr, +cs: List<&2, List<&2, U32>>, +line: U32) -> G.Expr:
 def vname(+base: List<&2, U32>, +n: U32) -> List<&2, U32>:
   List.append(&2, U32, base, [36, 118, (65 + (n / 26 : U32) : U32), (65 + (n % 26 : U32) : U32)])
 
+def wt.none() -> Wt:
+  Wt{0, False{}, False{}, 4294967295}
+
+# the answer where none was recorded, never reached (a group that asks
+# pushes its binder's; its binder is watched from its lambda's entry):
+# escaping, used bare, so that a fault would lift, never leave a
+# computation bound in place that the values check exempts
+def wt.all() -> Wt:
+  Wt{0, True{}, True{}, 0}
+
+def wt.isnil(w: HM.HMap<List<&2, U32>, Wt>) -> Bool:
+  match w:
+    case HM.HNil{}:
+      True{}
+    case _:
+      False{}
+
+def wt.min.k(+lt: Bool, +a: U32, +b: U32) -> U32:
+  match lt:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def wt.upd(m: Maybe<&2, Wt>, +n: List<&2, U32>, +esc: Bool, +dp: U32, +sk: U32, w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match m:
+    case Some{t}:
+      match t:
+        case Wt{+db, +seen, +e, +mk}:
+          NT.nt.put(Wt, w, n, Wt{db, True{}, e || esc || U32.is_gt(dp, db), wt.min.k(U32.is_lt(mk, sk), mk, sk)})
+    case None{}:
+      w
+
+def wt.at.k(+none: Bool, +n: List<&2, U32>, +esc: Bool, +dp: U32, +sk: U32, +w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match none:
+    case True{}:
+      w
+    case False{}:
+      wt.upd(NT.nt.get(Wt, w, n), n, esc, dp, sk, w)
+
+# a use of n at depth dp under sk arguments, a capture's escaping (esc)
+def wt.at(+n: List<&2, U32>, +esc: Bool, +dp: U32, +sk: U32, +w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  wt.at.k(wt.isnil(w), n, esc, dp, sk, w)
+
+# a lifted part's captures: each an argument of the lifted call, so that
+# it escapes, used with no argument (the lift only strengthens what its
+# uses inside recorded, as the transformed body holds the capture alone)
+def wt.caps(cs: List<&2, List<&2, U32>>, +w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match cs:
+    case Nil{}:
+      w
+    case Con{+c, rest}:
+      wt.caps(rest, wt.at(c, True{}, 0, 0, w))
+
+def wt.head(path: List<&2, List<&2, U32>>) -> List<&2, U32>:
+  match path:
+    case Con{n, more}:
+      n
+    case Nil{}:
+      Nil{}
+
+# a name read at depth dp under sk arguments: its first name's watch,
+# a path read by its first name
+def wt.leaf(+path: List<&2, List<&2, U32>>, +dp: U32, +sk: U32, a: Vf) -> Vf:
+  match a:
+    case Vf{+n, ds, +w, bs, sv}:
+      Vf{n, ds, wt.at(wt.head(path), False{}, dp, sk, w), bs, sv}
+
+def wt.got(m: Maybe<&2, Wt>) -> Wt:
+  match m:
+    case Some{t}:
+      t
+    case None{}:
+      wt.all()
+
+def wt.get.k(+none: Bool, +x: List<&2, U32>, +w: HM.HMap<List<&2, U32>, Wt>) -> Maybe<&2, Wt>:
+  match none:
+    case True{}:
+      None{}
+    case False{}:
+      NT.nt.get(Wt, w, x)
+
+def wt.get(+x: List<&2, U32>, +w: HM.HMap<List<&2, U32>, Wt>) -> Maybe<&2, Wt>:
+  wt.get.k(wt.isnil(w), x, w)
+
+def wt.hide(old: Maybe<&2, Wt>, +x: List<&2, U32>, w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match old:
+    case Some{t}:
+      NT.nt.del(Wt, w, x)
+    case None{}:
+      w
+
+def wt.back(old: Maybe<&2, Wt>, +x: List<&2, U32>, w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match old:
+    case Some{t}:
+      NT.nt.put(Wt, w, x, t)
+    case None{}:
+      NT.nt.del(Wt, w, x)
+
+def wt.keep(old: Maybe<&2, Wt>, +x: List<&2, U32>, w: HM.HMap<List<&2, U32>, Wt>) -> HM.HMap<List<&2, U32>, Wt>:
+  match old:
+    case Some{t}:
+      NT.nt.put(Wt, w, x, t)
+    case None{}:
+      w
+
+# a lambda entered: an asking one's binder watched afresh, any other
+# hiding a watched name it rebinds, whose uses below are its own;
+# what it replaced saved
+def lam.pre.k(+ask: Bool, +x: List<&2, U32>, +dp: U32, +old: Maybe<&2, Wt>, a: Vf) -> Vf:
+  match ask a:
+    case True{} Vf{+n, ds, w, bs, sv}:
+      Vf{n, ds, NT.nt.put(Wt, w, x, Wt{dp, False{}, False{}, 4294967295}), bs, Con{old, sv}}
+    case False{} Vf{+n, ds, w, bs, sv}:
+      Vf{n, ds, wt.hide(old, x, w), bs, Con{old, sv}}
+
+def lam.pre.on(+ask: Bool, +x: List<&2, U32>, +dp: U32, a: Vf) -> Vf:
+  match a:
+    case Vf{+n, ds, +w, bs, sv}:
+      lam.pre.k(ask, x, dp, wt.get(x, w), Vf{n, ds, w, bs, sv})
+
+# act: a binder watched here or above, else nothing to watch or hide
+def lam.pre(+act: Bool, +ask: Bool, +x: List<&2, U32>, +dp: U32, a: Vf) -> Vf:
+  match act:
+    case True{}:
+      lam.pre.on(ask, x, dp, a)
+    case False{}:
+      a
+
+# a lambda left: an asking one's answer pushed for its group, the entry
+# it replaced put back
+def lam.fin.k(+ask: Bool, +x: List<&2, U32>, old: Maybe<&2, Wt>, +n: U32, ds: List<&2, G.Def>, +w: HM.HMap<List<&2, U32>, Wt>, bs: List<&2, Wt>, sv: List<&2, Maybe<&2, Wt>>) -> Vf:
+  match ask:
+    case True{}:
+      Vf{n, ds, wt.back(old, x, w), Con{wt.got(wt.get(x, w)), bs}, sv}
+    case False{}:
+      Vf{n, ds, wt.keep(old, x, w), bs, sv}
+
+def lam.fin.on(+ask: Bool, +x: List<&2, U32>, r: Vr) -> Vr:
+  match r:
+    case Vr{e, a}:
+      match a:
+        case Vf{+n, ds, w, bs, sv}:
+          match sv:
+            case Con{old, rest}:
+              Vr{e, lam.fin.k(ask, x, old, n, ds, w, bs, rest)}
+            case Nil{}:
+              Vr{e, Vf{n, ds, w, bs, Nil{}}}
+
+def lam.fin(+act: Bool, +ask: Bool, +x: List<&2, U32>, r: Vr) -> Vr:
+  match act:
+    case True{}:
+      lam.fin.on(ask, x, r)
+    case False{}:
+      r
+
 # an argument lifted under the next name, its captures cs its parameters
 # and the call its place
 def app.t(+l: U32, f2: G.Expr, x2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds}:
+    case Vf{+n, ds, w, bs, sv}:
       Vr{G.EApp{l, f2, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, x2)}, ds}, wt.caps(cs, w), bs, sv}}
 
 # a dict member's value lifted where it is a lambda, as a builtin's
 # argument is
 def tag.t(+l: U32, k2: G.Expr, v2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds}:
+    case Vf{+n, ds, w, bs, sv}:
       Vr{G.ETag{l, k2, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, v2)}, ds}, wt.caps(cs, w), bs, sv}}
 
 def tag.k(+lifted: Bool, +l: U32, k2: G.Expr, +v: G.Expr, +v2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lifted:
@@ -637,9 +716,41 @@ def app.k(+lifted: Bool, +l: U32, f2: G.Expr, +x: G.Expr, +x2: G.Expr, +locals: 
 # captures and the names bound inside: a name free in a part of it is
 # free in it, so that the enclosing locals give the same captures)
 # an application's argument, lifted or put back: asked of the head as
-# transformed (bound_escapes)
-def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
-  app.k(lifts(f2, x, fns, locals, m), l, f2, x, x2, locals, base, a)
+# transformed (Wt)
+def app.lift.k(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, +bi: Wt, a: Vf) -> Vr:
+  app.k(lifts(f2, x, fns, locals, m, bi), l, f2, x, x2, locals, base, a)
+
+# a binding group that asks takes its binder's answer off the stack; any
+# other application passes the state on as it is
+def app.pop(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
+  match a:
+    case Vf{+n, ds, w, bs, sv}:
+      match bs:
+        case Con{+bi, rest}:
+          app.lift.k(l, f2, x, x2, fns, locals, m, base, bi, Vf{n, ds, w, rest, sv})
+        case Nil{}:
+          app.lift.k(l, f2, x, x2, fns, locals, m, base, wt.all(), Vf{n, ds, w, Nil{}, sv})
+
+def app.lift(+ask: Bool, +l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
+  match ask:
+    case True{}:
+      app.pop(l, f2, x, x2, fns, locals, m, base, a)
+    case False{}:
+      app.lift.k(l, f2, x, x2, fns, locals, m, base, wt.none(), a)
+
+# the depth of call arguments for an application's argument: one more
+# under a call's head, which no builtin's spine is but a tag's (as
+# Wt counts an escape), read of the head as written, whose spine's
+# head the pass leaves
+def app.d.k(+call: Bool, +dp: U32) -> U32:
+  match call:
+    case True{}:
+      (dp + 1 : U32)
+    case False{}:
+      dp
+
+def app.d(+f: G.Expr, +dp: U32) -> U32:
+  app.d.k(Bool.not(builtin_head(f)) || tag_head(f), dp)
 
 # A lambda that a binding group returns, the result of a full
 # application (functions-applied-by-operator: a call returns a value,
@@ -654,9 +765,9 @@ def app.lift(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals
 # leading lambdas stay.
 def lam.t(+l: U32, +x: List<&2, U32>, b2: G.Expr, +cs: List<&2, List<&2, U32>>, +base: List<&2, U32>, a: Vf) -> Vr:
   match a:
-    case Vf{+n, ds}:
+    case Vf{+n, ds, w, bs, sv}:
       Vr{G.ELam{l, x, call(G.EName{l, [vname(base, n)]}, cs, l)},
-        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}}}
+        Vf{(n + 1 : U32), Con{G.Def{l, [vname(base, n)], lams(params(cs), l, b2)}, ds}, wt.caps(cs, w), bs, sv}}
 
 def lam.k(+lift: Bool, +l: U32, +x: List<&2, U32>, +b2: G.Expr, +locals: D.Sc, +base: List<&2, U32>, a: Vf) -> Vr:
   match lift:
@@ -676,26 +787,60 @@ def vf.dec(+m: U32) -> U32:
 # value: a head's one more than its application's, an argument's, a
 # member's, a body's at the top none; a lambda given one passes its
 # body one fewer, and given exactly one, returns its body as a value
-def vf(+e: G.Expr, +m: U32, +locals: D.Sc, +fns: LF.At, +base: List<&2, U32>, a: Vf) -> Vr:
+# whether an application is a binding group that asks: its head a
+# lambda (asked first, Bend's && taking both sides) and its argument no
+# value
+def vf.q(+lam: Bool, +x: G.Expr, +fns: LF.At, +locals: D.Sc) -> Bool:
+  match lam:
+    case True{}:
+      Bool.not(is_value(x, fns, locals))
+    case False{}:
+      False{}
+
+def vf.dp(+on: Bool, +f: G.Expr, +dp: U32) -> U32:
+  match on:
+    case True{}:
+      app.d(f, dp)
+    case False{}:
+      dp
+
+def vf.name(+on: Bool, +e: G.Expr, +path: List<&2, List<&2, U32>>, +dp: U32, +sk: U32, a: Vf) -> Vr:
+  match on:
+    case True{}:
+      Vr{e, wt.leaf(path, dp, sk, a)}
+    case False{}:
+      Vr{e, a}
+
+# dp the depth of call arguments, sk the arguments the spine around e
+# applies as Wt counts them (none in a lambda's body, a tag, an
+# index or a member), ask whether e, a binding group's head, has its
+# name watched (its argument no value, so that its group asks), on
+# whether a binder is watched here or above, so that a definition with
+# no such group walks as it did
+def vf(+e: G.Expr, +m: U32, +locals: D.Sc, +fns: LF.At, +base: List<&2, U32>, +dp: U32, +sk: U32, +ask: Bool, +on: Bool, a: Vf) -> Vr:
   match e:
     case G.EApp{+l, +f, +x}:
-      vr.then(vf(f, (m + 1 : U32), locals, fns, base, a), f2 => a1 =>
-        vr.then(vf(x, 0, locals, fns, base, a1), x2 => a2 =>
-          app.lift(l, f2, x, x2, fns, locals, m, base, a2)))
+      +q = vf.q(is_lam(f), x, fns, locals)
+      vr.then(vf(f, (m + 1 : U32), locals, fns, base, dp, (sk + 1 : U32), q, on, a), f2 => a1 =>
+        vr.then(vf(x, 0, locals, fns, base, vf.dp(on, f, dp), 0, False{}, on, a1), x2 => a2 =>
+          app.lift(q, l, f2, x, x2, fns, locals, m, base, a2)))
     case G.ELam{+l, +x, +body}:
-      vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, a), b2 => a1 =>
-        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1))
+      +act = on || ask
+      lam.fin(act, ask, x, vr.then(vf(body, vf.dec(m), D.sc.add(x, locals), fns, base, dp, 0, False{}, act, lam.pre(act, ask, x, dp, a)), b2 => a1 =>
+        lam.k(Bool.and(U32.is_eq(m, 1), is_lam(body)), l, x, b2, D.sc.add(x, locals), base, a1)))
     case G.ETag{+l, +k, +v}:
-      vr.then(vf(k, 0, locals, fns, base, a), k2 => a1 =>
-        vr.then(vf(v, 0, locals, fns, base, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
+      vr.then(vf(k, 0, locals, fns, base, dp, 0, False{}, on, a), k2 => a1 =>
+        vr.then(vf(v, 0, locals, fns, base, dp, 0, False{}, on, a1), v2 => a2 => tag.k(is_lam(v), l, k2, v, v2, locals, base, a2)))
     case G.EIndex{+l, +x, +k}:
-      vr.then(vf(x, 0, locals, fns, base, a), x2 => a1 =>
-        vr.then(vf(k, 0, locals, fns, base, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
+      vr.then(vf(x, 0, locals, fns, base, dp, 0, False{}, on, a), x2 => a1 =>
+        vr.then(vf(k, 0, locals, fns, base, dp, 0, False{}, on, a1), k2 => a2 => Vr{G.EIndex{l, x2, k2}, a2}))
     case G.EDict{+l, +ms}:
-      vr.then(vf(ms, 0, locals, fns, base, a), m2 => a1 => Vr{G.EDict{l, m2}, a1})
+      vr.then(vf(ms, 0, locals, fns, base, dp, 0, False{}, on, a), m2 => a1 => Vr{G.EDict{l, m2}, a1})
     case G.EMem{+mm, +rest}:
-      vr.then(vf(mm, 0, locals, fns, base, a), m2 => a1 =>
-        vr.then(vf(rest, 0, locals, fns, base, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
+      vr.then(vf(mm, 0, locals, fns, base, dp, 0, False{}, on, a), m2 => a1 =>
+        vr.then(vf(rest, 0, locals, fns, base, dp, 0, False{}, on, a1), r2 => a2 => Vr{G.EMem{m2, r2}, a2}))
+    case G.EName{+l, +path}:
+      vf.name(on, e, path, dp, sk, a)
     case _:
       Vr{e, a}
 
@@ -703,7 +848,7 @@ def defs.k(+line: U32, path: List<&2, List<&2, U32>>, r: Vr) -> List<&2, G.Def>:
   match r:
     case Vr{e, a}:
       match a:
-        case Vf{+n, ds}:
+        case Vf{+n, ds, w, bs, sv}:
           Con{G.Def{line, path, e}, ds}
 
 # data by its form: a dict, a tag, an index, or a builtin's or a field
@@ -755,9 +900,9 @@ def bound.k(+lifted: Bool, +line: U32, +path: List<&2, List<&2, U32>>, +base: Li
       match r:
         case Vr{e, a}:
           match a:
-            case Vf{+n, ds}:
+            case Vf{+n, ds, w, bs, sv}:
               Vr{call(G.EName{line, [vname(base, n)]}, Nil{}, line),
-                Vf{(n + 1 : U32), Con{G.Def{line, [vname(base, n)], lams(params(Nil{}), line, e)}, ds}}}
+                Vf{(n + 1 : U32), Con{G.Def{line, [vname(base, n)], lams(params(Nil{}), line, e)}, ds}, w, bs, sv}}
     case False{}:
       r
 
@@ -877,7 +1022,7 @@ def lifted(+may: Bool, +path: List<&2, List<&2, U32>>, +live: List<&2, List<&2, 
       False{}
 
 def bound(+line: U32, +path: List<&2, List<&2, U32>>, +e: G.Expr, +fns: LF.At, +live: List<&2, List<&2, U32>>, +lz: Lz) -> Vr:
-  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, D.sc.none(), fns, LF.base.of(path), Vf{0, Nil{}}))
+  bound.k(lifted(may_bind(path, e, fns, lz), path, live), line, path, LF.base.of(path), vf(e, 0, D.sc.none(), fns, LF.base.of(path), 0, 0, False{}, False{}, Vf{0, Nil{}, HM.HNil{}, Nil{}, Nil{}}))
 
 # the module's values of one name as the chain the core binds them in
 # around asm.result's body (glam/core.bend's link), so that desugar.bend's
@@ -985,7 +1130,7 @@ def fnames(ds: List<&2, G.Def>) -> List<&2, LF.Ar>:
 # cells-freeze.templates.apply.values.check): every argument of a call,
 # an application whose spine's head is neither a builtin, a field's
 # reader nor a lambda (a binding group, whose computation may stay, see
-# `uses`), is a value form (`is_value`), the functions the pass lifted
+# Wt), is a value form (`is_value`), the functions the pass lifted
 # counted among the module's. The splice of a call beneath a strict
 # builtin rests on it (cells-freeze.templates.apply.splice.levels, its
 # premise that every host argument is a value): a control that leaks past

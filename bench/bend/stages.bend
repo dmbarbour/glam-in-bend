@@ -58,6 +58,96 @@ def dd.v(a: C.Dd) -> U32:
     case C.Dd{ds, es}:
       ndefs(C.vforms(True{}, True{}, C.vers(List.reverse(&2, G.Def, ds))))
 
+# A structural hash of the values pass's output (stage 11): its forms,
+# names, keys and builtins, so that two builds whose passes decide alike
+# print alike (the Cells plan's
+# cells-lazy-data.cheap.superlinear.hunt.groups.escapes)
+def hx.mix(+h: U32, +x: U32) -> U32:
+  ((h .^. x : U32) * 16777619 : U32)
+
+def hx.bytes(bs: List<&2, U32>, +h: U32) -> U32:
+  match bs:
+    case Nil{}:
+      hx.mix(h, 1)
+    case Con{+b, rest}:
+      hx.bytes(rest, hx.mix(h, (b + 7 : U32)))
+
+def hx.path(p: List<&2, List<&2, U32>>, +h: U32) -> U32:
+  match p:
+    case Nil{}:
+      hx.mix(h, 2)
+    case Con{n, rest}:
+      hx.path(rest, hx.bytes(n, h))
+
+# a literal list holds constants alone, which the pass leaves: its length
+def hx.len(xs: List<&2, G.Expr>, +h: U32) -> U32:
+  match xs:
+    case Nil{}:
+      hx.mix(h, 3)
+    case Con{x, rest}:
+      hx.len(rest, hx.mix(h, 4))
+
+def hx(e: G.Expr, +h: U32) -> U32:
+  match e:
+    case G.EText{s}:
+      hx.bytes(s, hx.mix(h, 11))
+    case G.ENum{n}:
+      hx.mix(h, 12)
+    case G.EList{xs}:
+      hx.len(xs, hx.mix(h, 13))
+    case G.EName{+l, path}:
+      hx.path(path, hx.mix(h, 14))
+    case G.EOp2{+l, op, a, b}:
+      hx(b, hx(a, hx.bytes(op, hx.mix(h, 15))))
+    case G.ELet{+l, g}:
+      hx(g, hx.mix(h, 16))
+    case G.EBind{+l, n, v, rest}:
+      hx(rest, hx(v, hx.bytes(n, hx.mix(h, 17))))
+    case G.EIn{b}:
+      hx(b, hx.mix(h, 18))
+    case G.ELam{+l, n, b}:
+      hx(b, hx.bytes(n, hx.mix(h, 19)))
+    case G.EApp{+l, f, x}:
+      hx(x, hx(f, hx.mix(h, 20)))
+    case G.EBuiltin{+op, +need}:
+      hx.mix(hx.mix(hx.mix(h, 21), op), need)
+    case G.EDict{+l, ms}:
+      hx(ms, hx.mix(h, 22))
+    case G.EMem{m, rest}:
+      hx(rest, hx(m, hx.mix(h, 23)))
+    case G.EMemEnd{}:
+      hx.mix(h, 24)
+    case G.ETag{+l, k, v}:
+      hx(v, hx(k, hx.mix(h, 25)))
+    case G.ESection{+l, k}:
+      hx(k, hx.mix(h, 26))
+    case G.EIndex{+l, x, k}:
+      hx(k, hx(x, hx.mix(h, 27)))
+    case G.EAtom{n}:
+      hx.bytes(n, hx.mix(h, 28))
+    case G.EField{+l, k}:
+      hx.bytes(k, hx.mix(h, 29))
+    case G.EOver{x}:
+      hx(x, hx.mix(h, 30))
+    case G.EConst{v}:
+      hx.mix(h, 31)
+    case G.EEsc{x}:
+      hx(x, hx.mix(h, 32))
+
+def hx.defs(ds: List<&2, G.Def>, +h: U32) -> U32:
+  match ds:
+    case Nil{}:
+      h
+    case Con{d, rest}:
+      match d:
+        case G.Def{+l, p, b}:
+          hx.defs(rest, hx(b, hx.path(p, hx.mix(h, 40))))
+
+def dd.h(a: C.Dd) -> U32:
+  match a:
+    case C.Dd{ds, es}:
+      hx.defs(C.vforms(True{}, True{}, C.vers(List.reverse(&2, G.Def, ds))), 2166136261)
+
 # the float pass alone, before the values pass (stage 8)
 def dd.f.k(+ds: List<&2, G.Def>) -> U32:
   ndefs(FL.defs(ds, VF.fnames(ds)))
@@ -86,11 +176,12 @@ def stage.m(m: G.Mod, +p: U32, +bs: List<&2, U32>) -> U32:
       sel(U32.is_eq(p, 0), u => ndefs(defs), u =>
       sel(U32.is_eq(p, 1), u => nnames(gl), u =>
       sel(U32.is_eq(p, 2), u => dd.n(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
+      sel(U32.is_eq(p, 11), u => dd.h(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 8), u => dd.f(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 9), u => dd.v(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 10), u => dd.p(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 5), u => started(C.start(bs, False{}, True{}, False{})), u =>
-      run.go(1000000n, C.start(bs, False{}, True{}, False{})))))))))
+      run.go(1000000n, C.start(bs, False{}, True{}, False{}))))))))))
 
 def ntoks(l: L.Lx) -> U32:
   match l:

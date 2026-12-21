@@ -10,4 +10,3 @@
 cells-lazy-data.cheap.superlinear.hunt.captures cps_sum 2.5
 cells-lazy-data.cheap.superlinear.hunt.groups.live lets_read_all 2.3
 cells-lazy-data.cheap.superlinear.hunt.paths path_long 1.7
-cells-lazy-data.cheap.superlinear.hunt.groups.escapes where_computed 1.9
