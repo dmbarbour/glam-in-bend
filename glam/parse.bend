@@ -514,6 +514,11 @@ type Fr is Data:
   # Cells plan's cells-objects.syntax.with.let): its group next, a member
   # with no name whose value is the group's `let`
   FBindL{+line: U32}
+  # an update's member at a computed key (the Cells plan's
+  # cells-objects.syntax.with.keys): its key read after `.` on a
+  # placeholder subject until `:=` or `=`; then its value, the key in hand
+  FKeyL{+line: U32}
+  FBindK{+line: U32, k: Expr, +ov: Bool}
   # a `let`'s body being read, its group closed
   FLetBody{+line: U32, +anchor: U32, bs: List<&2, Bd>}
   # a function awaiting its argument: application by juxtaposition, the
@@ -5040,6 +5045,38 @@ def upd.al(ms: List<&2, Bd>) -> Ub:
     case Nil{}:
       Ub{Nil{}, Nil{}}
 
+# A member at a computed key, `.[k] := v`, `.(path) = v` (docs/Syntax.md,
+# Dicts; the Cells plan's cells-objects.syntax.with.keys): a member under
+# the hidden name `$K`, which no source writes, its value the tag of its
+# key, `ETag{l, k, v}`, an override's marked as any override's is, so
+# that the take reads the key as a pattern's (pat.key: one computed key,
+# a path, a computed path) and the literal as a tag's
+def upd.ph() -> List<&2, U32>:
+  [36, 75]
+
+def upd.kv(+ov: Bool, +l: U32, k: Expr, v: Expr) -> Expr:
+  match ov:
+    case True{}:
+      EOver{ETag{l, k, v}}
+    case False{}:
+      ETag{l, k, v}
+
+def upd.iskey(+name: List<&2, U32>) -> Bool:
+  bytes_eq(name, upd.ph())
+
+def upd.kx(v: Expr) -> Expr:
+  match v:
+    case EOver{x}:
+      match x:
+        case ETag{+l, k, w}:
+          k
+        case _:
+          ENum{N.NSmall{0}}
+    case ETag{+l, k, w}:
+      k
+    case _:
+      ENum{N.NSmall{0}}
+
 def upd.isov(v: Expr) -> Bool:
   match v:
     case EOver{x}:
@@ -5118,6 +5155,22 @@ def upd.pat.h(+path: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -
 def upd.pat.k(+ov: Bool, +l: U32, +name: List<&2, U32>, rest: Pt) -> Pt:
   upd.pat.h(upd.haspath(name), ov, l, name, rest)
 
+# a computed key's take: an override's key present, read as a pattern's;
+# an introduction's left to the literal, which refuses a key it holds
+def upd.pat.c(+ov: Bool, v: Expr, rest: Pt) -> Pt:
+  match ov:
+    case True{}:
+      pat.key(upd.kx(v), PAny{}, rest)
+    case False{}:
+      rest
+
+def upd.pat.m(+key: Bool, +ov: Bool, +l: U32, +name: List<&2, U32>, v: Expr, rest: Pt) -> Pt:
+  match key:
+    case True{}:
+      upd.pat.c(ov, v, rest)
+    case False{}:
+      upd.pat.k(ov, l, name, rest)
+
 # the take: each override's key present, each introduction's absent, the
 # rest named
 def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
@@ -5126,12 +5179,12 @@ def upd.pat(ms: List<&2, Bd>, +rr: List<&2, U32>) -> Pt:
       PDRestN{rr, Nil{}, PDEnd{}}
     case Con{b, rest}:
       match b:
-        case Bd{+l, name, v}:
+        case Bd{+l, name, +v}:
           match name:
             case Nil{}:
               upd.pat(rest, rr)
-            case Con{c, more}:
-              upd.pat.k(upd.isov(v), l, Con{c, more}, upd.pat(rest, rr))
+            case Con{+c, +more}:
+              upd.pat.m(upd.iskey(Con{c, more}), upd.isov(v), l, Con{c, more}, v, upd.pat(rest, rr))
 
 def upd.unov(v: Expr) -> Expr:
   match v:
@@ -5147,6 +5200,15 @@ def upd.val(+al: Bool, v: Expr, +from: List<&2, U32>, +pr: List<&2, U32>) -> Exp
     case False{}:
       upd.unov(v)
 
+# a member as the literal holds it: a name's or a path's tag, a computed
+# key's its own
+def upd.mem(+key: Bool, +l: U32, +name: List<&2, U32>, v: Expr) -> Expr:
+  match key:
+    case True{}:
+      v
+    case False{}:
+      ETag{l, upd.key.e(upd.haspath(name), l, name), v}
+
 def upd.lit(ms: List<&2, Bd>, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
   match ms:
     case Nil{}:
@@ -5158,14 +5220,21 @@ def upd.lit(ms: List<&2, Bd>, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
             case Nil{}:
               upd.lit(rest, from, pr)
             case Con{+c, +more}:
-              EMem{ETag{l, upd.key.e(upd.haspath(Con{c, more}), l, Con{c, more}), upd.val(Bool.not(List.is_empty(&2, U32, from)), v, from, pr)}, upd.lit(rest, from, pr)}
+              EMem{upd.mem(upd.iskey(Con{c, more}), l, Con{c, more}, upd.val(Bool.not(List.is_empty(&2, U32, from)), v, from, pr)), upd.lit(rest, from, pr)}
+
+def upd.shown(+key: Bool, +name: List<&2, U32>) -> List<&2, U32>:
+  match key:
+    case True{}:
+      [46, 91, 46, 46, 46, 93]
+    case False{}:
+      name
 
 def upd.key(+ov: Bool, +name: List<&2, U32>) -> List<&2, U32>:
   match ov:
     case True{}:
-      List.append(&2, U32, name, [32, 58, 61])
+      List.append(&2, U32, upd.shown(upd.iskey(name), name), [32, 58, 61])
     case False{}:
-      List.append(&2, U32, name, [32, 61])
+      List.append(&2, U32, upd.shown(upd.iskey(name), name), [32, 61])
 
 def upd.keys(ms: List<&2, Bd>) -> List<&2, U32>:
   match ms:
@@ -5441,6 +5510,8 @@ def bind_end(r: Rd, +how: U32, +line: U32) -> Pm:
               bind_add(rest, Bd{bl, name, EOver{lams(ps, bl, e)}}, how, line)
             case FBindL{+bl}:
               bind_add(rest, Bd{bl, Nil{}, e}, how, line)
+            case FBindK{+bl, k, +ov}:
+              bind_add(rest, Bd{bl, upd.ph(), upd.kv(ov, bl, k, e)}, how, line)
             case FDo{+l, +brace, ss}:
               do.next(how, brace, l, Con{SOp{l, e}, ss}, rest, line)
             case FDoBind{+bl, name}:
@@ -5996,6 +6067,157 @@ def have.q.if(more: Unit -> Pm, +dot: Bool, +l: U32, segs: List<&2, Expr>, rest:
     case False{}:
       more(Unit{})
 
+# an update member's computed key (FKeyL; the Cells plan's
+# cells-objects.syntax.with.keys): the read after `.` on the placeholder
+# subject `$K` as a key, its components past the placeholder: one key
+# alone (`.[k]`) the computed key, as a literal's `[k]:` is, a name alone
+# its atom, more a path's list; a computed path, `.(p)`, its section; any
+# other read none
+def kof.root(+root: Bool, rest: List<&2, List<&2, U32>>) -> Maybe<&2, List<&2, Expr>>:
+  match root:
+    case True{}:
+      Some{path.atoms(rest)}
+    case False{}:
+      None{}
+
+# a one-key path's read, `.([k])` as a literal list unrolls (path.unroll)
+def kof.lst(p: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
+  match p:
+    case EList{xs}:
+      match xs:
+        case Con{k, rest}:
+          match rest:
+            case Nil{}:
+              path.of.k(m, k)
+            case _:
+              None{}
+        case Nil{}:
+          None{}
+    case _:
+      None{}
+
+def kof.p22(g: Expr, p: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
+  match g:
+    case EBuiltin{+op, +need}:
+      match op:
+        case 22:
+          kof.lst(p, m)
+        case _:
+          None{}
+    case _:
+      None{}
+
+# an application on the read so far, m: a field's read, or a one-key
+# path's
+def kof.app(f: Expr, m: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, List<&2, Expr>>:
+  match f:
+    case EField{+l2, n}:
+      path.of.k(m, EAtom{n})
+    case EApp{+l2, g, p}:
+      kof.p22(g, p, m)
+    case _:
+      None{}
+
+def kof.of(e: Expr) -> Maybe<&2, List<&2, Expr>>:
+  match e:
+    case EName{+l, path}:
+      match path:
+        case Con{+p, rest}:
+          kof.root(bytes_eq(p, upd.ph()), rest)
+        case Nil{}:
+          None{}
+    case EIndex{+l, x, k}:
+      path.of.k(kof.of(x), k)
+    case EApp{+l, f, x}:
+      kof.app(f, kof.of(x))
+    case _:
+      None{}
+
+def kof.one(k: Expr, +l: U32) -> Expr:
+  match k:
+    case EAtom{n}:
+      EAtom{n}
+    case _:
+      k
+
+def kof.ks(m: Maybe<&2, List<&2, Expr>>, +l: U32) -> Maybe<&2, Expr>:
+  match m:
+    case Some{+ks}:
+      match ks:
+        case Con{k, rest}:
+          match rest:
+            case Nil{}:
+              Some{kof.one(k, l)}
+            case _:
+              path.key(Some{Con{k, rest}}, l)
+        case Nil{}:
+          None{}
+    case None{}:
+      None{}
+
+def kof.isroot(e: Expr) -> Bool:
+  match e:
+    case EName{+l, path}:
+      match path:
+        case Con{+p, rest}:
+          bytes_eq(p, upd.ph()) && List.is_empty(&2, List<&2, U32>, rest)
+        case Nil{}:
+          False{}
+    case _:
+      False{}
+
+# a computed path's read on the placeholder alone, `.(p)`: its section;
+# any other read its components'
+def kof.cp(+ok: Bool, +l: U32, p: Expr, +e: Expr) -> Maybe<&2, Expr>:
+  match ok:
+    case True{}:
+      Some{path.mark(l, p)}
+    case False{}:
+      kof.ks(kof.of(e), l)
+
+def kof.cg(g: Expr, +p: Expr, +x: Expr, +e: Expr, +l: U32) -> Maybe<&2, Expr>:
+  match g:
+    case EBuiltin{+op, +need}:
+      kof.cp(U32.is_eq(op, 22) && kof.isroot(x), l, p, e)
+    case _:
+      kof.ks(kof.of(e), l)
+
+def upd.kof(+e: Expr, +l: U32) -> Maybe<&2, Expr>:
+  match e:
+    case EApp{+l1, f, +x}:
+      match f:
+        case EApp{+l2, g, +p}:
+          kof.cg(g, p, x, e, l)
+        case _:
+          kof.ks(kof.of(e), l)
+    case _:
+      kof.ks(kof.of(e), l)
+
+def keyl.k(+ov: Bool, m: Maybe<&2, Expr>, +l: U32, rest: List<&2, Fr>) -> Pm:
+  match m:
+    case Some{k}:
+      MWant{Con{FBindK{l, k, ov}, rest}}
+    case None{}:
+      fail(l, "an update's computed key is a path of names and keys after `.`: `.[k] := v`, `.[k].x = v`, `.(path) := v`")
+
+def keyl.op(+ov: Bool, s: List<&2, U32>, +l: U32, rest: List<&2, Fr>, e: Expr) -> Pm:
+  match ov:
+    case True{}:
+      keyl.k(True{}, upd.kof(e, l), l, rest)
+    case False{}:
+      fail(l, "expected := or = after an update's computed key, found " ++ str(s))
+
+def have.keyl(t: L.Tok, +l: U32, rest: List<&2, Fr>, e: Expr) -> Pm:
+  match t:
+    case L.TEq{+l2, +c}:
+      keyl.k(False{}, upd.kof(e, l), l, rest)
+    case L.TOp{+l2, +c, +s, +jl}:
+      keyl.op(bytes_eq(s, [58, 61]), s, l, rest, e)
+    case L.TDot{+l2, +c, +jl}:
+      have.dot.j(jl, e, Con{FKeyL{l}, rest}, l2, c)
+    case _:
+      fail(l, "expected := or = after an update's computed key, found " ++ tok_show(t))
+
 def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
   match st:
     case Nil{}:
@@ -6018,6 +6240,8 @@ def have(st: List<&2, Fr>, +e: Expr, +t: L.Tok) -> Pm:
           have.eff.if(u => have(rest, eff.of(l, e), t), eff.ok(e), eff.goes_on(t), l, rest, e, t)
         case FArmResN{+l, p, g}:
           armn.have(armn.end(t), l, p, g, rest, e, t)
+        case FKeyL{+l}:
+          have.keyl(t, l, rest, e)
         case _:
           have.t(Con{f, rest}, e, t)
 
@@ -6282,11 +6506,22 @@ def bname.pun(+b: U32, st: List<&2, Fr>, +line: U32) -> Pm:
     case _:
       fail(line, "expected a binding's name, found " ++ str([b]))
 
+# `.` where an update's member's name stands: its key computed, read as
+# a path on the placeholder subject until `:=` or `=` (FKeyL)
+def bname.dot(+ok: Bool, st: List<&2, Fr>, +line: U32, +col: U32) -> Pm:
+  match ok:
+    case True{}:
+      MDot{Con{FKeyL{line}, st}, line, col, EName{line, [upd.ph()]}}
+    case False{}:
+      fail(line, "expected a binding's name, found .")
+
 # a binding's name wanted, or the group's close
-def bname(st: List<&2, Fr>, +t: L.Tok) -> Pm:
+def bname(+st: List<&2, Fr>, +t: L.Tok) -> Pm:
   match t:
     case L.TWord{+l, +c, +s}:
       bname.k(word_kind(s), st, l, s)
+    case L.TDot{+l, +c, +jl}:
+      bname.dot(with.top(False{}, st), st, l, c)
     case L.TLay{+l, +c, +k}:
       name_next(st, k, l)
     case L.TPun{+l, +c, +b}:
@@ -6379,6 +6614,27 @@ def beq.w(+next: Bool, +st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: 
     case False{}:
       beq.p(param_ok(s) || un.ok(s) || (bytes_eq(s, [95]) && bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st)), st, line, name, ps, un.name(s))
 
+# a `[` or `(` after a `with` member's names and a joint `.`, `a.[k]`: its
+# key computed, the names so far its first components, read on the
+# placeholder subject as `.[k]` is (FKeyL)
+def beq.names(xs: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{x, rest}:
+      match rest:
+        case Nil{}:
+          Nil{}
+        case _:
+          Con{x, beq.names(rest)}
+
+def beq.key(+ok: Bool, +st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: List<&2, List<&2, U32>>, +b: U32, +how: U32) -> Pm:
+  match ok:
+    case True{}:
+      dot.pun.k(b, Con{FKeyL{line}, st}, line, EName{line, Con{upd.ph(), beq.names(upd.split(name, Nil{}))}})
+    case False{}:
+      beq.end(bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st) && U32.is_ge(how, 3), ps, st, line, how, str([b]))
+
 # after a binding's name: its parameters, then `=`, its value's frame
 # pushed; in a `with` body `:=` an override, `alias Name` its alias, and
 # a name on a path
@@ -6395,7 +6651,7 @@ def beq(+st: List<&2, Fr>, +line: U32, +name: List<&2, U32>, ps: List<&2, List<&
     case L.TLay{+l, +c, +k}:
       beq.end(bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st) && U32.is_ge(k, 1), ps, st, line, k, "a line's end")
     case L.TPun{+l, +c, +b}:
-      beq.end(bytes_eq(name, [97, 108, 105, 97, 115]) && with.top(False{}, st) && U32.is_ge(beq.how(b), 3), ps, st, line, beq.how(b), str([b]))
+      beq.key(ends.dot(name) && with.top(False{}, st) && (U32.is_eq(b, 91) || U32.is_eq(b, 40)), st, line, name, ps, b, beq.how(b))
     case _:
       fail(line, "expected = after the binding's name, found " ++ tok_show(t))
 
@@ -6799,6 +7055,10 @@ def unclosed(rest: List<&2, Fr>, f: Fr) -> Ex:
       XErr{Diag{l, "an override's value is missing"}}
     case FBindL{+l}:
       XErr{Diag{l, "a `let` member's group is not closed"}}
+    case FKeyL{+l}:
+      XErr{Diag{l, "an update's computed key wants `:=` or `=` after it"}}
+    case FBindK{+l, k, +ov}:
+      XErr{Diag{l, "an update member's value is missing"}}
     case FLetBody{+l, +anchor, bs}:
       XErr{Diag{l, "a `let`'s body is missing"}}
     case FApp{+l, f}:

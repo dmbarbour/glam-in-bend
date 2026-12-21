@@ -221,3 +221,7 @@ cells-objects.syntax.with.let.alone samples/invalid/syntax/body_lets_alone.g
 cells-objects.syntax.with.let.share samples/hello/hello_body_lets_shared.g
 cells-objects.syntax.with.let.share samples/hello/hello_body_lets_shared_lazy.g
 cells-objects.syntax.with.let.share samples/invalid/syntax/body_lets_twice.g
+cells-objects.syntax.with.keys samples/hello/hello_with_computed_keys.g
+cells-objects.syntax.with.keys samples/invalid/syntax/with_computed_keys.g
+cells-objects.syntax.with.keys samples/invalid/eval/with_computed_keys.g
+cells-objects.syntax.with.keys samples/invalid/eval/with_computed_twice.g

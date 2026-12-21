@@ -109,6 +109,9 @@ FAMILIES = {
     # n computing groups each read by two members, shared in one entry
     # of n names (cells-objects.syntax.with.let.share)
     'object_shared': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  let t{i} = "a" ++ "{i}"\n  m{i} = t{i}\n  p{i} = t{i}\n' for i in range(n)) + 'asm.result = if o.m0 == "a0" then [72] else [63]\n'),
+    # n overrides at computed keys of a dict of n computed keys (the Cells
+    # plan's cells-objects.syntax.with.keys)
+    'with_computed': (1, lambda n: HEAD + 'd = {' + ', '.join(f'[{i}]: 0' for i in range(n)) + '} with\n' + ''.join(f'  .[{i}] := 1\n' for i in range(n)) + 'asm.result = if d.[0] == 1 then [72] else [63]\n'),
     'update_lets': (1, lambda n: HEAD + 'd = {m0: 0} with\n' + ''.join(f'  let t{i} = {i}\n  n{i} = t{i}\n' for i in range(n)) + 'asm.result = if d.m0 == 0 then [72] else [63]\n'),
     # n calls of a file's `let` forwarders inlined (the Inlining plan's
     # inline-let), each in a definition of its own
