@@ -1872,6 +1872,122 @@ def pd.fill(p: Pt, +ks: List<&2, Expr>) -> Pt:
 # after a path that is its prefix, or the same, could never be found,
 # and is refused, the deeper path to be written first. Paths of names
 # alone are compared; a computed key or path the compiler cannot see.
+def hash.b(bs: List<&2, U32>, +h: U32) -> U32:
+  match bs:
+    case Nil{}:
+      h
+    case Con{+b, rest}:
+      hash.b(rest, ((h * 31 : U32) + (b + 1 : U32) : U32))
+
+def hash.p(ps: List<&2, List<&2, U32>>, +h: U32) -> U32:
+  match ps:
+    case Nil{}:
+      h
+    case Con{x, rest}:
+      hash.p(rest, hash.b(x, ((h * 37 : U32) + 7 : U32)))
+
+def mix.s(+h: U32, +k: Nat) -> U32:
+  (h .^. (h >> k : U32) : U32)
+
+# a hash's bits mixed, so that names alike but for their last characters
+# spread over the tree (murmur3's finalizer)
+def mix(+h: U32) -> U32:
+  mix.s((mix.s((mix.s(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+# the paths a dict pattern took before, by their first keys' hashes (the
+# Cells plan's cells-objects.syntax.with.paths.cost): a path can be the
+# same as another, or a prefix of it, only where their first keys are,
+# so each is checked against that key's paths alone, where a scan of all
+# before it cost n keys n^2
+# lists walked by the trees' own walks (as their comparisons, pq.beq): a
+# template's instance given a caller here, List.reverse's or
+# List.length's of names, which the lowering calls throughout, split its
+# segment, the samples 0.8% to 2.7% dearer with this code reachable and
+# never run (measured, 2026-12-20)
+def pq.rev(xs: List<&2, List<&2, U32>>, acc: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{x, rest}:
+      pq.rev(rest, Con{x, acc})
+
+def pq.len(xs: List<&2, List<&2, U32>>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, rest}:
+      1n+pq.len(rest)
+
+def pq.cat(a: List<&2, List<&2, List<&2, U32>>>, b: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match a:
+    case Nil{}:
+      b
+    case Con{x, rest}:
+      Con{x, pq.cat(rest, b)}
+
+type Pg is Data:
+  PgLeaf{}
+  PgNode{+h: U32, ps: List<&2, List<&2, List<&2, U32>>>, l: Pg, r: Pg}
+
+def pg.pick(+hit: Bool, +a: U32, +b: U32) -> U32:
+  match hit:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def pg.cmp(+h: U32, +h2: U32) -> U32:
+  pg.pick(U32.is_lt(h, h2), 0, pg.pick(U32.is_gt(h, h2), 1, 2))
+
+def pg.here(+hit: Bool, ps: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match hit:
+    case True{}:
+      ps
+    case False{}:
+      Nil{}
+
+# the paths at hash h (those of other first keys at h among them, which
+# the scan's comparisons tell apart); f fuel past the tree's depth, go
+# whether the search leads here (both sides walked, one going on)
+def pg.get(f: Nat, +go: Bool, +h: U32, t: Pg) -> List<&2, List<&2, List<&2, U32>>>:
+  match f:
+    case 0n:
+      Nil{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          Nil{}
+        case True{}:
+          match t:
+            case PgLeaf{}:
+              Nil{}
+            case PgNode{+h2, ps, l, r}:
+              +c = pg.cmp(h, h2)
+              pq.cat(pg.here(U32.is_eq(c, 2), ps), pq.cat(pg.get(g, U32.is_eq(c, 0), h, l), pg.get(g, U32.is_eq(c, 1), h, r)))
+
+def pg.ps(+hit: Bool, ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match hit:
+    case True{}:
+      Con{p, ps}
+    case False{}:
+      ps
+
+def pg.put(f: Nat, +go: Bool, +h: U32, +p: List<&2, List<&2, U32>>, t: Pg) -> Pg:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case PgLeaf{}:
+              PgNode{h, [p], PgLeaf{}, PgLeaf{}}
+            case PgNode{+h2, ps, l, r}:
+              +c = pg.cmp(h, h2)
+              PgNode{h2, pg.ps(U32.is_eq(c, 2), ps, p), pg.put(g, U32.is_eq(c, 0), h, p, l), pg.put(g, U32.is_eq(c, 1), h, p, r)}
+
 type Po is Data:
   PoBad{s: List<&2, List<&2, U32>>}
   PoOk{under: List<&2, List<&2, List<&2, U32>>>}
@@ -1995,43 +2111,248 @@ def po.mem(r: Po, +p: List<&2, List<&2, U32>>, m: Pt, rest: Pt) -> Pt:
         case _:
           PDFrom{pth.exprs(us), m, rest}
 
-def po.path(n: Maybe<&2, List<&2, List<&2, U32>>>, m: Pt, +seen: List<&2, List<&2, List<&2, U32>>>, rest: Pt) -> Pt:
+# The paths a dict pattern took before, two trees (the Cells plan's
+# cells-objects.syntax.with.paths.cost): the paths themselves, and each
+# path under every proper prefix of it. A path is refused where one of
+# its prefixes, or it, was taken before, each looked up exactly; the
+# paths under it taken before are read under it. Its depth's lookups, in
+# about log n each, where a scan of every path before it cost n paths
+# n^2, a pattern of plain keys among them
+type Pq is Data:
+  Pq{e: Pg, u: Pg}
+
+# a path's hash by copies of the parser's, so that hash.b, hash.p and
+# mix keep their one caller each: a second splits a function into a
+# segment of its own, every call through it dearer, every program's
+# names hashed through them (1% to 2.6% on the samples, measured)
+def pq.hb(bs: List<&2, U32>, +h: U32) -> U32:
+  match bs:
+    case Nil{}:
+      h
+    case Con{+b, rest}:
+      pq.hb(rest, ((h * 31 : U32) + (b + 1 : U32) : U32))
+
+def pq.hp(ps: List<&2, List<&2, U32>>, +h: U32) -> U32:
+  match ps:
+    case Nil{}:
+      h
+    case Con{x, rest}:
+      pq.hp(rest, pq.hb(x, ((h * 37 : U32) + 7 : U32)))
+
+def pq.ms(+h: U32, +k: Nat) -> U32:
+  (h .^. (h >> k : U32) : U32)
+
+def pq.h(p: List<&2, List<&2, U32>>) -> U32:
+  +h = pq.hp(p, 0)
+  pq.ms((pq.ms((pq.ms(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+# names and paths compared by comparisons of the trees' own: a caller of
+# bytes_eq handing it a name it does not keep made Bend take that
+# parameter for every caller (glam/reach.bend's eq.go; docs/BendIssues.md,
+# A value named twice makes every cell its walk takes shared)
+def pq.beq(a: List<&2, U32>, b: List<&2, U32>, +same: Bool) -> Bool:
+  match a b:
+    case Con{+x, ra} Con{+y, rb}:
+      match same:
+        case True{}:
+          pq.beq(ra, rb, U32.is_eq(x, y))
+        case False{}:
+          False{}
+    case Nil{} Nil{}:
+      same
+    case _ _:
+      False{}
+
+def pq.pfx(a: List<&2, List<&2, U32>>, b: List<&2, List<&2, U32>>) -> Bool:
+  match a:
+    case Nil{}:
+      True{}
+    case Con{x, ar}:
+      match b:
+        case Nil{}:
+          False{}
+        case Con{y, br}:
+          pq.beq(x, y, True{}) && pq.pfx(ar, br)
+
+def pth.eq(+a: List<&2, List<&2, U32>>, +b: List<&2, List<&2, U32>>) -> Bool:
+  pq.pfx(a, b) && pq.pfx(b, a)
+
+def pth.inl(ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{+q, rest}:
+      pth.eq(q, p) || pth.inl(rest, p)
+
+# a path's prefixes, it first, the shortest last
+def pth.pres(p: List<&2, List<&2, U32>>, +cur: List<&2, List<&2, U32>>, acc: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match p:
+    case Nil{}:
+      acc
+    case Con{+x, rest}:
+      pth.pres(rest, Con{x, cur}, Con{pq.rev(Con{x, cur}, Nil{}), acc})
+
+def po.bad.k(+hit: Bool, +q: List<&2, List<&2, U32>>, later: Maybe<&2, List<&2, List<&2, U32>>>) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match hit:
+    case True{}:
+      Some{q}
+    case False{}:
+      later
+
+# a prefix of the path, or it, taken before
+def po.bad(qs: List<&2, List<&2, List<&2, U32>>>, +f: Nat, +e: Pg) -> Maybe<&2, List<&2, List<&2, U32>>>:
+  match qs:
+    case Nil{}:
+      None{}
+    case Con{+q, rest}:
+      po.bad.k(pth.inl(pg.get(f, True{}, pq.h(q), e), q), q, po.bad(rest, f, e))
+
+def po.under.k(+keep: Bool, +s: List<&2, List<&2, U32>>, acc: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match keep:
+    case True{}:
+      Con{s, acc}
+    case False{}:
+      acc
+
+# the paths under p (its hash's, others' told apart)
+def po.under(ps: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, acc: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match ps:
+    case Nil{}:
+      acc
+    case Con{+s, rest}:
+      po.under(rest, p, po.under.k(pq.pfx(p, s) && Bool.not(pth.eq(p, s)), s, acc))
+
+def po.check.k(m: Maybe<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, +f: Nat, u: Pg) -> Po:
+  match m:
+    case Some{s}:
+      PoBad{s}
+    case None{}:
+      PoOk{po.under(pg.get(f, True{}, pq.h(p), u), p, Nil{})}
+
+def po.check(+p: List<&2, List<&2, U32>>, +f: Nat, q: Pq) -> Po:
+  match q:
+    case Pq{+e, u}:
+      po.check.k(po.bad(pth.pres(p, Nil{}, Nil{}), f, e), p, f, u)
+
+def pq.puts(qs: List<&2, List<&2, List<&2, U32>>>, +p: List<&2, List<&2, U32>>, +f: Nat, u: Pg) -> Pg:
+  match qs:
+    case Nil{}:
+      u
+    case Con{+q, rest}:
+      pq.puts(rest, p, f, pg.put(f, True{}, pq.h(q), p, u))
+
+def pq.tail(qs: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+  match qs:
+    case Nil{}:
+      Nil{}
+    case Con{q, rest}:
+      rest
+
+def pq.put(+p: List<&2, List<&2, U32>>, +f: Nat, q: Pq) -> Pq:
+  match q:
+    case Pq{e, u}:
+      Pq{pg.put(f, True{}, pq.h(p), p, e), pq.puts(pq.tail(pth.pres(p, Nil{}, Nil{})), p, f, u)}
+
+# the paths seen: a list where a pattern holds few, scanned whole as it
+# was, the trees past 16 (a small pattern's trees cost more than its
+# scan, every program's patterns among them)
+type Sq is Data:
+  SqL{ps: List<&2, List<&2, List<&2, U32>>>}
+  SqT{q: Pq}
+
+def sq.check(+p: List<&2, List<&2, U32>>, +f: Nat, s: Sq) -> Po:
+  match s:
+    case SqL{ps}:
+      po.scan(ps, p, Nil{})
+    case SqT{q}:
+      po.check(p, f, q)
+
+def sq.put(+p: List<&2, List<&2, U32>>, +f: Nat, s: Sq) -> Sq:
+  match s:
+    case SqL{ps}:
+      SqL{Con{p, ps}}
+    case SqT{q}:
+      SqT{pq.put(p, f, q)}
+
+# a path against those taken before it
+def po.path(n: Maybe<&2, List<&2, List<&2, U32>>>, m: Pt, +f: Nat, +seen: Sq, rest: Pt) -> Pt:
   match n:
     case Some{+p}:
-      po.mem(po.scan(seen, p, Nil{}), p, m, rest)
+      po.mem(sq.check(p, f, seen), p, m, rest)
     case None{}:
       po.cat(m, rest)
 
-def po.pseen(n: Maybe<&2, List<&2, List<&2, U32>>>, seen: List<&2, List<&2, List<&2, U32>>>) -> List<&2, List<&2, List<&2, U32>>>:
+def po.pseen(n: Maybe<&2, List<&2, List<&2, U32>>>, +f: Nat, seen: Sq) -> Sq:
   match n:
-    case Some{p}:
-      Con{p, seen}
+    case Some{+p}:
+      sq.put(p, f, seen)
     case None{}:
       seen
 
-def pd.order(p: Pt, +seen: List<&2, List<&2, List<&2, U32>>>) -> Pt:
+def po.key(+k: List<&2, U32>, m: Pt, +f: Nat, +seen: Sq, rest: Pt) -> Pt:
+  po.mem(sq.check([k], f, seen), [k], m, rest)
+
+def pd.order(p: Pt, +f: Nat, +seen: Sq) -> Pt:
   match p:
     case PDMem{+k, x, rest}:
-      po.mem(po.scan(seen, [k], Nil{}), [k], PDMem{k, x, PDEnd{}}, pd.order(rest, Con{[k], seen}))
+      po.key(k, PDMem{k, x, PDEnd{}}, f, seen, pd.order(rest, f, sq.put([k], f, seen)))
     case PDOpt{+k, x, rest}:
-      po.mem(po.scan(seen, [k], Nil{}), [k], PDOpt{k, x, PDEnd{}}, pd.order(rest, Con{[k], seen}))
+      po.key(k, PDOpt{k, x, PDEnd{}}, f, seen, pd.order(rest, f, sq.put([k], f, seen)))
     case PDPath{k, sub, +pa, rest}:
-      po.path(pth.of(pa), PDPath{k, sub, pa, PDEnd{}}, seen, pd.order(rest, po.pseen(pth.of(pa), seen)))
+      po.path(pth.of(pa), PDPath{k, sub, pa, PDEnd{}}, f, seen, pd.order(rest, f, po.pseen(pth.of(pa), f, seen)))
     case PDMemC{kx, x, rest}:
-      PDMemC{kx, x, pd.order(rest, seen)}
+      PDMemC{kx, x, pd.order(rest, f, seen)}
     case PDPathC{px, x, rest}:
-      PDPathC{px, x, pd.order(rest, seen)}
+      PDPathC{px, x, pd.order(rest, f, seen)}
     case PDRest{rest}:
-      PDRest{pd.order(rest, seen)}
+      PDRest{pd.order(rest, f, seen)}
     case PDRestN{n, ks, rest}:
-      PDRestN{n, ks, pd.order(rest, seen)}
+      PDRestN{n, ks, pd.order(rest, f, seen)}
     case PDRestP{x, ks, rest}:
-      PDRestP{x, ks, pd.order(rest, seen)}
+      PDRestP{x, ks, pd.order(rest, f, seen)}
     case _:
       p
 
+def pd.plen(m: Maybe<&2, List<&2, List<&2, U32>>>) -> Nat:
+  match m:
+    case Some{p}:
+      pq.len(p)
+    case None{}:
+      1n
+
+# the paths' put count, a path's names each: the trees' fuel, past their
+# depth
+def pd.puts(p: Pt) -> Nat:
+  match p:
+    case PDMem{k, x, rest}:
+      1n+pd.puts(rest)
+    case PDOpt{k, x, rest}:
+      1n+pd.puts(rest)
+    case PDPath{k, sub, pa, rest}:
+      Nat.add(pd.plen(pth.of(pa)), pd.puts(rest))
+    case PDMemC{kx, x, rest}:
+      pd.puts(rest)
+    case PDPathC{px, x, rest}:
+      pd.puts(rest)
+    case PDRest{rest}:
+      pd.puts(rest)
+    case PDRestN{n, ks, rest}:
+      pd.puts(rest)
+    case PDRestP{x, ks, rest}:
+      pd.puts(rest)
+    case _:
+      2n
+
+def sq.of(+few: Bool) -> Sq:
+  match few:
+    case True{}:
+      SqL{Nil{}}
+    case False{}:
+      SqT{Pq{PgLeaf{}, PgLeaf{}}}
+
 def pd.of(+ms: Pt) -> Pt:
-  PDict{pd.fill(pd.order(ms, Nil{}), pd.keys(ms))}
+  +f = pd.puts(ms)
+  PDict{pd.fill(pd.order(ms, f, sq.of(Nat.is_le(f, 18n))), pd.keys(ms))}
 
 # a dict pattern's member written with an operator: `k?: p`, an optional
 # key, or any other, a residual's pattern
@@ -7643,28 +7964,6 @@ def decl(g: List<&2, L.Tok>) -> Dc:
       decl.m(is_cont_mark(t), t, rest)
 
 # a path's hash, so that paths are compared only where theirs agree
-def hash.b(bs: List<&2, U32>, +h: U32) -> U32:
-  match bs:
-    case Nil{}:
-      h
-    case Con{+b, rest}:
-      hash.b(rest, ((h * 31 : U32) + (b + 1 : U32) : U32))
-
-def hash.p(ps: List<&2, List<&2, U32>>, +h: U32) -> U32:
-  match ps:
-    case Nil{}:
-      h
-    case Con{x, rest}:
-      hash.p(rest, hash.b(x, ((h * 37 : U32) + 7 : U32)))
-
-def mix.s(+h: U32, +k: Nat) -> U32:
-  (h .^. (h >> k : U32) : U32)
-
-# a hash's bits mixed, so that names alike but for their last characters
-# spread over the tree (murmur3's finalizer)
-def mix(+h: U32) -> U32:
-  mix.s((mix.s((mix.s(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
-
 # the paths defined so far, a tree by their hashes: a node a hash's
 # paths, those of lesser hashes to its left; hashes spread so that a
 # path is found or put in about log n steps

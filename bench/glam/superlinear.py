@@ -84,6 +84,15 @@ FAMILIES = {
     # a file's `let` declarations (the Cells plan's cells-modules.lets): n
     # groups, each reading the one before through the names' tree
     'file_lets': (1, lambda n: HEAD + 'let a0 = 72\n' + ''.join(f'let a{i} = a{i - 1}\n' for i in range(1, n)) + f'asm.result = [a{n - 1}]\n'),
+    # n keys, or n paths under one key, in a pattern, a literal and an
+    # update (the Cells plan's cells-objects.syntax.with.paths.cost: a
+    # pattern's order checked each path against every one before it, a
+    # literal's too, an exact pattern's paths each dropped by a rebuild
+    # of their dict, k 1.6 to 2 before)
+    'pattern_keys': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}\ng x = match x as\n  {' + ', '.join(f'm{i}: _' for i in range(n)) + '} => [72]\n  _ => [63]\nasm.result = g d\n'),
+    'pattern_paths': (1, lambda n: HEAD + F + 'd = {a: {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}}\ng x = match x as\n  {' + ', '.join(f'a.m{i}: _' for i in range(n)) + '} => [72]\n  _ => [63]\nasm.result = g d\n'),
+    'literal_paths': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'a.m{i}: f {i}' for i in range(n)) + '}\nasm.result = [d.a.m0]\n'),
+    'with_paths': (1, lambda n: HEAD + F + 'd = {a: {' + ', '.join(f'm{i}: 0' for i in range(n)) + '}} with\n' + ''.join(f'  a.m{i} := f {i}\n' for i in range(n)) + 'asm.result = [d.a.m0]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }

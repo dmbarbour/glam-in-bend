@@ -580,7 +580,13 @@ since 2026-12-11.
   programs. Again 2026-12-19 (the Conditionals plan's `cond-match.do`):
   a call of the library's generic `List.length` on a list built at the
   call cost it its borrow and nine functions besides, every sample 1.5%;
-  a count of the caller's own restored them.
+  a count of the caller's own restored them. Again 2026-12-20: the
+  parser's path trees calling `List.reverse` and `List.length` over lists
+  of names, and `List.append` over lists of paths, cost every sample 0.8%
+  to 2.7% with that code reachable and never run, the rise in the
+  start's lowering and as large in forced-inline builds; walks of the
+  trees' own restored them (glam/parse.bend's pq.rev, pq.len, pq.cat; the
+  Cells plan's cells-objects.syntax.with.paths.cost).
 - **Workaround:** take a value's cheap reads first, in a `let` before
   the walk, so that the walk takes it last and alone; where a value must
   be shared, prefer that its consumers read it shallowly. A helper many
