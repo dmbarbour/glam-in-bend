@@ -3516,6 +3516,38 @@ type Ob is Data:
 type Oa is Data:
   Oa{ms: List<&2, Om>, es: List<&2, G.Diag>}
 
+# a body's error added where the body has not reported it already: a
+# group several members read, wrapped around each (glam/parse.bend's
+# ob.mem), reports its trouble once; the words compared only where the
+# lines agree, paid only where there are errors
+def om.has.k(+same: Bool, x: String, +m: String) -> Bool:
+  match same:
+    case True{}:
+      String.eq(x, m)
+    case False{}:
+      False{}
+
+def om.has(+l: U32, +m: String, es: List<&2, G.Diag>) -> Bool:
+  match es:
+    case Nil{}:
+      False{}
+    case Con{e, rest}:
+      match e:
+        case G.Diag{+k, x}:
+          om.has.k(U32.is_eq(k, l), x, m) || om.has(l, m, rest)
+
+def om.err.k(+had: Bool, +l: U32, m: String, es: List<&2, G.Diag>) -> List<&2, G.Diag>:
+  match had:
+    case True{}:
+      es
+    case False{}:
+      Con{G.Diag{l, m}, es}
+
+def om.err(d: G.Diag, +es: List<&2, G.Diag>) -> List<&2, G.Diag>:
+  match d:
+    case G.Diag{+l, +m}:
+      om.err.k(om.has(l, m, es), l, m, es)
+
 def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -> Oa:
   match r m a:
     case D.DOk{e, f} Some{k} Oa{ms, es}:
@@ -3523,7 +3555,7 @@ def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -
     case D.DOk{e, f} None{} Oa{ms, es}:
       Oa{ms, Con{G.Diag{line, "a member's name is one name"}, es}}
     case D.DErr{d} _ Oa{ms, es}:
-      Oa{ms, Con{d, es}}
+      Oa{ms, om.err(d, es)}
 
 # a body's groups alone, under no name (glam/parse.bend's ob.lone):
 # desugared for their errors, no member
@@ -3532,7 +3564,7 @@ def om.chk(r: D.Ds, a: Oa) -> Oa:
     case D.DOk{e, f} Oa{ms, es}:
       Oa{ms, es}
     case D.DErr{d} Oa{ms, es}:
-      Oa{ms, Con{d, es}}
+      Oa{ms, om.err(d, es)}
 
 def om.one(path: List<&2, List<&2, U32>>, +line: U32, +body: G.Expr, +globals: D.Sc, a: Oa) -> Oa:
   match path:
