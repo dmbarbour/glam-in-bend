@@ -225,3 +225,4 @@ cells-objects.syntax.with.keys samples/hello/hello_with_computed_keys.g
 cells-objects.syntax.with.keys samples/invalid/syntax/with_computed_keys.g
 cells-objects.syntax.with.keys samples/invalid/eval/with_computed_keys.g
 cells-objects.syntax.with.keys samples/invalid/eval/with_computed_twice.g
+inline-anno.mark samples/hello/hello_inline_anno.g

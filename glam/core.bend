@@ -3170,13 +3170,125 @@ def book.tk(w: W.Top, +line: U32, name: List<&2, U32>, +fwd: Bool, r: Bk) -> Bk:
     case W.TOk{t} BkErr{d}:
       BkErr{d}
 
+# Asked inlining (the Inlining plan's inline-anno.mark): `anno 'inline F`
+# around a function's lambdas (InliningFable F24), `std.anno` the builtin
+# 21 an import's member makes a constant (glam/std.bend, glam/parse.bend's
+# imp.v), marks the function for the arena's preparation as a
+# forwarder's shape does (C.pre.t; glam/inline.bend's `prepare`, generic
+# in its callee), its calls in full inlined where a template enters the
+# arena, a recursive one one level. The annotation dropped before the
+# float and the values pass, F the definition, the same function
+# (`anno` answers its term), so that every pass counts F's parameters
+# (F24: arity through the annotation): moved inside F's lambdas instead,
+# the values pass lifted F's body as a call's argument, the anno constant
+# no builtin's head to it. A value's annotation (no lambda) is left as it
+# is, `anno` passing it at run time; so is any other tag.
+def ask.anno(e: G.Expr) -> Bool:
+  match e:
+    case G.EConst{v}:
+      match v:
+        case V.VFun{+op, +need, args}:
+          U32.is_eq(op, 21) && List.is_empty(&2, V.Val, args)
+        case _:
+          False{}
+    case _:
+      False{}
+
+def ask.tag(e: G.Expr) -> Bool:
+  match e:
+    case G.EAtom{n}:
+      G.bytes_eq(n, [105, 110, 108, 105, 110, 101])
+    case _:
+      False{}
+
+def ask.of.k(+hit: Bool, x: G.Expr) -> Maybe<&2, G.Expr>:
+  match hit:
+    case True{}:
+      Some{x}
+    case False{}:
+      None{}
+
+# the annotation's term where e is `anno 'inline F`
+def ask.of(e: G.Expr) -> Maybe<&2, G.Expr>:
+  match e:
+    case G.EApp{+l, f, x}:
+      match f:
+        case G.EApp{+l2, g, a}:
+          ask.of.k(ask.anno(g) && ask.tag(a), x)
+        case _:
+          None{}
+    case _:
+      None{}
+
+# the mark carried by F's first parameter, renamed `$I` and its name (no
+# source writes `$`; the float and values passes keep a definition's own
+# leading lambdas and treat its parameters as names), its uses in the
+# body renamed with it, the annotation dropped: `\$Ix y -> B`
+def ask.mk(e: G.Expr) -> G.Expr:
+  match e:
+    case G.ELam{+l, +x, b}:
+      G.ELam{l, Con{36, Con{73, x}}, G.upd.rn(b, x, Con{36, Con{73, x}})}
+    case _:
+      e
+
+def ask.islam(e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      True{}
+    case _:
+      False{}
+
+def ask.lam(+lam: Bool, f: G.Expr, b: G.Expr) -> G.Expr:
+  match lam:
+    case True{}:
+      ask.mk(f)
+    case False{}:
+      b
+
+def ask.body(m: Maybe<&2, G.Expr>, b: G.Expr) -> G.Expr:
+  match m:
+    case Some{+f}:
+      ask.lam(ask.islam(f), f, b)
+    case None{}:
+      b
+
+def ask.defs(ds: List<&2, G.Def>) -> List<&2, G.Def>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Def{+l, p, +b}:
+          Con{G.Def{l, p, ask.body(ask.of(b), b)}, ask.defs(rest)}
+
+def ask.name(x: List<&2, U32>) -> Bool:
+  match x:
+    case Con{+a, rest}:
+      match rest:
+        case Con{+b, more}:
+          U32.is_eq(a, 36) && U32.is_eq(b, 73)
+        case Nil{}:
+          False{}
+    case Nil{}:
+      False{}
+
+# whether a template's first parameter carries the asked mark (asked
+# before the lowering walks the body, so that the walk meets it unshared:
+# docs/BendIssues.md, a value named twice)
+def ask.asked(e: G.Expr) -> Bool:
+  match e:
+    case G.ELam{+l, x, b}:
+      ask.name(x)
+    case _:
+      False{}
+
 # a template lowered from its body (its arity, the lambdas the body begins
 # with as the lift counts them, glam/lift.bend, travels in the references
 # to it, W.Ref, not in the book)
 def book.tl(r: LF.Ln, +line: U32, name: List<&2, U32>, +gm: W.Gm, rest: Bk) -> Bk:
   match r:
     case LF.Ln{+n, +e}:
-      +fw = IN.forwarder(e)
+      +fw = ask.asked(e) || IN.forwarder(e)
       book.tk(W.top_g(e, line, gm), line, name, fw, rest)
 
 def book.t(fs: List<&2, G.Def>, +gm: W.Gm) -> Bk:
@@ -4703,7 +4815,7 @@ def start.v(+ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: 
 def start.e(es: List<&2, G.Diag>, ds: List<&2, G.Def>, obs: List<&2, Ob>, +lk: Bool, +ap: Bool, +cv: Bool, +il: Bool) -> Run:
   match es:
     case Nil{}:
-      start.v(vforms(ap, il, vers(List.reverse(&2, G.Def, ds))), obs, lk, ap, cv)
+      start.v(vforms(ap, il, ask.defs(vers(List.reverse(&2, G.Def, ds)))), obs, lk, ap, cv)
     case Con{e, rest}:
       RDone{OErrs{List.reverse(&2, G.Diag, Con{e, rest})}}
 

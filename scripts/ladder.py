@@ -302,6 +302,7 @@ NO_APPLY_STICKS = {
     "samples/hello/hello_with_computed_keys.g",
     "samples/invalid/eval/with_computed_keys.g",
     "samples/invalid/eval/with_computed_twice.g",
+    "samples/hello/hello_inline_anno.g",
 }
 
 
