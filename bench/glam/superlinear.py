@@ -42,10 +42,13 @@ FAMILIES = {
     'var_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join('(x * 0)' for i in range(n)) + ' + 72] where\n  x = 1\n'),
     'let_chain': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {"72" if i == 0 else f"x{i - 1}"} in ' for i in range(n)) + f'x{n - 1}]\n'),
     'lets_read_all': (1, lambda n: HEAD + 'asm.result = [' + ''.join(f'let x{i} = {i} in ' for i in range(n)) + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72]\n'),
-    # a binding group of n computed bindings, each read once: the values
-    # pass asks each binding whether its name escapes, walking all below
-    # it (glam/values.bend's bound_escapes; the Cells plan's
-    # cells-lazy-data.cheap.superlinear.hunt.groups.escapes)
+    # a binding group of n computed bindings, each read once, and of n
+    # functions each applied in full: the values pass asked each binding
+    # whether its name escapes, and a function's whether a use applies it
+    # short, walking all below it, k 1.73 (the Cells plan's
+    # cells-lazy-data.cheap.superlinear.hunt.groups.escapes; watched
+    # since, glam/values.bend's Wt)
+    'where_applied': (1, lambda n: HEAD + 'r = (' + ' ++ '.join(f'(f{i} "a")' for i in range(n)) + ') where\n' + ''.join(f'  f{i} x = x ++ "{i}"\n' for i in range(n)) + 'asm.result = if r == "" then [63] else [72]\n'),
     'where_computed': (1, lambda n: HEAD + 'd = {' + ', '.join(f't{i}: t{i}' for i in range(n)) + '} where\n' + ''.join(f'  t{i} = "a" ++ "{i}"\n' for i in range(n)) + 'asm.result = if d.t0 == "a0" then [72] else [63]\n'),
     'where_many': (1, lambda n: HEAD + 'asm.result = [' + ' + '.join(f'(x{i} * 0)' for i in range(n)) + ' + 72] where\n' + ''.join(f'  x{i} = {i}\n' for i in range(n))),
     'fn_defs': (1, lambda n: HEAD + ''.join(f'g{i} x = x\n' for i in range(n)) + 'asm.result = [g0 72]\n'),
