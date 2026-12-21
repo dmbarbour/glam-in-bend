@@ -4685,14 +4685,108 @@ def bl.pick(+hit: Bool, +l: U32, +other: U32) -> U32:
     case False{}:
       other
 
-def bl.find(ls: List<&2, Bn>, +n: List<&2, U32>) -> U32:
-  match ls:
+# The body's names in a tree by their hashes (the Cells plan's
+# cells-objects.syntax.with.let.cost: a list's scan for each name read
+# cost a body of n groups and n members n^2), built once a body from the
+# list of its names, walked by its own walks and hash (pq.beq, pq.hb), as
+# the path trees are; a body with no `let` none
+type Bt is Data:
+  BtLeaf{}
+  BtNode{+h: U32, es: List<&2, Bn>, l: Bt, r: Bt}
+
+type Bs is Data:
+  Bs{t: Bt, +f: Nat, +any: Bool}
+
+def bt.h(n: List<&2, U32>) -> U32:
+  +h = pq.hb(n, 0)
+  pq.ms((pq.ms((pq.ms(h, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+def bt.find(es: List<&2, Bn>, +n: List<&2, U32>) -> U32:
+  match es:
     case Nil{}:
       0
     case Con{b, rest}:
       match b:
-        case Bn{m, +l}:
-          bl.pick(bytes_eq(m, n), l, bl.find(rest, n))
+        case Bn{m, +pos}:
+          pg.pick(pq.beq(m, n, True{}), pos, bt.find(rest, n))
+
+def bt.at(+hit: Bool, es: List<&2, Bn>, +n: List<&2, U32>) -> U32:
+  match hit:
+    case True{}:
+      bt.find(es, n)
+    case False{}:
+      0
+
+def bt.get(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, t: Bt) -> U32:
+  match f:
+    case 0n:
+      0
+    case 1n+ +g:
+      match go:
+        case False{}:
+          0
+        case True{}:
+          match t:
+            case BtLeaf{}:
+              0
+            case BtNode{+h2, es, l, r}:
+              +c = pg.cmp(h, h2)
+              ((bt.at(U32.is_eq(c, 2), es, n) + bt.get(g, U32.is_eq(c, 0), h, n, l) : U32) + bt.get(g, U32.is_eq(c, 1), h, n, r) : U32)
+
+def bt.es(+hit: Bool, es: List<&2, Bn>, +n: List<&2, U32>, +pos: U32) -> List<&2, Bn>:
+  match hit:
+    case True{}:
+      Con{Bn{n, pos}, es}
+    case False{}:
+      es
+
+def bt.put(f: Nat, +go: Bool, +h: U32, +n: List<&2, U32>, +pos: U32, t: Bt) -> Bt:
+  match f:
+    case 0n:
+      t
+    case 1n+ +g:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case BtLeaf{}:
+              BtNode{h, [Bn{n, pos}], BtLeaf{}, BtLeaf{}}
+            case BtNode{+h2, es, l, r}:
+              +c = pg.cmp(h, h2)
+              BtNode{h2, bt.es(U32.is_eq(c, 2), es, n, pos), bt.put(g, U32.is_eq(c, 0), h, n, pos, l), bt.put(g, U32.is_eq(c, 1), h, n, pos, r)}
+
+def bt.len(ls: List<&2, Bn>) -> Nat:
+  match ls:
+    case Nil{}:
+      2n
+    case Con{b, rest}:
+      1n+bt.len(rest)
+
+def bt.build(ls: List<&2, Bn>, +f: Nat, t: Bt) -> Bt:
+  match ls:
+    case Nil{}:
+      t
+    case Con{b, rest}:
+      match b:
+        case Bn{+n, +pos}:
+          bt.build(rest, f, bt.put(f, True{}, bt.h(n), n, pos, t))
+
+def bs.of(+ls: List<&2, Bn>) -> Bs:
+  +f = bt.len(ls)
+  Bs{bt.build(ls, f, BtLeaf{}), f, Bool.not(List.is_empty(&2, Bn, ls))}
+
+def bl.find.t(+any: Bool, +f: Nat, +n: List<&2, U32>, t: Bt) -> U32:
+  match any:
+    case True{}:
+      bt.get(f, True{}, bt.h(n), n, t)
+    case False{}:
+      0
+
+def bl.find(ls: Bs, +n: List<&2, U32>) -> U32:
+  match ls:
+    case Bs{t, +f, +any}:
+      bl.find.t(any, f, n, t)
 
 # a group's names, its `let` a chain of bindings, at its place
 def bl.names(e: Expr, +gp: U32, acc: List<&2, Bn>) -> List<&2, Bn>:
@@ -4721,24 +4815,24 @@ def bl.read.uk(+none: Bool, +g: U32, +l: U32, +n: List<&2, U32>) -> Maybe<&2, Di
 def bl.read.u(+g: U32, +ml: U32, +l: U32, +n: List<&2, U32>) -> Maybe<&2, Diag>:
   bl.read.uk(U32.is_eq(g, 0) || U32.is_gt(g, ml), g, l, n)
 
-def bl.read.n(+u: Bool, +ml: U32, +l: U32, +x: List<&2, U32>, ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def bl.read.n(+u: Bool, +ml: U32, +l: U32, +x: List<&2, U32>, ls: Bs) -> Maybe<&2, Diag>:
   match u:
     case True{}:
       bl.read.u(bl.find(ls, un.name(x)), ml, l, un.name(x))
     case False{}:
       None{}
 
-def bl.read.kk(+after: Bool, +g: U32, +ml: U32, +l: U32, +x: List<&2, U32>, ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def bl.read.kk(+after: Bool, +g: U32, +ml: U32, +l: U32, +x: List<&2, U32>, ls: Bs) -> Maybe<&2, Diag>:
   match after:
     case True{}:
       Some{Diag{l, "`" ++ str(x) ++ "` is a `let` of this body: read only after it"}}
     case False{}:
       bl.read.n(un.ok(x), ml, l, x, ls)
 
-def bl.read.k(+g: U32, +ml: U32, +l: U32, +x: List<&2, U32>, ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def bl.read.k(+g: U32, +ml: U32, +l: U32, +x: List<&2, U32>, ls: Bs) -> Maybe<&2, Diag>:
   bl.read.kk(U32.is_gt(g, ml), g, ml, l, x, ls)
 
-def bl.read(path: List<&2, List<&2, U32>>, +l: U32, +ml: U32, +ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def bl.read(path: List<&2, List<&2, U32>>, +l: U32, +ml: U32, +ls: Bs) -> Maybe<&2, Diag>:
   match path:
     case Con{+x, rest}:
       bl.read.k(bl.find(ls, x), ml, l, x, ls)
@@ -4747,7 +4841,7 @@ def bl.read(path: List<&2, List<&2, U32>>, +l: U32, +ml: U32, +ls: List<&2, Bn>)
 
 # a member at line ml: a name of a group after it read, or `_n` for a
 # group's name before it
-def bl.use(e: Expr, +ls: List<&2, Bn>, +ml: U32) -> Maybe<&2, Diag>:
+def bl.use(e: Expr, +ls: Bs, +ml: U32) -> Maybe<&2, Diag>:
   match e:
     case EName{+l, path}:
       bl.read(path, l, ml, ls)
@@ -4786,8 +4880,44 @@ def bl.key.k(+g: U32, +l: U32, +n: List<&2, U32>) -> Maybe<&2, Diag>:
       Some{Diag{l, "`" ++ str(n) ++ "` is a `let` of this body and a member"}}
 
 # a member at place mp: its key no `let` name, its value read as above
-def bl.mem(+n: List<&2, U32>, +l: U32, +mp: U32, v: Expr, +ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def bl.mem(+n: List<&2, U32>, +l: U32, +mp: U32, v: Expr, +ls: Bs) -> Maybe<&2, Diag>:
   bl.or(bl.key.k(bl.find(ls, n), l, n), u => bl.use(v, ls, mp))
+
+# a body's groups, in order, as one group around an expression: nested
+# one in another, each the desugarer's walk of all inside it, n groups
+# cost n^2 (bench/glam/superlinear.py's update_lets, k 2.01 in the
+# desugarer); one group alike for every program the checks admit, no
+# member nor group reading a later group's names (bl.use), and a name
+# bound by two groups refused as twice in it
+def bl.binds(e: Expr, acc: List<&2, Bd>) -> List<&2, Bd>:
+  match e:
+    case ELet{+l, g}:
+      bl.binds(g, acc)
+    case EBind{+l, n, v, rest}:
+      bl.binds(rest, Con{Bd{l, n, v}, acc})
+    case _:
+      acc
+
+def bl.allbinds(gs: List<&2, Expr>, acc: List<&2, Bd>) -> List<&2, Bd>:
+  match gs:
+    case Nil{}:
+      acc
+    case Con{g, rest}:
+      bl.allbinds(rest, bl.binds(g, acc))
+
+def bl.line(e: Expr) -> U32:
+  match e:
+    case ELet{+l, g}:
+      l
+    case _:
+      0
+
+def bl.merge(+gs: List<&2, Expr>, body: Expr) -> Expr:
+  match gs:
+    case Nil{}:
+      body
+    case Con{+g, rest}:
+      ELet{bl.line(g), chain(bl.allbinds(Con{g, rest}, Nil{}), EIn{body})}
 
 # a `let` chain's body given: its last link's `in` the body
 def bl.rebody(e: Expr, body: Expr) -> Expr:
@@ -5084,25 +5214,30 @@ def upd.knot(+al: List<&2, U32>, +l: U32, r: Expr) -> Expr:
 # match's apart from any other's by depth, past any a frame count reaches
 # the `let` members' groups around the result, the first outermost, each
 # seeing the alias, `_d` the prior in their values as in the members'
-def upd.grp(+al: Bool, v: Expr, +from: List<&2, U32>, +pr: List<&2, U32>, body: Expr) -> Expr:
+def upd.grp(+al: Bool, v: Expr, +from: List<&2, U32>, +pr: List<&2, U32>) -> Expr:
   match al:
     case True{}:
-      bl.rebody(upd.rn(v, from, pr), body)
+      upd.rn(v, from, pr)
     case False{}:
-      bl.rebody(v, body)
+      v
 
-def upd.grps(ms: List<&2, Bd>, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>, body: Expr) -> Expr:
+# the body's groups in order, `_d` the prior in their values (bl.merge
+# makes them one group around the result)
+def upd.gl(ms: List<&2, Bd>, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>) -> List<&2, Expr>:
   match ms:
     case Nil{}:
-      body
+      Nil{}
     case Con{b, rest}:
       match b:
         case Bd{+l, name, v}:
           match name:
             case Nil{}:
-              upd.grp(al, v, from, pr, upd.grps(rest, al, from, pr, body))
+              Con{upd.grp(al, v, from, pr), upd.gl(rest, al, from, pr)}
             case Con{c, more}:
-              upd.grps(rest, al, from, pr, body)
+              upd.gl(rest, al, from, pr)
+
+def upd.grps(ms: List<&2, Bd>, +al: Bool, +from: List<&2, U32>, +pr: List<&2, U32>, body: Expr) -> Expr:
+  bl.merge(upd.gl(ms, al, from, pr), body)
 
 def upd.build.k(u: Ub, +l: U32, +d: U32, subj: Expr) -> Expr:
   match u:
@@ -5142,7 +5277,7 @@ def upd.gnames(ms: List<&2, Bd>, +p: U32, acc: List<&2, Bn>) -> List<&2, Bn>:
 
 # each member, and each group's values, against the names (bl.mem,
 # bl.use), each at its place
-def upd.chk(ms: List<&2, Bd>, +p: U32, +ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def upd.chk(ms: List<&2, Bd>, +p: U32, +ls: Bs) -> Maybe<&2, Diag>:
   match ms:
     case Nil{}:
       None{}
@@ -5167,7 +5302,7 @@ def upd.close.g(+ls: List<&2, Bn>, +line: U32, +bs: List<&2, Bd>, body: Expr, +r
     case Nil{}:
       upd.close.c(None{}, line, bs, body, rest)
     case Con{b, more}:
-      upd.close.c(upd.chk(List.reverse(&2, Bd, bs), 1, Con{b, more}), line, bs, body, rest)
+      upd.close.c(upd.chk(List.reverse(&2, Bd, bs), 1, bs.of(Con{b, more})), line, bs, body, rest)
 
 # a member writing `spec`, whole or on a path: refused, the name the
 # compiler models objects by (docs/Syntax.md, Dicts)
@@ -7195,12 +7330,8 @@ def omems(gs: List<&2, List<&2, L.Tok>>, +first: Bool, a: Ms) -> Ms:
 # the desugarer and the members' rewrite read them, so that its names are
 # locals there, never `self`'s; the groups dropped from the members. A
 # group's values computed for each member that reads them.
-def ob.wrap(gs: List<&2, Expr>, b: Expr) -> Expr:
-  match gs:
-    case Nil{}:
-      b
-    case Con{g, rest}:
-      bl.rebody(g, ob.wrap(rest, b))
+def ob.wrap(+gs: List<&2, Expr>, b: Expr) -> Expr:
+  bl.merge(gs, b)
 
 def ob.wrapov(gs: List<&2, Expr>, b: Expr) -> Expr:
   match b:
@@ -7222,7 +7353,7 @@ def ob.gnames(ds: List<&2, Def>, +i: U32, acc: List<&2, Bn>) -> List<&2, Bn>:
             case Con{x, more}:
               ob.gnames(rest, (i + 1 : U32), acc)
 
-def ob.chk(ds: List<&2, Def>, +i: U32, +ls: List<&2, Bn>) -> Maybe<&2, Diag>:
+def ob.chk(ds: List<&2, Def>, +i: U32, +ls: Bs) -> Maybe<&2, Diag>:
   match ds:
     case Nil{}:
       None{}
@@ -7258,7 +7389,7 @@ def ob.reads.g(+hit: Bool, +g: U32, acc: List<&2, U32>) -> List<&2, U32>:
     case False{}:
       acc
 
-def ob.reads.p(path: List<&2, List<&2, U32>>, +ls: List<&2, Bn>, +mp: U32, acc: List<&2, U32>) -> List<&2, U32>:
+def ob.reads.p(path: List<&2, List<&2, U32>>, +ls: Bs, +mp: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match path:
     case Con{+x, rest}:
       +g = bl.find(ls, x)
@@ -7267,7 +7398,7 @@ def ob.reads.p(path: List<&2, List<&2, U32>>, +ls: List<&2, Bn>, +mp: U32, acc: 
       acc
 
 # the places of the groups before mp an expression reads
-def ob.reads(e: Expr, +ls: List<&2, Bn>, +mp: U32, acc: List<&2, U32>) -> List<&2, U32>:
+def ob.reads(e: Expr, +ls: Bs, +mp: U32, acc: List<&2, U32>) -> List<&2, U32>:
   match e:
     case EName{+l, path}:
       ob.reads.p(path, ls, mp, acc)
@@ -7299,7 +7430,7 @@ def ob.reads(e: Expr, +ls: List<&2, Bn>, +mp: U32, acc: List<&2, U32>) -> List<&
       acc
 
 # the groups in order, each with the places of the groups it reads
-def ob.groups(ds: List<&2, Def>, +i: U32, +ls: List<&2, Bn>) -> List<&2, Gp>:
+def ob.groups(ds: List<&2, Def>, +i: U32, +ls: Bs) -> List<&2, Gp>:
   match ds:
     case Nil{}:
       Nil{}
@@ -7312,21 +7443,134 @@ def ob.groups(ds: List<&2, Def>, +i: U32, +ls: List<&2, Bn>) -> List<&2, Gp>:
             case Con{x, more}:
               ob.groups(rest, (i + 1 : U32), ls)
 
-def ob.sel(+hit: Bool, ds: List<&2, U32>, other: List<&2, U32>) -> List<&2, U32>:
+# The groups by their places, a tree ordered by the places' hashes, then
+# the places, walked by its own walks (cells-objects.syntax.with.let.cost:
+# a list's scan for each place a closure visits, and each member's groups
+# picked from every group, cost a body of n groups and n members n^2); a
+# set of places alike, its entries' groups unread. Lists walked by walks
+# of their own too (pq.rev's reason: a library instance given a caller
+# here took its borrow from the lowering)
+type Ix is Data:
+  IxLeaf{}
+  IxNode{+h: U32, +k: U32, g: Gp, l: Ix, r: Ix}
+
+def ix.h(+k: U32) -> U32:
+  pq.ms((pq.ms((pq.ms(k, 16n) * 2246822507 : U32), 13n) * 3266489909 : U32), 16n)
+
+def ix.cmp(+h: U32, +k: U32, +h2: U32, +k2: U32) -> U32:
+  pg.pick(U32.is_eq(h, h2), pg.cmp(k, k2), pg.cmp(h, h2))
+
+def ix.or(a: Maybe<&2, Gp>, b: Maybe<&2, Gp>) -> Maybe<&2, Gp>:
+  match a:
+    case Some{g}:
+      Some{g}
+    case None{}:
+      b
+
+def ix.here(+hit: Bool, g: Gp) -> Maybe<&2, Gp>:
   match hit:
     case True{}:
-      ds
+      Some{g}
     case False{}:
-      other
+      None{}
 
-def ob.deps(gs: List<&2, Gp>, +p: U32) -> List<&2, U32>:
+def ix.get(f: Nat, +go: Bool, +h: U32, +k: U32, t: Ix) -> Maybe<&2, Gp>:
+  match f:
+    case 0n:
+      None{}
+    case 1n+ +g:
+      match go:
+        case False{}:
+          None{}
+        case True{}:
+          match t:
+            case IxLeaf{}:
+              None{}
+            case IxNode{+h2, +k2, gp, l, r}:
+              +c = ix.cmp(h, k, h2, k2)
+              ix.or(ix.here(U32.is_eq(c, 2), gp), ix.or(ix.get(g, U32.is_eq(c, 0), h, k, l), ix.get(g, U32.is_eq(c, 1), h, k, r)))
+
+def ix.keep(+hit: Bool, old: Gp, new: Gp) -> Gp:
+  match hit:
+    case True{}:
+      new
+    case False{}:
+      old
+
+def ix.put(f: Nat, +go: Bool, +h: U32, +k: U32, +g: Gp, t: Ix) -> Ix:
+  match f:
+    case 0n:
+      t
+    case 1n+ +q:
+      match go:
+        case False{}:
+          t
+        case True{}:
+          match t:
+            case IxLeaf{}:
+              IxNode{h, k, g, IxLeaf{}, IxLeaf{}}
+            case IxNode{+h2, +k2, gp, l, r}:
+              +c = ix.cmp(h, k, h2, k2)
+              IxNode{h2, k2, ix.keep(U32.is_eq(c, 2), gp, g), ix.put(q, U32.is_eq(c, 0), h, k, g, l), ix.put(q, U32.is_eq(c, 1), h, k, g, r)}
+
+def ix.has.m(m: Maybe<&2, Gp>) -> Bool:
+  match m:
+    case Some{g}:
+      True{}
+    case None{}:
+      False{}
+
+def ix.has(+f: Nat, +k: U32, t: Ix) -> Bool:
+  ix.has.m(ix.get(f, True{}, ix.h(k), k, t))
+
+def ix.of(gs: List<&2, Gp>, +f: Nat, t: Ix) -> Ix:
   match gs:
     case Nil{}:
-      Nil{}
+      t
     case Con{g, rest}:
       match g:
+        case Gp{+q, +e, +ds}:
+          ix.of(rest, f, ix.put(f, True{}, ix.h(q), q, Gp{q, e, ds}, t))
+
+def ob.cat(a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
+  match a:
+    case Nil{}:
+      b
+    case Con{x, rest}:
+      Con{x, ob.cat(rest, b)}
+
+def ob.ulen(xs: List<&2, U32>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, rest}:
+      1n+ob.ulen(rest)
+
+def ob.count(ds: List<&2, Def>) -> Nat:
+  match ds:
+    case Nil{}:
+      2n
+    case Con{d, rest}:
+      1n+ob.count(rest)
+
+def ob.rev(ds: List<&2, Def>, acc: List<&2, Def>) -> List<&2, Def>:
+  match ds:
+    case Nil{}:
+      acc
+    case Con{d, rest}:
+      ob.rev(rest, Con{d, acc})
+
+def ob.deps.m(m: Maybe<&2, Gp>) -> List<&2, U32>:
+  match m:
+    case Some{g}:
+      match g:
         case Gp{+q, e, ds}:
-          ob.sel(U32.is_eq(p, q), ds, ob.deps(rest, p))
+          ds
+    case None{}:
+      Nil{}
+
+def ob.deps(+ix: Ix, +f: Nat, +p: U32) -> List<&2, U32>:
+  ob.deps.m(ix.get(f, True{}, ix.h(p), p, ix))
 
 def ob.ndeps(gs: List<&2, Gp>) -> Nat:
   match gs:
@@ -7335,22 +7579,22 @@ def ob.ndeps(gs: List<&2, Gp>) -> Nat:
     case Con{g, rest}:
       match g:
         case Gp{+q, e, ds}:
-          Nat.add(List.length(&2, U32, ds), ob.ndeps(rest))
+          Nat.add(ob.ulen(ds), ob.ndeps(rest))
 
 # the closure: the places still to visit, those visited
 type Cl is Data:
   Cl{todo: List<&2, U32>, seen: List<&2, U32>}
 
-def ob.close.k(+had: Bool, +p: U32, rest: List<&2, U32>, seen: List<&2, U32>, +gs: List<&2, Gp>) -> Cl:
+def ob.close.k(+had: Bool, +p: U32, rest: List<&2, U32>, seen: List<&2, U32>, +ix: Ix, +f: Nat) -> Cl:
   match had:
     case True{}:
       Cl{rest, seen}
     case False{}:
-      Cl{List.append(&2, U32, ob.deps(gs, p), rest), Con{p, seen}}
+      Cl{ob.cat(ob.deps(ix, f, p), rest), Con{p, seen}}
 
 # fuel the reads and every group's reads, each pushed once at most
-def ob.close(f: Nat, c: Cl, +gs: List<&2, Gp>) -> List<&2, U32>:
-  match f:
+def ob.close(n: Nat, c: Cl, +ix: Ix, +f: Nat) -> List<&2, U32>:
+  match n:
     case 0n:
       match c:
         case Cl{todo, seen}:
@@ -7362,39 +7606,67 @@ def ob.close(f: Nat, c: Cl, +gs: List<&2, Gp>) -> List<&2, U32>:
             case Nil{}:
               seen
             case Con{+p, rest}:
-              ob.close(g, ob.close.k(u32.has(seen, p), p, rest, seen, gs), gs)
+              ob.close(g, ob.close.k(u32.has(seen, p), p, rest, seen, ix, f), ix, f)
 
-def ob.pick.k(+has: Bool, +inn: Bool, e: Expr, acc: List<&2, Expr>) -> List<&2, Expr>:
-  match has inn:
-    case True{} True{}:
-      Con{e, acc}
-    case False{} False{}:
-      Con{e, acc}
-    case _ _:
-      acc
+# a closure's places in order, an insertion's sort (a closure is a
+# member's few groups)
+def ob.ins.k(+lt: Bool, +x: U32, +y: U32, rest: List<&2, U32>, sorted: List<&2, U32>) -> List<&2, U32>:
+  match lt:
+    case True{}:
+      Con{x, Con{y, rest}}
+    case False{}:
+      Con{y, sorted}
 
-# the groups whose places are in a set, or not, in order
-def ob.pick(gs: List<&2, Gp>, +set: List<&2, U32>, +inn: Bool) -> List<&2, Expr>:
-  match gs:
+def ob.ins(+x: U32, xs: List<&2, U32>) -> List<&2, U32>:
+  match xs:
     case Nil{}:
-      Nil{}
-    case Con{g, rest}:
+      [x]
+    case Con{+y, +rest}:
+      ob.ins.k(U32.is_lt(x, y), x, y, rest, ob.ins(x, rest))
+
+def ob.sort(xs: List<&2, U32>, acc: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{+x, rest}:
+      ob.sort(rest, ob.ins(x, acc))
+
+def ob.expr.m(m: Maybe<&2, Gp>, acc: List<&2, Expr>) -> List<&2, Expr>:
+  match m:
+    case Some{g}:
       match g:
         case Gp{+q, e, ds}:
-          ob.pick.k(u32.has(set, q), inn, e, ob.pick(rest, set, inn))
+          Con{e, acc}
+    case None{}:
+      acc
 
-# the members wrapped, reversed, and the groups some member reads
+def ob.exprs(ps: List<&2, U32>, +ix: Ix, +f: Nat) -> List<&2, Expr>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+p, rest}:
+      ob.expr.m(ix.get(f, True{}, ix.h(p), p, ix), ob.exprs(rest, ix, f))
+
+def ob.used(ps: List<&2, U32>, +f: Nat, t: Ix) -> Ix:
+  match ps:
+    case Nil{}:
+      t
+    case Con{+p, rest}:
+      ob.used(rest, f, ix.put(f, True{}, ix.h(p), p, Gp{p, ENum{N.NSmall{0}}, Nil{}}, t))
+
+# the members wrapped, reversed, and the set of the groups some member
+# reads
 type Lw is Data:
-  Lw{acc: List<&2, Def>, used: List<&2, U32>}
+  Lw{acc: List<&2, Def>, used: Ix}
 
-def ob.mem(+l: U32, p: List<&2, List<&2, U32>>, +b: Expr, +i: U32, +ls: List<&2, Bn>, +gs: List<&2, Gp>, +nd: Nat, a: Lw) -> Lw:
+def ob.mem(+l: U32, p: List<&2, List<&2, U32>>, +b: Expr, +i: U32, +ls: Bs, +ix: Ix, +f: Nat, +nd: Nat, a: Lw) -> Lw:
   match a:
     case Lw{acc, used}:
       +need = ob.reads(b, ls, i, Nil{})
-      +seen = ob.close(Nat.add(List.length(&2, U32, need), nd), Cl{need, Nil{}}, gs)
-      Lw{Con{Def{l, p, ob.wrapov(ob.pick(gs, seen, True{}), b)}, acc}, List.append(&2, U32, seen, used)}
+      +seen = ob.close(Nat.add(ob.ulen(need), nd), Cl{need, Nil{}}, ix, f)
+      Lw{Con{Def{l, p, ob.wrapov(ob.exprs(ob.sort(seen, Nil{}), ix, f), b)}, acc}, ob.used(seen, f, used)}
 
-def ob.lets(ds: List<&2, Def>, +i: U32, +ls: List<&2, Bn>, +gs: List<&2, Gp>, +nd: Nat, a: Lw) -> Lw:
+def ob.lets(ds: List<&2, Def>, +i: U32, +ls: Bs, +ix: Ix, +f: Nat, +nd: Nat, a: Lw) -> Lw:
   match ds:
     case Nil{}:
       a
@@ -7403,11 +7675,28 @@ def ob.lets(ds: List<&2, Def>, +i: U32, +ls: List<&2, Bn>, +gs: List<&2, Gp>, +n
         case Def{+l, p, b}:
           match p:
             case Nil{}:
-              ob.lets(rest, (i + 1 : U32), ls, gs, nd, a)
+              ob.lets(rest, (i + 1 : U32), ls, ix, f, nd, a)
             case Con{x, more}:
-              ob.lets(rest, (i + 1 : U32), ls, gs, nd, ob.mem(l, Con{x, more}, b, i, ls, gs, nd, a))
+              ob.lets(rest, (i + 1 : U32), ls, ix, f, nd, ob.mem(l, Con{x, more}, b, i, ls, ix, f, nd, a))
 
-def ob.fin(r: Lw, +gs: List<&2, Gp>) -> List<&2, Def>:
+def ob.unused.k(+has: Bool, e: Expr, acc: List<&2, Expr>) -> List<&2, Expr>:
+  match has:
+    case True{}:
+      acc
+    case False{}:
+      Con{e, acc}
+
+# the groups no member reads, in order
+def ob.unused(gs: List<&2, Gp>, +f: Nat, +used: Ix) -> List<&2, Expr>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      match g:
+        case Gp{+q, e, ds}:
+          ob.unused.k(ix.has(f, q, used), e, ob.unused(rest, f, used))
+
+def ob.fin(r: Lw, gs: List<&2, Gp>, +f: Nat) -> List<&2, Def>:
   match r:
     case Lw{acc, +used}:
       match acc:
@@ -7416,25 +7705,29 @@ def ob.fin(r: Lw, +gs: List<&2, Gp>) -> List<&2, Def>:
         case Con{d, rest}:
           match d:
             case Def{+l, p, b}:
-              List.reverse(&2, Def, Con{Def{l, p, ob.wrapov(ob.pick(gs, used, False{}), b)}, rest})
+              ob.rev(Con{Def{l, p, ob.wrapov(ob.unused(gs, f, used), b)}, rest}, Nil{})
 
-def ob.wrapped(+ds: List<&2, Def>, +ls: List<&2, Bn>) -> List<&2, Def>:
+def ob.wrapped(+ds: List<&2, Def>, +ls: Bs) -> List<&2, Def>:
   +gs = ob.groups(ds, 1, ls)
-  ob.fin(ob.lets(ds, 1, ls, gs, ob.ndeps(gs), Lw{Nil{}, Nil{}}), gs)
+  +f = ob.count(ds)
+  ob.fin(ob.lets(ds, 1, ls, ix.of(gs, f, IxLeaf{}), f, ob.ndeps(gs), Lw{Nil{}, IxLeaf{}}), gs, f)
 
-def ob.done(m: Maybe<&2, Diag>, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, ds: List<&2, Def>, +ls: List<&2, Bn>) -> Dc:
+def ob.done(m: Maybe<&2, Diag>, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, ds: List<&2, Def>, +ls: Bs) -> Dc:
   match m:
     case Some{d}:
       DErr{d}
     case None{}:
       DObj{Obj{line, name, parents, al, ob.wrapped(ds, ls)}}
 
+def ob.body.t(+bt: Bs, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, +ds: List<&2, Def>) -> Dc:
+  ob.done(ob.chk(ds, 1, bt), line, name, parents, al, ds, bt)
+
 def ob.body(+ls: List<&2, Bn>, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>, al: List<&2, U32>, +ds: List<&2, Def>) -> Dc:
   match ls:
     case Nil{}:
       DObj{Obj{line, name, parents, al, ds}}
     case Con{b, more}:
-      ob.done(ob.chk(ds, 1, Con{b, more}), line, name, parents, al, ds, Con{b, more})
+      ob.body.t(bs.of(Con{b, more}), line, name, parents, al, ds)
 
 def obj.ms(r: Ms, +line: U32, name: List<&2, U32>, parents: List<&2, Expr>) -> Dc:
   match r:
