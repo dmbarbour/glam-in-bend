@@ -320,6 +320,10 @@ where the shared lazy state that Bend cannot hold goes.
   a shared function's net; work shared and done at need, bounded
   duplication and local eager evaluation acceptable; inlining needs no
   ruling of its own (restates `functions-share-closed-work`).
+- [`member-inlining-open-world`](decisions/member-inlining-open-world.md):
+  member inlining stays valid for objects created at run time; no
+  member's call compiled against a binding a later object could
+  override, inlining staged where an instance's binding is final.
 - [`finished-trees-cached`](decisions/finished-trees-cached.md): a tree
   frozen at a source's position is cached for later serves there, its
   space accounted and bounded against the time it saves.
