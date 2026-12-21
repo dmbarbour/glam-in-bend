@@ -519,6 +519,13 @@ def vname(+base: List<&2, U32>, +n: U32) -> List<&2, U32>:
 def wt.none() -> Wt:
   Wt{0, False{}, False{}, 4294967295}
 
+# the answer where none was recorded, never reached (a group that asks
+# pushes its binder's; its binder is watched from its lambda's entry):
+# escaping, used bare, so that a fault would lift, never leave a
+# computation bound in place that the values check exempts
+def wt.all() -> Wt:
+  Wt{0, True{}, True{}, 0}
+
 def wt.isnil(w: HM.HMap<List<&2, U32>, Wt>) -> Bool:
   match w:
     case HM.HNil{}:
@@ -582,7 +589,7 @@ def wt.got(m: Maybe<&2, Wt>) -> Wt:
     case Some{t}:
       t
     case None{}:
-      wt.none()
+      wt.all()
 
 def wt.get.k(+none: Bool, +x: List<&2, U32>, +w: HM.HMap<List<&2, U32>, Wt>) -> Maybe<&2, Wt>:
   match none:
@@ -722,7 +729,7 @@ def app.pop(+l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals:
         case Con{+bi, rest}:
           app.lift.k(l, f2, x, x2, fns, locals, m, base, bi, Vf{n, ds, w, rest, sv})
         case Nil{}:
-          app.lift.k(l, f2, x, x2, fns, locals, m, base, wt.none(), Vf{n, ds, w, Nil{}, sv})
+          app.lift.k(l, f2, x, x2, fns, locals, m, base, wt.all(), Vf{n, ds, w, Nil{}, sv})
 
 def app.lift(+ask: Bool, +l: U32, +f2: G.Expr, +x: G.Expr, +x2: G.Expr, +fns: LF.At, +locals: D.Sc, +m: U32, +base: List<&2, U32>, a: Vf) -> Vr:
   match ask:

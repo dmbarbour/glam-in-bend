@@ -7707,9 +7707,10 @@ def ob.exprs(ps: List<&2, U32>, +ix: Ix, +f: Nat) -> List<&2, Expr>:
 # group of its own, takes their cells' values, `$g<line>_<place>` each,
 # their names bound from them around its body, so that such a group is
 # desugared once and computed once an instance, however many members read
-# it. An entry each, not one for the body: a binding group of n computed
-# bindings costs the values pass n^2 (values.bend's `uses` asked at each,
-# bound_escapes), where n groups would have made one. A group one member
+# it. An entry each, not one for the body: one entry for n groups made a
+# binding group of n computed bindings, which cost the values pass n^2
+# when this was built (watched since, glam/values.bend's Wt, so that one
+# entry a body may now be the cheaper). A group one member
 # reads (or one only naming values) is wrapped around it as before,
 # inside those names (a group a shared one reads is read by as many
 # members, so shared too); one no member reads is checked around a
