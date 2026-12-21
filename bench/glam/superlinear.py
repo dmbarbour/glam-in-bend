@@ -93,6 +93,12 @@ FAMILIES = {
     'pattern_paths': (1, lambda n: HEAD + F + 'd = {a: {' + ', '.join(f'm{i}: f {i}' for i in range(n)) + '}}\ng x = match x as\n  {' + ', '.join(f'a.m{i}: _' for i in range(n)) + '} => [72]\n  _ => [63]\nasm.result = g d\n'),
     'literal_paths': (1, lambda n: HEAD + F + 'd = {' + ', '.join(f'a.m{i}: f {i}' for i in range(n)) + '}\nasm.result = [d.a.m0]\n'),
     'with_paths': (1, lambda n: HEAD + F + 'd = {a: {' + ', '.join(f'm{i}: 0' for i in range(n)) + '}} with\n' + ''.join(f'  a.m{i} := f {i}\n' for i in range(n)) + 'asm.result = [d.a.m0]\n'),
+    # n `let` groups and n members in one body, an object's and an
+    # update's (the Cells plan's cells-objects.syntax.with.let.cost: each
+    # name read looked up in a list of the body's, each member's groups
+    # picked from every group, k 1.5 for an object before)
+    'object_lets': (1, lambda n: HEAD + 'object o with\n' + ''.join(f'  let t{i} = {i}\n  m{i} = t{i}\n' for i in range(n)) + 'asm.result = if o.m0 == 0 then [72] else [63]\n'),
+    'update_lets': (1, lambda n: HEAD + 'd = {m0: 0} with\n' + ''.join(f'  let t{i} = {i}\n  n{i} = t{i}\n' for i in range(n)) + 'asm.result = if d.m0 == 0 then [72] else [63]\n'),
     # the lexer
     'comments': (16, lambda n: HEAD + '# a comment line\n' * n + 'asm.result = "H"\n'),
 }
