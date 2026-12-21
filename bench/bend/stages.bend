@@ -16,6 +16,7 @@ import ../../glam/core.bend as C
 import ../../glam/parse.bend as G
 import ../../glam/lex.bend as L
 import ../../glam/values.bend as VF
+import ../../glam/float.bend as FL
 
 def ndefs(ds: List<&2, G.Def>) -> U32:
   U32.from_nat(List.length(&2, G.Def, ds))
@@ -57,6 +58,15 @@ def dd.v(a: C.Dd) -> U32:
     case C.Dd{ds, es}:
       ndefs(C.vforms(True{}, True{}, C.vers(List.reverse(&2, G.Def, ds))))
 
+# the float pass alone, before the values pass (stage 8)
+def dd.f.k(+ds: List<&2, G.Def>) -> U32:
+  ndefs(FL.defs(ds, VF.fnames(ds)))
+
+def dd.f(a: C.Dd) -> U32:
+  match a:
+    case C.Dd{ds, es}:
+      dd.f.k(C.vers(List.reverse(&2, G.Def, ds)))
+
 def dd.p(a: C.Dd) -> U32:
   match a:
     case C.Dd{ds, es}:
@@ -76,10 +86,11 @@ def stage.m(m: G.Mod, +p: U32, +bs: List<&2, U32>) -> U32:
       sel(U32.is_eq(p, 0), u => ndefs(defs), u =>
       sel(U32.is_eq(p, 1), u => nnames(gl), u =>
       sel(U32.is_eq(p, 2), u => dd.n(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
+      sel(U32.is_eq(p, 8), u => dd.f(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 9), u => dd.v(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 10), u => dd.p(C.dall(defs, gl, C.Dd{Nil{}, Nil{}})), u =>
       sel(U32.is_eq(p, 5), u => started(C.start(bs, False{}, True{}, False{})), u =>
-      run.go(1000000n, C.start(bs, False{}, True{}, False{}))))))))
+      run.go(1000000n, C.start(bs, False{}, True{}, False{})))))))))
 
 def ntoks(l: L.Lx) -> U32:
   match l:

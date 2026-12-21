@@ -3516,10 +3516,8 @@ type Ob is Data:
 type Oa is Data:
   Oa{ms: List<&2, Om>, es: List<&2, G.Diag>}
 
-# a body's error added where the body has not reported it already: a
-# group several members read, wrapped around each (glam/parse.bend's
-# ob.mem), reports its trouble once; the words compared only where the
-# lines agree, paid only where there are errors
+# whether ds holds a diagnostic alike in line and words, the words
+# compared only where the lines agree
 def om.has.k(+same: Bool, x: String, +m: String) -> Bool:
   match same:
     case True{}:
@@ -3536,17 +3534,26 @@ def om.has(+l: U32, +m: String, es: List<&2, G.Diag>) -> Bool:
         case G.Diag{+k, x}:
           om.has.k(U32.is_eq(k, l), x, m) || om.has(l, m, rest)
 
-def om.err.k(+had: Bool, +l: U32, m: String, es: List<&2, G.Diag>) -> List<&2, G.Diag>:
+def uniq.k(+had: Bool, +l: U32, m: String, rest: List<&2, G.Diag>) -> List<&2, G.Diag>:
   match had:
     case True{}:
-      es
+      rest
     case False{}:
-      Con{G.Diag{l, m}, es}
+      Con{G.Diag{l, m}, rest}
 
-def om.err(d: G.Diag, +es: List<&2, G.Diag>) -> List<&2, G.Diag>:
-  match d:
-    case G.Diag{+l, +m}:
-      om.err.k(om.has(l, m, es), l, m, es)
+# the diagnostics, each alike in line and words to one before it dropped:
+# a generated part repeats its source's trouble, a body's groups read
+# through accessors in each member that reads them (glam/parse.bend's
+# ob.takes), a file's `let` checked in both; a scan paid only where
+# there are errors, quadratic in their count
+def uniq(ds: List<&2, G.Diag>, +seen: List<&2, G.Diag>) -> List<&2, G.Diag>:
+  match ds:
+    case Nil{}:
+      Nil{}
+    case Con{d, rest}:
+      match d:
+        case G.Diag{+l, +m}:
+          uniq.k(om.has(l, m, seen), l, m, uniq(rest, Con{G.Diag{l, m}, seen}))
 
 def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -> Oa:
   match r m a:
@@ -3555,16 +3562,16 @@ def om.put(r: D.Ds, m: Maybe<&2, List<&2, U32>>, +line: U32, +ov: Bool, a: Oa) -
     case D.DOk{e, f} None{} Oa{ms, es}:
       Oa{ms, Con{G.Diag{line, "a member's name is one name"}, es}}
     case D.DErr{d} _ Oa{ms, es}:
-      Oa{ms, om.err(d, es)}
+      Oa{ms, Con{d, es}}
 
-# a body's groups alone, under no name (glam/parse.bend's ob.lone):
-# desugared for their errors, no member
+# a body's groups no member reads, under no name (glam/parse.bend's
+# ob.lone): desugared for their errors, no member
 def om.chk(r: D.Ds, a: Oa) -> Oa:
   match r a:
     case D.DOk{e, f} Oa{ms, es}:
       Oa{ms, es}
     case D.DErr{d} Oa{ms, es}:
-      Oa{ms, om.err(d, es)}
+      Oa{ms, Con{d, es}}
 
 def om.one(path: List<&2, List<&2, U32>>, +line: U32, +body: G.Expr, +globals: D.Sc, a: Oa) -> Oa:
   match path:
@@ -4235,38 +4242,131 @@ def kc.set(cur: Kc, +k: List<&2, U32>, +cid: U32) -> Kc:
     case Kc{ks, +m}:
       Kc{kc.push(kc.got(NT.nt.get(U32, m, k)), k, ks), NT.nt.put(U32, m, k, cid)}
 
-# a member's cell queued: its line, key, template and prior dict
+# a member's cell queued: its line, key, template and prior dict, and the
+# handles of the shared groups' cells it takes, in order
 type Cq is Data:
-  Cq{+line: U32, key: List<&2, U32>, +tid: U32, prior: V.Val}
+  Cq{+line: U32, key: List<&2, U32>, +tid: U32, prior: V.Val, gs: List<&2, U32>}
 
 # a walk: the latest cells, the next handle, the cells queued reversed,
 # the trouble
 type Wk is Data:
   Wk{cur: Kc, +next: U32, cq: List<&2, Cq>, es: List<&2, G.Diag>}
 
-def wk.one(+ov: Bool, +had: Bool, +line: U32, +key: List<&2, U32>, +tid: U32, +prior: V.Val, w: Wk) -> Wk:
+def wk.one(+ov: Bool, +had: Bool, +line: U32, +key: List<&2, U32>, +tid: U32, +prior: V.Val, +g: List<&2, U32>, w: Wk) -> Wk:
   match ov had w:
     case True{} False{} Wk{cur, +next, cq, es}:
       Wk{cur, next, cq, Con{G.Diag{line, "`" ++ G.str(key) ++ "` is not defined before; := overrides"}, es}}
     case False{} True{} Wk{cur, +next, cq, es}:
       Wk{cur, next, cq, Con{G.Diag{line, "`" ++ G.str(key) ++ "` is already defined by a parent; := overrides"}, es}}
     case _ _ Wk{cur, +next, cq, es}:
-      Wk{kc.set(cur, key, next), (next + 1 : U32), Con{Cq{line, key, tid, prior}, cq}, es}
+      Wk{kc.set(cur, key, next), (next + 1 : U32), Con{Cq{line, key, tid, prior, g}, cq}, es}
 
-def wk.m(ms: List<&2, Om>, +tid: U32, +prior: V.Val, +pkeys: Kc, w: Wk) -> Wk:
+# A body's shared groups' entries (glam/parse.bend's ob.gkey,
+# `$G<line>_<place>`): each a cell of the instance with no key in its
+# dict, neither overriding nor overridden, its handle passed to the
+# entries and members after it that take it, their bodies' leading
+# lambdas `$g<line>_<place>` (ob.takes), in order, so that a shared group
+# is computed once an instance (the Cells plan's
+# cells-objects.syntax.with.let.share)
+def om.isg(key: List<&2, U32>) -> Bool:
+  match key:
+    case Con{+a, rest}:
+      match rest:
+        case Con{+b, more}:
+          U32.is_eq(a, 36) && U32.is_eq(b, 71)
+        case Nil{}:
+          False{}
+    case Nil{}:
+      False{}
+
+def om.gp(n: List<&2, U32>) -> Bool:
+  match n:
+    case Con{+a, rest}:
+      match rest:
+        case Con{+b, more}:
+          U32.is_eq(a, 36) && U32.is_eq(b, 103)
+        case Nil{}:
+          False{}
+    case Nil{}:
+      False{}
+
+# a hidden name's suffix, past `$G` or `$g`
+def om.sfx(n: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case Con{a, rest}:
+      match rest:
+        case Con{b, more}:
+          more
+        case Nil{}:
+          Nil{}
+    case Nil{}:
+      Nil{}
+
+def om.params.k(+gp: Bool, n: List<&2, U32>, rest: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match gp:
+    case True{}:
+      Con{om.sfx(n), rest}
+    case False{}:
+      Nil{}
+
+# the entries a body takes: its leading `$g...` lambdas' suffixes
+def om.params(e: G.Expr) -> List<&2, List<&2, U32>>:
+  match e:
+    case G.ELam{+l, +n, b}:
+      om.params.k(om.gp(n), n, om.params(b))
+    case _:
+      Nil{}
+
+# an entry's handle by its suffix: found always, an entry preceding
+# whatever takes it in its body (glam/parse.bend places a body's entries
+# first, in place order, a group reading only those before it, and a
+# body's names are hidden, `$`, which no source writes); 0, a template's
+# handle, never a cell's, where that failed
+def om.h.m(m: Maybe<&2, U32>) -> U32:
+  match m:
+    case Some{h}:
+      h
+    case None{}:
+      0
+
+def om.hs(ps: List<&2, List<&2, U32>>, +gm: HM.HMap<List<&2, U32>, U32>) -> List<&2, U32>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      Con{om.h.m(NT.nt.get(U32, gm, p)), om.hs(rest, gm)}
+
+# the walk and the body's entries' handles so far, by suffix
+type Wg is Data:
+  Wg{gm: HM.HMap<List<&2, U32>, U32>, w: Wk}
+
+def wk.step(+isg: Bool, +tid: U32, +prior: V.Val, +pkeys: Kc, +gm: HM.HMap<List<&2, U32>, U32>, +line: U32, +key: List<&2, U32>, hs: List<&2, U32>, +ov: Bool, w: Wk) -> Wg:
+  match isg:
+    case True{}:
+      match w:
+        case Wk{cur, +next, cq, es}:
+          Wg{NT.nt.put(U32, gm, om.sfx(key), next), Wk{cur, (next + 1 : U32), Con{Cq{line, key, tid, prior, hs}, cq}, es}}
+    case False{}:
+      Wg{gm, wk.one(ov, kc.has(pkeys, key), line, key, tid, prior, hs, w)}
+
+def wk.m(ms: List<&2, Om>, +tid: U32, +prior: V.Val, +pkeys: Kc, r: Wg) -> Wk:
   match ms:
     case Nil{}:
-      w
+      match r:
+        case Wg{gm, w}:
+          w
     case Con{m, rest}:
       match m:
         case Om{+line, +key, body, +ov}:
-          wk.m(rest, (tid + 1 : U32), prior, pkeys, wk.one(ov, kc.has(pkeys, key), line, key, tid, prior, w))
+          match r:
+            case Wg{+gm, w}:
+              wk.m(rest, (tid + 1 : U32), prior, pkeys, wk.step(om.isg(key), tid, prior, pkeys, gm, line, key, om.hs(om.params(body), gm), ov, w))
 
 # a body, its prior dict the keys before it
 def wk.body(ms: List<&2, Om>, +tid: U32, w: Wk) -> Wk:
   match w:
     case Wk{+cur, +next, cq, es}:
-      wk.m(ms, tid, V.dict_of(kc.dict(cur)), cur, Wk{cur, next, cq, es})
+      wk.m(ms, tid, V.dict_of(kc.dict(cur)), cur, Wg{HM.HNil{}, Wk{cur, next, cq, es}})
 
 # an object's bodies in order, each a mixin step of its own
 def wk.bodies(bs: List<&2, Bo>, +tid: U32, w: Wk) -> Wk:
@@ -4295,6 +4395,15 @@ def wk.all(mixins: List<&2, List<&2, U32>>, +mos: HM.HMap<List<&2, U32>, Mo>, +t
 def dotted(o: List<&2, U32>, k: List<&2, U32>) -> List<&2, U32>:
   List.append(&2, U32, o, Con{46, k})
 
+# a cell's recipe: its template applied to the instance's dict and the
+# prior dict, and to the shared groups' cells it takes, in order
+def cq.app(gs: List<&2, U32>, f: G.Expr, +line: U32) -> G.Expr:
+  match gs:
+    case Nil{}:
+      f
+    case Con{g, rest}:
+      cq.app(rest, G.EApp{line, f, G.EConst{V.VLazy{g}}}, line)
+
 # the queued cells' recipes, in handle order, onto acc reversed
 def cq.defs(cq: List<&2, Cq>, +inst: V.Val, +name: List<&2, U32>, acc: List<&2, G.Def>) -> List<&2, G.Def>:
   match cq:
@@ -4302,8 +4411,8 @@ def cq.defs(cq: List<&2, Cq>, +inst: V.Val, +name: List<&2, U32>, acc: List<&2, 
       acc
     case Con{c, rest}:
       match c:
-        case Cq{+line, key, +tid, prior}:
-          cq.defs(rest, inst, name, Con{G.Def{line, [dotted(name, key)], O.recipe(line, tid, inst, prior)}, acc})
+        case Cq{+line, key, +tid, prior, gs}:
+          cq.defs(rest, inst, name, Con{G.Def{line, [dotted(name, key)], cq.app(gs, O.recipe(line, tid, inst, prior), line)}, acc})
 
 # the layout so far: the next handle, the members' cells reversed, the
 # instances reversed, the trouble

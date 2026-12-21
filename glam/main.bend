@@ -92,7 +92,7 @@ def finish(o: C.Out, +count: Bool) -> IO(Unit):
     case C.OBytes{bs, +itrs, +sp, +fo, +sv, +st, +rw, +cp, +sn}:
       counted(count, itrs, sp, fo, sv, st, rw, cp, sn, bs)
     case C.OErrs{ds}:
-      report(ds)
+      report(C.uniq(ds, Nil{}))
 
 # 2^47 slices: Bend requires every loop to end, IO's too (an IO loop
 # with no shrinking argument is refused, and @unsafe would take the shell
