@@ -964,3 +964,97 @@ def at4(+j: U32, +cap: U32, +hb: MN.le(Nat.add(Nat.mul(U32.to_nat(j), 4n), 9n), 
         Equal.trans(Nat, U32.to_nat(FWD.fw.at((j + 1 : U32))), Nat.add(Nat.add(m4, 4n), 5n), Nat.add(m4, 9n),
           Equal.trans(Nat, U32.to_nat(FWD.fw.at((j + 1 : U32))), Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), Nat.add(Nat.add(m4, 4n), 5n), f3, Equal.cong(Nat, Nat, z => Nat.add(z, 5n), Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Nat.add(m4, 4n), eb)),
           p9.r(m4)))))
+
+def x1.lt(+x: Nat) -> {Nat.is_lt(x, Nat.add(x, 1n)) == True{} : Bool}:
+  %Equal.sym(Nat, Nat.add(x, 1n), Nat.add(1n, x), MN.add_comm(x, 1n)) : {Nat.is_lt(x, _) == True{} : Bool}
+  MN.lt_succ_self(x)
+
+# --- the decoder's value premise kept by a value written below it
+
+def rdv(+t: LAT.Tree<V.Val>, +y: U32) -> V.Val:
+  Pair.snd(Array<V.Val>, V.Val, Array.get(V.Val, LAT.fromT(V.Val, t), y))
+
+def stv_other(+t: LAT.Tree<V.Val>, +d: Nat, +i: U32, +j: U32, +v: V.Val, +hf: {AD.full(V.Val, LAT.fromT(V.Val, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hij: {Nat.is_eq(AD.slot(i, d), AD.slot(j, d)) == False{} : Bool}) ->
+  {rdv(LAI.set_tree(V.Val, t, i, v), j) == rdv(t, j) : V.Val}:
+  %Equal.sym(Array<V.Val>, LAT.fromT(V.Val, LAI.set_tree(V.Val, t, i, v)), Array.set(V.Val, LAT.fromT(V.Val, t), i, v), st_eq(V.Val, t, i, v)) :
+    {Pair.snd(Array<V.Val>, V.Val, Array.get(V.Val, _, j)) == rdv(t, j) : V.Val}
+  LAI.get_set_other_t(V.Val, t, d, i, j, v, hf, hd, hij)
+
+def stv_full(+t: LAT.Tree<V.Val>, +d: Nat, +i: U32, +v: V.Val, +hf: {AD.full(V.Val, LAT.fromT(V.Val, t), d) == True{} : Bool}) -> {AD.full(V.Val, LAT.fromT(V.Val, LAI.set_tree(V.Val, t, i, v)), d) == True{} : Bool}:
+  %Equal.sym(Array<V.Val>, LAT.fromT(V.Val, LAI.set_tree(V.Val, t, i, v)), Array.set(V.Val, LAT.fromT(V.Val, t), i, v), st_eq(V.Val, t, i, v)) :
+    {AD.full(V.Val, _, d) == True{} : Bool}
+  LAS.set_full(V.Val, LAT.fromT(V.Val, t), d, i, v, hf)
+
+# one node's value read past a value written below
+def valk_up(+era: Bool, +p: V.Pay, +tv: LAT.Tree<V.Val>, +jv: U32, +vi: U32, +x: V.Val, +dv: Nat, +capv: U32, +hvf: {AD.full(V.Val, LAT.fromT(V.Val, tv), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool},
+  +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool}, +hvi: {Nat.is_lt(U32.to_nat(vi), U32.to_nat(jv)) == True{} : Bool}, +hjr: {Nat.is_le(Nat.add(U32.to_nat(jv), FL.nd.vc.k(era, p)), U32.to_nat(capv)) == True{} : Bool},
+  hv: FL.val.ok.k(era, p, LAT.fromT(V.Val, tv), FL.nd.vi.k(era, p, jv))) -> FL.val.ok.k(era, p, LAT.fromT(V.Val, LAI.set_tree(V.Val, tv, vi, x)), FL.nd.vi.k(era, p, jv)):
+  match era:
+    case True{}:
+      hv
+    case False{}:
+      match p:
+        case V.PVal{+y}:
+          +hjc = MN.lt_of_lt_of_le(U32.to_nat(jv), Nat.add(U32.to_nat(jv), 1n), U32.to_nat(capv), x1.lt(U32.to_nat(jv)), hjr)
+          +hvic = MN.lt_trans(U32.to_nat(vi), U32.to_nat(jv), U32.to_nat(capv), hvi, hjc)
+          Equal.trans(V.Val, rdv(LAI.set_tree(V.Val, tv, vi, x), jv), rdv(tv, jv), y, stv_other(tv, dv, vi, jv, x, hvf, hvd, FP.apart(vi, jv, dv, capv, hvc, hvic, hjc, FP.lt.ne(U32.to_nat(vi), U32.to_nat(jv), hvi))), hv)
+        case V.PNone{}:
+          hv
+        case V.PFan{+f}:
+          hv
+        case V.PLvl{+n}:
+          hv
+        case V.PLift{+n, +up, +by}:
+          hv
+
+# a node's value cursor past it, by values: one more for a value's node
+def jv.v.k(+era: Bool, +p: V.Pay, +jv: U32, +capv: U32, +hb: {Nat.is_le(Nat.add(U32.to_nat(jv), FL.nd.vc.k(era, p)), U32.to_nat(capv)) == True{} : Bool}) ->
+  {U32.to_nat(FL.nd.jv.k(era, p, jv)) == Nat.add(U32.to_nat(jv), FL.nd.vc.k(era, p)) : Nat}:
+  match era:
+    case True{}:
+      c0.e(jv)
+    case False{}:
+      match p:
+        case V.PVal{+y}:
+          FP.tn.add(jv, 1, capv, 1n, {==}, hb)
+        case V.PNone{}:
+          c0.e(jv)
+        case V.PFan{+f}:
+          c0.e(jv)
+        case V.PLvl{+n}:
+          c0.e(jv)
+        case V.PLift{+n, +up, +by}:
+          c0.e(jv)
+
+def jv.v(+t: T.TNode, +jv: U32, +capv: U32, +hb: {Nat.is_le(Nat.add(U32.to_nat(jv), FL.nd.vc(t)), U32.to_nat(capv)) == True{} : Bool}) -> {U32.to_nat(FL.nd.jv(t, jv)) == Nat.add(U32.to_nat(jv), FL.nd.vc(t)) : Nat}:
+  match t:
+    case T.TN{+k, +p}:
+      jv.v.k(FW.enc.era(T.TN{k, p}), p, jv, capv, hb)
+    case T.TF{+k, +site, +lvl}:
+      c0.e(jv)
+
+def valt_up(+t: T.TNode, +tv: LAT.Tree<V.Val>, +jv: U32, +vi: U32, +x: V.Val, +dv: Nat, +capv: U32, +hvf: {AD.full(V.Val, LAT.fromT(V.Val, tv), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool},
+  +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool}, +hvi: {Nat.is_lt(U32.to_nat(vi), U32.to_nat(jv)) == True{} : Bool}, +hjr: {Nat.is_le(Nat.add(U32.to_nat(jv), FL.nd.vc(t)), U32.to_nat(capv)) == True{} : Bool},
+  hv: FL.val.ok(t, LAT.fromT(V.Val, tv), FL.nd.vi(t, jv))) -> FL.val.ok(t, LAT.fromT(V.Val, LAI.set_tree(V.Val, tv, vi, x)), FL.nd.vi(t, jv)):
+  match t:
+    case T.TN{+k, +p}:
+      valk_up(FW.enc.era(T.TN{k, p}), p, tv, jv, vi, x, dv, capv, hvf, hvd, hvc, hvi, hjr, hv)
+    case T.TF{+k, +site, +lvl}:
+      hv
+
+# the premise of a run of nodes, kept by a value written below its values
+def nokv_b(ts: List<&2, T.TNode>, -A: Array<U32>, +tv: LAT.Tree<V.Val>, +o: U32, +jv: U32, +vi: U32, +x: V.Val, +dv: Nat, +capv: U32, +hvf: {AD.full(V.Val, LAT.fromT(V.Val, tv), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool},
+  +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool}, +hvi: {Nat.is_lt(U32.to_nat(vi), U32.to_nat(jv)) == True{} : Bool}, +hjr: {Nat.is_le(Nat.add(U32.to_nat(jv), FL.nvl(ts)), U32.to_nat(capv)) == True{} : Bool},
+  h: FL.nodes.ok(ts, A, LAT.fromT(V.Val, tv), o, jv)) -> FL.nodes.ok(ts, A, LAT.fromT(V.Val, LAI.set_tree(V.Val, tv, vi, x)), o, jv):
+  match ts:
+    case Nil{}:
+      h
+    case Con{+t, +rest}:
+      match h:
+        case (+hw, +q):
+          match q:
+            case (+hv, +hrs):
+              +ej = jv.v(t, jv, capv, FP.b.head(jv, FL.nd.vc(t), FL.nvl(rest), capv, hjr))
+              +hvi2 = MN.lt_of_lt_of_le(U32.to_nat(vi), U32.to_nat(jv), U32.to_nat(FL.nd.jv(t, jv)), hvi, ME.subst(Nat, z => MN.le(U32.to_nat(jv), z), Nat.add(U32.to_nat(jv), FL.nd.vc(t)), U32.to_nat(FL.nd.jv(t, jv)), Equal.sym(Nat, U32.to_nat(FL.nd.jv(t, jv)), Nat.add(U32.to_nat(jv), FL.nd.vc(t)), ej), MN.le_add_right(U32.to_nat(jv), FL.nd.vc(t))))
+              (hw, (valt_up(t, tv, jv, vi, x, dv, capv, hvf, hvd, hvc, hvi, FP.b.head(jv, FL.nd.vc(t), FL.nvl(rest), capv, hjr), hv),
+                nokv_b(rest, A, tv, (o + 4 : U32), FL.nd.jv(t, jv), vi, x, dv, capv, hvf, hvd, hvc, hvi2, FP.step.b(jv, FL.nd.jv(t, jv), FL.nd.vc(t), FL.nvl(rest), capv, ej, hjr), hrs)))
