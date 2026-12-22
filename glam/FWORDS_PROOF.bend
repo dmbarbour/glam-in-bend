@@ -2350,3 +2350,20 @@ def asm_ok(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ls: List<&2, T.
   +L3 = lk_ok(ls, tl, T2, dl, cap, dd, hf2, hd, hc, hq2, srl_ll(ls, bl, capL, ddL, hfl, hdl, hcl, hL), he)
   (nok_app(nodes, xs, LAT.fromT(U32, T3), LAT.fromT(V.Val, nv.v(L)), 5, vl, N3, X3),
     ME.subst(U32, z => FL.links.ok(ls, LAT.fromT(U32, T3), z), dl, FL.o4(List.append(&2, T.TNode, nodes, xs), 5), Equal.sym(U32, FL.o4(List.append(&2, T.TNode, nodes, xs), 5), dl, o4_app(nodes, xs, 5)), L3))
+
+# --- an end's code read back, its port below 4 and its node's code below
+# a cap (what FLAT_LAWS' flat_decode takes as a premise)
+
+def end_ok(+n: U32, +p: U32, +cap: U32, +hp: {Nat.is_lt(U32.to_nat(p), 4n) == True{} : Bool}, +hb: MN.le(Nat.add(Nat.mul(U32.to_nat(n), 4n), 4n), U32.to_nat(cap))) -> FL.end.ok(T.TE{n, p}):
+  +N = U32.to_nat(n)
+  +P = U32.to_nat(p)
+  +x = ((n * 4 : U32) + p : U32)
+  +em = tn.mul(n, 4, cap, le.l(Nat.mul(N, 4n), 4n, U32.to_nat(cap), hb))
+  +hb2 = ME.subst(Nat, z => MN.le(Nat.add(z, 4n), U32.to_nat(cap)), Nat.mul(N, 4n), U32.to_nat((n * 4 : U32)), Equal.sym(Nat, U32.to_nat((n * 4 : U32)), Nat.mul(N, 4n), em), hb)
+  +ea = FP.tn.add((n * 4 : U32), p, cap, 4n, MN.le_of_lt(P, 4n, hp), hb2)
+  +ex = Equal.trans(Nat, U32.to_nat(x), Nat.add(U32.to_nat((n * 4 : U32)), P), Nat.add(Nat.mul(N, 4n), P), ea, Equal.cong(Nat, Nat, z => Nat.add(z, P), U32.to_nat((n * 4 : U32)), Nat.mul(N, 4n), em))
+  +ed = Equal.trans(Nat, U32.to_nat((x / 4 : U32)), Nat.div(U32.to_nat(x), 4n), N, WL.to_nat_div(x, 4),
+    Equal.trans(Nat, Nat.div(U32.to_nat(x), 4n), Nat.div(Nat.add(Nat.mul(N, 4n), P), 4n), N, Equal.cong(Nat, Nat, z => Nat.div(z, 4n), U32.to_nat(x), Nat.add(Nat.mul(N, 4n), P), ex), WL.nat_div_mul_add(N, 4n, P, hp)))
+  +eo = Equal.trans(Nat, U32.to_nat((x % 4 : U32)), Nat.mod(U32.to_nat(x), 4n), P, WL.to_nat_mod(x, 4),
+    Equal.trans(Nat, Nat.mod(U32.to_nat(x), 4n), Nat.mod(Nat.add(Nat.mul(N, 4n), P), 4n), P, Equal.cong(Nat, Nat, z => Nat.mod(z, 4n), U32.to_nat(x), Nat.add(Nat.mul(N, 4n), P), ex), WL.nat_mod_mul_add(N, 4n, P, hp)))
+  (MU.u32_to_nat_inj((x / 4 : U32), n, ed), MU.u32_to_nat_inj((x % 4 : U32), p, eo))
