@@ -25,6 +25,10 @@ import ./ring.bend as RN
 import ./freeze.bend as F
 import ./fwords.bend as FWD
 import ./FREEZE_PROOF.bend as FZP
+import ../vendor/bend-mathlib-full/nat.bend as MN
+import ../vendor/bend-mathlib-full/u32.bend as MU
+import ../vendor/bend-mathlib-full/bool.bend as MB
+import ../vendor/bend-mathlib-full/equal.bend as ME
 
 def Laws.words_splice(ts, ls, tw, wn, cap, wd, tv, vn, vcap, vd, s, o, i, by, jv, hn, hl):
   FP.nl.go(ts, ls, tw, wn, cap, wd, tv, vn, vcap, vd, s, o, i, by, jv, hn, hl)
@@ -37,12 +41,12 @@ def Laws.words_splice(ts, ls, tw, wn, cap, wd, tv, vn, vcap, vd, s, o, i, by, jv
 # set_tree_eq, so that each step's result is the record's form again.
 
 type Wf is Data:
-  Wf{wa: LAT.Tree<U32>, wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, we: LAT.Tree<U32>, +n0: U32, wl: LAT.Tree<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>}
+  Wf{wa: LAT.Tree<U32>, wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, we: LAT.Tree<U32>, +ke: U32, wl: LAT.Tree<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>}
 
 def wmk(h: P.H, map: Array<U32>, +f: Wf) -> FWD.Zw:
   match f:
-    case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-      FWD.Zw{h, map, LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs}
+    case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+      FWD.Zw{h, map, LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs}
 
 # the writes, on trees
 def w4t(+t: LAT.Tree<U32>, +o: U32, +nw: FW.Nw) -> LAT.Tree<U32>:
@@ -93,34 +97,34 @@ def wl.k(+first: Bool, +wl: LAT.Tree<U32>, +nl: U32, +i: U32, +p: U32, +j: U32, 
     case False{}:
       LR{wl, nl}
 
-def wpe.lk(+r: LR, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>) -> Wf:
+def wpe.lk(+r: LR, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>) -> Wf:
   match r:
     case LR{+t, +n}:
-      Wf{wa, wv, vl, ne, we, n0, t, n, root, curs}
+      Wf{wa, wv, vl, ne, we, ke, t, n, root, curs}
 
 def wpe.v(+unf: Bool, +f: Wf, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) -> Wf:
   match unf:
     case True{}:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          Wf{wa, wv, vl, (ne + 1 : U32), w4t(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0)), n0, l2t(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          Wf{wa, wv, vl, (ne + 1 : U32), w4t(we, (ke * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0)), (ke + 1 : U32), l2t(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}
     case False{}:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          wpe.lk(wl.k(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), wl, nl, i, p, (v - 1 : U32), (q .&. 3 : U32)), wa, wv, vl, ne, we, n0, root, curs)
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          wpe.lk(wl.k(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), wl, nl, i, p, (v - 1 : U32), (q .&. 3 : U32)), wa, wv, vl, ne, we, ke, root, curs)
 
 def wpe.k(+st: Bool, +rt: Bool, +f: Wf, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Wf:
   match st:
     case True{}:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          Wf{wa, wv, vl, (ne + 1 : U32), w4t(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0)), n0, l2t(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs}
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          Wf{wa, wv, vl, (ne + 1 : U32), w4t(we, (ke * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0)), (ke + 1 : U32), l2t(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs}
     case False{}:
       match rt:
         case True{}:
           match f:
-            case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-              Wf{wa, wv, vl, ne, we, n0, wl, nl, T.TE{i, p}, curs}
+            case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+              Wf{wa, wv, vl, ne, we, ke, wl, nl, T.TE{i, p}, curs}
         case False{}:
           wpe.v(U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0), f, k, b, i, p, q, FZP.mv(tm, dm, P.base(q)))
 
@@ -151,37 +155,37 @@ def wpes(+f: Wf, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKin
 
 # --- the port step's bridge (FZP's br.* twins)
 
-def wlk_eq(+first: Bool, +wl: LAT.Tree<U32>, +nl: U32, +i: U32, +p: U32, +j: U32, +pq: U32, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>) ->
-  {FWD.fw.lk.r(FWD.fw.link.k(first, LAT.fromT(U32, wl), nl, i, p, j, pq), P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, root, curs) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.lk(wl.k(first, wl, nl, i, p, j, pq), wa, wv, vl, ne, we, n0, root, curs)) : FWD.Zw}:
+def wlk_eq(+first: Bool, +wl: LAT.Tree<U32>, +nl: U32, +i: U32, +p: U32, +j: U32, +pq: U32, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>) ->
+  {FWD.fw.lk.r(FWD.fw.link.k(first, LAT.fromT(U32, wl), nl, i, p, j, pq), P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, root, curs) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.lk(wl.k(first, wl, nl, i, p, j, pq), wa, wv, vl, ne, we, ke, root, curs)) : FWD.Zw}:
   match first:
     case True{}:
       %l2_eqs(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), ((j * 4 : U32) + pq : U32)) :
-        {FWD.fw.lk.r((_, (nl + 1 : U32)), P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, root, curs) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.lk(wl.k(True{}, wl, nl, i, p, j, pq), wa, wv, vl, ne, we, n0, root, curs)) : FWD.Zw}
+        {FWD.fw.lk.r((_, (nl + 1 : U32)), P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, root, curs) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.lk(wl.k(True{}, wl, nl, i, p, j, pq), wa, wv, vl, ne, we, ke, root, curs)) : FWD.Zw}
       {==}
     case False{}:
       {==}
 
-def wbr.v(+unf: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) ->
-  {FWD.fw.peer.v(unf, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q, v) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(unf, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}:
+def wbr.v(+unf: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) ->
+  {FWD.fw.peer.v(unf, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q, v) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(unf, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}:
   match unf:
     case True{}:
-      %w4_eqs(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), _, n0, FWD.fw.l2(LAT.fromT(U32, wl), (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(True{}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}
+      %w4_eqs(we, (ke * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0)) :
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), _, (ke + 1 : U32), FWD.fw.l2(LAT.fromT(U32, wl), (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(True{}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}
       %l2_eqs(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), LAT.fromT(U32, w4t(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0))), n0, _, (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(True{}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), LAT.fromT(U32, w4t(we, (ke * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0))), (ke + 1 : U32), _, (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.v(True{}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, k, b, i, p, q, v)) : FWD.Zw}
       {==}
     case False{}:
-      wlk_eq(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), wl, nl, i, p, (v - 1 : U32), (q .&. 3 : U32), t0, a, tm, wa, wv, vl, ne, we, n0, root, curs)
+      wlk_eq(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), wl, nl, i, p, (v - 1 : U32), (q .&. 3 : U32), t0, a, tm, wa, wv, vl, ne, we, ke, root, curs)
 
-def wbr.k(+st: Bool, +rt: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+def wbr.k(+st: Bool, +rt: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) ->
-  {FWD.fw.peer.k(st, rt, FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs}, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(st, rt, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}:
+  {FWD.fw.peer.k(st, rt, FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs}, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(st, rt, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}:
   match st:
     case True{}:
-      %w4_eqs(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), _, n0, FWD.fw.l2(LAT.fromT(U32, wl), (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(True{}, rt, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
+      %w4_eqs(we, (ke * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0)) :
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), _, (ke + 1 : U32), FWD.fw.l2(LAT.fromT(U32, wl), (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(True{}, rt, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
       %l2_eqs(wl, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), LAT.fromT(U32, w4t(we, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0))), n0, _, (nl + 1 : U32), root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(True{}, rt, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, (ne + 1 : U32), LAT.fromT(U32, w4t(we, (ke * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0))), (ke + 1 : U32), _, (nl + 1 : U32), root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(True{}, rt, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
       {==}
     case False{}:
       match rt:
@@ -189,29 +193,29 @@ def wbr.k(+st: Bool, +rt: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U
           {==}
         case False{}:
           %Equal.sym(Array<U32> & U32, F.hm.get(LAT.fromT(U32, tm), P.base(q)), (LAT.fromT(U32, tm), FZP.mv(tm, dm, P.base(q))), FZP.get_eq(tm, dm, hf, P.base(q))) :
-            {FWD.fw.peer.j(_, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(False{}, False{}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
-          wbr.v(U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0), wa, wv, vl, ne, we, n0, wl, nl, root, curs, t0, a, tm, k, b, i, p, q, FZP.mv(tm, dm, P.base(q)))
+            {FWD.fw.peer.j(_, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.k(False{}, False{}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i, p, q)) : FWD.Zw}
+          wbr.v(U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0), wa, wv, vl, ne, we, ke, wl, nl, root, curs, t0, a, tm, k, b, i, p, q, FZP.mv(tm, dm, P.base(q)))
 
-def wbr.s(+st: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+def wbr.s(+st: Bool, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) ->
-  {FWD.fw.peer.s(st, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.s(st, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, t0, tm, dm, k, b, i, p, q)) : FWD.Zw}:
+  {FWD.fw.peer.s(st, P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.s(st, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, t0, tm, dm, k, b, i, p, q)) : FWD.Zw}:
   match st:
     case True{}:
-      wbr.k(True{}, False{}, wa, wv, vl, ne, we, n0, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, q)
+      wbr.k(True{}, False{}, wa, wv, vl, ne, we, ke, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, q)
     case False{}:
       %Equal.sym(P.H & U32, P.rd(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, P.base(q)), (P.H{KM.MG{LAT.fromT(U32, t0)}, a}, FZP.hw(t0, P.base(q))), FZP.rd_back(t0, a, P.base(q))) :
-        {FWD.fw.peer.e(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.s(False{}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, t0, tm, dm, k, b, i, p, q)) : FWD.Zw}
-      wbr.k(F.fz.is_era(FZP.hw(t0, P.base(q))), U32.is_eq(P.base(q), P.iface()), wa, wv, vl, ne, we, n0, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, q)
+        {FWD.fw.peer.e(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p, q) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe.s(False{}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, t0, tm, dm, k, b, i, p, q)) : FWD.Zw}
+      wbr.k(F.fz.is_era(FZP.hw(t0, P.base(q))), U32.is_eq(P.base(q), P.iface()), wa, wv, vl, ne, we, ke, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, q)
 
 # fw.peer on a mirrored heap and map: the model's fields, the heap and map handed back
 def wbr(+f: Wf, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +k: R.NodeKind, +b: U32, +i: U32, +p: U32) ->
   {FWD.fw.peer(wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), f), k, b, i, p) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe(f, t0, tm, dm, k, b, i, p)) : FWD.Zw}:
   match f:
-    case Wf{+wa, +wv, +vl, +ne, +we, +n0, +wl, +nl, +root, +curs}:
+    case Wf{+wa, +wv, +vl, +ne, +we, +ke, +wl, +nl, +root, +curs}:
       %Equal.sym(P.H & U32, P.rd(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, (b + 1 + p : U32)), (P.H{KM.MG{LAT.fromT(U32, t0)}, a}, FZP.hw(t0, (b + 1 + p : U32))), FZP.rd_back(t0, a, (b + 1 + p : U32))) :
-        {FWD.fw.peer.q(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe(Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, t0, tm, dm, k, b, i, p)) : FWD.Zw}
-      wbr.s(P.is_static(FZP.hw(t0, (b + 1 + p : U32))), wa, wv, vl, ne, we, n0, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, FZP.hw(t0, (b + 1 + p : U32)))
+        {FWD.fw.peer.q(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i, p) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wpe(Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, t0, tm, dm, k, b, i, p)) : FWD.Zw}
+      wbr.s(P.is_static(FZP.hw(t0, (b + 1 + p : U32))), wa, wv, vl, ne, we, ke, wl, nl, root, curs, t0, a, tm, dm, hf, k, b, i, p, FZP.hw(t0, (b + 1 + p : U32)))
 
 def wbr2(+f: Wf, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +k: R.NodeKind, +b: U32, +i: U32) ->
@@ -248,12 +252,12 @@ def wput.v(+p: V.Pay, +t: T.TNode, +f: Wf, +i: U32) -> Wf:
   match p:
     case V.PVal{+x}:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, (vl - 1 : U32))), LAI.set_tree(V.Val, wv, (vl - 1 : U32), x), (vl - 1 : U32), ne, we, n0, wl, nl, root, curs}
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, (vl - 1 : U32))), LAI.set_tree(V.Val, wv, (vl - 1 : U32), x), (vl - 1 : U32), ne, we, ke, wl, nl, root, curs}
     case _:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, 0)), wv, vl, ne, we, n0, wl, nl, root, curs}
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, 0)), wv, vl, ne, we, ke, wl, nl, root, curs}
 
 def wput(+t: T.TNode, +f: Wf, +i: U32) -> Wf:
   match t:
@@ -261,8 +265,8 @@ def wput(+t: T.TNode, +f: Wf, +i: U32) -> Wf:
       wput.v(p, T.TN{k, p}, f, i)
     case T.TF{+k, +site, +lvl}:
       match f:
-        case Wf{wa, wv, +vl, +ne, we, +n0, wl, +nl, root, curs}:
-          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(T.TF{k, site, lvl}, False{}, 0)), wv, vl, ne, we, n0, wl, nl, root, curs}
+        case Wf{wa, wv, +vl, +ne, we, +ke, wl, +nl, root, curs}:
+          Wf{w4t(wa, FWD.fw.at(i), FW.enc.words(T.TF{k, site, lvl}, False{}, 0)), wv, vl, ne, we, ke, wl, nl, root, curs}
 
 def wst_eqs(+t: LAT.Tree<V.Val>, +i: U32, +x: V.Val) -> {LAT.fromT(V.Val, LAI.set_tree(V.Val, t, i, x)) == Array.set(V.Val, LAT.fromT(V.Val, t), i, x) : Array<V.Val>}:
   st_eq(V.Val, t, i, x)
@@ -270,30 +274,30 @@ def wst_eqs(+t: LAT.Tree<V.Val>, +i: U32, +x: V.Val) -> {LAT.fromT(V.Val, LAI.se
 # the node's words written at its index, a value at the next index down,
 # on a value-holding payload; each payload named, the code's `case _`
 # reducing only at a constructor
-def wput.go(+k: R.NodeKind, +p: V.Pay, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +i: U32) ->
-  {FWD.fw.put(T.TN{k, p}, FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs}, i) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, p}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}:
+def wput.go(+k: R.NodeKind, +p: V.Pay, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +i: U32) ->
+  {FWD.fw.put(T.TN{k, p}, FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs}, i) == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, p}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}:
   match p:
     case V.PNone{}:
       %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PNone{}}, False{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PNone{}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PNone{}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       {==}
     case V.PVal{+x}:
       %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PVal{x}}, False{}, (vl - 1 : U32))) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, Array.set(V.Val, LAT.fromT(V.Val, wv), (vl - 1 : U32), x), (vl - 1 : U32), ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PVal{x}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, Array.set(V.Val, LAT.fromT(V.Val, wv), (vl - 1 : U32), x), (vl - 1 : U32), ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PVal{x}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       %wst_eqs(wv, (vl - 1 : U32), x) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, w4t(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PVal{x}}, False{}, (vl - 1 : U32)))), _, (vl - 1 : U32), ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PVal{x}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), LAT.fromT(U32, w4t(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PVal{x}}, False{}, (vl - 1 : U32)))), _, (vl - 1 : U32), ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PVal{x}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       {==}
     case V.PFan{+fi}:
       %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PFan{fi}}, False{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PFan{fi}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PFan{fi}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       {==}
     case V.PLvl{+n}:
       %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PLvl{n}}, False{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PLvl{n}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PLvl{n}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       {==}
     case V.PLift{+n, +up, +by}:
       %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TN{k, V.PLift{n, up, by}}, False{}, 0)) :
-        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PLift{n, up, by}}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+        {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TN{k, V.PLift{n, up, by}}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
       {==}
 
 def wput_eq(+t: T.TNode, +f: Wf, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.Tree<U32>, +i: U32) ->
@@ -301,13 +305,13 @@ def wput_eq(+t: T.TNode, +f: Wf, +t0: LAT.Tree<U32>, -a: Array<V.Val>, +tm: LAT.
   match t:
     case T.TN{+k, +p}:
       match f:
-        case Wf{+wa, +wv, +vl, +ne, +we, +n0, +wl, +nl, +root, +curs}:
-          wput.go(k, p, wa, wv, vl, ne, we, n0, wl, nl, root, curs, t0, a, tm, i)
+        case Wf{+wa, +wv, +vl, +ne, +we, +ke, +wl, +nl, +root, +curs}:
+          wput.go(k, p, wa, wv, vl, ne, we, ke, wl, nl, root, curs, t0, a, tm, i)
     case T.TF{+k, +site, +lvl}:
       match f:
-        case Wf{+wa, +wv, +vl, +ne, +we, +n0, +wl, +nl, +root, +curs}:
+        case Wf{+wa, +wv, +vl, +ne, +we, +ke, +wl, +nl, +root, +curs}:
           %w4_eqs(wa, FWD.fw.at(i), FW.enc.words(T.TF{k, site, lvl}, False{}, 0)) :
-            {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TF{k, site, lvl}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)) : FWD.Zw}
+            {FWD.Zw{P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), _, LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs} == wmk(P.H{KM.MG{LAT.fromT(U32, t0)}, a}, LAT.fromT(U32, tm), wput(T.TF{k, site, lvl}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)) : FWD.Zw}
           {==}
 
 # --- a node and its ports; the nodes in turn (FZP's em, ems, emb, emsb twins)
@@ -337,26 +341,26 @@ def wems(seen: List<&2, U32>, +s: WS, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, 
     case Con{+b, rest}:
       wems(rest, wem(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32))
 
-def wemt(+r: FZP.NR, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +n0: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+def wemt(+r: FZP.NR, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +ne: U32, +we: LAT.Tree<U32>, +ke: U32, +wl: LAT.Tree<U32>, +nl: U32, +root: T.TEnd, +curs: List<&2, RN.FzC>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +k: R.NodeKind, +b: U32, +i: U32) ->
-  {FWD.fw.emit.t(FZP.nrh(ta, r), LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, k, b, i) == wmkS(ta, LAT.fromT(U32, tm), wem.t(r, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i)) : FWD.Zw}:
+  {FWD.fw.emit.t(FZP.nrh(ta, r), LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, k, b, i) == wmkS(ta, LAT.fromT(U32, tm), wem.t(r, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i)) : FWD.Zw}:
   match r:
     case FZP.NR{+t, +n}:
-      %Equal.sym(FWD.Zw, FWD.fw.put(n, wmk(FZP.hp(t, ta), LAT.fromT(U32, tm), Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}), i), wmk(FZP.hp(t, ta), LAT.fromT(U32, tm), wput(n, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i)), wput_eq(n, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, t, LAT.fromT(V.Val, ta), tm, i)) :
-        {FWD.fw.peers(_, k, b, i, R.arity(k)) == wmkS(ta, LAT.fromT(U32, tm), wem.t(FZP.NR{t, n}, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, tm, dm, k, b, i)) : FWD.Zw}
-      wbrs(wput(n, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}, i), t, LAT.fromT(V.Val, ta), tm, dm, hf, k, b, i, R.arity(k))
+      %Equal.sym(FWD.Zw, FWD.fw.put(n, wmk(FZP.hp(t, ta), LAT.fromT(U32, tm), Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}), i), wmk(FZP.hp(t, ta), LAT.fromT(U32, tm), wput(n, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i)), wput_eq(n, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, t, LAT.fromT(V.Val, ta), tm, i)) :
+        {FWD.fw.peers(_, k, b, i, R.arity(k)) == wmkS(ta, LAT.fromT(U32, tm), wem.t(FZP.NR{t, n}, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, tm, dm, k, b, i)) : FWD.Zw}
+      wbrs(wput(n, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}, i), t, LAT.fromT(V.Val, ta), tm, dm, hf, k, b, i, R.arity(k))
 
 def wemb(+s: WS, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +b: U32, +i: U32) ->
   {FWD.fw.emit(wmkS(ta, LAT.fromT(U32, tm), s), b, i) == wmkS(ta, LAT.fromT(U32, tm), wem(s, ta, tm, dm, b, i)) : FWD.Zw}:
   match s:
     case WS{+t, +f}:
       match f:
-        case Wf{+wa, +wv, +vl, +ne, +we, +n0, +wl, +nl, +root, +curs}:
+        case Wf{+wa, +wv, +vl, +ne, +we, +ke, +wl, +nl, +root, +curs}:
           %Equal.sym(P.H & U32, P.rd(FZP.hp(t, ta), b), (FZP.hp(t, ta), FZP.hw(t, b)), FZP.rd_back(t, LAT.fromT(V.Val, ta), b)) :
-            {FWD.fw.emit.hd(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, b, i) == wmkS(ta, LAT.fromT(U32, tm), wem(WS{t, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}}, ta, tm, dm, b, i)) : FWD.Zw}
+            {FWD.fw.emit.hd(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, b, i) == wmkS(ta, LAT.fromT(U32, tm), wem(WS{t, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}}, ta, tm, dm, b, i)) : FWD.Zw}
           %Equal.sym(P.H & T.TNode, F.fz.node.k(N.kof(P.rk(FZP.hw(t, b))), FZP.hp(t, ta), FZP.hw(t, b), b), FZP.nrh(ta, FZP.nd(N.kof(P.rk(FZP.hw(t, b))), t, ta, FZP.hw(t, b), b)), FZP.nb(N.kof(P.rk(FZP.hw(t, b))), t, ta, FZP.hw(t, b), b)) :
-            {FWD.fw.emit.t(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), n0, LAT.fromT(U32, wl), nl, root, curs, N.kof(P.rk(FZP.hw(t, b))), b, i) == wmkS(ta, LAT.fromT(U32, tm), wem(WS{t, Wf{wa, wv, vl, ne, we, n0, wl, nl, root, curs}}, ta, tm, dm, b, i)) : FWD.Zw}
-          wemt(FZP.nd(N.kof(P.rk(FZP.hw(t, b))), t, ta, FZP.hw(t, b), b), wa, wv, vl, ne, we, n0, wl, nl, root, curs, ta, tm, dm, hf, N.kof(P.rk(FZP.hw(t, b))), b, i)
+            {FWD.fw.emit.t(_, LAT.fromT(U32, tm), LAT.fromT(U32, wa), LAT.fromT(V.Val, wv), vl, ne, LAT.fromT(U32, we), ke, LAT.fromT(U32, wl), nl, root, curs, N.kof(P.rk(FZP.hw(t, b))), b, i) == wmkS(ta, LAT.fromT(U32, tm), wem(WS{t, Wf{wa, wv, vl, ne, we, ke, wl, nl, root, curs}}, ta, tm, dm, b, i)) : FWD.Zw}
+          wemt(FZP.nd(N.kof(P.rk(FZP.hw(t, b))), t, ta, FZP.hw(t, b), b), wa, wv, vl, ne, we, ke, wl, nl, root, curs, ta, tm, dm, hf, N.kof(P.rk(FZP.hw(t, b))), b, i)
 
 # the writing phase on mirrors: fw.emits is the model's walk
 def wemsb(seen: List<&2, U32>, +s: WS, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +hf: {AD.full(U32, LAT.fromT(U32, tm), dm) == True{} : Bool}, +i: U32) ->
@@ -368,3 +372,361 @@ def wemsb(seen: List<&2, U32>, +s: WS, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>,
       %Equal.sym(FWD.Zw, FWD.fw.emit(wmkS(ta, LAT.fromT(U32, tm), s), b, i), wmkS(ta, LAT.fromT(U32, tm), wem(s, ta, tm, dm, b, i)), wemb(s, ta, tm, dm, hf, b, i)) :
         {FWD.fw.emits(rest, _, (i - 1 : U32)) == wmkS(ta, LAT.fromT(U32, tm), wems(Con{b, rest}, s, ta, tm, dm, i)) : FWD.Zw}
       wemsb(rest, wem(s, ta, tm, dm, b, i), ta, tm, dm, hf, (i - 1 : U32))
+
+# --- word arithmetic the walk's index needs, over the modulus as a
+# variable m, 2^32 never computed (docs/Proving.md)
+
+def lt0(+y: Nat, +h: MN.lt(y, 0n)) -> Empty:
+  match y:
+    case 0n:
+      MB.internal_false_ne_true(h)
+    case 1n+r:
+      MB.internal_false_ne_true(h)
+
+def sb.k(+m: Nat, +i: U32, +e: {Nat.pow(2n, 32n) == m : Nat}, +hx: MN.lt(U32.to_nat(i), m)) -> {U32.to_nat(((i - 1 : U32) + 1 : U32)) == U32.to_nat(i) : Nat}:
+  match m:
+    case 0n:
+      Empty.absurd({U32.to_nat(((i - 1 : U32) + 1 : U32)) == U32.to_nat(i) : Nat}, lt0(U32.to_nat(i), hx))
+    case 1n+(+mp):
+      +x = U32.to_nat(i)
+      +pp = Nat.add(x, mp)
+      %Equal.sym(Nat, U32.to_nat(((i - 1 : U32) + 1 : U32)), Nat.mod(Nat.add(U32.to_nat((i - 1 : U32)), U32.to_nat(1)), 1n+mp), MU.internal_u32_add_wrap(1n+mp, (i - 1 : U32), 1, e)) :
+        {_ == x : Nat}
+      %Equal.sym(Nat, U32.to_nat((i - 1 : U32)), Nat.mod(Nat.add(x, Nat.sub(1n+mp, U32.to_nat(1))), 1n+mp), MU.internal_u32_sub_wrap(1n+mp, i, 1, e)) :
+        {Nat.mod(Nat.add(_, 1n), 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.sub(mp, 0n), mp, MN.sub_zero(mp)) :
+        {Nat.mod(Nat.add(Nat.mod(Nat.add(x, _), 1n+mp), 1n), 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.add(Nat.mod(pp, 1n+mp), 1n), Nat.add(1n, Nat.mod(pp, 1n+mp)), MN.add_comm(Nat.mod(pp, 1n+mp), 1n)) :
+        {Nat.mod(_, 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.mod(1n+Nat.mod(pp, 1n+mp), 1n+mp), Nat.mod(1n+pp, 1n+mp), MU.internal_mod_succ_mod(pp, 1n+mp)) :
+        {_ == x : Nat}
+      %Equal.sym(Nat, Nat.add(x, mp), Nat.add(mp, x), MN.add_comm(x, mp)) :
+        {Nat.mod(1n+_, 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.mod(Nat.add(1n+mp, x), 1n+mp), Nat.mod(x, 1n+mp), MN.add_mod_left(x, 1n+mp)) :
+        {_ == x : Nat}
+      MN.mod_eq_of_lt(x, 1n+mp, hx)
+
+# an index stepped down and back up is itself
+def sub1_add1(+i: U32) -> {((i - 1 : U32) + 1 : U32) == i : U32}:
+  MU.u32_to_nat_inj(((i - 1 : U32) + 1 : U32), i, sb.k(Nat.pow(2n, 32n), i, {==}, MU.internal_u32_to_nat_lt(Nat.pow(2n, 32n), i, {==})))
+
+# a word plus 0 is itself (SERVE_PROOF's u32_add0, copied: that file's
+# imports would cost every verdict here)
+def add0_m(+m: Nat, +h: U32, +e: {Nat.pow(2n, 32n) == m : Nat}) -> {U32.to_nat((h + 0 : U32)) == U32.to_nat(h) : Nat}:
+  Equal.trans(Nat, U32.to_nat((h + 0 : U32)), Nat.add(U32.to_nat(h), 0n), U32.to_nat(h),
+    MU.internal_u32_add_exact(m, h, 0, e, ME.subst(Nat, x => MN.lt(x, m), U32.to_nat(h), Nat.add(U32.to_nat(h), 0n), MN.add_zero_sym(U32.to_nat(h)), MU.internal_u32_to_nat_lt(m, h, e))),
+    MN.add_zero(U32.to_nat(h)))
+
+def u32_add0(+h: U32) -> {(h + 0 : U32) == h : U32}:
+  MU.u32_to_nat_inj((h + 0 : U32), h, add0_m(Nat.pow(2n, 32n), h, {==}))
+
+# The lift (cells-freeze.templates.copy.words.inv, part 2): the words
+# model's arrays as the folds of the list model's lists, each slot a
+# count of what came before it, so that a step of the words model from a
+# lifted state is the lifted step of the list model by computation, but
+# for a word plus 0 (an extra node's port) and the walk's index stepped
+# down and up again.
+
+type NV is Data:
+  NV{wa: LAT.Tree<U32>, wv: LAT.Tree<V.Val>, +vl: U32}
+
+# a node read back written on the nodes' fields alone (wput's twin)
+def nput.v(+p: V.Pay, +t: T.TNode, +r: NV, +i: U32) -> NV:
+  match p:
+    case V.PVal{+x}:
+      match r:
+        case NV{wa, wv, +vl}:
+          NV{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, (vl - 1 : U32))), LAI.set_tree(V.Val, wv, (vl - 1 : U32), x), (vl - 1 : U32)}
+    case _:
+      match r:
+        case NV{wa, wv, +vl}:
+          NV{w4t(wa, FWD.fw.at(i), FW.enc.words(t, False{}, 0)), wv, vl}
+
+def nput(+t: T.TNode, +r: NV, +i: U32) -> NV:
+  match t:
+    case T.TN{+k, +p}:
+      nput.v(p, T.TN{k, p}, r, i)
+    case T.TF{+k, +site, +lvl}:
+      match r:
+        case NV{wa, wv, +vl}:
+          NV{w4t(wa, FWD.fw.at(i), FW.enc.words(T.TF{k, site, lvl}, False{}, 0)), wv, vl}
+
+# the nodes read back, the list's head at index j, each after it one higher
+def lnv(nodes: List<&2, T.TNode>, +j: U32, +b: NV) -> NV:
+  match nodes:
+    case Nil{}:
+      b
+    case Con{+t, rest}:
+      nput(t, lnv(rest, (j + 1 : U32), b), j)
+
+def ecount(eras: List<&2, T.TNode>) -> U32:
+  match eras:
+    case Nil{}:
+      0
+    case Con{e, rest}:
+      (ecount(rest) + 1 : U32)
+
+# the extra nodes, each at the slot of how many came before it
+def le(+eras: List<&2, T.TNode>, +b: LAT.Tree<U32>) -> LAT.Tree<U32>:
+  match eras:
+    case Nil{}:
+      b
+    case Con{+e, +rest}:
+      w4t(le(rest, b), (ecount(rest) * 4 : U32), FW.enc.words(e, FW.enc.era(e), 0))
+
+def lcount(ls: List<&2, T.TLink>) -> U32:
+  match ls:
+    case Nil{}:
+      0
+    case Con{l, rest}:
+      (lcount(rest) + 1 : U32)
+
+def ll.k(+l: T.TLink, +t: LAT.Tree<U32>, +o: U32) -> LAT.Tree<U32>:
+  match l:
+    case T.TL{+x, +y}:
+      l2t(t, o, FW.enc.end(x), FW.enc.end(y))
+
+# the links, each at the slot of how many came before it
+def ll(+ls: List<&2, T.TLink>, +b: LAT.Tree<U32>) -> LAT.Tree<U32>:
+  match ls:
+    case Nil{}:
+      b
+    case Con{+l, +rest}:
+      ll.k(l, ll(rest, b), (lcount(rest) * 2 : U32))
+
+# the record's fields lifted, the nodes' part given (no port touches it)
+def liftF(+f: FZP.Fl, +r: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>) -> Wf:
+  match f:
+    case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      match r:
+        case NV{+wa, +wv, +vl}:
+          Wf{wa, wv, vl, ne, le(eras, be), ecount(eras), ll(ls, bl), lcount(ls), root, curs}
+
+def fnodes(+f: FZP.Fl) -> List<&2, T.TNode>:
+  match f:
+    case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      nodes
+
+# --- no port touches the nodes read back
+
+def pev_n(+unf: Bool, +f: FZP.Fl, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) -> {fnodes(FZP.pe.v(unf, f, k, b, i, p, q, v)) == fnodes(f) : List<&2, T.TNode>}:
+  match unf:
+    case True{}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          {==}
+    case False{}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          {==}
+
+def pek_n(+st: Bool, +rt: Bool, +f: FZP.Fl, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> {fnodes(FZP.pe.k(st, rt, f, tm, dm, k, b, i, p, q)) == fnodes(f) : List<&2, T.TNode>}:
+  match st:
+    case True{}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          {==}
+    case False{}:
+      match rt:
+        case True{}:
+          match f:
+            case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+              {==}
+        case False{}:
+          pev_n(U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0), f, k, b, i, p, q, FZP.mv(tm, dm, P.base(q)))
+
+def pes_n1(+st: Bool, +f: FZP.Fl, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> {fnodes(FZP.pe.s(st, f, t0, tm, dm, k, b, i, p, q)) == fnodes(f) : List<&2, T.TNode>}:
+  match st:
+    case True{}:
+      pek_n(True{}, False{}, f, tm, dm, k, b, i, p, q)
+    case False{}:
+      pek_n(F.fz.is_era(FZP.hw(t0, P.base(q))), U32.is_eq(P.base(q), P.iface()), f, tm, dm, k, b, i, p, q)
+
+def pe_n(+f: FZP.Fl, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32) -> {fnodes(FZP.pe(f, t0, tm, dm, k, b, i, p)) == fnodes(f) : List<&2, T.TNode>}:
+  pes_n1(P.is_static(FZP.hw(t0, (b + 1 + p : U32))), f, t0, tm, dm, k, b, i, p, FZP.hw(t0, (b + 1 + p : U32)))
+
+def pes_n(+f: FZP.Fl, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, a: Nat) -> {fnodes(FZP.pes(f, t0, tm, dm, k, b, i, a)) == fnodes(f) : List<&2, T.TNode>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+j:
+      match j:
+        case 0n:
+          pe_n(f, t0, tm, dm, k, b, i, 0)
+        case 1n+x:
+          match x:
+            case 0n:
+              Equal.trans(List<&2, T.TNode>, fnodes(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1)), fnodes(FZP.pe(f, t0, tm, dm, k, b, i, 0)), fnodes(f),
+                pe_n(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), pe_n(f, t0, tm, dm, k, b, i, 0))
+            case 1n+y:
+              Equal.trans(List<&2, T.TNode>, fnodes(FZP.pe(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), t0, tm, dm, k, b, i, 2)), fnodes(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1)), fnodes(f),
+                pe_n(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), t0, tm, dm, k, b, i, 2),
+                Equal.trans(List<&2, T.TNode>, fnodes(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1)), fnodes(FZP.pe(f, t0, tm, dm, k, b, i, 0)), fnodes(f),
+                  pe_n(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), pe_n(f, t0, tm, dm, k, b, i, 0)))
+
+# --- the port step commutes with the lift
+
+# an eraser node for a static is one the encoder writes as such
+def era_t(+pol: R.Pol) -> {FW.enc.era(F.fz.era(pol)) == True{} : Bool}:
+  match pol:
+    case R.Neg{}:
+      {==}
+    case R.Pos{}:
+      {==}
+
+def u32_add0s(+h: U32) -> {h == (h + 0 : U32) : U32}:
+  Equal.sym(U32, (h + 0 : U32), h, u32_add0(h))
+
+def llk(+first: Bool, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +i: U32, +p: U32, +j: U32, +pq: U32) ->
+  {wpe.lk(wl.k(first, ll(ls, bl), lcount(ls), i, p, j, pq), wa, wv, vl, ne, le(eras, be), ecount(eras), root, curs) == liftF(FZP.Fl{nodes, eras, ne, F.fz.link.k(first, i, p, j, pq, ls), root, curs}, NV{wa, wv, vl}, be, bl) : Wf}:
+  match first:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def lpe.v(+unf: Bool, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) ->
+  {wpe.v(unf, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, NV{wa, wv, vl}, be, bl), k, b, i, p, q, v) == liftF(FZP.pe.v(unf, FZP.Fl{nodes, eras, ne, ls, root, curs}, k, b, i, p, q, v), NV{wa, wv, vl}, be, bl) : Wf}:
+  match unf:
+    case True{}:
+      %u32_add0((ne * 4 : U32)) :
+        {Wf{wa, wv, vl, (ne + 1 : U32), w4t(le(eras, be), (ecount(eras) * 4 : U32), FW.enc.words(F.fz.hole(R.port_pol(k, U32.to_nat(p))), False{}, 0)), (ecount(eras) + 1 : U32), l2t(ll(ls, bl), (lcount(ls) * 2 : U32), ((i * 4 : U32) + p : U32), _), (lcount(ls) + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}} == liftF(FZP.pe.v(True{}, FZP.Fl{nodes, eras, ne, ls, root, curs}, k, b, i, p, q, v), NV{wa, wv, vl}, be, bl) : Wf}
+      {==}
+    case False{}:
+      llk(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), nodes, eras, ne, ls, root, curs, wa, wv, vl, be, bl, i, p, (v - 1 : U32), (q .&. 3 : U32))
+
+def lpe.k(+st: Bool, +rt: Bool, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) ->
+  {wpe.k(st, rt, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, NV{wa, wv, vl}, be, bl), tm, dm, k, b, i, p, q) == liftF(FZP.pe.k(st, rt, FZP.Fl{nodes, eras, ne, ls, root, curs}, tm, dm, k, b, i, p, q), NV{wa, wv, vl}, be, bl) : Wf}:
+  match st:
+    case True{}:
+      %u32_add0((ne * 4 : U32)) :
+        {Wf{wa, wv, vl, (ne + 1 : U32), w4t(le(eras, be), (ecount(eras) * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), True{}, 0)), (ecount(eras) + 1 : U32), l2t(ll(ls, bl), (lcount(ls) * 2 : U32), ((i * 4 : U32) + p : U32), _), (lcount(ls) + 1 : U32), root, curs} == liftF(FZP.pe.k(True{}, rt, FZP.Fl{nodes, eras, ne, ls, root, curs}, tm, dm, k, b, i, p, q), NV{wa, wv, vl}, be, bl) : Wf}
+      %era_t(R.port_pol(k, U32.to_nat(p))) :
+        {Wf{wa, wv, vl, (ne + 1 : U32), w4t(le(eras, be), (ecount(eras) * 4 : U32), FW.enc.words(F.fz.era(R.port_pol(k, U32.to_nat(p))), _, 0)), (ecount(eras) + 1 : U32), l2t(ll(ls, bl), (lcount(ls) * 2 : U32), ((i * 4 : U32) + p : U32), ((ne * 4 : U32) + 0 : U32)), (lcount(ls) + 1 : U32), root, curs} == liftF(FZP.pe.k(True{}, rt, FZP.Fl{nodes, eras, ne, ls, root, curs}, tm, dm, k, b, i, p, q), NV{wa, wv, vl}, be, bl) : Wf}
+      {==}
+    case False{}:
+      match rt:
+        case True{}:
+          {==}
+        case False{}:
+          lpe.v(U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0), nodes, eras, ne, ls, root, curs, wa, wv, vl, be, bl, k, b, i, p, q, FZP.mv(tm, dm, P.base(q)))
+
+def lpe.s(+st: Bool, +f: FZP.Fl, +r: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) ->
+  {wpe.s(st, liftF(f, r, be, bl), t0, tm, dm, k, b, i, p, q) == liftF(FZP.pe.s(st, f, t0, tm, dm, k, b, i, p, q), r, be, bl) : Wf}:
+  match st:
+    case True{}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          match r:
+            case NV{+wa, +wv, +vl}:
+              lpe.k(True{}, False{}, nodes, eras, ne, ls, root, curs, wa, wv, vl, be, bl, tm, dm, k, b, i, p, q)
+    case False{}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          match r:
+            case NV{+wa, +wv, +vl}:
+              lpe.k(F.fz.is_era(FZP.hw(t0, P.base(q))), U32.is_eq(P.base(q), P.iface()), nodes, eras, ne, ls, root, curs, wa, wv, vl, be, bl, tm, dm, k, b, i, p, q)
+
+def lpe(+f: FZP.Fl, +r: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, +p: U32) ->
+  {wpe(liftF(f, r, be, bl), t0, tm, dm, k, b, i, p) == liftF(FZP.pe(f, t0, tm, dm, k, b, i, p), r, be, bl) : Wf}:
+  lpe.s(P.is_static(FZP.hw(t0, (b + 1 + p : U32))), f, r, be, bl, t0, tm, dm, k, b, i, p, FZP.hw(t0, (b + 1 + p : U32)))
+
+def lpes(+f: FZP.Fl, +r: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +t0: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32, a: Nat) ->
+  {wpes(liftF(f, r, be, bl), t0, tm, dm, k, b, i, a) == liftF(FZP.pes(f, t0, tm, dm, k, b, i, a), r, be, bl) : Wf}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+j:
+      match j:
+        case 0n:
+          lpe(f, r, be, bl, t0, tm, dm, k, b, i, 0)
+        case 1n+x:
+          match x:
+            case 0n:
+              %Equal.sym(Wf, wpe(liftF(f, r, be, bl), t0, tm, dm, k, b, i, 0), liftF(FZP.pe(f, t0, tm, dm, k, b, i, 0), r, be, bl), lpe(f, r, be, bl, t0, tm, dm, k, b, i, 0)) :
+                {wpe(_, t0, tm, dm, k, b, i, 1) == liftF(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), r, be, bl) : Wf}
+              lpe(FZP.pe(f, t0, tm, dm, k, b, i, 0), r, be, bl, t0, tm, dm, k, b, i, 1)
+            case 1n+y:
+              %Equal.sym(Wf, wpe(liftF(f, r, be, bl), t0, tm, dm, k, b, i, 0), liftF(FZP.pe(f, t0, tm, dm, k, b, i, 0), r, be, bl), lpe(f, r, be, bl, t0, tm, dm, k, b, i, 0)) :
+                {wpe(wpe(_, t0, tm, dm, k, b, i, 1), t0, tm, dm, k, b, i, 2) == liftF(FZP.pe(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), t0, tm, dm, k, b, i, 2), r, be, bl) : Wf}
+              %Equal.sym(Wf, wpe(liftF(FZP.pe(f, t0, tm, dm, k, b, i, 0), r, be, bl), t0, tm, dm, k, b, i, 1), liftF(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), r, be, bl), lpe(FZP.pe(f, t0, tm, dm, k, b, i, 0), r, be, bl, t0, tm, dm, k, b, i, 1)) :
+                {wpe(_, t0, tm, dm, k, b, i, 2) == liftF(FZP.pe(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), t0, tm, dm, k, b, i, 2), r, be, bl) : Wf}
+              lpe(FZP.pe(FZP.pe(f, t0, tm, dm, k, b, i, 0), t0, tm, dm, k, b, i, 1), r, be, bl, t0, tm, dm, k, b, i, 2)
+
+# --- the node's write commutes with the lift, the node added to the list
+
+def wput_l.v(+k: R.NodeKind, +p: V.Pay, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +wa: LAT.Tree<U32>, +wv: LAT.Tree<V.Val>, +vl: U32, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +i: U32) ->
+  {wput(T.TN{k, p}, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, NV{wa, wv, vl}, be, bl), i) == liftF(FZP.Fl{Con{T.TN{k, p}, nodes}, eras, ne, ls, root, curs}, nput(T.TN{k, p}, NV{wa, wv, vl}, i), be, bl) : Wf}:
+  match p:
+    case V.PNone{}:
+      {==}
+    case V.PVal{+x}:
+      {==}
+    case V.PFan{+fi}:
+      {==}
+    case V.PLvl{+n}:
+      {==}
+    case V.PLift{+n, +up, +by}:
+      {==}
+
+def wput_l(+n: T.TNode, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +r: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +i: U32) ->
+  {wput(n, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, r, be, bl), i) == liftF(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, nput(n, r, i), be, bl) : Wf}:
+  match n:
+    case T.TN{+k, +p}:
+      match r:
+        case NV{+wa, +wv, +vl}:
+          wput_l.v(k, p, nodes, eras, ne, ls, root, curs, wa, wv, vl, be, bl, i)
+    case T.TF{+k, +site, +lvl}:
+      match r:
+        case NV{+wa, +wv, +vl}:
+          {==}
+
+# --- the node step and the walk commute with the lift
+
+def lws(+s: FZP.ST, +j: U32, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>) -> WS:
+  match s:
+    case FZP.ST{+t, +f}:
+      WS{t, liftF(f, lnv(fnodes(f), j, b0), be, bl)}
+
+def lemt(+r: FZP.NR, +nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +tm: LAT.Tree<U32>, +dm: Nat, +k: R.NodeKind, +b: U32, +i: U32) ->
+  {wem.t(r, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, lnv(nodes, (i + 1 : U32), b0), be, bl), tm, dm, k, b, i) == lws(FZP.em.t(r, FZP.Fl{nodes, eras, ne, ls, root, curs}, tm, dm, k, b, i), i, b0, be, bl) : WS}:
+  match r:
+    case FZP.NR{+t, +n}:
+      +R0 = lnv(nodes, (i + 1 : U32), b0)
+      %Equal.sym(Wf, wput(n, liftF(FZP.Fl{nodes, eras, ne, ls, root, curs}, R0, be, bl), i), liftF(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, nput(n, R0, i), be, bl), wput_l(n, nodes, eras, ne, ls, root, curs, R0, be, bl, i)) :
+        {WS{t, wpes(_, t, tm, dm, k, b, i, R.arity(k))} == WS{t, liftF(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k)), lnv(fnodes(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k))), i, b0), be, bl)} : WS}
+      %Equal.sym(Wf, wpes(liftF(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, nput(n, R0, i), be, bl), t, tm, dm, k, b, i, R.arity(k)), liftF(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k)), nput(n, R0, i), be, bl), lpes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, nput(n, R0, i), be, bl, t, tm, dm, k, b, i, R.arity(k))) :
+        {WS{t, _} == WS{t, liftF(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k)), lnv(fnodes(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k))), i, b0), be, bl)} : WS}
+      %Equal.sym(List<&2, T.TNode>, fnodes(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k))), fnodes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}), pes_n(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k))) :
+        {WS{t, liftF(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k)), nput(n, R0, i), be, bl)} == WS{t, liftF(FZP.pes(FZP.Fl{Con{n, nodes}, eras, ne, ls, root, curs}, t, tm, dm, k, b, i, R.arity(k)), lnv(_, i, b0), be, bl)} : WS}
+      {==}
+
+def lem(+s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>) ->
+  {wem(lws(s, (i + 1 : U32), b0, be, bl), ta, tm, dm, b, i) == lws(FZP.em(s, ta, tm, dm, b, i), i, b0, be, bl) : WS}:
+  match s:
+    case FZP.ST{+t, +f}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          lemt(FZP.nd(N.kof(P.rk(FZP.hw(t, b))), t, ta, FZP.hw(t, b), b), nodes, eras, ne, ls, root, curs, b0, be, bl, tm, dm, N.kof(P.rk(FZP.hw(t, b))), b, i)
+
+# the walk's last index (each node one below the one before)
+def fi(seen: List<&2, U32>, +i: U32) -> U32:
+  match seen:
+    case Nil{}:
+      i
+    case Con{b, rest}:
+      fi(rest, (i - 1 : U32))
+
+# the words model's walk from a lifted state is the list model's walk
+# lifted: the arrays the folds of the lists the list writer leaves
+def lems(seen: List<&2, U32>, +s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>) ->
+  {wems(seen, lws(s, (i + 1 : U32), b0, be, bl), ta, tm, dm, i) == lws(FZP.ems(seen, s, ta, tm, dm, i), (fi(seen, i) + 1 : U32), b0, be, bl) : WS}:
+  match seen:
+    case Nil{}:
+      {==}
+    case Con{+b, rest}:
+      %Equal.sym(WS, wem(lws(s, (i + 1 : U32), b0, be, bl), ta, tm, dm, b, i), lws(FZP.em(s, ta, tm, dm, b, i), i, b0, be, bl), lem(s, ta, tm, dm, b, i, b0, be, bl)) :
+        {wems(rest, _, ta, tm, dm, (i - 1 : U32)) == lws(FZP.ems(Con{b, rest}, s, ta, tm, dm, i), (fi(Con{b, rest}, i) + 1 : U32), b0, be, bl) : WS}
+      %sub1_add1(i) :
+        {wems(rest, lws(FZP.em(s, ta, tm, dm, b, i), _, b0, be, bl), ta, tm, dm, (i - 1 : U32)) == lws(FZP.ems(Con{b, rest}, s, ta, tm, dm, i), (fi(Con{b, rest}, i) + 1 : U32), b0, be, bl) : WS}
+      lems(rest, FZP.em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), b0, be, bl)
