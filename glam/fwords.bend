@@ -67,7 +67,7 @@ def fw.vals(seen: List<&2, U32>, r: P.H & U32) -> P.H & U32:
 # one less), the next extra node's index, the scratch links and their
 # count, the root, the crossings (the last first)
 type Zw is Type:
-  Zw{h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>}
+  Zw{h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>}
 
 # node i's words, after the header
 def fw.at(+i: U32) -> U32:
@@ -82,24 +82,24 @@ def fw.l2(la: Array<U32>, +o: U32, +x: U32, +y: U32) -> Array<U32>:
   Array.set(U32, Array.set(U32, la, o, x), (o + 1 : U32), y)
 
 # a node read back written at its index: a value's at the next index down
-def fw.put.v(p: V.Pay, +t: T.TNode, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +i: U32) -> Zw:
+def fw.put.v(p: V.Pay, +t: T.TNode, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +i: U32) -> Zw:
   match p:
     case V.PVal{x}:
-      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, (vl - 1 : U32))), Array.set(V.Val, av, (vl - 1 : U32), x), (vl - 1 : U32), ne, la, nl, root, curs}
+      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, (vl - 1 : U32))), Array.set(V.Val, av, (vl - 1 : U32), x), (vl - 1 : U32), ne, ae, n0, la, nl, root, curs}
     case _:
-      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, 0)), av, vl, ne, la, nl, root, curs}
+      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, 0)), av, vl, ne, ae, n0, la, nl, root, curs}
 
-def fw.put.t(+t: T.TNode, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +i: U32) -> Zw:
+def fw.put.t(+t: T.TNode, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +i: U32) -> Zw:
   match t:
     case T.TN{k, p}:
-      fw.put.v(p, t, h, map, a, av, vl, ne, la, nl, root, curs, i)
+      fw.put.v(p, t, h, map, a, av, vl, ne, ae, n0, la, nl, root, curs, i)
     case T.TF{k, +site, +lvl}:
-      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, 0)), av, vl, ne, la, nl, root, curs}
+      Zw{h, map, fw.w4(a, fw.at(i), FW.enc.words(t, False{}, 0)), av, vl, ne, ae, n0, la, nl, root, curs}
 
 def fw.put(+t: T.TNode, z: Zw, +i: U32) -> Zw:
   match z:
-    case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-      fw.put.t(t, h, map, a, av, vl, ne, la, nl, root, curs, i)
+    case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+      fw.put.t(t, h, map, a, av, vl, ne, ae, n0, la, nl, root, curs, i)
 
 # a link from port p of node i to port pq of node j, written once, from
 # the end that comes first (F.fz.link.k)
@@ -110,23 +110,23 @@ def fw.link.k(+first: Bool, la: Array<U32>, +nl: U32, +i: U32, +p: U32, +j: U32,
     case False{}:
       (la, nl)
 
-def fw.lk.r(r: Array<U32> & U32, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, root: T.TEnd, curs: List<&2, RN.FzC>) -> Zw:
+def fw.lk.r(r: Array<U32> & U32, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, root: T.TEnd, curs: List<&2, RN.FzC>) -> Zw:
   (la, +nl) = r
-  Zw{h, map, a, av, vl, ne, la, nl, root, curs}
+  Zw{h, map, a, av, vl, ne, ae, n0, la, nl, root, curs}
 
 # the peer at port q of a node reached (v its index plus one), or, v
 # being 0, of one not finished: a placeholder and its crossing
 # (F.fz.peer.v)
-def fw.peer.v(+unf: Bool, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) -> Zw:
+def fw.peer.v(+unf: Bool, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +v: U32) -> Zw:
   match unf:
     case True{}:
-      Zw{h, map, fw.w4(a, fw.at(ne), FW.enc.words(F.fz.hole(RU.port_pol(k, U32.to_nat(p))), False{}, 0)), av, vl, (ne + 1 : U32), fw.l2(la, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(RU.port_pol(k, U32.to_nat(p))), q}, curs}}
+      Zw{h, map, a, av, vl, (ne + 1 : U32), fw.w4(ae, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.hole(RU.port_pol(k, U32.to_nat(p))), False{}, 0)), n0, fw.l2(la, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(RU.port_pol(k, U32.to_nat(p))), q}, curs}}
     case False{}:
-      fw.lk.r(fw.link.k(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), la, nl, i, p, (v - 1 : U32), (q .&. 3 : U32)), h, map, a, av, vl, ne, root, curs)
+      fw.lk.r(fw.link.k(U32.is_lt(i, (v - 1 : U32)) || (U32.is_eq(i, (v - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), la, nl, i, p, (v - 1 : U32), (q .&. 3 : U32)), h, map, a, av, vl, ne, ae, n0, root, curs)
 
-def fw.peer.j(r: Array<U32> & U32, h: P.H, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
+def fw.peer.j(r: Array<U32> & U32, h: P.H, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
   (map, +v) = r
-  fw.peer.v(U32.is_eq(v, 0), h, map, a, av, vl, ne, la, nl, root, curs, k, b, i, p, q, v)
+  fw.peer.v(U32.is_eq(v, 0), h, map, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i, p, q, v)
 
 # port p of node i, its link q: a static (an eraser node for it), the
 # interface (the root), a node reached, or one not finished (F.fz.peer.k)
@@ -134,38 +134,38 @@ def fw.peer.k(+st: Bool, +rt: Bool, z: Zw, k: RU.NodeKind, +b: U32, +i: U32, +p:
   match st:
     case True{}:
       match z:
-        case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-          Zw{h, map, fw.w4(a, fw.at(ne), FW.enc.words(F.fz.era(RU.port_pol(k, U32.to_nat(p))), True{}, 0)), av, vl, (ne + 1 : U32), fw.l2(la, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs}
+        case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+          Zw{h, map, a, av, vl, (ne + 1 : U32), fw.w4(ae, ((ne - n0 : U32) * 4 : U32), FW.enc.words(F.fz.era(RU.port_pol(k, U32.to_nat(p))), True{}, 0)), n0, fw.l2(la, (nl * 2 : U32), ((i * 4 : U32) + p : U32), (ne * 4 : U32)), (nl + 1 : U32), root, curs}
     case False{}:
       match rt:
         case True{}:
           match z:
-            case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-              Zw{h, map, a, av, vl, ne, la, nl, T.TE{i, p}, curs}
+            case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+              Zw{h, map, a, av, vl, ne, ae, n0, la, nl, T.TE{i, p}, curs}
         case False{}:
           match z:
-            case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-              fw.peer.j(F.hm.get(map, P.base(q)), h, a, av, vl, ne, la, nl, root, curs, k, b, i, p, q)
+            case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+              fw.peer.j(F.hm.get(map, P.base(q)), h, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i, p, q)
 
-def fw.peer.e(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
+def fw.peer.e(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
   (h, +hd) = r
-  fw.peer.k(F.fz.is_era(hd), U32.is_eq(P.base(q), P.iface()), Zw{h, map, a, av, vl, ne, la, nl, root, curs}, k, b, i, p, q)
+  fw.peer.k(F.fz.is_era(hd), U32.is_eq(P.base(q), P.iface()), Zw{h, map, a, av, vl, ne, ae, n0, la, nl, root, curs}, k, b, i, p, q)
 
-def fw.peer.s(+st: Bool, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
+def fw.peer.s(+st: Bool, h: P.H, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32) -> Zw:
   match st:
     case True{}:
-      fw.peer.k(True{}, False{}, Zw{h, map, a, av, vl, ne, la, nl, root, curs}, k, b, i, p, q)
+      fw.peer.k(True{}, False{}, Zw{h, map, a, av, vl, ne, ae, n0, la, nl, root, curs}, k, b, i, p, q)
     case False{}:
-      fw.peer.e(P.rd(h, P.base(q)), map, a, av, vl, ne, la, nl, root, curs, k, b, i, p, q)
+      fw.peer.e(P.rd(h, P.base(q)), map, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i, p, q)
 
-def fw.peer.q(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32) -> Zw:
+def fw.peer.q(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, k: RU.NodeKind, +b: U32, +i: U32, +p: U32) -> Zw:
   (h, +q) = r
-  fw.peer.s(P.is_static(q), h, map, a, av, vl, ne, la, nl, root, curs, k, b, i, p, q)
+  fw.peer.s(P.is_static(q), h, map, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i, p, q)
 
 def fw.peer(z: Zw, k: RU.NodeKind, +b: U32, +i: U32, +p: U32) -> Zw:
   match z:
-    case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-      fw.peer.q(P.rd(h, (b + 1 + p : U32)), map, a, av, vl, ne, la, nl, root, curs, k, b, i, p)
+    case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+      fw.peer.q(P.rd(h, (b + 1 + p : U32)), map, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i, p)
 
 # the ports of a node of kind k, at most three (F.fz.peers)
 def fw.peers(z: Zw, +k: RU.NodeKind, +b: U32, +i: U32, n: Nat) -> Zw:
@@ -183,20 +183,20 @@ def fw.peers(z: Zw, +k: RU.NodeKind, +b: U32, +i: U32, n: Nat) -> Zw:
             case 1n+y:
               fw.peer(fw.peer(fw.peer(z, k, b, i, 0), k, b, i, 1), k, b, i, 2)
 
-def fw.emit.t(r: P.H & T.TNode, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +k: RU.NodeKind, +b: U32, +i: U32) -> Zw:
+def fw.emit.t(r: P.H & T.TNode, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +k: RU.NodeKind, +b: U32, +i: U32) -> Zw:
   (h, +t) = r
-  fw.peers(fw.put(t, Zw{h, map, a, av, vl, ne, la, nl, root, curs}, i), k, b, i, RU.arity(k))
+  fw.peers(fw.put(t, Zw{h, map, a, av, vl, ne, ae, n0, la, nl, root, curs}, i), k, b, i, RU.arity(k))
 
-def fw.emit.hd(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +b: U32, +i: U32) -> Zw:
+def fw.emit.hd(r: P.H & U32, map: Array<U32>, a: Array<U32>, av: Array<V.Val>, +vl: U32, +ne: U32, ae: Array<U32>, +n0: U32, la: Array<U32>, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +b: U32, +i: U32) -> Zw:
   (h, +hd) = r
   +k = N.kof(P.rk(hd))
-  fw.emit.t(F.fz.node.k(k, h, hd, b), map, a, av, vl, ne, la, nl, root, curs, k, b, i)
+  fw.emit.t(F.fz.node.k(k, h, hd, b), map, a, av, vl, ne, ae, n0, la, nl, root, curs, k, b, i)
 
 # the node at base b, its index i, written with its links (F.fz.emit)
 def fw.emit(z: Zw, +b: U32, +i: U32) -> Zw:
   match z:
-    case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
-      fw.emit.hd(P.rd(h, b), map, a, av, vl, ne, la, nl, root, curs, b, i)
+    case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
+      fw.emit.hd(P.rd(h, b), map, a, av, vl, ne, ae, n0, la, nl, root, curs, b, i)
 
 # the nodes reached, the last first, written in turn, the last at index
 # i, each before it one less (F.fz.emits)
@@ -249,12 +249,30 @@ def fw.hdr(a: Array<U32>, +nn: U32, +nl: U32, +rc: U32) -> Array<U32>:
 type Fwz is Type:
   Fwz{s: P.H, a: Array<U32>, av: Array<V.Val>, +da: Nat, +dv: Nat, +nn: U32, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +n: U32}
 
+# the extra nodes' words, word j of f left, copied after the nodes read
+# back, in their order, the first first (their list's reversed, as
+# F.fz.tpl lists them)
+def fw.ce.b(r: Array<U32> & U32, a: Array<U32>, +j: U32) -> Array<U32> & Array<U32>:
+  (ae, +x) = r
+  (ae, Array.set(U32, a, j, x))
+
+def fw.ce.one(r: Array<U32> & Array<U32>, +j: U32, +o: U32) -> Array<U32> & Array<U32>:
+  (ae, a) = r
+  fw.ce.b(Array.get(U32, ae, j), a, (o + j : U32))
+
+def fw.ce(f: Nat, r: Array<U32> & Array<U32>, +o: U32, +j: U32) -> Array<U32>:
+  match f:
+    case 0n:
+      fw.cp.end(r)
+    case 1n+g:
+      fw.ce(g, fw.ce.one(r, j, o), o, (j + 1 : U32))
+
 def fw.fin(z: Zw, +n: U32, +da: Nat, +dv: Nat) -> Fwz:
   match z:
-    case Zw{h, map, a, av, +vl, +ne, la, +nl, root, curs}:
+    case Zw{h, map, a, av, +vl, +ne, ae, +n0, la, +nl, root, curs}:
       match root:
         case T.TE{+rn, +rp}:
-          Fwz{h, fw.cp(U32.to_nat(nl), (la, fw.hdr(a, ne, nl, ((rn * 4 : U32) + rp : U32))), fw.at(ne), nl, 0), av, da, dv, ne, nl, T.TE{rn, rp}, List.reverse(&2, RN.FzC, curs), n}
+          Fwz{h, fw.cp(U32.to_nat(nl), (la, fw.ce(U32.to_nat(((ne - n0 : U32) * 4 : U32)), (ae, fw.hdr(a, ne, nl, ((rn * 4 : U32) + rp : U32))), fw.at(n0), 0)), fw.at(ne), nl, 0), av, da, dv, ne, nl, T.TE{rn, rp}, List.reverse(&2, RN.FzC, curs), n}
 
 # sized by the freeze's bounds: at most four nodes a node read back
 # (emits_eras), three links, a value at most a node
@@ -263,7 +281,8 @@ def fw.go(r: P.H & U32, map: Array<U32>, +n: U32, +seen: List<&2, U32>) -> Fwz:
   +da = T.depth_for(31n, ((n * 22 : U32) + 8 : U32), 0n)
   +dv = T.depth_for(31n, (nv + 1 : U32), 0n)
   +dl = T.depth_for(31n, ((n * 6 : U32) + 2 : U32), 0n)
-  fw.fin(fw.emits(seen, Zw{h, F.fz.map.of(False{}, map, seen, n), Array.new(U32, da, 0), Array.new(V.Val, dv, V.VUnit{}), nv, n, Array.new(U32, dl, 0), 0, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n, da, dv)
+  +de = T.depth_for(31n, ((n * 12 : U32) + 4 : U32), 0n)
+  fw.fin(fw.emits(seen, Zw{h, F.fz.map.of(False{}, map, seen, n), Array.new(U32, da, 0), Array.new(V.Val, dv, V.VUnit{}), nv, n, Array.new(U32, de, 0), n, Array.new(U32, dl, 0), 0, T.TE{0, 0}, Nil{}}, (n - 1 : U32)), n, da, dv)
 
 def fw.written(z: F.FzR) -> Fwz:
   match z:
