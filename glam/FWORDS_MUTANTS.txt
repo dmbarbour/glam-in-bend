@@ -1,0 +1,37 @@
+Mutations of the arena's decoder (glam/flat.bend) that the serve's splice
+from words follows, each naming the laws of glam/FWORDS_LAWS.bend it
+should fail (scripts/one_law.py). The same mutations fail FLAT_LAWS'
+flat_decode (glam/FLAT_MUTANTS.txt); here they show words_splice, nl.go
+stated as a law, not vacuous. None has a witness: the law equates two
+splice states built as terms over a symbolic state, so that each is
+caught by its proof alone.
+cap: 6000 1500
+
+=== link_port words_splice
+a link's second end taking its port by the wrong modulus
+--- flat.bend
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 4 : U32)), x, h)
++++
+  fl.lk2(SC.sp.ref(Array.get(U32, map, (e1 / 4 : U32)), (e1 % 2 : U32)), x, h)
+
+=== link_stride words_splice
+the links read three words apart, not two
+--- flat.bend
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 2 : U32)}
++++
+  Fr{Ws{a, n, cap, d}, v, fl.lk(s, e0, e1), (o + 3 : U32)}
+
+=== value_word words_splice
+a value's index read from the node's third word, not its second
+--- flat.bend
+          fl.val(Array.get(V.Val, av, x1), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
++++
+          fl.val(Array.get(V.Val, av, x2), vn, vcap, vd, w, s, (x0 / 8 : U32), o, i)
+
+=== node_index words_splice
+the decoder's node index stepping by two, so that the map's entries
+disagree with the list splice's
+--- flat.bend
+              fl.nodes(p, (i + 1 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)
++++
+              fl.nodes(p, (i + 2 : U32), fl.n0(Array.get(U32, a, o), n, cap, d, v, s, o, i, by), by)

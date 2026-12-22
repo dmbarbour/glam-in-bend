@@ -295,6 +295,10 @@ where the shared lazy state that Bend cannot hold goes.
   a positive cursor whose position in its home source faces a static is
   dead and left with a static, its value dropped as the home drops it;
   other dead cursors kept (amends `cursors-indexed`).
+- [`error-counts-outside-laws`](decisions/error-counts-outside-laws.md):
+  laws need not cover the details of error reporting; a law stated apart
+  from error counts is complete (a whole serve through the words may
+  count a corrupt payload twice).
 - [`copy-links-two-way`](decisions/copy-links-two-way.md): the nodes a
   serve tracks that face one another face one another both ways, a
   premise of the serve's laws, so that nothing faces a node a join
