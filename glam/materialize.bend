@@ -287,8 +287,25 @@ def mzw.go(r: FWD.Fwz & Bool, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +a
 # the finished tree at node base v of source s copied into host h at
 # offset k, its wires joined through situ's index; at_root where it is the
 # source's root, faced by the interface, served by cursor nc
+# a source whose store could hold a tree past what the words' sizes count
+# without wrap (fwords.bend sizes its words n * 22 + 8, n the nodes read
+# back, at most the store's): through the lists, as before; 2^26 nodes, a
+# 268 GB store of U32 words, is past any run here
+def mzw.cap.k(+fits: Bool, s: P.H, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  match fits:
+    case True{}:
+      mzw.go(mzw.none(FWD.freeze_words(s, v)), h, situ, v, k, nc, at_root)
+    case False{}:
+      mz.fz(F.freeze_tree(s, v), h, situ, k, nc, at_root)
+
+def mzw.cap(r: P.H & P.HS, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  (s, hs) = r
+  match hs:
+    case P.HS{+itrs, +errs, +cap}:
+      mzw.cap.k(U32.is_le(cap, 67108864), s, h, situ, v, k, nc, at_root)
+
 def materialize(s: P.H, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  mzw.go(mzw.none(FWD.freeze_words(s, v)), h, situ, v, k, nc, at_root)
+  mzw.cap(P.stats(s), h, situ, v, k, nc, at_root)
 
 # Serving
 # =======
