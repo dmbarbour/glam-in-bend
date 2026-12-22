@@ -17,6 +17,7 @@ import ./FLAT_LAWS.bend as FL
 import ../vendor/lawful-arrays/proof_tree.bend as LAT
 import ../vendor/lawful-arrays/proof_index.bend as LAI
 import ../vendor/lawful-arrays/defs.bend as AD
+import ../vendor/lawful-arrays/proof_shape.bend as LAS
 import ../spike/kprim.bend as P
 import ../spike/kmem_grow.bend as KM
 import ../spike/rules.bend as R
@@ -730,3 +731,58 @@ def lems(seen: List<&2, U32>, +s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U3
       %sub1_add1(i) :
         {wems(rest, lws(FZP.em(s, ta, tm, dm, b, i), _, b0, be, bl), ta, tm, dm, (i - 1 : U32)) == lws(FZP.ems(Con{b, rest}, s, ta, tm, dm, i), (fi(Con{b, rest}, i) + 1 : U32), b0, be, bl) : WS}
       lems(rest, FZP.em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), b0, be, bl)
+
+# Reads after writes (cells-freeze.templates.copy.words.inv, part 3): a
+# read at the index written gives the value (no premise); a read at
+# another slot gives what was there, the tree full at its depth, below
+# 32 (lawful-arrays' get_set_same_t, get_set_other_t), on the writes as
+# trees.
+
+def rd.t(+t: LAT.Tree<U32>, +y: U32) -> U32:
+  Pair.snd(Array<U32>, U32, Array.get(U32, LAT.fromT(U32, t), y))
+
+def st_full(+t: LAT.Tree<U32>, +d: Nat, +i: U32, +v: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, LAI.set_tree(U32, t, i, v)), d) == True{} : Bool}:
+  %Equal.sym(Array<U32>, LAT.fromT(U32, LAI.set_tree(U32, t, i, v)), Array.set(U32, LAT.fromT(U32, t), i, v), st_eq(U32, t, i, v)) :
+    {AD.full(U32, _, d) == True{} : Bool}
+  LAS.set_full(U32, LAT.fromT(U32, t), d, i, v, hf)
+
+def st_same(+t: LAT.Tree<U32>, +i: U32, +v: U32) -> {rd.t(LAI.set_tree(U32, t, i, v), i) == v : U32}:
+  %Equal.sym(Array<U32>, LAT.fromT(U32, LAI.set_tree(U32, t, i, v)), Array.set(U32, LAT.fromT(U32, t), i, v), st_eq(U32, t, i, v)) :
+    {Pair.snd(Array<U32>, U32, Array.get(U32, _, i)) == v : U32}
+  LAT.get_set_same_t(U32, t, i, v)
+
+def st_other(+t: LAT.Tree<U32>, +d: Nat, +i: U32, +j: U32, +v: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hij: {Nat.is_eq(AD.slot(i, d), AD.slot(j, d)) == False{} : Bool}) ->
+  {rd.t(LAI.set_tree(U32, t, i, v), j) == rd.t(t, j) : U32}:
+  %Equal.sym(Array<U32>, LAT.fromT(U32, LAI.set_tree(U32, t, i, v)), Array.set(U32, LAT.fromT(U32, t), i, v), st_eq(U32, t, i, v)) :
+    {Pair.snd(Array<U32>, U32, Array.get(U32, _, j)) == rd.t(t, j) : U32}
+  LAI.get_set_other_t(U32, t, d, i, j, v, hf, hd, hij)
+
+# four words and two: full kept
+def w4_full(+t: LAT.Tree<U32>, +d: Nat, +o: U32, +nw: FW.Nw, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, w4t(t, o, nw)), d) == True{} : Bool}:
+  match nw:
+    case FW.Nw{+x0, +x1, +x2, +x3}:
+      +t1 = LAI.set_tree(U32, t, o, x0)
+      +t2 = LAI.set_tree(U32, t1, (o + 1 : U32), x1)
+      +t3 = LAI.set_tree(U32, t2, (o + 2 : U32), x2)
+      st_full(t3, d, (o + 3 : U32), x3, st_full(t2, d, (o + 2 : U32), x2, st_full(t1, d, (o + 1 : U32), x1, st_full(t, d, o, x0, hf))))
+
+def l2_full(+t: LAT.Tree<U32>, +d: Nat, +o: U32, +x: U32, +y: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, l2t(t, o, x, y)), d) == True{} : Bool}:
+  st_full(LAI.set_tree(U32, t, o, x), d, (o + 1 : U32), y, st_full(t, d, o, x, hf))
+
+# a read away from the four words written
+def w4_other(+t: LAT.Tree<U32>, +d: Nat, +o: U32, +nw: FW.Nw, +y: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool},
+  +h0: {Nat.is_eq(AD.slot(o, d), AD.slot(y, d)) == False{} : Bool}, +h1: {Nat.is_eq(AD.slot((o + 1 : U32), d), AD.slot(y, d)) == False{} : Bool},
+  +h2: {Nat.is_eq(AD.slot((o + 2 : U32), d), AD.slot(y, d)) == False{} : Bool}, +h3: {Nat.is_eq(AD.slot((o + 3 : U32), d), AD.slot(y, d)) == False{} : Bool}) ->
+  {rd.t(w4t(t, o, nw), y) == rd.t(t, y) : U32}:
+  match nw:
+    case FW.Nw{+x0, +x1, +x2, +x3}:
+      +t1 = LAI.set_tree(U32, t, o, x0)
+      +t2 = LAI.set_tree(U32, t1, (o + 1 : U32), x1)
+      +t3 = LAI.set_tree(U32, t2, (o + 2 : U32), x2)
+      +f1 = st_full(t, d, o, x0, hf)
+      +f2 = st_full(t1, d, (o + 1 : U32), x1, f1)
+      +f3 = st_full(t2, d, (o + 2 : U32), x2, f2)
+      Equal.trans(U32, rd.t(LAI.set_tree(U32, t3, (o + 3 : U32), x3), y), rd.t(t3, y), rd.t(t, y), st_other(t3, d, (o + 3 : U32), y, x3, f3, hd, h3),
+        Equal.trans(U32, rd.t(t3, y), rd.t(t2, y), rd.t(t, y), st_other(t2, d, (o + 2 : U32), y, x2, f2, hd, h2),
+          Equal.trans(U32, rd.t(t2, y), rd.t(t1, y), rd.t(t, y), st_other(t1, d, (o + 1 : U32), y, x1, f1, hd, h1),
+            st_other(t, d, o, y, x0, hf, hd, h0))))

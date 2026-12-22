@@ -25,42 +25,14 @@ import ./ring.bend as RN
 # (cells-freeze.templates.copy).
 #
 # The writing phase meets the nodes read back last first, the last at the
-# highest index; so that the values come out in the nodes' order, those
-# holding one are counted first (fw.vals) and numbered down, and the
+# highest index; so that the values come out in the nodes' order, they
+# are numbered down from the count of nodes read back, and the
 # links, which the template lists last first, are written in the phase's
 # order to a scratch array and copied after the nodes reversed, once
 # their count is known. The arrays are sized by the bounds the freeze's
 # laws give: at most three extra nodes a node read back (FREEZE_LAWS'
 # emits_eras), at most three links a node read back, a value at most a
 # node read back.
-
-# a node read back holding a value (F.fz.node.k's F.fz.word cases)
-def fw.holds(k: RU.NodeKind) -> Bool:
-  match k:
-    case RU.KData{}:
-      True{}
-    case RU.KOp{}:
-      True{}
-    case RU.KDOp{}:
-      True{}
-    case _:
-      False{}
-
-def fw.vals.k(r: P.H & U32, +acc: U32) -> P.H & U32:
-  (h, +hd) = r
-  (h, (acc + FW.b2u(fw.holds(N.kof(P.rk(hd)))) : U32))
-
-def fw.vals.h(r: P.H & U32, +b: U32) -> P.H & U32:
-  (h, +acc) = r
-  fw.vals.k(P.rd(h, b), acc)
-
-# the nodes listed holding a value, one header read each
-def fw.vals(seen: List<&2, U32>, r: P.H & U32) -> P.H & U32:
-  match seen:
-    case Nil{}:
-      r
-    case Con{+b, rest}:
-      fw.vals(rest, fw.vals.h(r, b))
 
 # The writing phase's state: the net, the index map, the words (the
 # nodes read back at their indices after the header, nothing else written
@@ -283,8 +255,11 @@ def fw.fin(z: Zw, +n: U32, +da: Nat, +dv: Nat) -> Fwz:
 
 # sized by the freeze's bounds: at most four nodes a node read back
 # (emits_eras), three links, a value at most a node
-def fw.go(r: P.H & U32, map: Array<U32>, +n: U32, +seen: List<&2, U32>) -> Fwz:
-  (h, +nv) = r
+# the values numbered down from n, the nodes read back: each value's
+# node one of them, so that no index wraps, the first value's index the
+# count left (the decoder's premise takes it, FLAT_LAWS' nodes.ok)
+def fw.go(h: P.H, map: Array<U32>, +n: U32, +seen: List<&2, U32>) -> Fwz:
+  +nv = n
   +da = T.depth_for(31n, ((n * 22 : U32) + 8 : U32), 0n)
   +dv = T.depth_for(31n, (nv + 1 : U32), 0n)
   +dl = T.depth_for(31n, ((n * 6 : U32) + 2 : U32), 0n)
@@ -294,7 +269,7 @@ def fw.go(r: P.H & U32, map: Array<U32>, +n: U32, +seen: List<&2, U32>) -> Fwz:
 def fw.written(z: F.FzR) -> Fwz:
   match z:
     case F.FzR{h, map, +n, +seen, s}:
-      fw.go(fw.vals(seen, (h, 0)), map, n, seen)
+      fw.go(h, map, n, seen)
 
 def fw.tree.cap(r: P.H & P.HS, +v: U32) -> Fwz:
   (h, hs) = r
