@@ -786,3 +786,52 @@ def w4_other(+t: LAT.Tree<U32>, +d: Nat, +o: U32, +nw: FW.Nw, +y: U32, +hf: {AD.
         Equal.trans(U32, rd.t(t3, y), rd.t(t2, y), rd.t(t, y), st_other(t2, d, (o + 2 : U32), y, x2, f2, hd, h2),
           Equal.trans(U32, rd.t(t2, y), rd.t(t1, y), rd.t(t, y), st_other(t1, d, (o + 1 : U32), y, x1, f1, hd, h1),
             st_other(t, d, o, y, x0, hf, hd, h0))))
+
+# a block of four words written at c, its words below the cap: a read at
+# position q of the block (q's value c's plus rn, rn below 4) and one at y
+# past the block are slots apart (FLAT_PROOF's apart, pos.lt, lt.ne)
+def ab.r(+c: U32, +q: U32, +rn: Nat, +y: U32, +d: Nat, +cap: U32, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(cap)) == True{} : Bool},
+  +hy: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(y)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(cap)) == True{} : Bool}, +e: {U32.to_nat(q) == Nat.add(U32.to_nat(c), rn) : Nat}, +hr: {Nat.is_lt(rn, 4n) == True{} : Bool}) ->
+  {Nat.is_eq(AD.slot(q, d), AD.slot(y, d)) == False{} : Bool}:
+  +hq = FP.pos.lt(c, cap, rn, 4n, q, e, hr, hb)
+  +hlt = MN.lt_of_lt_of_le(Nat.add(U32.to_nat(c), rn), Nat.add(U32.to_nat(c), 4n), U32.to_nat(y), FP.sh.lt(U32.to_nat(c), rn, 4n, hr), hy)
+  +hqy = ME.subst(Nat, z => {Nat.is_lt(z, U32.to_nat(y)) == True{} : Bool}, Nat.add(U32.to_nat(c), rn), U32.to_nat(q), Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(c), rn), e), hlt)
+  FP.apart(q, y, d, cap, hc, hq, hyc, FP.lt.ne(U32.to_nat(q), U32.to_nat(y), hqy))
+
+def c0.e(+c: U32) -> {U32.to_nat(c) == Nat.add(U32.to_nat(c), 0n) : Nat}:
+  Equal.sym(Nat, Nat.add(U32.to_nat(c), 0n), U32.to_nat(c), MN.add_zero(U32.to_nat(c)))
+
+# a read past a block of four words written is the read before it
+def w4_above(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +nw: FW.Nw, +y: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(cap)) == True{} : Bool}, +hy: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(y)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(cap)) == True{} : Bool}) ->
+  {rd.t(w4t(t, c, nw), y) == rd.t(t, y) : U32}:
+  w4_other(t, d, c, nw, y, hf, hd,
+    ab.r(c, c, 0n, y, d, cap, hc, hb, hy, hyc, c0.e(c), {==}),
+    ab.r(c, (c + 1 : U32), 1n, y, d, cap, hc, hb, hy, hyc, FP.tn.add(c, 1, cap, 4n, {==}, hb), {==}),
+    ab.r(c, (c + 2 : U32), 2n, y, d, cap, hc, hb, hy, hyc, FP.tn.add(c, 2, cap, 4n, {==}, hb), {==}),
+    ab.r(c, (c + 3 : U32), 3n, y, d, cap, hc, hb, hy, hyc, FP.tn.add(c, 3, cap, 4n, {==}, hb), {==}))
+
+# the four arrays' writes, as the arena's code writes them
+def s4(+t: LAT.Tree<U32>, +c: U32, +x0: U32, +x1: U32, +x2: U32, +x3: U32) -> Array<U32>:
+  Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, t), c, x0), (c + 1 : U32), x1), (c + 2 : U32), x2), (c + 3 : U32), x3)
+
+def rd.a(a: Array<U32>, +y: U32) -> U32:
+  Pair.snd(Array<U32>, U32, Array.get(U32, a, y))
+
+# a block of four words written read back at its own positions
+def w4_read(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +nw: FW.Nw, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(cap)) == True{} : Bool}) ->
+  {FW.Nw{rd.t(w4t(t, c, nw), c), rd.t(w4t(t, c, nw), (c + 1 : U32)), rd.t(w4t(t, c, nw), (c + 2 : U32)), rd.t(w4t(t, c, nw), (c + 3 : U32))} == nw : FW.Nw}:
+  match nw:
+    case FW.Nw{+x0, +x1, +x2, +x3}:
+      %w4_eq(t, c, FW.Nw{x0, x1, x2, x3}) :
+        {FW.Nw{rd.a(_, c), rd.a(_, (c + 1 : U32)), rd.a(_, (c + 2 : U32)), rd.a(_, (c + 3 : U32))} == FW.Nw{x0, x1, x2, x3} : FW.Nw}
+      %Equal.sym(U32, rd.a(s4(t, c, x0, x1, x2, x3), c), x0, FP.w4.rd0(t, c, cap, d, x0, x1, x2, x3, hf, hd, hc, hb)) :
+        {FW.Nw{_, rd.a(s4(t, c, x0, x1, x2, x3), (c + 1 : U32)), rd.a(s4(t, c, x0, x1, x2, x3), (c + 2 : U32)), rd.a(s4(t, c, x0, x1, x2, x3), (c + 3 : U32))} == FW.Nw{x0, x1, x2, x3} : FW.Nw}
+      %Equal.sym(U32, rd.a(s4(t, c, x0, x1, x2, x3), (c + 1 : U32)), x1, FP.w4.rd1(t, c, cap, d, x0, x1, x2, x3, hf, hd, hc, hb)) :
+        {FW.Nw{x0, _, rd.a(s4(t, c, x0, x1, x2, x3), (c + 2 : U32)), rd.a(s4(t, c, x0, x1, x2, x3), (c + 3 : U32))} == FW.Nw{x0, x1, x2, x3} : FW.Nw}
+      %Equal.sym(U32, rd.a(s4(t, c, x0, x1, x2, x3), (c + 2 : U32)), x2, FP.w4.rd2(t, c, cap, d, x0, x1, x2, x3, hf, hd, hc, hb)) :
+        {FW.Nw{x0, x1, _, rd.a(s4(t, c, x0, x1, x2, x3), (c + 3 : U32))} == FW.Nw{x0, x1, x2, x3} : FW.Nw}
+      %Equal.sym(U32, rd.a(s4(t, c, x0, x1, x2, x3), (c + 3 : U32)), x3, FP.w4.rd3(t, c, cap, d, x0, x1, x2, x3, hf, hd, hc, hb)) :
+        {FW.Nw{x0, x1, x2, _} == FW.Nw{x0, x1, x2, x3} : FW.Nw}
+      {==}
