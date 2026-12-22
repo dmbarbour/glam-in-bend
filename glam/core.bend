@@ -783,6 +783,25 @@ def srcs.put(ss: Srcs, +i: U32, h: P.H) -> Srcs:
     case SrsCon{x0, xs}:
       SrsCon{x0, srcl.put(xs, i, h)}
 
+# a source taken out put back as it was taken: in, out or the arena
+def srcl.back(ss: Srcs, +i: U32, x: Src) -> Srcs:
+  match ss:
+    case SrsNil{}:
+      SrsNil{}
+    case SrsCon{y, rest}:
+      match i:
+        case 0:
+          SrsCon{x, rest}
+        case _:
+          SrsCon{y, srcl.back(rest, (i - 1 : U32), x)}
+
+def srcs.back(ss: Srcs, +i: U32, x: Src) -> Srcs:
+  match ss:
+    case SrsNil{}:
+      SrsNil{}
+    case SrsCon{x0, xs}:
+      SrsCon{x0, srcl.back(xs, i, x)}
+
 # Frames and their sources
 # ========================
 #
@@ -2403,12 +2422,86 @@ def frame.call(cs: CS, r: P.H & Book, +i: U32, +k: U32, +nc: U32, +pos: U32, c: 
     case CS{cx, ss}:
       frame.call.r(r, cx, i, k, nc, pos, c, ss)
 
+# Dead cursors (the Cells plan's cells-freeze.templates.whole.fix): a
+# root serve's crossings at the source's own positive cursors, each read
+# in its home source, the dead ones (glam/ring.bend's dead) left with a
+# static, so that a later serve may find the source whole; one read of
+# the cursor's home a crossing, at a root serve not whole alone
+type Dc is Type:
+  Dc{s: P.H, ss: Srcs}
+
+def dc.home.r(r: P.H & P.H) -> Src & P.H:
+  (t, s) = r
+  (SrcIn{t}, s)
+
+def dc.home.l(r: P.H & U32, s: P.H, +hd: U32, +x: U32) -> P.H & P.H:
+  (t, +l) = r
+  (t, R.leave_if(R.dead(hd, l), s, x))
+
+# the home y read at the position p, cursor x of header hd left where dead;
+# a home not in (the source served, or none) leaves it
+def dc.home(y: Src, s: P.H, +hd: U32, +p: U32, +x: U32) -> Src & P.H:
+  match y:
+    case SrcIn{t}:
+      dc.home.r(dc.home.l(P.rd(t, R.link_word(p)), s, hd, x))
+    case SrcOut{}:
+      (SrcOut{}, s)
+    case SrcAr{a}:
+      (SrcAr{a}, s)
+
+def dc.put(r: Src & P.H, ss: Srcs, +j: U32) -> Dc:
+  (y, s) = r
+  Dc{s, srcs.back(ss, j, y)}
+
+def dc.got(t: SrT, s: P.H, +hd: U32, +p: U32, +x: U32, +j: U32) -> Dc:
+  match t:
+    case SrT{ss, y}:
+      dc.put(dc.home(y, s, hd, p, x), ss, j)
+
+def dc.j(+j: U32, s: P.H, ss: Srcs, +hd: U32, +p: U32, +x: U32) -> Dc:
+  dc.got(srcs.take(ss, j), s, hd, p, x, j)
+
+def dc.k(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dc:
+  (s, +k2) = r
+  dc.j(src.i(book_get(b, k2)), s, ss, hd, p, x)
+
+def dc.situ(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dc:
+  (s, +situ) = r
+  dc.k(P.rd(s, (situ + 2 : U32)), ss, b, hd, p, x)
+
+def dc.p(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +x: U32) -> Dc:
+  (s, +p) = r
+  dc.situ(R.rg.situ(s, x), ss, b, hd, p, x)
+
+def dc.hd(r: P.H & U32, ss: Srcs, +b: Book, +x: U32) -> Dc:
+  (s, +hd) = r
+  dc.p(P.rd(s, (x + 2 : U32)), ss, b, hd, x)
+
+def dc.one(q: Dc, +b: Book, +x: U32) -> Dc:
+  match q:
+    case Dc{s, ss}:
+      dc.hd(P.rd(s, x), ss, b, x)
+
+def dc.run(cs: List<&2, U32>, q: Dc, +b: Book) -> Dc:
+  match cs:
+    case Nil{}:
+      q
+    case Con{+x, rest}:
+      dc.run(rest, dc.one(q, b, x), b)
+
+def frame.left(q: Dc, h: P.H, ho: Hb, +i: U32, +b: Book, c: Cn) -> Run:
+  match q:
+    case Dc{hs, ss}:
+      frame.ok(P.stats(h), P.stats(hs), ho, i, ss, b, c)
+
 def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
     case M.SvOk{hs, h, +n, +m}:
       frame.ok(P.stats(h), P.stats(hs), ho, i, ss, b, cn.copy(cn.serve(cn.add(c, n)), m))
     case M.SvWhole{hs, h, +n, +m, t}:
       frame.ok(P.stats(h), P.stats(hs), ho, i, ss, src.whole(book_get(b, k), k, t, b), cn.copy(cn.serve(cn.add(c, n)), m))
+    case M.SvLeft{hs, h, +n, +m, cs}:
+      frame.left(dc.run(cs, Dc{hs, ss}, b), h, ho, i, b, cn.copy(cn.serve(cn.add(c, n)), m))
     case M.SvStop{d, h, +n}:
       frame.back(host.back(ho, h, ss), d, i, name, k, nc, pos, b, cn.add(c, n))
     case M.SvCur{hs, h, +x, +n}:

@@ -291,6 +291,10 @@ where the shared lazy state that Bend cannot hold goes.
   ring and its order replaced, for performance (no walk grows with the
   copy; nothing allocated or counted by Bend); dead cursors kept; one
   cursor a position a law.
+- [`dead-cursors-left-locally`](decisions/dead-cursors-left-locally.md):
+  a positive cursor whose position in its home source faces a static is
+  dead and left with a static, its value dropped as the home drops it;
+  other dead cursors kept (amends `cursors-indexed`).
 - [`copy-links-two-way`](decisions/copy-links-two-way.md): the nodes a
   serve tracks that face one another face one another both ways, a
   premise of the serve's laws, so that nothing faces a node a join
