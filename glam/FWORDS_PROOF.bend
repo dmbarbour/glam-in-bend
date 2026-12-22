@@ -47,6 +47,7 @@ import ./freeze.bend as F
 import ./fwords.bend as FWD
 import ./FREEZE_PROOF.bend as FZP
 import ./freeze_model.bend as FM
+import ./splice_model.bend as SM
 import ../vendor/lawful-words/LAWS.bend as WL
 import ../vendor/lawful-words/PROOF.bend as WP
 import ../vendor/lawful-words/proof_u32.bend as WU
@@ -1829,3 +1830,82 @@ def nok_cp(+f: Nat, +ts: List<&2, T.TNode>, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U3
       +e2 = FP.tn.add(d, 2, cap, 2n, {==}, hb2)
       nok_cp(g, ts, tl, l2t(ta, d, x0, x1), AV, o, jv, (d + 2 : U32), (c - 1 : U32), cap, dd, l2_full(ta, dd, d, x0, x1, hf), hd, hc, le.st(Nat.add(U32.to_nat(o), FL.nwd(ts)), d, (d + 2 : U32), 2n, e2, hoc), FP.step.b(d, (d + 2 : U32), 2n, q2(g), cap, e2, hb),
         nok_a2(ts, ta, AV, o, jv, d, x0, x1, cap, dd, hf, hd, hc, hb2, hoc, h))
+
+# --- the extra nodes hold no value: each an eraser or a placeholder, none
+# a value's payload (what FM.eras.ok leaves open; FZP.em_T's instance)
+
+def pn1(+t: T.TNode) -> Bool:
+  match t:
+    case T.TN{+k, +p}:
+      match p:
+        case V.PNone{}:
+          True{}
+        case V.PVal{+x}:
+          False{}
+        case V.PFan{+f}:
+          False{}
+        case V.PLvl{+n}:
+          False{}
+        case V.PLift{+n, +up, +by}:
+          False{}
+    case T.TF{+k, +site, +lvl}:
+      False{}
+
+def pn(eras: List<&2, T.TNode>) -> Bool:
+  match eras:
+    case Nil{}:
+      True{}
+    case Con{+t, r}:
+      pn1(t) && pn(r)
+
+def ip(+f: FZP.Fl, +n0: U32) -> Bool:
+  match f:
+    case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+      pn(eras)
+
+def pn_era(+pol: R.Pol, +eras: List<&2, T.TNode>, +h: {pn(eras) == True{} : Bool}) -> {pn(Con{F.fz.era(pol), eras}) == True{} : Bool}:
+  match pol:
+    case R.Neg{}:
+      h
+    case R.Pos{}:
+      h
+
+def pn_na(+r: FZP.NR, +f: FZP.Fl, +n0: U32, +h: {ip(f, n0) == True{} : Bool}) -> {ip(FZP.na(r, f), n0) == True{} : Bool}:
+  match r:
+    case FZP.NR{+t, +n}:
+      match f:
+        case FZP.Fl{+nodes, +eras, +ne, +ls, +root, +curs}:
+          h
+
+def p_era(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: U32, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ip(FZP.Fl{nodes, eras, ne, ls, root, curs}, n0) == True{} : Bool}, +hC: {FZP.c.true(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}, +q: U32, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FZP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FZP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hwhy: {(P.is_static(q) || F.fz.is_era(FZP.hw(t0, P.base(q)))) == True{} : Bool}) -> {ip(FZP.Fl{nodes, Con{F.fz.era(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, curs}, n0) == True{} : Bool}:
+  pn_era(R.port_pol(k, U32.to_nat(p)), eras, h)
+
+def p_root(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +n0: U32, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ip(FZP.Fl{nodes, eras, ne, ls, root, curs}, n0) == True{} : Bool}, +hC: {FZP.c.true(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}, +q: U32, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FZP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FZP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hwhy: {U32.is_eq(P.base(q), P.iface()) == True{} : Bool}) -> {ip(FZP.Fl{nodes, eras, ne, ls, T.TE{i, p}, curs}, n0) == True{} : Bool}:
+  h
+
+def p_hole(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: U32, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ip(FZP.Fl{nodes, eras, ne, ls, root, curs}, n0) == True{} : Bool}, +hC: {FZP.c.true(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool}, +hu: {U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0) == True{} : Bool}, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FZP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FZP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}, +hpa: {Nat.is_lt(U32.to_nat(p), R.arity(N.kof(P.rk(FZP.hw(tc, b))))) == True{} : Bool}, +hri: {U32.is_eq(P.base(q), P.iface()) == False{} : Bool}) -> {ip(FZP.Fl{nodes, Con{F.fz.hole(R.port_pol(k, U32.to_nat(p))), eras}, (ne + 1 : U32), Con{T.TL{T.TE{i, p}, T.TE{ne, 0}}, ls}, root, Con{RN.FzC{ne, (b + p : U32), F.fz.neg(R.port_pol(k, U32.to_nat(p))), q}, curs}}, n0) == True{} : Bool}:
+  h
+
+def p_link(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ne: U32, +ls: List<&2, T.TLink>, +root: T.TEnd, +curs: List<&2, RN.FzC>, +k: R.NodeKind, +b: U32, +i: U32, +p: U32, +q: U32, +n0: U32, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat,
+  +h: {ip(FZP.Fl{nodes, eras, ne, ls, root, curs}, n0) == True{} : Bool}, +hC: {FZP.c.true(tc, ta, tm, dm, b, i, n0) == True{} : Bool}, +hp: {SM.port3(p) == True{} : Bool},
+  +hst: {P.is_static(q) == False{} : Bool}, +hu: {U32.is_eq(FZP.mv(tm, dm, P.base(q)), 0) == False{} : Bool}, +t0: LAT.Tree<U32>, +bad: Bool, +ht: {t0 == FZP.et(bad, tc) : LAT.Tree<U32>}, +hq: {U32.is_eq(q, FZP.hw(t0, (b + 1 + p : U32))) == True{} : Bool}) -> {ip(FZP.Fl{nodes, eras, ne, F.fz.link.k(U32.is_lt(i, (FZP.mv(tm, dm, P.base(q)) - 1 : U32)) || (U32.is_eq(i, (FZP.mv(tm, dm, P.base(q)) - 1 : U32)) && U32.is_lt(p, (q .&. 3 : U32))), i, p, (FZP.mv(tm, dm, P.base(q)) - 1 : U32), (q .&. 3 : U32), ls), root, curs}, n0) == True{} : Bool}:
+  h
+
+def p_node(+f: FZP.Fl, +n0: U32, +tc: LAT.Tree<U32>, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +h: {ip(f, n0) == True{} : Bool}, +hC: {FZP.c.true(tc, ta, tm, dm, b, i, n0) == True{} : Bool}) ->
+  {ip(FZP.na(FZP.nd(N.kof(P.rk(FZP.hw(tc, b))), tc, ta, FZP.hw(tc, b), b), f), n0) == True{} : Bool}:
+  pn_na(FZP.nd(N.kof(P.rk(FZP.hw(tc, b))), tc, ta, FZP.hw(tc, b), b), f, n0, h)
+
+def em_p(+s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +b: U32, +i: U32, +n0: U32, +h: {ip(FZP.st.f(s), n0) == True{} : Bool}) ->
+  {ip(FZP.st.f(FZP.em(s, ta, tm, dm, b, i)), n0) == True{} : Bool}:
+  FZP.em_T(~U32, ~FZP.id32, ~ip, ~FZP.c.true, ~p_era, ~p_root, ~p_hole, ~p_link, ~p_node, s, ta, tm, dm, b, i, n0, h, {==})
+
+def ems_p(seen: List<&2, U32>, +s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U32>, +dm: Nat, +i: U32, +n0: U32, +h: {ip(FZP.st.f(s), n0) == True{} : Bool}) ->
+  {ip(FZP.st.f(FZP.ems(seen, s, ta, tm, dm, i)), n0) == True{} : Bool}:
+  match seen:
+    case Nil{}:
+      h
+    case Con{+b, rest}:
+      ems_p(rest, FZP.em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), n0, em_p(s, ta, tm, dm, b, i, n0, h))
