@@ -2096,3 +2096,140 @@ def ex_ok(+xs: List<&2, T.TNode>, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, -AV: A
           match hs:
             case (+hp, +q):
               Empty.absurd(FL.nodes.ok(Con{T.TF{k, site, lvl}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TF{k, site, lvl}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
+
+# --- the links' scratch read back, each link at the slot of how many came
+# before it, and the links copied
+
+def SRL(ls: List<&2, T.TLink>, +tl: LAT.Tree<U32>) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, +rest}:
+      match l:
+        case T.TL{+a, +b}:
+          +Sigma<{rd.t(tl, (lcount(rest) * 2 : U32)) == FW.enc.end(a) : U32}, _ => +Sigma<{rd.t(tl, ((lcount(rest) * 2 : U32) + 1 : U32)) == FW.enc.end(b) : U32}, _ => SRL(rest, tl)>>
+
+# the ends' codes read back, each link's (FLAT_LAWS' end.ok)
+def eok(ls: List<&2, T.TLink>) -> Data:
+  match ls:
+    case Nil{}:
+      Unit
+    case Con{l, rest}:
+      match l:
+        case T.TL{+a, +b}:
+          +Sigma<FL.end.ok(a), _ => +Sigma<FL.end.ok(b), _ => eok(rest)>>
+
+def le.l2(+x: Nat) -> MN.le(x, Nat.mul(x, 2n)):
+  %Equal.sym(Nat, Nat.mul(x, 2n), Nat.add(Nat.mul(x, 1n), x), MN.mul_succ(x, 1n)) : MN.le(x, _)
+  MN.le_add_left(x, Nat.mul(x, 1n))
+
+def lc.v(r: List<&2, T.TLink>, +cap: U32, +h: MN.le(List.length(&2, T.TLink, r), U32.to_nat(cap))) -> {U32.to_nat(lcount(r)) == List.length(&2, T.TLink, r) : Nat}:
+  match r:
+    case Nil{}:
+      {==}
+    case Con{e, +q}:
+      +L = List.length(&2, T.TLink, q)
+      +ih = lc.v(q, cap, MN.le_trans(L, Nat.add(1n, L), U32.to_nat(cap), MN.le_add_left(L, 1n), h))
+      +h1 = ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(1n, L), Nat.add(L, 1n), MN.add_comm(1n, L), h)
+      +hb1 = ME.subst(Nat, z => MN.le(Nat.add(z, 1n), U32.to_nat(cap)), L, U32.to_nat(lcount(q)), Equal.sym(Nat, U32.to_nat(lcount(q)), L, ih), h1)
+      Equal.trans(Nat, U32.to_nat((lcount(q) + 1 : U32)), Nat.add(U32.to_nat(lcount(q)), 1n), Nat.add(1n, L), FP.tn.add(lcount(q), 1, cap, 1n, {==}, hb1),
+        Equal.trans(Nat, Nat.add(U32.to_nat(lcount(q)), 1n), Nat.add(L, 1n), Nat.add(1n, L), Equal.cong(Nat, Nat, z => Nat.add(z, 1n), U32.to_nat(lcount(q)), L, ih), MN.add_comm(L, 1n)))
+
+def l2.v(+r: List<&2, T.TLink>, +cap: U32, +h: MN.le(Nat.mul(List.length(&2, T.TLink, r), 2n), U32.to_nat(cap))) -> {U32.to_nat((lcount(r) * 2 : U32)) == Nat.mul(List.length(&2, T.TLink, r), 2n) : Nat}:
+  +L = List.length(&2, T.TLink, r)
+  +ev = lc.v(r, cap, MN.le_trans(L, Nat.mul(L, 2n), U32.to_nat(cap), le.l2(L), h))
+  +hb = ME.subst(Nat, z => MN.le(Nat.mul(z, 2n), U32.to_nat(cap)), L, U32.to_nat(lcount(r)), Equal.sym(Nat, U32.to_nat(lcount(r)), L, ev), h)
+  Equal.trans(Nat, U32.to_nat((lcount(r) * 2 : U32)), Nat.mul(U32.to_nat(lcount(r)), 2n), Nat.mul(L, 2n), tn.mul(lcount(r), 2, cap, hb), Equal.cong(Nat, Nat, z => Nat.mul(z, 2n), U32.to_nat(lcount(r)), L, ev))
+
+def m2.c(+L: Nat, +b: Nat, +h: MN.le(Nat.add(2n, Nat.mul(L, 2n)), b)) -> MN.le(Nat.add(Nat.mul(L, 2n), 2n), b):
+  ME.subst(Nat, z => MN.le(z, b), Nat.add(2n, Nat.mul(L, 2n)), Nat.add(Nat.mul(L, 2n), 2n), MN.add_comm(2n, Nat.mul(L, 2n)), h)
+
+def ll_full(+ls: List<&2, T.TLink>, +bl: LAT.Tree<U32>, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, bl), dd) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, ll(ls, bl)), dd) == True{} : Bool}:
+  match ls:
+    case Nil{}:
+      hf
+    case Con{+l, +rest}:
+      match l:
+        case T.TL{+x, +y}:
+          l2_full(ll(rest, bl), dd, (lcount(rest) * 2 : U32), FW.enc.end(x), FW.enc.end(y), ll_full(rest, bl, dd, hf))
+
+def srl_up(+r: List<&2, T.TLink>, +t: LAT.Tree<U32>, +P: U32, +x: U32, +y: U32, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(P), 2n), U32.to_nat(cap)) == True{} : Bool}, +hlo: MN.le(Nat.mul(List.length(&2, T.TLink, r), 2n), U32.to_nat(P)), h: SRL(r, t)) -> SRL(r, l2t(t, P, x, y)):
+  match r:
+    case Nil{}:
+      h
+    case Con{l, +q}:
+      match l:
+        case T.TL{+a, +b}:
+          match h:
+            case (+h0, +qq):
+              match qq:
+                case (+h1, +hr):
+                  +L = List.length(&2, T.TLink, q)
+                  +Q = (lcount(q) * 2 : U32)
+                  +hq2 = MN.le_trans(Nat.mul(L, 2n), Nat.add(2n, Nat.mul(L, 2n)), U32.to_nat(P), MN.le_add_left(Nat.mul(L, 2n), 2n), hlo)
+                  +eQ = l2.v(q, P, hq2)
+                  +hQ2 = ME.subst(Nat, z => MN.le(Nat.add(z, 2n), U32.to_nat(P)), Nat.mul(L, 2n), U32.to_nat(Q), Equal.sym(Nat, U32.to_nat(Q), Nat.mul(L, 2n), eQ), m2.c(L, U32.to_nat(P), hlo))
+                  +e1 = FP.tn.add(Q, 1, P, 2n, {==}, hQ2)
+                  (Equal.trans(U32, rd.t(l2t(t, P, x, y), Q), rd.t(t, Q), FW.enc.end(a), l2_below(t, P, cap, dd, x, y, Q, hf, hd, hc, hb, FP.pos.lt(Q, P, 0n, 2n, Q, c0.e(Q), {==}, hQ2)), h0),
+                    (Equal.trans(U32, rd.t(l2t(t, P, x, y), (Q + 1 : U32)), rd.t(t, (Q + 1 : U32)), FW.enc.end(b), l2_below(t, P, cap, dd, x, y, (Q + 1 : U32), hf, hd, hc, hb, FP.pos.lt(Q, P, 1n, 2n, (Q + 1 : U32), e1, {==}, hQ2)), h1),
+                      srl_up(q, t, P, x, y, cap, dd, hf, hd, hc, hb, hq2, hr)))
+
+def srl_ll(+ls: List<&2, T.TLink>, +bl: LAT.Tree<U32>, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, bl), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hL: MN.le(Nat.mul(List.length(&2, T.TLink, ls), 2n), U32.to_nat(cap))) -> SRL(ls, ll(ls, bl)):
+  match ls:
+    case Nil{}:
+      Unit{}
+    case Con{+l, +r}:
+      match l:
+        case T.TL{+a, +b}:
+          +L = List.length(&2, T.TLink, r)
+          +P = (lcount(r) * 2 : U32)
+          +hr2 = MN.le_trans(Nat.mul(L, 2n), Nat.add(2n, Nat.mul(L, 2n)), U32.to_nat(cap), MN.le_add_left(Nat.mul(L, 2n), 2n), hL)
+          +eP = l2.v(r, cap, hr2)
+          +hb = ME.subst(Nat, z => MN.le(Nat.add(z, 2n), U32.to_nat(cap)), Nat.mul(L, 2n), U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Nat.mul(L, 2n), eP), m2.c(L, U32.to_nat(cap), hL))
+          +hfr = ll_full(r, bl, dd, hf)
+          (l2_rd0(ll(r, bl), P, cap, dd, FW.enc.end(a), FW.enc.end(b), hfr, hd, hc, hb),
+            (l2_rd1(ll(r, bl), P, FW.enc.end(a), FW.enc.end(b)),
+              srl_up(r, ll(r, bl), P, FW.enc.end(a), FW.enc.end(b), cap, dd, hfr, hd, hc, hb, ME.subst(Nat, z => MN.le(Nat.mul(L, 2n), z), Nat.mul(L, 2n), U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Nat.mul(L, 2n), eP), MN.le_refl(Nat.mul(L, 2n))),
+                srl_ll(r, bl, cap, dd, hf, hd, hc, hr2))))
+
+# the links copied from the scratch, the last made first, from d: the
+# decoder's links premise
+def lk_ok(+ls: List<&2, T.TLink>, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q2(List.length(&2, T.TLink, ls))), U32.to_nat(cap)) == True{} : Bool}, hs: SRL(ls, tl), he: eok(ls)) ->
+  FL.links.ok(ls, LAT.fromT(U32, cp_t(List.length(&2, T.TLink, ls), tl, ta, d, (lcount(ls) - 1 : U32))), d):
+  match ls:
+    case Nil{}:
+      Unit{}
+    case Con{l, +r}:
+      match l:
+        case T.TL{+a, +b}:
+          match hs:
+            case (+h0, +q):
+              match q:
+                case (+h1, +hsr):
+                  match he:
+                    case (+ha, +qe):
+                      match qe:
+                        case (+hbb, +her):
+                          +n = List.length(&2, T.TLink, r)
+                          +P = (lcount(r) * 2 : U32)
+                          +x0 = rd.t(tl, P)
+                          +x1 = rd.t(tl, (P + 1 : U32))
+                          +ta2 = l2t(ta, d, x0, x1)
+                          +T2 = cp_t(n, tl, ta2, (d + 2 : U32), (lcount(r) - 1 : U32))
+                          +hb2 = FP.b.head(d, 2n, q2(n), cap, hb)
+                          +e2 = FP.tn.add(d, 2, cap, 2n, {==}, hb2)
+                          +e1 = FP.tn.add(d, 1, cap, 2n, {==}, hb2)
+                          +hbr = FP.step.b(d, (d + 2 : U32), 2n, q2(n), cap, e2, hb)
+                          +hfa = l2_full(ta, dd, d, x0, x1, hf)
+                          +hd2 = ME.subst(Nat, z => MN.le(Nat.add(U32.to_nat(d), 2n), z), Nat.add(U32.to_nat(d), 2n), U32.to_nat((d + 2 : U32)), Equal.sym(Nat, U32.to_nat((d + 2 : U32)), Nat.add(U32.to_nat(d), 2n), e2), MN.le_refl(Nat.add(U32.to_nat(d), 2n)))
+                          %Equal.sym(U32, ((lcount(r) + 1 : U32) - 1 : U32), lcount(r), su1(lcount(r))) :
+                            FL.links.ok(Con{T.TL{a, b}, r}, LAT.fromT(U32, cp_t(1n+n, tl, ta, d, _)), d)
+                          (Equal.trans(U32, rd.t(T2, d), rd.t(ta2, d), FW.enc.end(a), cp_below(n, tl, ta2, (d + 2 : U32), (lcount(r) - 1 : U32), d, cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 2 : U32), 0n, 2n, d, c0.e(d), {==}, hd2), hbr),
+                              Equal.trans(U32, rd.t(ta2, d), x0, FW.enc.end(a), l2_rd0(ta, d, cap, dd, x0, x1, hf, hd, hc, hb2), h0)),
+                            (Equal.trans(U32, rd.t(T2, (d + 1 : U32)), rd.t(ta2, (d + 1 : U32)), FW.enc.end(b), cp_below(n, tl, ta2, (d + 2 : U32), (lcount(r) - 1 : U32), (d + 1 : U32), cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 2 : U32), 1n, 2n, (d + 1 : U32), e1, {==}, hd2), hbr),
+                                Equal.trans(U32, rd.t(ta2, (d + 1 : U32)), x1, FW.enc.end(b), l2_rd1(ta, d, x0, x1), h1)),
+                              (ha, (hbb, lk_ok(r, tl, ta2, (d + 2 : U32), cap, dd, hfa, hd, hc, hbr, hsr, her)))))
