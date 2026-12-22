@@ -1543,3 +1543,155 @@ def cp_eq(f: Nat, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32) -> {
       %Equal.sym(Array<U32> & Array<U32>, FWD.fw.cp.two((LAT.fromT(U32, tl), LAT.fromT(U32, ta)), (c * 2 : U32), d), (LAT.fromT(U32, tl), LAT.fromT(U32, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))))), cp2_eq(tl, ta, (c * 2 : U32), d)) :
         {FWD.fw.cp(g, _, (d + 2 : U32), (c - 1 : U32)) == LAT.fromT(U32, cp_t(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32))) : Array<U32>}
       cp_eq(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32))
+
+
+# --- reads around blocks written: a block of K words at c, below the cap
+
+# a read at y below the block, apart from the block's position q
+def bl.k(+c: U32, +q: U32, +rn: Nat, +K: Nat, +y: U32, +d: Nat, +cap: U32, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), K), U32.to_nat(cap)) == True{} : Bool},
+  +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(c)) == True{} : Bool}, +e: {U32.to_nat(q) == Nat.add(U32.to_nat(c), rn) : Nat}, +hr: {Nat.is_lt(rn, K) == True{} : Bool}) ->
+  {Nat.is_eq(AD.slot(q, d), AD.slot(y, d)) == False{} : Bool}:
+  +hq = FP.pos.lt(c, cap, rn, K, q, e, hr, hb)
+  +hcq = ME.subst(Nat, z => MN.le(U32.to_nat(c), z), Nat.add(U32.to_nat(c), rn), U32.to_nat(q), Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(c), rn), e), MN.le_add_right(U32.to_nat(c), rn))
+  +hyq = MN.lt_of_lt_of_le(U32.to_nat(y), U32.to_nat(c), U32.to_nat(q), hyc, hcq)
+  FP.apart(q, y, d, cap, hc, hq, MN.lt_trans(U32.to_nat(y), U32.to_nat(q), U32.to_nat(cap), hyq, hq), FP.gt.ne(U32.to_nat(q), U32.to_nat(y), hyq))
+
+# a read at y past the block, apart from the block's position q (ab.r for
+# any K)
+def ab.k(+c: U32, +q: U32, +rn: Nat, +K: Nat, +y: U32, +d: Nat, +cap: U32, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(c), K), U32.to_nat(cap)) == True{} : Bool},
+  +hy: {Nat.is_le(Nat.add(U32.to_nat(c), K), U32.to_nat(y)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(cap)) == True{} : Bool}, +e: {U32.to_nat(q) == Nat.add(U32.to_nat(c), rn) : Nat}, +hr: {Nat.is_lt(rn, K) == True{} : Bool}) ->
+  {Nat.is_eq(AD.slot(q, d), AD.slot(y, d)) == False{} : Bool}:
+  +hq = FP.pos.lt(c, cap, rn, K, q, e, hr, hb)
+  +hlt = MN.lt_of_lt_of_le(Nat.add(U32.to_nat(c), rn), Nat.add(U32.to_nat(c), K), U32.to_nat(y), FP.sh.lt(U32.to_nat(c), rn, K, hr), hy)
+  +hqy = ME.subst(Nat, z => {Nat.is_lt(z, U32.to_nat(y)) == True{} : Bool}, Nat.add(U32.to_nat(c), rn), U32.to_nat(q), Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(c), rn), e), hlt)
+  FP.apart(q, y, d, cap, hc, hq, hyc, FP.lt.ne(U32.to_nat(q), U32.to_nat(y), hqy))
+
+# a read below a block of four words written is the read before it
+def w4_below(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +nw: FW.Nw, +y: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(cap)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(c)) == True{} : Bool}) ->
+  {rd.t(w4t(t, c, nw), y) == rd.t(t, y) : U32}:
+  w4_other(t, d, c, nw, y, hf, hd,
+    bl.k(c, c, 0n, 4n, y, d, cap, hc, hb, hyc, c0.e(c), {==}),
+    bl.k(c, (c + 1 : U32), 1n, 4n, y, d, cap, hc, hb, hyc, FP.tn.add(c, 1, cap, 4n, {==}, hb), {==}),
+    bl.k(c, (c + 2 : U32), 2n, 4n, y, d, cap, hc, hb, hyc, FP.tn.add(c, 2, cap, 4n, {==}, hb), {==}),
+    bl.k(c, (c + 3 : U32), 3n, 4n, y, d, cap, hc, hb, hyc, FP.tn.add(c, 3, cap, 4n, {==}, hb), {==}))
+
+# two words: a read away from them, below them, past them, and theirs
+def l2_other(+t: LAT.Tree<U32>, +d: Nat, +o: U32, +x: U32, +y: U32, +q: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool},
+  +h0: {Nat.is_eq(AD.slot(o, d), AD.slot(q, d)) == False{} : Bool}, +h1: {Nat.is_eq(AD.slot((o + 1 : U32), d), AD.slot(q, d)) == False{} : Bool}) ->
+  {rd.t(l2t(t, o, x, y), q) == rd.t(t, q) : U32}:
+  Equal.trans(U32, rd.t(l2t(t, o, x, y), q), rd.t(LAI.set_tree(U32, t, o, x), q), rd.t(t, q), st_other(LAI.set_tree(U32, t, o, x), d, (o + 1 : U32), q, y, st_full(t, d, o, x, hf), hd, h1), st_other(t, d, o, q, x, hf, hd, h0))
+
+def l2_below(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +x: U32, +y: U32, +q: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 2n), U32.to_nat(cap)) == True{} : Bool}, +hqc: {Nat.is_lt(U32.to_nat(q), U32.to_nat(c)) == True{} : Bool}) ->
+  {rd.t(l2t(t, c, x, y), q) == rd.t(t, q) : U32}:
+  l2_other(t, d, c, x, y, q, hf, hd, bl.k(c, c, 0n, 2n, q, d, cap, hc, hb, hqc, c0.e(c), {==}), bl.k(c, (c + 1 : U32), 1n, 2n, q, d, cap, hc, hb, hqc, FP.tn.add(c, 1, cap, 2n, {==}, hb), {==}))
+
+def l2_above(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +x: U32, +y: U32, +q: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 2n), U32.to_nat(cap)) == True{} : Bool}, +hq: {Nat.is_le(Nat.add(U32.to_nat(c), 2n), U32.to_nat(q)) == True{} : Bool}, +hqc: {Nat.is_lt(U32.to_nat(q), U32.to_nat(cap)) == True{} : Bool}) ->
+  {rd.t(l2t(t, c, x, y), q) == rd.t(t, q) : U32}:
+  l2_other(t, d, c, x, y, q, hf, hd, ab.k(c, c, 0n, 2n, q, d, cap, hc, hb, hq, hqc, c0.e(c), {==}), ab.k(c, (c + 1 : U32), 1n, 2n, q, d, cap, hc, hb, hq, hqc, FP.tn.add(c, 1, cap, 2n, {==}, hb), {==}))
+
+def l2_rd0(+t: LAT.Tree<U32>, +c: U32, +cap: U32, +d: Nat, +x: U32, +y: U32, +hf: {AD.full(U32, LAT.fromT(U32, t), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 2n), U32.to_nat(cap)) == True{} : Bool}) -> {rd.t(l2t(t, c, x, y), c) == x : U32}:
+  +e1 = FP.tn.add(c, 1, cap, 2n, {==}, hb)
+  +h1 = FP.pos.lt(c, cap, 1n, 2n, (c + 1 : U32), e1, {==}, hb)
+  +h0 = FP.pos.lt(c, cap, 0n, 2n, c, c0.e(c), {==}, hb)
+  +hcc = ME.subst(Nat, z => {Nat.is_lt(U32.to_nat(c), z) == True{} : Bool}, Nat.add(U32.to_nat(c), 1n), U32.to_nat((c + 1 : U32)), Equal.sym(Nat, U32.to_nat((c + 1 : U32)), Nat.add(U32.to_nat(c), 1n), e1), x1.lt(U32.to_nat(c)))
+  Equal.trans(U32, rd.t(l2t(t, c, x, y), c), rd.t(LAI.set_tree(U32, t, c, x), c), x,
+    st_other(LAI.set_tree(U32, t, c, x), d, (c + 1 : U32), c, y, st_full(t, d, c, x, hf), hd, FP.apart((c + 1 : U32), c, d, cap, hc, h1, h0, FP.gt.ne(U32.to_nat((c + 1 : U32)), U32.to_nat(c), hcc))),
+    st_same(t, c, x))
+
+def l2_rd1(+t: LAT.Tree<U32>, +c: U32, +x: U32, +y: U32) -> {rd.t(l2t(t, c, x, y), (c + 1 : U32)) == y : U32}:
+  st_same(LAI.set_tree(U32, t, c, x), (c + 1 : U32), y)
+
+# --- the copies keep what lies below where they begin
+
+# the words the copies write, f of them, four or two each
+def q4(f: Nat) -> Nat:
+  match f:
+    case 0n:
+      0n
+    case 1n+g:
+      Nat.add(4n, q4(g))
+
+def q2(f: Nat) -> Nat:
+  match f:
+    case 0n:
+      0n
+    case 1n+g:
+      Nat.add(2n, q2(g))
+
+def lt.st(+y: U32, +d: U32, +d2: U32, +K: Nat, +e: {U32.to_nat(d2) == Nat.add(U32.to_nat(d), K) : Nat}, +h: {Nat.is_lt(U32.to_nat(y), U32.to_nat(d)) == True{} : Bool}) -> {Nat.is_lt(U32.to_nat(y), U32.to_nat(d2)) == True{} : Bool}:
+  ME.subst(Nat, z => {Nat.is_lt(U32.to_nat(y), z) == True{} : Bool}, Nat.add(U32.to_nat(d), K), U32.to_nat(d2), Equal.sym(Nat, U32.to_nat(d2), Nat.add(U32.to_nat(d), K), e), MN.lt_of_lt_of_le(U32.to_nat(y), U32.to_nat(d), Nat.add(U32.to_nat(d), K), h, MN.le_add_right(U32.to_nat(d), K)))
+
+def ce_full(f: Nat, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, ce_t(f, te, ta, d, c)), dd) == True{} : Bool}:
+  match f:
+    case 0n:
+      hf
+    case 1n+g:
+      ce_full(g, te, w4t(ta, d, rd4(te, (c * 4 : U32))), (d + 4 : U32), (c + 1 : U32), dd, w4_full(ta, dd, d, rd4(te, (c * 4 : U32)), hf))
+
+def ce_below(+f: Nat, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32, +y: U32, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hyd: {Nat.is_lt(U32.to_nat(y), U32.to_nat(d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q4(f)), U32.to_nat(cap)) == True{} : Bool}) -> {rd.t(ce_t(f, te, ta, d, c), y) == rd.t(ta, y) : U32}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+(+g):
+      +nw = rd4(te, (c * 4 : U32))
+      +hb4 = FP.b.head(d, 4n, q4(g), cap, hb)
+      +e4 = FP.tn.add(d, 4, cap, 4n, {==}, hb4)
+      Equal.trans(U32, rd.t(ce_t(g, te, w4t(ta, d, nw), (d + 4 : U32), (c + 1 : U32)), y), rd.t(w4t(ta, d, nw), y), rd.t(ta, y),
+        ce_below(g, te, w4t(ta, d, nw), (d + 4 : U32), (c + 1 : U32), y, cap, dd, w4_full(ta, dd, d, nw, hf), hd, hc, lt.st(y, d, (d + 4 : U32), 4n, e4, hyd), FP.step.b(d, (d + 4 : U32), 4n, q4(g), cap, e4, hb)),
+        w4_below(ta, d, cap, dd, nw, y, hf, hd, hc, hb4, hyd))
+
+def cp_full(f: Nat, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, cp_t(f, tl, ta, d, c)), dd) == True{} : Bool}:
+  match f:
+    case 0n:
+      hf
+    case 1n+g:
+      cp_full(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32), dd, l2_full(ta, dd, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32)), hf))
+
+def cp_below(+f: Nat, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32, +y: U32, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hyd: {Nat.is_lt(U32.to_nat(y), U32.to_nat(d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q2(f)), U32.to_nat(cap)) == True{} : Bool}) -> {rd.t(cp_t(f, tl, ta, d, c), y) == rd.t(ta, y) : U32}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+(+g):
+      +x0 = rd.t(tl, (c * 2 : U32))
+      +x1 = rd.t(tl, ((c * 2 : U32) + 1 : U32))
+      +hb2 = FP.b.head(d, 2n, q2(g), cap, hb)
+      +e2 = FP.tn.add(d, 2, cap, 2n, {==}, hb2)
+      Equal.trans(U32, rd.t(cp_t(g, tl, l2t(ta, d, x0, x1), (d + 2 : U32), (c - 1 : U32)), y), rd.t(l2t(ta, d, x0, x1), y), rd.t(ta, y),
+        cp_below(g, tl, l2t(ta, d, x0, x1), (d + 2 : U32), (c - 1 : U32), y, cap, dd, l2_full(ta, dd, d, x0, x1, hf), hd, hc, lt.st(y, d, (d + 2 : U32), 2n, e2, hyd), FP.step.b(d, (d + 2 : U32), 2n, q2(g), cap, e2, hb)),
+        l2_below(ta, d, cap, dd, x0, x1, y, hf, hd, hc, hb2, hyd))
+
+# --- the header keeps what lies from word 5 on
+
+def hdr.ne(+k: U32, +y: U32, +cap: U32, +dd: Nat, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool}, +hk5: {Nat.is_lt(U32.to_nat(k), 5n) == True{} : Bool},
+  +hy5: {Nat.is_le(5n, U32.to_nat(y)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(cap)) == True{} : Bool}) -> {Nat.is_eq(AD.slot(k, dd), AD.slot(y, dd)) == False{} : Bool}:
+  +hky = MN.lt_of_lt_of_le(U32.to_nat(k), 5n, U32.to_nat(y), hk5, hy5)
+  FP.apart(k, y, dd, cap, hc, MN.lt_trans(U32.to_nat(k), U32.to_nat(y), U32.to_nat(cap), hky, hyc), hyc, FP.lt.ne(U32.to_nat(k), U32.to_nat(y), hky))
+
+def hdr_full(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, hdr_t(t, nn, nl, rc)), dd) == True{} : Bool}:
+  +t1 = LAI.set_tree(U32, t, 0, nn)
+  +t2 = LAI.set_tree(U32, t1, 1, nl)
+  +t3 = LAI.set_tree(U32, t2, 2, rc)
+  +t4 = LAI.set_tree(U32, t3, 3, nn)
+  st_full(t4, dd, 4, 0, st_full(t3, dd, 3, nn, st_full(t2, dd, 2, rc, st_full(t1, dd, 1, nl, st_full(t, dd, 0, nn, hf)))))
+
+def hdr_above(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32, +y: U32, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hy5: {Nat.is_le(5n, U32.to_nat(y)) == True{} : Bool}, +hyc: {Nat.is_lt(U32.to_nat(y), U32.to_nat(cap)) == True{} : Bool}) -> {rd.t(hdr_t(t, nn, nl, rc), y) == rd.t(t, y) : U32}:
+  +t1 = LAI.set_tree(U32, t, 0, nn)
+  +t2 = LAI.set_tree(U32, t1, 1, nl)
+  +t3 = LAI.set_tree(U32, t2, 2, rc)
+  +t4 = LAI.set_tree(U32, t3, 3, nn)
+  +f1 = st_full(t, dd, 0, nn, hf)
+  +f2 = st_full(t1, dd, 1, nl, f1)
+  +f3 = st_full(t2, dd, 2, rc, f2)
+  +f4 = st_full(t3, dd, 3, nn, f3)
+  Equal.trans(U32, rd.t(LAI.set_tree(U32, t4, 4, 0), y), rd.t(t4, y), rd.t(t, y), st_other(t4, dd, 4, y, 0, f4, hd, hdr.ne(4, y, cap, dd, hc, {==}, hy5, hyc)),
+    Equal.trans(U32, rd.t(t4, y), rd.t(t3, y), rd.t(t, y), st_other(t3, dd, 3, y, nn, f3, hd, hdr.ne(3, y, cap, dd, hc, {==}, hy5, hyc)),
+      Equal.trans(U32, rd.t(t3, y), rd.t(t2, y), rd.t(t, y), st_other(t2, dd, 2, y, rc, f2, hd, hdr.ne(2, y, cap, dd, hc, {==}, hy5, hyc)),
+        Equal.trans(U32, rd.t(t2, y), rd.t(t1, y), rd.t(t, y), st_other(t1, dd, 1, y, nl, f1, hd, hdr.ne(1, y, cap, dd, hc, {==}, hy5, hyc)),
+          st_other(t, dd, 0, y, nn, hf, hd, hdr.ne(0, y, cap, dd, hc, {==}, hy5, hyc))))))
