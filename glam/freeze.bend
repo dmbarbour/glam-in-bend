@@ -565,11 +565,17 @@ def freeze(h: P.H) -> P.H & T.Tpl:
 def freeze_finished(h: P.H) -> P.H & Fz:
   fz.cap(P.stats(h), False{})
 
-def fz.tree.cap(r: P.H & P.HS, +v: U32) -> P.H & Fz:
+# the finished tree's walk from the node at base v, its fuel four visits a
+# node of the store and four more (freeze_model.bend's walk.cap); the
+# arena's words are written from it too (materialize.bend's mzw.*)
+def fz.walk.cap(r: P.H & P.HS, +v: U32) -> FzR:
   (h, hs) = r
   match hs:
     case P.HS{+itrs, +errs, +cap}:
-      fz.written(fz.reach(U32.to_nat(((cap << 2n : U32) + 4 : U32)), False{}, FzR{h, [0 : U32^1n], 0, Nil{}, [v]}), False{})
+      fz.reach(U32.to_nat(((cap << 2n : U32) + 4 : U32)), False{}, FzR{h, [0 : U32^1n], 0, Nil{}, [v]})
+
+def fz.tree.cap(r: P.H & P.HS, +v: U32) -> P.H & Fz:
+  fz.written(fz.walk.cap(r, v), False{})
 
 # the finished tree rooted at the node at base v frozen, with its
 # cursors: every wire leaving it, its root's principal among them, a

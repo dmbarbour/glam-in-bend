@@ -20,7 +20,19 @@
 #   (lems), each slot a count kept in the record (ke, nl), not a
 #   difference of two (ne - n0), which would want an invariant.
 # - A Bend let does not infer a constructor's type, even annotated:
-#   inline the record (lemt).
+#   inline the record (lemt). An array is no Data: a +let of one is
+#   refused; inline it (ce4_eq).
+# - A type error whose goal holds a word's arithmetic on a variable
+#   (U32.to_nat(((y + 1) - 1))) can surface as the checker's stack
+#   overflowing while it normalizes the goal to print it, not as the
+#   mismatch: two Equal.sym calls with their sides swapped did so (su.k).
+#   Bisect by truncating the rewrite chain, then re-derive each step's
+#   direction by hand.
+# - A pattern variable shadows a function of the same name (q2 in lk_ok).
+# - A word's position kept running in the code (d + 4, c + 1) steps as the
+#   premises step, by computation; one computed from a count (o + k * 2)
+#   wants an identity at every step: the assembly's copies were changed
+#   to keep theirs running.
 # - A rewrite's equation runs right to left: %e with e : {a == b} wants
 #   the goal holding b at the hole and leaves a there; the model's form
 #   first (w4_eqs, l2_eqs) for turning the code's writes into the
@@ -1697,15 +1709,10 @@ def hdr_above(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32, +y: U32, +cap: U3
         Equal.trans(U32, rd.t(t2, y), rd.t(t1, y), rd.t(t, y), st_other(t1, dd, 1, y, nl, f1, hd, hdr.ne(1, y, cap, dd, hc, {==}, hy5, hyc)),
           st_other(t, dd, 0, y, nn, hf, hd, hdr.ne(0, y, cap, dd, hc, {==}, hy5, hyc))))))
 
-# --- the decoder's premises carried to an array agreeing over their words
-# (from lo to hi), the agreement a function
-
-def lw2(ls: List<&2, T.TLink>) -> Nat:
-  match ls:
-    case Nil{}:
-      0n
-    case Con{l, rest}:
-      Nat.add(2n, lw2(rest))
+# --- the decoder's node premise carried across writes outside its words:
+# the header below them, a block of four or two past them, and the copies
+# (one frame a write's shape: an agreement taken as a function premise
+# would be used more than once, and a function is no Data to clone)
 
 def ag.lo(+lo: U32, +o: U32, +q: U32, +rn: Nat, +hlo: MN.le(U32.to_nat(lo), U32.to_nat(o)), +e: {U32.to_nat(q) == Nat.add(U32.to_nat(o), rn) : Nat}) -> MN.le(U32.to_nat(lo), U32.to_nat(q)):
   ME.subst(Nat, z => MN.le(U32.to_nat(lo), z), Nat.add(U32.to_nat(o), rn), U32.to_nat(q), Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(o), rn), e),
@@ -2109,16 +2116,6 @@ def SRL(ls: List<&2, T.TLink>, +tl: LAT.Tree<U32>) -> Data:
         case T.TL{+a, +b}:
           +Sigma<{rd.t(tl, (lcount(rest) * 2 : U32)) == FW.enc.end(a) : U32}, _ => +Sigma<{rd.t(tl, ((lcount(rest) * 2 : U32) + 1 : U32)) == FW.enc.end(b) : U32}, _ => SRL(rest, tl)>>
 
-# the ends' codes read back, each link's (FLAT_LAWS' end.ok)
-def eok(ls: List<&2, T.TLink>) -> Data:
-  match ls:
-    case Nil{}:
-      Unit
-    case Con{l, rest}:
-      match l:
-        case T.TL{+a, +b}:
-          +Sigma<FL.end.ok(a), _ => +Sigma<FL.end.ok(b), _ => eok(rest)>>
-
 def le.l2(+x: Nat) -> MN.le(x, Nat.mul(x, 2n)):
   %Equal.sym(Nat, Nat.mul(x, 2n), Nat.add(Nat.mul(x, 1n), x), MN.mul_succ(x, 1n)) : MN.le(x, _)
   MN.le_add_left(x, Nat.mul(x, 1n))
@@ -2198,7 +2195,7 @@ def srl_ll(+ls: List<&2, T.TLink>, +bl: LAT.Tree<U32>, +cap: U32, +dd: Nat, +hf:
 # decoder's links premise
 def lk_ok(+ls: List<&2, T.TLink>, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +cap: U32, +dd: Nat,
   +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
-  +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q2(List.length(&2, T.TLink, ls))), U32.to_nat(cap)) == True{} : Bool}, hs: SRL(ls, tl), he: eok(ls)) ->
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q2(List.length(&2, T.TLink, ls))), U32.to_nat(cap)) == True{} : Bool}, hs: SRL(ls, tl), he: FL.ends.ok(ls)) ->
   FL.links.ok(ls, LAT.fromT(U32, cp_t(List.length(&2, T.TLink, ls), tl, ta, d, (lcount(ls) - 1 : U32))), d):
   match ls:
     case Nil{}:
@@ -2282,12 +2279,12 @@ def q4n(xs: List<&2, T.TNode>) -> {q4(List.length(&2, T.TNode, xs)) == FL.nwd(xs
     case Con{t, +r}:
       Equal.cong(Nat, Nat, z => Nat.add(4n, z), q4(List.length(&2, T.TNode, r)), FL.nwd(r), q4n(r))
 
-def q2n(ls: List<&2, T.TLink>) -> {q2(List.length(&2, T.TLink, ls)) == lw2(ls) : Nat}:
+def q2n(ls: List<&2, T.TLink>) -> {q2(List.length(&2, T.TLink, ls)) == FL.lwd(ls) : Nat}:
   match ls:
     case Nil{}:
       {==}
     case Con{l, +r}:
-      Equal.cong(Nat, Nat, z => Nat.add(2n, z), q2(List.length(&2, T.TLink, r)), lw2(r), q2n(r))
+      Equal.cong(Nat, Nat, z => Nat.add(2n, z), q2(List.length(&2, T.TLink, r)), FL.lwd(r), q2n(r))
 
 # --- the assembly: the header, then the extras copied after the nodes
 # read back, then the links after the extras, leave words whose nodes and
@@ -2305,10 +2302,10 @@ def asm_ok(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ls: List<&2, T.
   +hvf: {AD.full(V.Val, LAT.fromT(V.Val, nv.v(b0)), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool}, +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool},
   +hfe: {AD.full(U32, LAT.fromT(U32, be), ddE) == True{} : Bool}, +hde: {Nat.is_lt(ddE, 32n) == True{} : Bool}, +hce: {Nat.is_le(U32.to_nat(capE), Nat.pow(2n, ddE)) == True{} : Bool},
   +hfl: {AD.full(U32, LAT.fromT(U32, bl), ddL) == True{} : Bool}, +hdl: {Nat.is_lt(ddL, 32n) == True{} : Bool}, +hcl: {Nat.is_le(U32.to_nat(capL), Nat.pow(2n, ddL)) == True{} : Bool},
-  +hb: MN.le(Nat.add(Nat.add(5n, FL.nwd(nodes)), Nat.add(FL.nwd(List.reverse(&2, T.TNode, eras)), lw2(ls))), U32.to_nat(cap)),
+  +hb: MN.le(Nat.add(Nat.add(5n, FL.nwd(nodes)), Nat.add(FL.nwd(List.reverse(&2, T.TNode, eras)), FL.lwd(ls))), U32.to_nat(cap)),
   +hn: {FM.no_era(nodes) == True{} : Bool}, +hle: MN.le(FL.nvl(nodes), U32.to_nat(nv.l(b0))), +hvb: MN.le(U32.to_nat(nv.l(b0)), U32.to_nat(capv)),
   +hE: MN.le(Nat.mul(List.length(&2, T.TNode, eras), 4n), U32.to_nat(capE)), +hpn: {pn(eras) == True{} : Bool},
-  +hL: MN.le(Nat.mul(List.length(&2, T.TLink, ls), 2n), U32.to_nat(capL)), he: eok(ls)) ->
+  +hL: MN.le(Nat.mul(List.length(&2, T.TLink, ls), 2n), U32.to_nat(capL)), he: FL.ends.ok(ls)) ->
   +Sigma<FL.nodes.ok(List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), LAT.fromT(U32, asmT(nodes, eras, ls, b0, be, bl, nn, nlw, rc)), LAT.fromT(V.Val, nv.v(lnv(nodes, 0, b0))), 5, nv.l(lnv(nodes, 0, b0))),
     _ => FL.links.ok(ls, LAT.fromT(U32, asmT(nodes, eras, ls, b0, be, bl, nn, nlw, rc)), FL.o4(List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), 5))>:
   +L = lnv(nodes, 0, b0)
@@ -2324,7 +2321,7 @@ def asm_ok(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ls: List<&2, T.
   +T3 = cp_t(List.length(&2, T.TLink, ls), tl, T2, dl, (lcount(ls) - 1 : U32))
   +W1 = FL.nwd(nodes)
   +W2 = FL.nwd(xs)
-  +W3 = lw2(ls)
+  +W3 = FL.lwd(ls)
   +hb1 = le.l(Nat.add(5n, W1), Nat.add(W2, W3), U32.to_nat(cap), hb)
   +ede = o4.v(nodes, 5, cap, hb1)
   +hb2 = ME.subst(Nat, z => MN.le(Nat.add(z, Nat.add(W2, W3)), U32.to_nat(cap)), Nat.add(5n, W1), U32.to_nat(de), Equal.sym(Nat, U32.to_nat(de), Nat.add(5n, W1), ede), hb)

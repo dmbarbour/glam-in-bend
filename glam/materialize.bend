@@ -227,8 +227,9 @@ def mz.fz(r: P.H & F.Fz, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) 
 # encoder writes freeze_tree's template, spliced by the arena's decoder
 # as the list splice splices it, then the crossings and the root as the
 # list path's (SC.serve), and at the root the positive cursors listed as
-# mz.fz lists them. A whole serve, at the root with no crossing, goes
-# through the lists, its template the cell's (finished-sources-freeze).
+# mz.fz lists them. A whole serve, at the root with no crossing, hands
+# back its template as lists, its template the cell's
+# (finished-sources-freeze).
 def mzw.sp(f: FW.Fr) -> S.Sp:
   match f:
     case FW.Fr{w, v, s, +o}:
@@ -257,16 +258,28 @@ def mzw.room.k(r: P.H & Bool, z: FWD.Fwz, +situ: U32, +k: U32, +nc: U32, +at_roo
       mzw.splice(z, h, situ, k, nc, at_root)
     case False{}:
       match z:
-        case FWD.Fwz{s, a, av, +da, +dv, +nn, +nl, root, curs, +n}:
-          Mz{s, P.err_if(True{}, h), n}
+        case FWD.Fwz{s, a, av, +da, +dv, +nn, +nl, root, +curs, +n}:
+          mzw.left(at_root, curs, s, P.err_if(True{}, h), n)
 
-# room for the template's nodes and a branch a crossing (mz.need)
+# room for the template's nodes and a branch a crossing (mz.need); a
+# serve refused for room at the root still lists the positive cursors, as
+# the lists' path does (mz.fz.c before mz.fz.t)
 def mzw.room(z: FWD.Fwz, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
   match z:
     case FWD.Fwz{s, a, av, +da, +dv, +nn, +nl, root, +curs, +n}:
       mzw.room.k(mz.room(h, 1n+Nat.add(U32.to_nat(nn), List.length(&2, R.FzC, curs))), FWD.Fwz{s, a, av, da, dv, nn, nl, root, curs, n}, situ, k, nc, at_root)
 
-def mzw.whole(+whole: Bool, z: FWD.Fwz, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+def mzw.none(z: FWD.Fwz) -> FWD.Fwz & Bool:
+  match z:
+    case FWD.Fwz{s, a, av, +da, +dv, +nn, +nl, root, +curs, +n}:
+      (FWD.Fwz{s, a, av, da, dv, nn, nl, root, curs, n}, mz.none(curs))
+
+# a whole serve, at the root with no crossing, hands back its template as
+# lists: frozen again from the heap the words' walk left, a corrupt
+# payload there counted twice (error-counts-outside-laws); keeping the
+# walk's list for a second emission instead costs every root serve a
+# traversal (mem_12.g +5.6%)
+def mzw.whole(+whole: Bool, z: FWD.Fwz, +v: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
   match whole:
     case True{}:
       match z:
@@ -275,37 +288,31 @@ def mzw.whole(+whole: Bool, z: FWD.Fwz, h: P.H, +situ: U32, +v: U32, +k: U32, +n
     case False{}:
       mzw.room(z, h, situ, k, nc, at_root)
 
-def mzw.none(z: FWD.Fwz) -> FWD.Fwz & Bool:
-  match z:
-    case FWD.Fwz{s, a, av, +da, +dv, +nn, +nl, root, +curs, +n}:
-      (FWD.Fwz{s, a, av, da, dv, nn, nl, root, curs, n}, mz.none(curs))
-
-def mzw.go(r: FWD.Fwz & Bool, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+def mzw.go(r: FWD.Fwz & Bool, +v: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
   (z, +none) = r
-  mzw.whole(at_root && none, z, h, situ, v, k, nc, at_root)
+  mzw.whole(at_root && none, z, v, h, situ, k, nc, at_root)
+
+# the walk's tree copied through the words; or, where the walk read no
+# node back (the lists' "nothing finished") or so many that the words'
+# sizes would wrap (fwords.bend sizes its words n * 22 + 8, at most 2^31
+# in a depth-31 array), through the lists from the same walk
+def mzw.n(+fits: Bool, s: P.H, map: Array<U32>, +n: U32, +seen: List<&2, U32>, st: List<&2, U32>, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  match fits:
+    case True{}:
+      mzw.go(mzw.none(FWD.fw.go(s, map, n, seen)), v, h, situ, k, nc, at_root)
+    case False{}:
+      mz.fz(F.fz.written(F.FzR{s, map, n, seen, st}, False{}), h, situ, k, nc, at_root)
+
+def mzw.r(z: F.FzR, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  match z:
+    case F.FzR{s, map, +n, +seen, st}:
+      mzw.n(U32.is_ne(n, 0) && U32.is_le(n, 67108864), s, map, n, seen, st, h, situ, v, k, nc, at_root)
 
 # the finished tree at node base v of source s copied into host h at
 # offset k, its wires joined through situ's index; at_root where it is the
 # source's root, faced by the interface, served by cursor nc
-# a source whose store could hold a tree past what the words' sizes count
-# without wrap (fwords.bend sizes its words n * 22 + 8, n the nodes read
-# back, at most the store's): through the lists, as before; 2^26 nodes, a
-# 268 GB store of U32 words, is past any run here
-def mzw.cap.k(+fits: Bool, s: P.H, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  match fits:
-    case True{}:
-      mzw.go(mzw.none(FWD.freeze_words(s, v)), h, situ, v, k, nc, at_root)
-    case False{}:
-      mz.fz(F.freeze_tree(s, v), h, situ, k, nc, at_root)
-
-def mzw.cap(r: P.H & P.HS, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  (s, hs) = r
-  match hs:
-    case P.HS{+itrs, +errs, +cap}:
-      mzw.cap.k(U32.is_le(cap, 67108864), s, h, situ, v, k, nc, at_root)
-
 def materialize(s: P.H, h: P.H, +situ: U32, +v: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  mzw.cap(P.stats(s), h, situ, v, k, nc, at_root)
+  mzw.r(F.fz.walk.cap(P.stats(s), v), h, situ, v, k, nc, at_root)
 
 # Serving
 # =======

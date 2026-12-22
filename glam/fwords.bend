@@ -275,13 +275,9 @@ def fw.written(z: F.FzR) -> Fwz:
     case F.FzR{h, map, +n, +seen, s}:
       fw.go(h, map, n, seen)
 
-def fw.tree.cap(r: P.H & P.HS, +v: U32) -> Fwz:
-  (h, hs) = r
-  match hs:
-    case P.HS{+itrs, +errs, +cap}:
-      fw.written(F.fz.reach(U32.to_nat(((cap << 2n : U32) + 4 : U32)), False{}, F.FzR{h, [0 : U32^1n], 0, Nil{}, [v]}))
-
 # the finished tree rooted at the node at base v, as freeze_tree freezes
-# it, written as the arena's words
+# it, written as the arena's words (a walk that read some node back, and
+# not so many that the words' sizes wrap: materialize.bend's mzw.r takes
+# the walk and chooses)
 def freeze_words(h: P.H, +v: U32) -> Fwz:
-  fw.tree.cap(P.stats(h), v)
+  fw.written(F.fz.walk.cap(P.stats(h), v))
