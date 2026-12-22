@@ -1695,3 +1695,137 @@ def hdr_above(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32, +y: U32, +cap: U3
       Equal.trans(U32, rd.t(t3, y), rd.t(t2, y), rd.t(t, y), st_other(t2, dd, 2, y, rc, f2, hd, hdr.ne(2, y, cap, dd, hc, {==}, hy5, hyc)),
         Equal.trans(U32, rd.t(t2, y), rd.t(t1, y), rd.t(t, y), st_other(t1, dd, 1, y, nl, f1, hd, hdr.ne(1, y, cap, dd, hc, {==}, hy5, hyc)),
           st_other(t, dd, 0, y, nn, hf, hd, hdr.ne(0, y, cap, dd, hc, {==}, hy5, hyc))))))
+
+# --- the decoder's premises carried to an array agreeing over their words
+# (from lo to hi), the agreement a function
+
+def lw2(ls: List<&2, T.TLink>) -> Nat:
+  match ls:
+    case Nil{}:
+      0n
+    case Con{l, rest}:
+      Nat.add(2n, lw2(rest))
+
+def ag.lo(+lo: U32, +o: U32, +q: U32, +rn: Nat, +hlo: MN.le(U32.to_nat(lo), U32.to_nat(o)), +e: {U32.to_nat(q) == Nat.add(U32.to_nat(o), rn) : Nat}) -> MN.le(U32.to_nat(lo), U32.to_nat(q)):
+  ME.subst(Nat, z => MN.le(U32.to_nat(lo), z), Nat.add(U32.to_nat(o), rn), U32.to_nat(q), Equal.sym(Nat, U32.to_nat(q), Nat.add(U32.to_nat(o), rn), e),
+    MN.le_trans(U32.to_nat(lo), U32.to_nat(o), Nat.add(U32.to_nat(o), rn), hlo, MN.le_add_right(U32.to_nat(o), rn)))
+
+# a node's four words read at o carried to another array by the reads'
+# equations
+def nw_eq4(+tA: LAT.Tree<U32>, +tB: LAT.Tree<U32>, +o: U32, +W: FW.Nw, +e0: {rd.t(tB, o) == rd.t(tA, o) : U32}, +e1: {rd.t(tB, (o + 1 : U32)) == rd.t(tA, (o + 1 : U32)) : U32},
+  +e2: {rd.t(tB, (o + 2 : U32)) == rd.t(tA, (o + 2 : U32)) : U32}, +e3: {rd.t(tB, (o + 3 : U32)) == rd.t(tA, (o + 3 : U32)) : U32},
+  +hw: {FW.Nw{rd.t(tA, o), rd.t(tA, (o + 1 : U32)), rd.t(tA, (o + 2 : U32)), rd.t(tA, (o + 3 : U32))} == W : FW.Nw}) ->
+  {FW.Nw{rd.t(tB, o), rd.t(tB, (o + 1 : U32)), rd.t(tB, (o + 2 : U32)), rd.t(tB, (o + 3 : U32))} == W : FW.Nw}:
+  %Equal.sym(U32, rd.t(tB, o), rd.t(tA, o), e0) : {FW.Nw{_, rd.t(tB, (o + 1 : U32)), rd.t(tB, (o + 2 : U32)), rd.t(tB, (o + 3 : U32))} == W : FW.Nw}
+  %Equal.sym(U32, rd.t(tB, (o + 1 : U32)), rd.t(tA, (o + 1 : U32)), e1) : {FW.Nw{rd.t(tA, o), _, rd.t(tB, (o + 2 : U32)), rd.t(tB, (o + 3 : U32))} == W : FW.Nw}
+  %Equal.sym(U32, rd.t(tB, (o + 2 : U32)), rd.t(tA, (o + 2 : U32)), e2) : {FW.Nw{rd.t(tA, o), rd.t(tA, (o + 1 : U32)), _, rd.t(tB, (o + 3 : U32))} == W : FW.Nw}
+  %Equal.sym(U32, rd.t(tB, (o + 3 : U32)), rd.t(tA, (o + 3 : U32)), e3) : {FW.Nw{rd.t(tA, o), rd.t(tA, (o + 1 : U32)), rd.t(tA, (o + 2 : U32)), _} == W : FW.Nw}
+  hw
+
+# the premise of a run of nodes from word 5 on, kept by the header
+def nok_hdr(ts: List<&2, T.TNode>, +t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32, -AV: Array<V.Val>, +o: U32, +jv: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +ho5: MN.le(U32.to_nat(5), U32.to_nat(o)), +hr: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(ts)), U32.to_nat(cap)) == True{} : Bool},
+  h: FL.nodes.ok(ts, LAT.fromT(U32, t), AV, o, jv)) -> FL.nodes.ok(ts, LAT.fromT(U32, hdr_t(t, nn, nl, rc)), AV, o, jv):
+  match ts:
+    case Nil{}:
+      h
+    case Con{+t1, +rest}:
+      match h:
+        case (+hw, +q):
+          match q:
+            case (+hv, +hrs):
+              +hbo = FP.b.head(o, 4n, FL.nwd(rest), cap, hr)
+              +e1 = FP.tn.add(o, 1, cap, 4n, {==}, hbo)
+              +e2 = FP.tn.add(o, 2, cap, 4n, {==}, hbo)
+              +e3 = FP.tn.add(o, 3, cap, 4n, {==}, hbo)
+              +e4 = FP.tn.add(o, 4, cap, 4n, {==}, hbo)
+              (nw_eq4(t, hdr_t(t, nn, nl, rc), o, FW.enc.words(t1, FW.enc.era(t1), FL.nd.vi(t1, jv)),
+                  hdr_above(t, nn, nl, rc, o, cap, dd, hf, hd, hc, ho5, FP.pos.lt(o, cap, 0n, 4n, o, c0.e(o), {==}, hbo)),
+                  hdr_above(t, nn, nl, rc, (o + 1 : U32), cap, dd, hf, hd, hc, ag.lo(5, o, (o + 1 : U32), 1n, ho5, e1), FP.pos.lt(o, cap, 1n, 4n, (o + 1 : U32), e1, {==}, hbo)),
+                  hdr_above(t, nn, nl, rc, (o + 2 : U32), cap, dd, hf, hd, hc, ag.lo(5, o, (o + 2 : U32), 2n, ho5, e2), FP.pos.lt(o, cap, 2n, 4n, (o + 2 : U32), e2, {==}, hbo)),
+                  hdr_above(t, nn, nl, rc, (o + 3 : U32), cap, dd, hf, hd, hc, ag.lo(5, o, (o + 3 : U32), 3n, ho5, e3), FP.pos.lt(o, cap, 3n, 4n, (o + 3 : U32), e3, {==}, hbo)), hw),
+                (hv, nok_hdr(rest, t, nn, nl, rc, AV, (o + 4 : U32), FL.nd.jv(t1, jv), cap, dd, hf, hd, hc, ag.lo(5, o, (o + 4 : U32), 4n, ho5, e4), FP.step.b(o, (o + 4 : U32), 4n, FL.nwd(rest), cap, e4, hr), hrs)))
+
+# the premise of a run of nodes at o, kept by a block of four or two words
+# written past it, at c
+def nok_a4(ts: List<&2, T.TNode>, +t: LAT.Tree<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32, +c: U32, +nw: FW.Nw, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 4n), U32.to_nat(cap)) == True{} : Bool}, +hoc: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(ts)), U32.to_nat(c)) == True{} : Bool},
+  h: FL.nodes.ok(ts, LAT.fromT(U32, t), AV, o, jv)) -> FL.nodes.ok(ts, LAT.fromT(U32, w4t(t, c, nw)), AV, o, jv):
+  match ts:
+    case Nil{}:
+      h
+    case Con{+t1, +rest}:
+      match h:
+        case (+hw, +q):
+          match q:
+            case (+hv, +hrs):
+              +hbo = FP.b.head(o, 4n, FL.nwd(rest), c, hoc)
+              +e1 = FP.tn.add(o, 1, c, 4n, {==}, hbo)
+              +e2 = FP.tn.add(o, 2, c, 4n, {==}, hbo)
+              +e3 = FP.tn.add(o, 3, c, 4n, {==}, hbo)
+              +e4 = FP.tn.add(o, 4, c, 4n, {==}, hbo)
+              (nw_eq4(t, w4t(t, c, nw), o, FW.enc.words(t1, FW.enc.era(t1), FL.nd.vi(t1, jv)),
+                  w4_below(t, c, cap, dd, nw, o, hf, hd, hc, hb, FP.pos.lt(o, c, 0n, 4n, o, c0.e(o), {==}, hbo)),
+                  w4_below(t, c, cap, dd, nw, (o + 1 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 1n, 4n, (o + 1 : U32), e1, {==}, hbo)),
+                  w4_below(t, c, cap, dd, nw, (o + 2 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 2n, 4n, (o + 2 : U32), e2, {==}, hbo)),
+                  w4_below(t, c, cap, dd, nw, (o + 3 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 3n, 4n, (o + 3 : U32), e3, {==}, hbo)), hw),
+                (hv, nok_a4(rest, t, AV, (o + 4 : U32), FL.nd.jv(t1, jv), c, nw, cap, dd, hf, hd, hc, hb, FP.step.b(o, (o + 4 : U32), 4n, FL.nwd(rest), c, e4, hoc), hrs)))
+
+def nok_a2(ts: List<&2, T.TNode>, +t: LAT.Tree<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32, +c: U32, +x: U32, +y: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(c), 2n), U32.to_nat(cap)) == True{} : Bool}, +hoc: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(ts)), U32.to_nat(c)) == True{} : Bool},
+  h: FL.nodes.ok(ts, LAT.fromT(U32, t), AV, o, jv)) -> FL.nodes.ok(ts, LAT.fromT(U32, l2t(t, c, x, y)), AV, o, jv):
+  match ts:
+    case Nil{}:
+      h
+    case Con{+t1, +rest}:
+      match h:
+        case (+hw, +q):
+          match q:
+            case (+hv, +hrs):
+              +hbo = FP.b.head(o, 4n, FL.nwd(rest), c, hoc)
+              +e1 = FP.tn.add(o, 1, c, 4n, {==}, hbo)
+              +e2 = FP.tn.add(o, 2, c, 4n, {==}, hbo)
+              +e3 = FP.tn.add(o, 3, c, 4n, {==}, hbo)
+              +e4 = FP.tn.add(o, 4, c, 4n, {==}, hbo)
+              (nw_eq4(t, l2t(t, c, x, y), o, FW.enc.words(t1, FW.enc.era(t1), FL.nd.vi(t1, jv)),
+                  l2_below(t, c, cap, dd, x, y, o, hf, hd, hc, hb, FP.pos.lt(o, c, 0n, 4n, o, c0.e(o), {==}, hbo)),
+                  l2_below(t, c, cap, dd, x, y, (o + 1 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 1n, 4n, (o + 1 : U32), e1, {==}, hbo)),
+                  l2_below(t, c, cap, dd, x, y, (o + 2 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 2n, 4n, (o + 2 : U32), e2, {==}, hbo)),
+                  l2_below(t, c, cap, dd, x, y, (o + 3 : U32), hf, hd, hc, hb, FP.pos.lt(o, c, 3n, 4n, (o + 3 : U32), e3, {==}, hbo)), hw),
+                (hv, nok_a2(rest, t, AV, (o + 4 : U32), FL.nd.jv(t1, jv), c, x, y, cap, dd, hf, hd, hc, hb, FP.step.b(o, (o + 4 : U32), 4n, FL.nwd(rest), c, e4, hoc), hrs)))
+
+def le.st(+a: Nat, +d: U32, +d2: U32, +K: Nat, +e: {U32.to_nat(d2) == Nat.add(U32.to_nat(d), K) : Nat}, +h: {Nat.is_le(a, U32.to_nat(d)) == True{} : Bool}) -> {Nat.is_le(a, U32.to_nat(d2)) == True{} : Bool}:
+  ME.subst(Nat, z => {Nat.is_le(a, z) == True{} : Bool}, Nat.add(U32.to_nat(d), K), U32.to_nat(d2), Equal.sym(Nat, U32.to_nat(d2), Nat.add(U32.to_nat(d), K), e), MN.le_trans(a, U32.to_nat(d), Nat.add(U32.to_nat(d), K), h, MN.le_add_right(U32.to_nat(d), K)))
+
+# the premise of a run of nodes kept by the copies written past it
+def nok_ce(+f: Nat, +ts: List<&2, T.TNode>, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32, +d: U32, +c: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hoc: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(ts)), U32.to_nat(d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q4(f)), U32.to_nat(cap)) == True{} : Bool},
+  h: FL.nodes.ok(ts, LAT.fromT(U32, ta), AV, o, jv)) -> FL.nodes.ok(ts, LAT.fromT(U32, ce_t(f, te, ta, d, c)), AV, o, jv):
+  match f:
+    case 0n:
+      h
+    case 1n+(+g):
+      +nw = rd4(te, (c * 4 : U32))
+      +hb4 = FP.b.head(d, 4n, q4(g), cap, hb)
+      +e4 = FP.tn.add(d, 4, cap, 4n, {==}, hb4)
+      nok_ce(g, ts, te, w4t(ta, d, nw), AV, o, jv, (d + 4 : U32), (c + 1 : U32), cap, dd, w4_full(ta, dd, d, nw, hf), hd, hc, le.st(Nat.add(U32.to_nat(o), FL.nwd(ts)), d, (d + 4 : U32), 4n, e4, hoc), FP.step.b(d, (d + 4 : U32), 4n, q4(g), cap, e4, hb),
+        nok_a4(ts, ta, AV, o, jv, d, nw, cap, dd, hf, hd, hc, hb4, hoc, h))
+
+def nok_cp(+f: Nat, +ts: List<&2, T.TNode>, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32, +d: U32, +c: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hoc: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(ts)), U32.to_nat(d)) == True{} : Bool}, +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q2(f)), U32.to_nat(cap)) == True{} : Bool},
+  h: FL.nodes.ok(ts, LAT.fromT(U32, ta), AV, o, jv)) -> FL.nodes.ok(ts, LAT.fromT(U32, cp_t(f, tl, ta, d, c)), AV, o, jv):
+  match f:
+    case 0n:
+      h
+    case 1n+(+g):
+      +x0 = rd.t(tl, (c * 2 : U32))
+      +x1 = rd.t(tl, ((c * 2 : U32) + 1 : U32))
+      +hb2 = FP.b.head(d, 2n, q2(g), cap, hb)
+      +e2 = FP.tn.add(d, 2, cap, 2n, {==}, hb2)
+      nok_cp(g, ts, tl, l2t(ta, d, x0, x1), AV, o, jv, (d + 2 : U32), (c - 1 : U32), cap, dd, l2_full(ta, dd, d, x0, x1, hf), hd, hc, le.st(Nat.add(U32.to_nat(o), FL.nwd(ts)), d, (d + 2 : U32), 2n, e2, hoc), FP.step.b(d, (d + 2 : U32), 2n, q2(g), cap, e2, hb),
+        nok_a2(ts, ta, AV, o, jv, d, x0, x1, cap, dd, hf, hd, hc, hb2, hoc, h))
