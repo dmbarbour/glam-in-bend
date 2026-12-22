@@ -63,6 +63,21 @@ def cursor(h: P.H, +situ: U32, +pl: U32, +src: U32, +neg: Bool) -> P.H:
 def rg.situ(h: P.H, +x: U32) -> P.H & U32:
   X.ix.home(h, x)
 
+# Dead cursors (the Cells plan's cells-freeze.templates.whole.fix, the
+# maintainer's 2026-12-22): a positive cursor, receiving a value for its
+# home source, is dead where its position there faces a static, the value
+# dropped in the home as it would be in the copy; it is then left with a
+# static, as a negative cursor whose position is a static is. The home's
+# port a finished node's, untouched by the walks (copied-nodes-untouched),
+# and a static final, it stays dead. Read from the cursor's header hd and
+# the link l its position's port holds in the home source.
+def dead(+hd: U32, +l: U32) -> Bool:
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
+
+# the word of port r's link (kprim.bend's link layout: word n * 4 + 1 + p)
+def link_word(+r: U32) -> U32:
+  ((P.base(r) + 1 : U32) + P.port(r) : U32)
+
 # Joins
 # =====
 
@@ -144,3 +159,12 @@ def lv.w(r: P.H & U32, +p: U32, +c: U32) -> P.H:
 # given to the served cursor's peer), c unlinked and freed
 def leave(h: P.H, +p: U32, +c: U32) -> P.H:
   lv.w(P.rd(h, (c + 1 : U32)), p, c)
+
+# a cursor x left with a static where found dead (dead, above), the net
+# as it was otherwise
+def leave_if(+d: Bool, h: P.H, +x: U32) -> P.H:
+  match d:
+    case True{}:
+      leave(h, P.era(), x)
+    case False{}:
+      h

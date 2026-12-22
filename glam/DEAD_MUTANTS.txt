@@ -1,0 +1,54 @@
+Mutations of the dead-cursor rule (glam/ring.bend's dead and leave_if),
+each naming the laws of glam/DEAD_LAWS.bend it should fail
+(scripts/one_law.py). Witnesses: 82 a positive cursor's header (kind 18,
+form 1, field 0), 338 one with field 1; 3 a static link.
+
+=== dead_any_link dead_only_static
+a positive cursor found dead whatever its position's port faces, a value
+the home still wants dropped
+--- ring.bend
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
++++
+  U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)
+
+=== dead_or_static dead_only_static
+a cursor found dead where either test holds
+--- ring.bend
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
++++
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) || P.is_static(l)
+
+=== dead_any_form dead_only_positive
+a negative cursor found dead where its position faces a static, a value
+demand would serve dropped
+--- ring.bend
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
++++
+  U32.is_eq(P.rk(hd), 18) && P.is_static(l)
+
+=== dead_any_kind dead_only_positive
+any node of form 1 found dead, a positive cursor's kind not asked
+--- ring.bend
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
++++
+  U32.is_eq(P.form(hd), 1) && P.is_static(l)
+
+=== dead_field_zero dead_where_static
+a positive cursor found dead only where its header's field is zero, a
+dead one kept
+--- ring.bend
+  (U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)
++++
+  ((U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1)) && P.is_static(l)) && U32.is_eq(P.fld(hd), 0)
+>>> witness dead_where_static
+hd = 338
+l = 3
+
+=== alive_left alive_kept
+a cursor not found dead left with a static all the same
+--- ring.bend
+    case False{}:
+      h
++++
+    case False{}:
+      leave(h, P.era(), x)

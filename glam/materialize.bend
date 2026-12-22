@@ -57,6 +57,11 @@ type Mz is Type:
   # root with no crossing, so that everything its interface reaches was
   # copied (finished-sources-freeze; cells-freeze.whole)
   MzW{s: P.H, h: P.H, +m: U32, t: T.Tpl}
+  # and frozen at its root, not whole, some of its crossings at the
+  # source's own positive cursors cs (copies it holds of other sources),
+  # which the core reads in their homes for dead ones
+  # (cells-freeze.templates.whole.fix)
+  MzL{s: P.H, h: P.H, +m: U32, cs: List<&2, U32>}
 
 # no crossing
 def mz.none(cs: List<&2, R.FzC>) -> Bool:
@@ -66,12 +71,19 @@ def mz.none(cs: List<&2, R.FzC>) -> Bool:
     case Con{c, r}:
       False{}
 
-def mz.end(+whole: Bool, s: P.H, h: P.H, +m: U32, +t: T.Tpl) -> Mz:
+def mz.left(cs: List<&2, U32>, s: P.H, h: P.H, +m: U32) -> Mz:
+  match cs:
+    case Nil{}:
+      Mz{s, h, m}
+    case Con{+x, r}:
+      MzL{s, h, m, Con{x, r}}
+
+def mz.end(+whole: Bool, s: P.H, h: P.H, +m: U32, +t: T.Tpl, cs: List<&2, U32>) -> Mz:
   match whole:
     case True{}:
       MzW{s, h, m, t}
     case False{}:
-      Mz{s, h, m}
+      mz.left(cs, s, h, m)
 
 # Room for a serve, made before its first write (cursor-laws.alloc.guard):
 # the free list walked for the template's size and the crossings' nodes,
@@ -141,30 +153,72 @@ def mz.need(+t: T.Tpl, +curs: List<&2, R.FzC>) -> Nat:
     case T.Tpl{nodes, links, root, +size}:
       1n+Nat.add(U32.to_nat(size), List.length(&2, R.FzC, curs))
 
-def mz.fz.s(+whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+def mz.fz.s(+whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool, cs: List<&2, U32>) -> Mz:
   match t:
     case T.Tpl{nodes, links, root, +size}:
-      mz.end(whole, s, SC.serve(S.sp.links(links, S.sp.nodes(nodes, 0, S.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, k)), curs, root, situ, nc, at_root), m, t)
+      mz.end(whole, s, SC.serve(S.sp.links(links, S.sp.nodes(nodes, 0, S.Sp{h, [0 : U32^T.depth_for(31n, size, 0n)]}, k)), curs, root, situ, nc, at_root), m, t, cs)
 
-def mz.fz.ok(+ok: Bool, +whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+def mz.fz.ok(+ok: Bool, +whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool, cs: List<&2, U32>) -> Mz:
   match ok:
     case True{}:
-      mz.fz.s(whole, s, t, curs, m, h, situ, k, nc, at_root)
+      mz.fz.s(whole, s, t, curs, m, h, situ, k, nc, at_root, cs)
     case False{}:
-      mz.end(whole, s, P.err_if(True{}, h), m, t)
+      mz.end(whole, s, P.err_if(True{}, h), m, t, cs)
 
-def mz.fz.r(r: P.H & Bool, +whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+def mz.fz.r(r: P.H & Bool, +whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, +situ: U32, +k: U32, +nc: U32, +at_root: Bool, cs: List<&2, U32>) -> Mz:
   (h, +ok) = r
-  mz.fz.ok(ok, whole, s, t, curs, m, h, situ, k, nc, at_root)
+  mz.fz.ok(ok, whole, s, t, curs, m, h, situ, k, nc, at_root, cs)
 
-def mz.fz.t(+whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  mz.fz.r(mz.room(h, mz.need(t, curs)), whole, s, t, curs, m, situ, k, nc, at_root)
+def mz.fz.t(+whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool, cs: List<&2, U32>) -> Mz:
+  mz.fz.r(mz.room(h, mz.need(t, curs)), whole, s, t, curs, m, situ, k, nc, at_root, cs)
+
+# the crossings whose far ends are positive cursors of the source, by
+# node: read at a root serve not whole alone, one header a crossing
+def mz.pc.b(+pos: Bool, s: P.H, +x: U32, acc: List<&2, U32>) -> P.H & List<&2, U32>:
+  match pos:
+    case True{}:
+      (s, Con{x, acc})
+    case False{}:
+      (s, acc)
+
+def mz.pc.k(r: P.H & U32, +x: U32, acc: List<&2, U32>) -> P.H & List<&2, U32>:
+  (s, +hd) = r
+  mz.pc.b(U32.is_eq(P.rk(hd), 18) && U32.is_eq(P.form(hd), 1), s, x, acc)
+
+def mz.pc.then(r: P.H & List<&2, U32>, k: P.H -> List<&2, U32> -> P.H & List<&2, U32>) -> P.H & List<&2, U32>:
+  (s, acc) = r
+  k(s, acc)
+
+def mz.pc(cs: List<&2, R.FzC>, s: P.H, acc: List<&2, U32>) -> P.H & List<&2, U32>:
+  match cs:
+    case Nil{}:
+      (s, acc)
+    case Con{c, rest}:
+      match c:
+        case R.FzC{+at, +src, neg, +far}:
+          mz.pc.then(mz.pc.k(P.rd(s, P.base(far)), P.base(far), acc), s2 => a2 => mz.pc(rest, s2, a2))
+
+def mz.fz.c(r: P.H & List<&2, U32>, +whole: Bool, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  (s, cs) = r
+  mz.fz.t(whole, s, t, curs, m, h, situ, k, nc, at_root, cs)
+
+# the positive cursors listed only where looked for: at a root serve not
+# whole
+def mz.pcs(+look: Bool, +curs: List<&2, R.FzC>, s: P.H) -> P.H & List<&2, U32>:
+  match look:
+    case True{}:
+      mz.pc(curs, s, [])
+    case False{}:
+      (s, [])
+
+def mz.fz.n(+none: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+  mz.fz.c(mz.pcs(at_root && Bool.not(none), curs, s), at_root && none, t, curs, m, h, situ, k, nc, at_root)
 
 def mz.fz(r: P.H & F.Fz, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
   (s, f) = r
   match f:
     case F.Fz{+t, +curs, +m}:
-      mz.fz.t(at_root && mz.none(curs), s, t, curs, m, h, situ, k, nc, at_root)
+      mz.fz.n(mz.none(curs), s, t, curs, m, h, situ, k, nc, at_root)
 
 # the finished tree at node base v of source s copied into host h at
 # offset k, its wires joined through situ's index; at_root where it is the
@@ -189,6 +243,11 @@ type Sv is Type:
   # finished: its whole template t, which the source's cell takes, later
   # uses splicing it (finished-sources-freeze)
   SvWhole{s: P.H, h: P.H, +n: U32, +m: U32, t: T.Tpl}
+  # a done serve at the source's root not wholly finished, some crossings
+  # at the source's own positive cursors cs, which the core reads in their
+  # homes, leaving the dead ones with statics, so that a later serve may
+  # find the source whole (cells-freeze.templates.whole.fix)
+  SvLeft{s: P.H, h: P.H, +n: U32, +m: U32, cs: List<&2, U32>}
   # the value a call's marker, node b of the source: left to the core,
   # which makes the call a cell there and serves again, so that every use
   # shares the call's work, where a copy of the marker would run it once a
@@ -268,6 +327,8 @@ def sv.pair(r: Mz, +n: U32) -> Sv:
       SvOk{s, h, n, m}
     case MzW{s, h, +m, t}:
       SvWhole{s, h, n, m, t}
+    case MzL{s, h, +m, cs}:
+      SvLeft{s, h, n, m, cs}
 
 # a climb that found no position of the index, or stopped at the root or
 # a port no parent's: corruption, which a well-formed source and index
