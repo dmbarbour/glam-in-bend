@@ -2020,3 +2020,79 @@ def sre_le(+eras: List<&2, T.TNode>, +be: LAT.Tree<U32>, +cap: U32, +dd: Nat, +h
         (w4_read(le(r, be), P, cap, dd, ewd(e), hfr, hd, hc, hb),
           sre_up(r, le(r, be), P, ewd(e), cap, dd, hfr, hd, hc, hb, ME.subst(Nat, z => MN.le(Nat.mul(L, 4n), z), Nat.mul(L, 4n), U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Nat.mul(L, 4n), eP), MN.le_refl(Nat.mul(L, 4n))),
             sre_le(r, be, cap, dd, hf, hd, hc, hr4, MB.eq_true_of_and_right(pn1(e), pn(r), hpn)))))
+
+# --- the extras copied: their words from d meet the decoder's premise
+
+def nvk0(+era: Bool, +jv: U32) -> {FL.nd.vi.k(era, V.PNone{}, jv) == 0 : U32}:
+  match era:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def vok0(+era: Bool, -AV: Array<V.Val>, +vi: U32) -> FL.val.ok.k(era, V.PNone{}, AV, vi):
+  match era:
+    case True{}:
+      Unit{}
+    case False{}:
+      Unit{}
+
+def ex_ok(+xs: List<&2, T.TNode>, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, -AV: Array<V.Val>, +d: U32, +c: U32, +jv: U32, +cap: U32, +dd: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, ta), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(d), q4(List.length(&2, T.TNode, xs))), U32.to_nat(cap)) == True{} : Bool}, hs: SR(xs, te, c)) ->
+  FL.nodes.ok(xs, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, xs), te, ta, d, c)), AV, d, jv):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      match x:
+        case T.TN{+k, +p}:
+          match p:
+            case V.PNone{}:
+              match hs:
+                case (+hp, +q):
+                  match q:
+                    case (+hr4, +hsr):
+                      +nw = rd4(te, (c * 4 : U32))
+                      +ta2 = w4t(ta, d, nw)
+                      +n = List.length(&2, T.TNode, r)
+                      +T2 = ce_t(n, te, ta2, (d + 4 : U32), (c + 1 : U32))
+                      +era = FW.enc.era(T.TN{k, V.PNone{}})
+                      +W = FW.enc.words(T.TN{k, V.PNone{}}, era, FL.nd.vi.k(era, V.PNone{}, jv))
+                      +hb4 = FP.b.head(d, 4n, q4(n), cap, hb)
+                      +e4 = FP.tn.add(d, 4, cap, 4n, {==}, hb4)
+                      +hbr = FP.step.b(d, (d + 4 : U32), 4n, q4(n), cap, e4, hb)
+                      +hfa = w4_full(ta, dd, d, nw, hf)
+                      +hd4 = ME.subst(Nat, z => MN.le(Nat.add(U32.to_nat(d), 4n), z), Nat.add(U32.to_nat(d), 4n), U32.to_nat((d + 4 : U32)), Equal.sym(Nat, U32.to_nat((d + 4 : U32)), Nat.add(U32.to_nat(d), 4n), e4), MN.le_refl(Nat.add(U32.to_nat(d), 4n)))
+                      +e1 = FP.tn.add(d, 1, cap, 4n, {==}, hb4)
+                      +e2 = FP.tn.add(d, 2, cap, 4n, {==}, hb4)
+                      +e3 = FP.tn.add(d, 3, cap, 4n, {==}, hb4)
+                      +ewe = Equal.cong(U32, FW.Nw, z => FW.enc.words(T.TN{k, V.PNone{}}, era, z), 0, FL.nd.vi.k(era, V.PNone{}, jv), Equal.sym(U32, FL.nd.vi.k(era, V.PNone{}, jv), 0, nvk0(era, jv)))
+                      +hw0 = Equal.trans(FW.Nw, rd4(ta2, d), nw, W, w4_read(ta, d, cap, dd, nw, hf, hd, hc, hb4), Equal.trans(FW.Nw, nw, ewd(T.TN{k, V.PNone{}}), W, hr4, ewe))
+                      (nw_eq4(ta2, T2, d, W,
+                          ce_below(n, te, ta2, (d + 4 : U32), (c + 1 : U32), d, cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 4 : U32), 0n, 4n, d, c0.e(d), {==}, hd4), hbr),
+                          ce_below(n, te, ta2, (d + 4 : U32), (c + 1 : U32), (d + 1 : U32), cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 4 : U32), 1n, 4n, (d + 1 : U32), e1, {==}, hd4), hbr),
+                          ce_below(n, te, ta2, (d + 4 : U32), (c + 1 : U32), (d + 2 : U32), cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 4 : U32), 2n, 4n, (d + 2 : U32), e2, {==}, hd4), hbr),
+                          ce_below(n, te, ta2, (d + 4 : U32), (c + 1 : U32), (d + 3 : U32), cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 4 : U32), 3n, 4n, (d + 3 : U32), e3, {==}, hd4), hbr), hw0),
+                        (vok0(era, AV, FL.nd.vi.k(era, V.PNone{}, jv)),
+                          ex_ok(r, te, ta2, AV, (d + 4 : U32), (c + 1 : U32), FL.nd.jv.k(era, V.PNone{}, jv), cap, dd, hfa, hd, hc, hbr, hsr)))
+            case V.PVal{+v}:
+              match hs:
+                case (+hp, +q):
+                  Empty.absurd(FL.nodes.ok(Con{T.TN{k, V.PVal{v}}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TN{k, V.PVal{v}}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
+            case V.PFan{+f}:
+              match hs:
+                case (+hp, +q):
+                  Empty.absurd(FL.nodes.ok(Con{T.TN{k, V.PFan{f}}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TN{k, V.PFan{f}}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
+            case V.PLvl{+n}:
+              match hs:
+                case (+hp, +q):
+                  Empty.absurd(FL.nodes.ok(Con{T.TN{k, V.PLvl{n}}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TN{k, V.PLvl{n}}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
+            case V.PLift{+n, +up, +by}:
+              match hs:
+                case (+hp, +q):
+                  Empty.absurd(FL.nodes.ok(Con{T.TN{k, V.PLift{n, up, by}}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TN{k, V.PLift{n, up, by}}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
+        case T.TF{+k, +site, +lvl}:
+          match hs:
+            case (+hp, +q):
+              Empty.absurd(FL.nodes.ok(Con{T.TF{k, site, lvl}, r}, LAT.fromT(U32, ce_t(List.length(&2, T.TNode, Con{T.TF{k, site, lvl}, r}), te, ta, d, c)), AV, d, jv), MB.internal_false_ne_true(hp))
