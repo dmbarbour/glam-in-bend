@@ -2233,3 +2233,120 @@ def lk_ok(+ls: List<&2, T.TLink>, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U3
                             (Equal.trans(U32, rd.t(T2, (d + 1 : U32)), rd.t(ta2, (d + 1 : U32)), FW.enc.end(b), cp_below(n, tl, ta2, (d + 2 : U32), (lcount(r) - 1 : U32), (d + 1 : U32), cap, dd, hfa, hd, hc, FP.pos.lt(d, (d + 2 : U32), 1n, 2n, (d + 1 : U32), e1, {==}, hd2), hbr),
                                 Equal.trans(U32, rd.t(ta2, (d + 1 : U32)), x1, FW.enc.end(b), l2_rd1(ta, d, x0, x1), h1)),
                               (ha, (hbb, lk_ok(r, tl, ta2, (d + 2 : U32), cap, dd, hfa, hd, hc, hbr, hsr, her)))))
+
+# --- a template's nodes as two runs: the nodes read back, the extras
+
+# the value cursor past a run of nodes
+def jvs(xs: List<&2, T.TNode>, +jv: U32) -> U32:
+  match xs:
+    case Nil{}:
+      jv
+    case Con{+t, r}:
+      jvs(r, FL.nd.jv(t, jv))
+
+def nok_app(xs: List<&2, T.TNode>, +ys: List<&2, T.TNode>, -A: Array<U32>, -AV: Array<V.Val>, +o: U32, +jv: U32, hx: FL.nodes.ok(xs, A, AV, o, jv), hy: FL.nodes.ok(ys, A, AV, FL.o4(xs, o), jvs(xs, jv))) ->
+  FL.nodes.ok(List.append(&2, T.TNode, xs, ys), A, AV, o, jv):
+  match xs:
+    case Nil{}:
+      hy
+    case Con{+t, +r}:
+      match hx:
+        case (+hw, +q):
+          match q:
+            case (+hv, +hrs):
+              (hw, (hv, nok_app(r, ys, A, AV, (o + 4 : U32), FL.nd.jv(t, jv), hrs, hy)))
+
+def o4_app(xs: List<&2, T.TNode>, +ys: List<&2, T.TNode>, +o: U32) -> {FL.o4(List.append(&2, T.TNode, xs, ys), o) == FL.o4(ys, FL.o4(xs, o)) : U32}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      o4_app(r, ys, (o + 4 : U32))
+
+# the offset past a run of nodes, by its value, below the cap
+def o4.v(xs: List<&2, T.TNode>, +o: U32, +cap: U32, +hb: {Nat.is_le(Nat.add(U32.to_nat(o), FL.nwd(xs)), U32.to_nat(cap)) == True{} : Bool}) -> {U32.to_nat(FL.o4(xs, o)) == Nat.add(U32.to_nat(o), FL.nwd(xs)) : Nat}:
+  match xs:
+    case Nil{}:
+      c0.e(o)
+    case Con{+t, +r}:
+      +e4 = FP.tn.add(o, 4, cap, 4n, {==}, FP.b.head(o, 4n, FL.nwd(r), cap, hb))
+      Equal.trans(Nat, U32.to_nat(FL.o4(r, (o + 4 : U32))), Nat.add(U32.to_nat((o + 4 : U32)), FL.nwd(r)), Nat.add(U32.to_nat(o), Nat.add(4n, FL.nwd(r))),
+        o4.v(r, (o + 4 : U32), cap, FP.step.b(o, (o + 4 : U32), 4n, FL.nwd(r), cap, e4, hb)),
+        Equal.trans(Nat, Nat.add(U32.to_nat((o + 4 : U32)), FL.nwd(r)), Nat.add(Nat.add(U32.to_nat(o), 4n), FL.nwd(r)), Nat.add(U32.to_nat(o), Nat.add(4n, FL.nwd(r))),
+          Equal.cong(Nat, Nat, z => Nat.add(z, FL.nwd(r)), U32.to_nat((o + 4 : U32)), Nat.add(U32.to_nat(o), 4n), e4), MN.add_assoc(U32.to_nat(o), 4n, FL.nwd(r))))
+
+def q4n(xs: List<&2, T.TNode>) -> {q4(List.length(&2, T.TNode, xs)) == FL.nwd(xs) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{t, +r}:
+      Equal.cong(Nat, Nat, z => Nat.add(4n, z), q4(List.length(&2, T.TNode, r)), FL.nwd(r), q4n(r))
+
+def q2n(ls: List<&2, T.TLink>) -> {q2(List.length(&2, T.TLink, ls)) == lw2(ls) : Nat}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{l, +r}:
+      Equal.cong(Nat, Nat, z => Nat.add(2n, z), q2(List.length(&2, T.TLink, r)), lw2(r), q2n(r))
+
+# --- the assembly: the header, then the extras copied after the nodes
+# read back, then the links after the extras, leave words whose nodes and
+# links meet the decoder's premises at the template's layout (FL.tpl.ok's
+# nodes and links from word 5)
+
+def asmT(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ls: List<&2, T.TLink>, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +nn: U32, +nlw: U32, +rc: U32) -> LAT.Tree<U32>:
+  +xs = List.reverse(&2, T.TNode, eras)
+  +de = FL.o4(nodes, 5)
+  cp_t(List.length(&2, T.TLink, ls), ll(ls, bl), ce_t(List.length(&2, T.TNode, xs), le(eras, be), hdr_t(nv.a(lnv(nodes, 0, b0)), nn, nlw, rc), de, 0), FL.o4(xs, de), (lcount(ls) - 1 : U32))
+
+def asm_ok(+nodes: List<&2, T.TNode>, +eras: List<&2, T.TNode>, +ls: List<&2, T.TLink>, +b0: NV, +be: LAT.Tree<U32>, +bl: LAT.Tree<U32>, +nn: U32, +nlw: U32, +rc: U32,
+  +cap: U32, +dd: Nat, +dv: Nat, +capv: U32, +capE: U32, +ddE: Nat, +capL: U32, +ddL: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, nv.a(b0)), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hvf: {AD.full(V.Val, LAT.fromT(V.Val, nv.v(b0)), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool}, +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool},
+  +hfe: {AD.full(U32, LAT.fromT(U32, be), ddE) == True{} : Bool}, +hde: {Nat.is_lt(ddE, 32n) == True{} : Bool}, +hce: {Nat.is_le(U32.to_nat(capE), Nat.pow(2n, ddE)) == True{} : Bool},
+  +hfl: {AD.full(U32, LAT.fromT(U32, bl), ddL) == True{} : Bool}, +hdl: {Nat.is_lt(ddL, 32n) == True{} : Bool}, +hcl: {Nat.is_le(U32.to_nat(capL), Nat.pow(2n, ddL)) == True{} : Bool},
+  +hb: MN.le(Nat.add(Nat.add(5n, FL.nwd(nodes)), Nat.add(FL.nwd(List.reverse(&2, T.TNode, eras)), lw2(ls))), U32.to_nat(cap)),
+  +hn: {FM.no_era(nodes) == True{} : Bool}, +hle: MN.le(FL.nvl(nodes), U32.to_nat(nv.l(b0))), +hvb: MN.le(U32.to_nat(nv.l(b0)), U32.to_nat(capv)),
+  +hE: MN.le(Nat.mul(List.length(&2, T.TNode, eras), 4n), U32.to_nat(capE)), +hpn: {pn(eras) == True{} : Bool},
+  +hL: MN.le(Nat.mul(List.length(&2, T.TLink, ls), 2n), U32.to_nat(capL)), he: eok(ls)) ->
+  +Sigma<FL.nodes.ok(List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), LAT.fromT(U32, asmT(nodes, eras, ls, b0, be, bl, nn, nlw, rc)), LAT.fromT(V.Val, nv.v(lnv(nodes, 0, b0))), 5, nv.l(lnv(nodes, 0, b0))),
+    _ => FL.links.ok(ls, LAT.fromT(U32, asmT(nodes, eras, ls, b0, be, bl, nn, nlw, rc)), FL.o4(List.append(&2, T.TNode, nodes, List.reverse(&2, T.TNode, eras)), 5))>:
+  +L = lnv(nodes, 0, b0)
+  +ta = nv.a(L)
+  +vl = nv.l(L)
+  +xs = List.reverse(&2, T.TNode, eras)
+  +te = le(eras, be)
+  +tl = ll(ls, bl)
+  +T1 = hdr_t(ta, nn, nlw, rc)
+  +de = FL.o4(nodes, 5)
+  +dl = FL.o4(xs, de)
+  +T2 = ce_t(List.length(&2, T.TNode, xs), te, T1, de, 0)
+  +T3 = cp_t(List.length(&2, T.TLink, ls), tl, T2, dl, (lcount(ls) - 1 : U32))
+  +W1 = FL.nwd(nodes)
+  +W2 = FL.nwd(xs)
+  +W3 = lw2(ls)
+  +hb1 = le.l(Nat.add(5n, W1), Nat.add(W2, W3), U32.to_nat(cap), hb)
+  +ede = o4.v(nodes, 5, cap, hb1)
+  +hb2 = ME.subst(Nat, z => MN.le(Nat.add(z, Nat.add(W2, W3)), U32.to_nat(cap)), Nat.add(5n, W1), U32.to_nat(de), Equal.sym(Nat, U32.to_nat(de), Nat.add(5n, W1), ede), hb)
+  +hb2a = le.l(Nat.add(U32.to_nat(de), W2), W3, U32.to_nat(cap), ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(U32.to_nat(de), Nat.add(W2, W3)), Nat.add(Nat.add(U32.to_nat(de), W2), W3), Equal.sym(Nat, Nat.add(Nat.add(U32.to_nat(de), W2), W3), Nat.add(U32.to_nat(de), Nat.add(W2, W3)), MN.add_assoc(U32.to_nat(de), W2, W3)), hb2))
+  +edl = o4.v(xs, de, cap, hb2a)
+  +hb3 = ME.subst(Nat, z => MN.le(Nat.add(z, W3), U32.to_nat(cap)), Nat.add(U32.to_nat(de), W2), U32.to_nat(dl), Equal.sym(Nat, U32.to_nat(dl), Nat.add(U32.to_nat(de), W2), edl),
+    ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(U32.to_nat(de), Nat.add(W2, W3)), Nat.add(Nat.add(U32.to_nat(de), W2), W3), Equal.sym(Nat, Nat.add(Nat.add(U32.to_nat(de), W2), W3), Nat.add(U32.to_nat(de), Nat.add(W2, W3)), MN.add_assoc(U32.to_nat(de), W2, W3)), hb2))
+  +hoc1 = ME.subst(Nat, z => MN.le(Nat.add(5n, W1), z), Nat.add(5n, W1), U32.to_nat(de), Equal.sym(Nat, U32.to_nat(de), Nat.add(5n, W1), ede), MN.le_refl(Nat.add(5n, W1)))
+  +hoc3 = ME.subst(Nat, z => MN.le(Nat.add(U32.to_nat(de), W2), z), Nat.add(U32.to_nat(de), W2), U32.to_nat(dl), Equal.sym(Nat, U32.to_nat(dl), Nat.add(U32.to_nat(de), W2), edl), MN.le_refl(Nat.add(U32.to_nat(de), W2)))
+  +hoc2 = MN.le_trans(Nat.add(5n, W1), U32.to_nat(de), U32.to_nat(dl), hoc1, MN.le_trans(U32.to_nat(de), Nat.add(U32.to_nat(de), W2), U32.to_nat(dl), MN.le_add_right(U32.to_nat(de), W2), hoc3))
+  +hq4 = ME.subst(Nat, z => MN.le(Nat.add(U32.to_nat(de), z), U32.to_nat(cap)), W2, q4(List.length(&2, T.TNode, xs)), Equal.sym(Nat, q4(List.length(&2, T.TNode, xs)), W2, q4n(xs)), hb2a)
+  +hq2 = ME.subst(Nat, z => MN.le(Nat.add(U32.to_nat(dl), z), U32.to_nat(cap)), W3, q2(List.length(&2, T.TLink, ls)), Equal.sym(Nat, q2(List.length(&2, T.TLink, ls)), W3, q2n(ls)), hb3)
+  +hfa = lnv_fa(nodes, 0, b0, dd, hf)
+  +hf1 = hdr_full(ta, nn, nlw, rc, dd, hfa)
+  +hf2 = ce_full(List.length(&2, T.TNode, xs), te, T1, de, 0, dd, hf1)
+  +N0 = nd_ok(nodes, 0, b0, cap, dd, dv, capv, hf, hd, hc, hvf, hvd, hvc, hb1, hn, hle, hvb)
+  +N1 = nok_hdr(nodes, ta, nn, nlw, rc, LAT.fromT(V.Val, nv.v(L)), 5, vl, cap, dd, hfa, hd, hc, MN.le_refl(5n), hb1, N0)
+  +N2 = nok_ce(List.length(&2, T.TNode, xs), nodes, te, T1, LAT.fromT(V.Val, nv.v(L)), 5, vl, de, 0, cap, dd, hf1, hd, hc, hoc1, hq4, N1)
+  +N3 = nok_cp(List.length(&2, T.TLink, ls), nodes, tl, T2, LAT.fromT(V.Val, nv.v(L)), 5, vl, dl, (lcount(ls) - 1 : U32), cap, dd, hf2, hd, hc, hoc2, hq2, N2)
+  +SRx = sr_rev(eras, Nil{}, te, sre_le(eras, be, capE, ddE, hfe, hde, hce, hE, hpn), Unit{})
+  +X2 = ex_ok(xs, te, T1, LAT.fromT(V.Val, nv.v(L)), de, 0, jvs(nodes, vl), cap, dd, hf1, hd, hc, hq4, SRx)
+  +X3 = nok_cp(List.length(&2, T.TLink, ls), xs, tl, T2, LAT.fromT(V.Val, nv.v(L)), de, jvs(nodes, vl), dl, (lcount(ls) - 1 : U32), cap, dd, hf2, hd, hc, hoc3, hq2, X2)
+  +L3 = lk_ok(ls, tl, T2, dl, cap, dd, hf2, hd, hc, hq2, srl_ll(ls, bl, capL, ddL, hfl, hdl, hcl, hL), he)
+  (nok_app(nodes, xs, LAT.fromT(U32, T3), LAT.fromT(V.Val, nv.v(L)), 5, vl, N3, X3),
+    ME.subst(U32, z => FL.links.ok(ls, LAT.fromT(U32, T3), z), dl, FL.o4(List.append(&2, T.TNode, nodes, xs), 5), Equal.sym(U32, FL.o4(List.append(&2, T.TNode, nodes, xs), 5), dl, o4_app(nodes, xs, 5)), L3))
