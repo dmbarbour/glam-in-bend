@@ -1909,3 +1909,114 @@ def ems_p(seen: List<&2, U32>, +s: FZP.ST, +ta: LAT.Tree<V.Val>, +tm: LAT.Tree<U
       h
     case Con{+b, rest}:
       ems_p(rest, FZP.em(s, ta, tm, dm, b, i), ta, tm, dm, (i - 1 : U32), n0, em_p(s, ta, tm, dm, b, i, n0, h))
+
+# --- the extras' scratch read back: each extra at its block, the extras
+# no value's
+
+def ewd(+e: T.TNode) -> FW.Nw:
+  FW.enc.words(e, FW.enc.era(e), 0)
+
+# in the extras' order, the last made first, each at the block of how many
+# came before it
+def SRE(eras: List<&2, T.TNode>, +te: LAT.Tree<U32>) -> Data:
+  match eras:
+    case Nil{}:
+      Unit
+    case Con{+e, +r}:
+      +Sigma<{pn1(e) == True{} : Bool}, _ => +Sigma<{rd4(te, (ecount(r) * 4 : U32)) == ewd(e) : FW.Nw}, _ => SRE(r, te)>>
+
+# in the template's order, from block c
+def SR(xs: List<&2, T.TNode>, +te: LAT.Tree<U32>, +c: U32) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{+x, +r}:
+      +Sigma<{pn1(x) == True{} : Bool}, _ => +Sigma<{rd4(te, (c * 4 : U32)) == ewd(x) : FW.Nw}, _ => SR(r, te, (c + 1 : U32))>>
+
+def sr_rev(eras: List<&2, T.TNode>, +acc: List<&2, T.TNode>, +te: LAT.Tree<U32>, hE: SRE(eras, te), hA: SR(acc, te, ecount(eras))) -> SR(List.reverse.go(&2, T.TNode, eras, acc), te, 0):
+  match eras:
+    case Nil{}:
+      hA
+    case Con{+e, +r}:
+      match hE:
+        case (+hp, +q):
+          match q:
+            case (+hw, +hr):
+              sr_rev(r, Con{e, acc}, te, hr, (hp, (hw, hA)))
+
+# the counts exact below the cap
+def le.l4(+x: Nat) -> MN.le(x, Nat.mul(x, 4n)):
+  %Equal.sym(Nat, Nat.mul(x, 4n), Nat.add(Nat.mul(x, 3n), x), MN.mul_succ(x, 3n)) : MN.le(x, _)
+  MN.le_add_left(x, Nat.mul(x, 3n))
+
+def ec.v(r: List<&2, T.TNode>, +cap: U32, +h: MN.le(List.length(&2, T.TNode, r), U32.to_nat(cap))) -> {U32.to_nat(ecount(r)) == List.length(&2, T.TNode, r) : Nat}:
+  match r:
+    case Nil{}:
+      {==}
+    case Con{e, +q}:
+      +L = List.length(&2, T.TNode, q)
+      +ih = ec.v(q, cap, MN.le_trans(L, Nat.add(1n, L), U32.to_nat(cap), MN.le_add_left(L, 1n), h))
+      +h1 = ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(1n, L), Nat.add(L, 1n), MN.add_comm(1n, L), h)
+      +hb1 = ME.subst(Nat, z => MN.le(Nat.add(z, 1n), U32.to_nat(cap)), L, U32.to_nat(ecount(q)), Equal.sym(Nat, U32.to_nat(ecount(q)), L, ih), h1)
+      Equal.trans(Nat, U32.to_nat((ecount(q) + 1 : U32)), Nat.add(U32.to_nat(ecount(q)), 1n), Nat.add(1n, L), FP.tn.add(ecount(q), 1, cap, 1n, {==}, hb1),
+        Equal.trans(Nat, Nat.add(U32.to_nat(ecount(q)), 1n), Nat.add(L, 1n), Nat.add(1n, L), Equal.cong(Nat, Nat, z => Nat.add(z, 1n), U32.to_nat(ecount(q)), L, ih), MN.add_comm(L, 1n)))
+
+def e4.v(+r: List<&2, T.TNode>, +cap: U32, +h: MN.le(Nat.mul(List.length(&2, T.TNode, r), 4n), U32.to_nat(cap))) -> {U32.to_nat((ecount(r) * 4 : U32)) == Nat.mul(List.length(&2, T.TNode, r), 4n) : Nat}:
+  +L = List.length(&2, T.TNode, r)
+  +ev = ec.v(r, cap, MN.le_trans(L, Nat.mul(L, 4n), U32.to_nat(cap), le.l4(L), h))
+  +hb = ME.subst(Nat, z => MN.le(Nat.mul(z, 4n), U32.to_nat(cap)), L, U32.to_nat(ecount(r)), Equal.sym(Nat, U32.to_nat(ecount(r)), L, ev), h)
+  Equal.trans(Nat, U32.to_nat((ecount(r) * 4 : U32)), Nat.mul(U32.to_nat(ecount(r)), 4n), Nat.mul(L, 4n), tn.mul(ecount(r), 4, cap, hb), Equal.cong(Nat, Nat, z => Nat.mul(z, 4n), U32.to_nat(ecount(r)), L, ev))
+
+def m4.c(+L: Nat, +b: Nat, +h: MN.le(Nat.add(4n, Nat.mul(L, 4n)), b)) -> MN.le(Nat.add(Nat.mul(L, 4n), 4n), b):
+  ME.subst(Nat, z => MN.le(z, b), Nat.add(4n, Nat.mul(L, 4n)), Nat.add(Nat.mul(L, 4n), 4n), MN.add_comm(4n, Nat.mul(L, 4n)), h)
+
+def le_full(+eras: List<&2, T.TNode>, +be: LAT.Tree<U32>, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, be), dd) == True{} : Bool}) -> {AD.full(U32, LAT.fromT(U32, le(eras, be)), dd) == True{} : Bool}:
+  match eras:
+    case Nil{}:
+      hf
+    case Con{+e, +rest}:
+      w4_full(le(rest, be), dd, (ecount(rest) * 4 : U32), FW.enc.words(e, FW.enc.era(e), 0), le_full(rest, be, dd, hf))
+
+# the scratch's blocks kept by a block written past them, at P
+def sre_up(+r: List<&2, T.TNode>, +t: LAT.Tree<U32>, +P: U32, +nw: FW.Nw, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, t), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hb: {Nat.is_le(Nat.add(U32.to_nat(P), 4n), U32.to_nat(cap)) == True{} : Bool}, +hlo: MN.le(Nat.mul(List.length(&2, T.TNode, r), 4n), U32.to_nat(P)), h: SRE(r, t)) -> SRE(r, w4t(t, P, nw)):
+  match r:
+    case Nil{}:
+      h
+    case Con{+e, +q}:
+      match h:
+        case (+hp, +qq):
+          match qq:
+            case (+hw, +hr):
+              +L = List.length(&2, T.TNode, q)
+              +Q = (ecount(q) * 4 : U32)
+              +hq4 = MN.le_trans(Nat.mul(L, 4n), Nat.add(4n, Nat.mul(L, 4n)), U32.to_nat(P), MN.le_add_left(Nat.mul(L, 4n), 4n), hlo)
+              +eQ = e4.v(q, P, hq4)
+              +hQ4 = ME.subst(Nat, z => MN.le(Nat.add(z, 4n), U32.to_nat(P)), Nat.mul(L, 4n), U32.to_nat(Q), Equal.sym(Nat, U32.to_nat(Q), Nat.mul(L, 4n), eQ), m4.c(L, U32.to_nat(P), hlo))
+              +e1 = FP.tn.add(Q, 1, P, 4n, {==}, hQ4)
+              +e2 = FP.tn.add(Q, 2, P, 4n, {==}, hQ4)
+              +e3 = FP.tn.add(Q, 3, P, 4n, {==}, hQ4)
+              (hp, (nw_eq4(t, w4t(t, P, nw), Q, ewd(e),
+                  w4_below(t, P, cap, dd, nw, Q, hf, hd, hc, hb, FP.pos.lt(Q, P, 0n, 4n, Q, c0.e(Q), {==}, hQ4)),
+                  w4_below(t, P, cap, dd, nw, (Q + 1 : U32), hf, hd, hc, hb, FP.pos.lt(Q, P, 1n, 4n, (Q + 1 : U32), e1, {==}, hQ4)),
+                  w4_below(t, P, cap, dd, nw, (Q + 2 : U32), hf, hd, hc, hb, FP.pos.lt(Q, P, 2n, 4n, (Q + 2 : U32), e2, {==}, hQ4)),
+                  w4_below(t, P, cap, dd, nw, (Q + 3 : U32), hf, hd, hc, hb, FP.pos.lt(Q, P, 3n, 4n, (Q + 3 : U32), e3, {==}, hQ4)), hw),
+                sre_up(q, t, P, nw, cap, dd, hf, hd, hc, hb, hq4, hr)))
+
+# the extras' scratch as the lift leaves it read back
+def sre_le(+eras: List<&2, T.TNode>, +be: LAT.Tree<U32>, +cap: U32, +dd: Nat, +hf: {AD.full(U32, LAT.fromT(U32, be), dd) == True{} : Bool}, +hd: {Nat.is_lt(dd, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, dd)) == True{} : Bool},
+  +hE: MN.le(Nat.mul(List.length(&2, T.TNode, eras), 4n), U32.to_nat(cap)), +hpn: {pn(eras) == True{} : Bool}) -> SRE(eras, le(eras, be)):
+  match eras:
+    case Nil{}:
+      Unit{}
+    case Con{+e, +r}:
+      +L = List.length(&2, T.TNode, r)
+      +P = (ecount(r) * 4 : U32)
+      +hr4 = MN.le_trans(Nat.mul(L, 4n), Nat.add(4n, Nat.mul(L, 4n)), U32.to_nat(cap), MN.le_add_left(Nat.mul(L, 4n), 4n), hE)
+      +eP = e4.v(r, cap, hr4)
+      +hb = ME.subst(Nat, z => MN.le(Nat.add(z, 4n), U32.to_nat(cap)), Nat.mul(L, 4n), U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Nat.mul(L, 4n), eP), m4.c(L, U32.to_nat(cap), hE))
+      +hfr = le_full(r, be, dd, hf)
+      (MB.eq_true_of_and_left(pn1(e), pn(r), hpn),
+        (w4_read(le(r, be), P, cap, dd, ewd(e), hfr, hd, hc, hb),
+          sre_up(r, le(r, be), P, ewd(e), cap, dd, hfr, hd, hc, hb, ME.subst(Nat, z => MN.le(Nat.mul(L, 4n), z), Nat.mul(L, 4n), U32.to_nat(P), Equal.sym(Nat, U32.to_nat(P), Nat.mul(L, 4n), eP), MN.le_refl(Nat.mul(L, 4n))),
+            sre_le(r, be, cap, dd, hf, hd, hc, hr4, MB.eq_true_of_and_right(pn1(e), pn(r), hpn)))))
