@@ -202,15 +202,17 @@ def mz.fz.c(r: P.H & List<&2, U32>, +whole: Bool, +t: T.Tpl, +curs: List<&2, R.F
   (s, cs) = r
   mz.fz.t(whole, s, t, curs, m, h, situ, k, nc, at_root, cs)
 
-def mz.fz.w(+look: Bool, +whole: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
+# the positive cursors listed only where looked for: at a root serve not
+# whole
+def mz.pcs(+look: Bool, +curs: List<&2, R.FzC>, s: P.H) -> P.H & List<&2, U32>:
   match look:
     case True{}:
-      mz.fz.c(mz.pc(curs, s, []), whole, t, curs, m, h, situ, k, nc, at_root)
+      mz.pc(curs, s, [])
     case False{}:
-      mz.fz.t(whole, s, t, curs, m, h, situ, k, nc, at_root, [])
+      (s, [])
 
 def mz.fz.n(+none: Bool, s: P.H, +t: T.Tpl, +curs: List<&2, R.FzC>, +m: U32, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
-  mz.fz.w(at_root && Bool.not(none), at_root && none, s, t, curs, m, h, situ, k, nc, at_root)
+  mz.fz.c(mz.pcs(at_root && Bool.not(none), curs, s), at_root && none, t, curs, m, h, situ, k, nc, at_root)
 
 def mz.fz(r: P.H & F.Fz, h: P.H, +situ: U32, +k: U32, +nc: U32, +at_root: Bool) -> Mz:
   (s, f) = r

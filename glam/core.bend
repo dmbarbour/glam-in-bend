@@ -2427,72 +2427,76 @@ def frame.call(cs: CS, r: P.H & Book, +i: U32, +k: U32, +nc: U32, +pos: U32, c: 
 # in its home source, the dead ones (glam/ring.bend's dead) left with a
 # static, so that a later serve may find the source whole; one read of
 # the cursor's home a crossing, at a root serve not whole alone
-type Dc is Type:
-  Dc{s: P.H, ss: Srcs}
+# the source served, the sources, the home held (SrcOut where none), its
+# index and its situating node in the source: consecutive cursors of one
+# copy share the home, taken once
+type Dh is Type:
+  Dh{s: P.H, ss: Srcs, y: Src, +j: U32, +situ: U32}
 
-def dc.home.r(r: P.H & P.H) -> Src & P.H:
-  (t, s) = r
-  (SrcIn{t}, s)
-
-def dc.home.l(r: P.H & U32, s: P.H, +hd: U32, +x: U32) -> P.H & P.H:
+def dh.chk.l(r: P.H & U32, s: P.H, ss: Srcs, +j: U32, +situ: U32, +hd: U32, +x: U32) -> Dh:
   (t, +l) = r
-  (t, R.leave_if(R.dead(hd, l), s, x))
+  Dh{R.leave_if(R.dead(hd, l), s, x), ss, SrcIn{t}, j, situ}
 
-# the home y read at the position p, cursor x of header hd left where dead;
-# a home not in (the source served, or none) leaves it
-def dc.home(y: Src, s: P.H, +hd: U32, +p: U32, +x: U32) -> Src & P.H:
+# cursor x, of header hd at position p, read in the home held; a home not
+# in (the source served, or none) leaves it
+def dh.chk(y: Src, s: P.H, ss: Srcs, +j: U32, +situ: U32, +hd: U32, +p: U32, +x: U32) -> Dh:
   match y:
     case SrcIn{t}:
-      dc.home.r(dc.home.l(P.rd(t, R.link_word(p)), s, hd, x))
+      dh.chk.l(P.rd(t, R.link_word(p)), s, ss, j, situ, hd, x)
     case SrcOut{}:
-      (SrcOut{}, s)
+      Dh{s, ss, SrcOut{}, j, situ}
     case SrcAr{a}:
-      (SrcAr{a}, s)
+      Dh{s, ss, SrcAr{a}, j, situ}
 
-def dc.put(r: Src & P.H, ss: Srcs, +j: U32) -> Dc:
-  (y, s) = r
-  Dc{s, srcs.back(ss, j, y)}
-
-def dc.got(t: SrT, s: P.H, +hd: U32, +p: U32, +x: U32, +j: U32) -> Dc:
+def dh.swap.t(t: SrT, s: P.H, +j2: U32, +situ2: U32, +hd: U32, +p: U32, +x: U32) -> Dh:
   match t:
     case SrT{ss, y}:
-      dc.put(dc.home(y, s, hd, p, x), ss, j)
+      dh.chk(y, s, ss, j2, situ2, hd, p, x)
 
-def dc.j(+j: U32, s: P.H, ss: Srcs, +hd: U32, +p: U32, +x: U32) -> Dc:
-  dc.got(srcs.take(ss, j), s, hd, p, x, j)
+def dh.swap.j(+j2: U32, s: P.H, ss: Srcs, +situ2: U32, +hd: U32, +p: U32, +x: U32) -> Dh:
+  dh.swap.t(srcs.take(ss, j2), s, j2, situ2, hd, p, x)
 
-def dc.k(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dc:
+def dh.swap.k(r: P.H & U32, ss: Srcs, +b: Book, +situ2: U32, +hd: U32, +p: U32, +x: U32) -> Dh:
   (s, +k2) = r
-  dc.j(src.i(book_get(b, k2)), s, ss, hd, p, x)
+  dh.swap.j(src.i(book_get(b, k2)), s, ss, situ2, hd, p, x)
 
-def dc.situ(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dc:
-  (s, +situ) = r
-  dc.k(P.rd(s, (situ + 2 : U32)), ss, b, hd, p, x)
+# the same copy's home as the last cursor's, or the held one put back
+# and situ2's taken
+def dh.same(+same: Bool, s: P.H, ss: Srcs, y: Src, +j: U32, +situ: U32, +situ2: U32, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dh:
+  match same:
+    case True{}:
+      dh.chk(y, s, ss, j, situ, hd, p, x)
+    case False{}:
+      dh.swap.k(P.rd(s, (situ2 + 2 : U32)), srcs.back(ss, j, y), b, situ2, hd, p, x)
 
-def dc.p(r: P.H & U32, ss: Srcs, +b: Book, +hd: U32, +x: U32) -> Dc:
+def dh.situ(r: P.H & U32, ss: Srcs, y: Src, +j: U32, +situ: U32, +b: Book, +hd: U32, +p: U32, +x: U32) -> Dh:
+  (s, +situ2) = r
+  dh.same(U32.is_eq(situ, situ2), s, ss, y, j, situ, situ2, b, hd, p, x)
+
+def dh.p(r: P.H & U32, ss: Srcs, y: Src, +j: U32, +situ: U32, +b: Book, +hd: U32, +x: U32) -> Dh:
   (s, +p) = r
-  dc.situ(R.rg.situ(s, x), ss, b, hd, p, x)
+  dh.situ(R.rg.situ(s, x), ss, y, j, situ, b, hd, p, x)
 
-def dc.hd(r: P.H & U32, ss: Srcs, +b: Book, +x: U32) -> Dc:
+def dh.hd(r: P.H & U32, ss: Srcs, y: Src, +j: U32, +situ: U32, +b: Book, +x: U32) -> Dh:
   (s, +hd) = r
-  dc.p(P.rd(s, (x + 2 : U32)), ss, b, hd, x)
+  dh.p(P.rd(s, (x + 2 : U32)), ss, y, j, situ, b, hd, x)
 
-def dc.one(q: Dc, +b: Book, +x: U32) -> Dc:
+def dh.one(q: Dh, +b: Book, +x: U32) -> Dh:
   match q:
-    case Dc{s, ss}:
-      dc.hd(P.rd(s, x), ss, b, x)
+    case Dh{s, ss, y, +j, +situ}:
+      dh.hd(P.rd(s, x), ss, y, j, situ, b, x)
 
-def dc.run(cs: List<&2, U32>, q: Dc, +b: Book) -> Dc:
+def dh.run(cs: List<&2, U32>, q: Dh, +b: Book) -> Dh:
   match cs:
     case Nil{}:
       q
     case Con{+x, rest}:
-      dc.run(rest, dc.one(q, b, x), b)
+      dh.run(rest, dh.one(q, b, x), b)
 
-def frame.left(q: Dc, h: P.H, ho: Hb, +i: U32, +b: Book, c: Cn) -> Run:
+def frame.left(q: Dh, h: P.H, ho: Hb, +i: U32, +b: Book, c: Cn) -> Run:
   match q:
-    case Dc{hs, ss}:
-      frame.ok(P.stats(h), P.stats(hs), ho, i, ss, b, c)
+    case Dh{hs, ss, y, +j, +situ}:
+      frame.ok(P.stats(h), P.stats(hs), ho, i, srcs.back(ss, j, y), b, c)
 
 def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, +pos: U32, +b: Book, c: Cn, ss: Srcs) -> Run:
   match v:
@@ -2501,7 +2505,7 @@ def frame.sv(v: M.Sv, ho: Hb, +i: U32, +name: List<&2, U32>, +k: U32, +nc: U32, 
     case M.SvWhole{hs, h, +n, +m, t}:
       frame.ok(P.stats(h), P.stats(hs), ho, i, ss, src.whole(book_get(b, k), k, t, b), cn.copy(cn.serve(cn.add(c, n)), m))
     case M.SvLeft{hs, h, +n, +m, cs}:
-      frame.left(dc.run(cs, Dc{hs, ss}, b), h, ho, i, b, cn.copy(cn.serve(cn.add(c, n)), m))
+      frame.left(dh.run(cs, Dh{hs, ss, SrcOut{}, 4294967295, 0}, b), h, ho, i, b, cn.copy(cn.serve(cn.add(c, n)), m))
     case M.SvStop{d, h, +n}:
       frame.back(host.back(ho, h, ss), d, i, name, k, nc, pos, b, cn.add(c, n))
     case M.SvCur{hs, h, +x, +n}:

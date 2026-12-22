@@ -26,8 +26,7 @@ local rule now: "Build the local rule".
   dead, and is left with a static: its value is dropped in the copy as
   the home drops it.
 - Every other dead cursor is kept, as `cursors-indexed` has it; a
-  cursor dead only through others (a chain through several sources) is
-  left once the one below it is.
+  wider collection was not chosen.
 
 **Consequences.**
 - A removal criterion for one case of `cursors-indexed`'s dead cursors,
