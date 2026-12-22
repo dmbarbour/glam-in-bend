@@ -1229,3 +1229,201 @@ def lnv_vl(+nodes: List<&2, T.TNode>, +j: U32, +b0: NV, +hn: {FM.no_era(nodes) =
         Equal.sym(Nat, Nat.add(Nat.add(U32.to_nat(nv.l(nput(t, Z, j))), FL.nd.vc(t)), FL.nvl(rest)), Nat.add(U32.to_nat(nv.l(nput(t, Z, j))), Nat.add(FL.nd.vc(t), FL.nvl(rest))), MN.add_assoc(U32.to_nat(nv.l(nput(t, Z, j))), FL.nd.vc(t), FL.nvl(rest))),
         Equal.trans(Nat, Nat.add(Nat.add(U32.to_nat(nv.l(nput(t, Z, j))), FL.nd.vc(t)), FL.nvl(rest)), Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), B,
           Equal.cong(Nat, Nat, z => Nat.add(z, FL.nvl(rest)), Nat.add(U32.to_nat(nv.l(nput(t, Z, j))), FL.nd.vc(t)), U32.to_nat(nv.l(Z)), ey), ih))
+
+# --- the bounds a node at index j and the next one need, from one bound
+# on the run (its words below the cap)
+
+def le.tr(+a: Nat, +a2: Nat, +b: Nat, +b2: Nat, +ea: {a == a2 : Nat}, +eb: {b == b2 : Nat}, +h: MN.le(a, b)) -> MN.le(a2, b2):
+  ME.subst(Nat, z => MN.le(a2, z), b, b2, eb, ME.subst(Nat, z => MN.le(z, b), a, a2, ea, h))
+
+def n9(+m: Nat, +w: Nat) -> {Nat.add(Nat.add(m, 5n), Nat.add(4n, w)) == Nat.add(Nat.add(m, 9n), w) : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(m, 5n), Nat.add(4n, w)), Nat.add(Nat.add(Nat.add(m, 5n), 4n), w), Nat.add(Nat.add(m, 9n), w),
+    Equal.sym(Nat, Nat.add(Nat.add(Nat.add(m, 5n), 4n), w), Nat.add(Nat.add(m, 5n), Nat.add(4n, w)), MN.add_assoc(Nat.add(m, 5n), 4n, w)),
+    Equal.cong(Nat, Nat, z => Nat.add(z, w), Nat.add(Nat.add(m, 5n), 4n), Nat.add(m, 9n), p9.l(m)))
+
+def n9r(+m: Nat, +w: Nat) -> {Nat.add(Nat.add(Nat.add(m, 4n), 5n), w) == Nat.add(Nat.add(m, 9n), w) : Nat}:
+  Equal.cong(Nat, Nat, z => Nat.add(z, w), Nat.add(Nat.add(m, 4n), 5n), Nat.add(m, 9n), p9.r(m))
+
+def nb.n9(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(Nat.mul(U32.to_nat(j), 4n), 9n), U32.to_nat(cap)):
+  +m = Nat.mul(U32.to_nat(j), 4n)
+  le.l(Nat.add(m, 9n), w, U32.to_nat(cap), ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(Nat.add(m, 5n), Nat.add(4n, w)), Nat.add(Nat.add(m, 9n), w), n9(m, w), hb))
+
+def nb.n5(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), U32.to_nat(cap)):
+  le.l(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w), U32.to_nat(cap), hb)
+
+# node j's words below the cap, four of them
+def nb.c(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), U32.to_nat(cap)):
+  +m = Nat.mul(U32.to_nat(j), 4n)
+  +ea = at.v(j, cap, nb.n5(j, cap, w, hb))
+  le.tr(Nat.add(m, 9n), Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), U32.to_nat(cap), U32.to_nat(cap),
+    Equal.trans(Nat, Nat.add(m, 9n), Nat.add(Nat.add(m, 5n), 4n), Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), Equal.sym(Nat, Nat.add(Nat.add(m, 5n), 4n), Nat.add(m, 9n), p9.l(m)),
+      Equal.cong(Nat, Nat, z => Nat.add(z, 4n), Nat.add(m, 5n), U32.to_nat(FWD.fw.at(j)), Equal.sym(Nat, U32.to_nat(FWD.fw.at(j)), Nat.add(m, 5n), ea))),
+    {==}, nb.n9(j, cap, w, hb))
+
+# index j + 1's value, and its words' position's
+def nb.e1(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> {U32.to_nat((j + 1 : U32)) == Nat.add(U32.to_nat(j), 1n) : Nat}:
+  +x = U32.to_nat(j)
+  +m = Nat.mul(x, 4n)
+  +m41 = Nat.mul(Nat.add(x, 1n), 4n)
+  +em = (Equal.trans(Nat, m41, Nat.add(m, Nat.mul(1n, 4n)), Nat.add(m, 4n), MN.add_mul(x, 1n, 4n), {==}) : {m41 == Nat.add(m, 4n) : Nat})
+  +b4 = le.l(Nat.add(m, 4n), 5n, U32.to_nat(cap), ME.subst(Nat, z => MN.le(z, U32.to_nat(cap)), Nat.add(m, 9n), Nat.add(Nat.add(m, 4n), 5n), Equal.sym(Nat, Nat.add(Nat.add(m, 4n), 5n), Nat.add(m, 9n), p9.r(m)), nb.n9(j, cap, w, hb)))
+  FP.tn.add(j, 1, cap, 1n, {==}, MN.le_trans(Nat.add(x, 1n), Nat.add(m, 4n), U32.to_nat(cap), ME.subst(Nat, z => MN.le(Nat.add(x, 1n), z), m41, Nat.add(m, 4n), em, x1.le(x)), b4))
+
+def nb.em(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> {Nat.mul(U32.to_nat((j + 1 : U32)), 4n) == Nat.add(Nat.mul(U32.to_nat(j), 4n), 4n) : Nat}:
+  +x = U32.to_nat(j)
+  Equal.trans(Nat, Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Nat.mul(Nat.add(x, 1n), 4n), Nat.add(Nat.mul(x, 4n), 4n),
+    Equal.cong(Nat, Nat, z => Nat.mul(z, 4n), U32.to_nat((j + 1 : U32)), Nat.add(x, 1n), nb.e1(j, cap, w, hb)),
+    Equal.trans(Nat, Nat.mul(Nat.add(x, 1n), 4n), Nat.add(Nat.mul(x, 4n), Nat.mul(1n, 4n)), Nat.add(Nat.mul(x, 4n), 4n), MN.add_mul(x, 1n, 4n), {==}))
+
+# the run after node j, at index j + 1, below the cap
+def nb.n(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w), U32.to_nat(cap)):
+  +m = Nat.mul(U32.to_nat(j), 4n)
+  le.tr(Nat.add(Nat.add(m, 5n), Nat.add(4n, w)), Nat.add(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w), U32.to_nat(cap), U32.to_nat(cap),
+    Equal.trans(Nat, Nat.add(Nat.add(m, 5n), Nat.add(4n, w)), Nat.add(Nat.add(m, 9n), w), Nat.add(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w), n9(m, w),
+      Equal.trans(Nat, Nat.add(Nat.add(m, 9n), w), Nat.add(Nat.add(Nat.add(m, 4n), 5n), w), Nat.add(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w), Equal.sym(Nat, Nat.add(Nat.add(Nat.add(m, 4n), 5n), w), Nat.add(Nat.add(m, 9n), w), n9r(m, w)),
+        Equal.cong(Nat, Nat, z => Nat.add(Nat.add(z, 5n), w), Nat.add(m, 4n), Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Equal.sym(Nat, Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Nat.add(m, 4n), nb.em(j, cap, w, hb))))),
+    {==}, hb)
+
+def nb.r(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(U32.to_nat(FWD.fw.at((j + 1 : U32))), w), U32.to_nat(cap)):
+  +hn = nb.n(j, cap, w, hb)
+  +ea = at.v((j + 1 : U32), cap, le.l(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w, U32.to_nat(cap), hn))
+  le.tr(Nat.add(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w), Nat.add(U32.to_nat(FWD.fw.at((j + 1 : U32))), w), U32.to_nat(cap), U32.to_nat(cap),
+    Equal.cong(Nat, Nat, z => Nat.add(z, w), Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), U32.to_nat(FWD.fw.at((j + 1 : U32))), Equal.sym(Nat, U32.to_nat(FWD.fw.at((j + 1 : U32))), Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), ea)),
+    {==}, hn)
+
+# node j's block ends where node j + 1's begins
+def nb.o(+j: U32, +cap: U32, +w: Nat, +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, w)), U32.to_nat(cap))) -> MN.le(Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), U32.to_nat(FWD.fw.at((j + 1 : U32)))):
+  +m = Nat.mul(U32.to_nat(j), 4n)
+  +hn = nb.n(j, cap, w, hb)
+  +ea = at.v(j, cap, nb.n5(j, cap, w, hb))
+  +ea1 = at.v((j + 1 : U32), cap, le.l(Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), w, U32.to_nat(cap), hn))
+  le.tr(Nat.add(m, 9n), Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), Nat.add(m, 9n), U32.to_nat(FWD.fw.at((j + 1 : U32))),
+    Equal.trans(Nat, Nat.add(m, 9n), Nat.add(Nat.add(m, 5n), 4n), Nat.add(U32.to_nat(FWD.fw.at(j)), 4n), Equal.sym(Nat, Nat.add(Nat.add(m, 5n), 4n), Nat.add(m, 9n), p9.l(m)),
+      Equal.cong(Nat, Nat, z => Nat.add(z, 4n), Nat.add(m, 5n), U32.to_nat(FWD.fw.at(j)), Equal.sym(Nat, U32.to_nat(FWD.fw.at(j)), Nat.add(m, 5n), ea))),
+    Equal.trans(Nat, Nat.add(m, 9n), Nat.add(Nat.add(m, 4n), 5n), U32.to_nat(FWD.fw.at((j + 1 : U32))), Equal.sym(Nat, Nat.add(Nat.add(m, 4n), 5n), Nat.add(m, 9n), p9.r(m)),
+      Equal.trans(Nat, Nat.add(Nat.add(m, 4n), 5n), Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), U32.to_nat(FWD.fw.at((j + 1 : U32))),
+        Equal.cong(Nat, Nat, z => Nat.add(z, 5n), Nat.add(m, 4n), Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Equal.sym(Nat, Nat.mul(U32.to_nat((j + 1 : U32)), 4n), Nat.add(m, 4n), nb.em(j, cap, w, hb))),
+        Equal.sym(Nat, U32.to_nat(FWD.fw.at((j + 1 : U32))), Nat.add(Nat.mul(U32.to_nat((j + 1 : U32)), 4n), 5n), ea1))),
+    MN.le_refl(Nat.add(m, 9n)))
+
+# --- the nodes read back meet the decoder's premise at their positions
+
+def stv_same(+t: LAT.Tree<V.Val>, +i: U32, +v: V.Val) -> {rdv(LAI.set_tree(V.Val, t, i, v), i) == v : V.Val}:
+  %Equal.sym(Array<V.Val>, LAT.fromT(V.Val, LAI.set_tree(V.Val, t, i, v)), Array.set(V.Val, LAT.fromT(V.Val, t), i, v), st_eq(V.Val, t, i, v)) :
+    {Pair.snd(Array<V.Val>, V.Val, Array.get(V.Val, _, i)) == v : V.Val}
+  LAT.get_set_same_t(V.Val, t, i, v)
+
+# the value cursor less one, plus one, and below it
+def vl1(+vl: U32, +h1: MN.le(1n, U32.to_nat(vl))) -> {Nat.add(U32.to_nat((vl - 1 : U32)), 1n) == U32.to_nat(vl) : Nat}:
+  %Equal.sym(Nat, U32.to_nat((vl - 1 : U32)), Nat.sub(U32.to_nat(vl), 1n), MU.u32_sub_exact(vl, 1, h1)) : {Nat.add(_, 1n) == U32.to_nat(vl) : Nat}
+  MN.sub_add_cancel(U32.to_nat(vl), 1n, h1)
+
+def vl1.lt(+vl: U32, +h1: MN.le(1n, U32.to_nat(vl))) -> {Nat.is_lt(U32.to_nat((vl - 1 : U32)), U32.to_nat(vl)) == True{} : Bool}:
+  ME.subst(Nat, z => {Nat.is_lt(U32.to_nat((vl - 1 : U32)), z) == True{} : Bool}, Nat.add(U32.to_nat((vl - 1 : U32)), 1n), U32.to_nat(vl), vl1(vl, h1), x1.lt(U32.to_nat((vl - 1 : U32))))
+
+# the run after a node, kept by the node's four words written below it,
+# at the position past the node's words
+def nd.w(+rest: List<&2, T.TNode>, +wa: LAT.Tree<U32>, -AV: Array<V.Val>, +j: U32, +jv: U32, +nw: FW.Nw, +cap: U32, +d: Nat,
+  +hf: {AD.full(U32, LAT.fromT(U32, wa), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, FL.nwd(rest))), U32.to_nat(cap)),
+  h: FL.nodes.ok(rest, LAT.fromT(U32, wa), AV, FWD.fw.at((j + 1 : U32)), jv)) -> FL.nodes.ok(rest, LAT.fromT(U32, w4t(wa, FWD.fw.at(j), nw)), AV, (FWD.fw.at(j) + 4 : U32), jv):
+  ME.subst(U32, z => FL.nodes.ok(rest, LAT.fromT(U32, w4t(wa, FWD.fw.at(j), nw)), AV, z, jv), FWD.fw.at((j + 1 : U32)), (FWD.fw.at(j) + 4 : U32),
+    Equal.sym(U32, (FWD.fw.at(j) + 4 : U32), FWD.fw.at((j + 1 : U32)), at4(j, cap, nb.n9(j, cap, FL.nwd(rest), hb))),
+    nok_b(rest, wa, AV, FWD.fw.at((j + 1 : U32)), jv, FWD.fw.at(j), nw, cap, d, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb), nb.o(j, cap, FL.nwd(rest), hb), nb.r(j, cap, FL.nwd(rest), hb), h))
+
+def kA(+p: V.Pay, +k: R.NodeKind, +Z: NV, +j: U32) -> LAT.Tree<U32>:
+  nv.a(nput.v(p, T.TN{k, p}, Z, j))
+
+def kV(+p: V.Pay, +k: R.NodeKind, +Z: NV, +j: U32) -> LAT.Tree<V.Val>:
+  nv.v(nput.v(p, T.TN{k, p}, Z, j))
+
+def kL(+p: V.Pay, +k: R.NodeKind, +Z: NV, +j: U32) -> U32:
+  nv.l(nput.v(p, T.TN{k, p}, Z, j))
+
+# the decoder's premise for a node read back and the run after it,
+# unfolded with the eraser test era left a variable
+def nd.T(+era: Bool, +k: R.NodeKind, +p: V.Pay, +rest: List<&2, T.TNode>, +Z: NV, +j: U32) -> Data:
+  +Sigma<{FW.Nw{rd.t(kA(p, k, Z, j), FWD.fw.at(j)), rd.t(kA(p, k, Z, j), (FWD.fw.at(j) + 1 : U32)), rd.t(kA(p, k, Z, j), (FWD.fw.at(j) + 2 : U32)), rd.t(kA(p, k, Z, j), (FWD.fw.at(j) + 3 : U32))} == FW.enc.words(T.TN{k, p}, era, FL.nd.vi.k(era, p, kL(p, k, Z, j))) : FW.Nw},
+    _ => +Sigma<FL.val.ok.k(era, p, LAT.fromT(V.Val, kV(p, k, Z, j)), FL.nd.vi.k(era, p, kL(p, k, Z, j))), _ => FL.nodes.ok(rest, LAT.fromT(U32, kA(p, k, Z, j)), LAT.fromT(V.Val, kV(p, k, Z, j)), (FWD.fw.at(j) + 4 : U32), FL.nd.jv.k(era, p, kL(p, k, Z, j)))>>
+
+def nd.k(+era: Bool, +k: R.NodeKind, +p: V.Pay, +rest: List<&2, T.TNode>, +Z: NV, +j: U32, +cap: U32, +d: Nat, +dv: Nat, +capv: U32,
+  +hf: {AD.full(U32, LAT.fromT(U32, nv.a(Z)), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hvf: {AD.full(V.Val, LAT.fromT(V.Val, nv.v(Z)), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool}, +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool},
+  +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, FL.nwd(rest))), U32.to_nat(cap)),
+  +he: {era == False{} : Bool}, +hcZ: MN.le(FL.nd.vc.k(era, p), U32.to_nat(nv.l(Z))), +hjr: MN.le(Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), U32.to_nat(capv)),
+  ih: FL.nodes.ok(rest, LAT.fromT(U32, nv.a(Z)), LAT.fromT(V.Val, nv.v(Z)), FWD.fw.at((j + 1 : U32)), nv.l(Z))) -> nd.T(era, k, p, rest, Z, j):
+  match era:
+    case True{}:
+      Empty.absurd(nd.T(True{}, k, p, rest, Z, j), MB.internal_true_ne_false(he))
+    case False{}:
+      match p:
+        case V.PVal{+x}:
+          match Z:
+            case NV{+wa, +wv, +vl}:
+              +nw = FW.enc.words(T.TN{k, V.PVal{x}}, False{}, (vl - 1 : U32))
+              +hv1 = nokv_b(rest, LAT.fromT(U32, wa), wv, FWD.fw.at((j + 1 : U32)), vl, (vl - 1 : U32), x, dv, capv, hvf, hvd, hvc, vl1.lt(vl, hcZ), hjr, ih)
+              +tl = nd.w(rest, wa, LAT.fromT(V.Val, LAI.set_tree(V.Val, wv, (vl - 1 : U32), x)), j, vl, nw, cap, d, hf, hd, hc, hb, hv1)
+              (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)),
+                (stv_same(wv, (vl - 1 : U32), x),
+                  ME.subst(U32, z => FL.nodes.ok(rest, LAT.fromT(U32, w4t(wa, FWD.fw.at(j), nw)), LAT.fromT(V.Val, LAI.set_tree(V.Val, wv, (vl - 1 : U32), x)), (FWD.fw.at(j) + 4 : U32), z), vl, ((vl - 1 : U32) + 1 : U32), Equal.sym(U32, ((vl - 1 : U32) + 1 : U32), vl, sub1_add1(vl)), tl)))
+        case V.PNone{}:
+          match Z:
+            case NV{+wa, +wv, +vl}:
+              +nw = FW.enc.words(T.TN{k, V.PNone{}}, False{}, 0)
+              (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)), (Unit{}, nd.w(rest, wa, LAT.fromT(V.Val, wv), j, vl, nw, cap, d, hf, hd, hc, hb, ih)))
+        case V.PFan{+f}:
+          match Z:
+            case NV{+wa, +wv, +vl}:
+              +nw = FW.enc.words(T.TN{k, V.PFan{f}}, False{}, 0)
+              (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)), (Unit{}, nd.w(rest, wa, LAT.fromT(V.Val, wv), j, vl, nw, cap, d, hf, hd, hc, hb, ih)))
+        case V.PLvl{+n}:
+          match Z:
+            case NV{+wa, +wv, +vl}:
+              +nw = FW.enc.words(T.TN{k, V.PLvl{n}}, False{}, 0)
+              (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)), (Unit{}, nd.w(rest, wa, LAT.fromT(V.Val, wv), j, vl, nw, cap, d, hf, hd, hc, hb, ih)))
+        case V.PLift{+n, +up, +by}:
+          match Z:
+            case NV{+wa, +wv, +vl}:
+              +nw = FW.enc.words(T.TN{k, V.PLift{n, up, by}}, False{}, 0)
+              (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)), (Unit{}, nd.w(rest, wa, LAT.fromT(V.Val, wv), j, vl, nw, cap, d, hf, hd, hc, hb, ih)))
+
+def nd.c(+t: T.TNode, +rest: List<&2, T.TNode>, +Z: NV, +j: U32, +cap: U32, +d: Nat, +dv: Nat, +capv: U32,
+  +hf: {AD.full(U32, LAT.fromT(U32, nv.a(Z)), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hvf: {AD.full(V.Val, LAT.fromT(V.Val, nv.v(Z)), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool}, +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool},
+  +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), Nat.add(4n, FL.nwd(rest))), U32.to_nat(cap)),
+  +he: {SC.sp.is_era(t) == False{} : Bool}, +hcZ: MN.le(FL.nd.vc(t), U32.to_nat(nv.l(Z))), +hjr: MN.le(Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), U32.to_nat(capv)),
+  ih: FL.nodes.ok(rest, LAT.fromT(U32, nv.a(Z)), LAT.fromT(V.Val, nv.v(Z)), FWD.fw.at((j + 1 : U32)), nv.l(Z))) ->
+  FL.nodes.ok(Con{t, rest}, LAT.fromT(U32, nv.a(nput(t, Z, j))), LAT.fromT(V.Val, nv.v(nput(t, Z, j))), FWD.fw.at(j), nv.l(nput(t, Z, j))):
+  match t:
+    case T.TN{+k, +p}:
+      nd.k(U32.is_eq((N.kcode(k) .|. 1 : U32), 7), k, p, rest, Z, j, cap, d, dv, capv, hf, hd, hc, hvf, hvd, hvc, hb, he, hcZ, hjr, ih)
+    case T.TF{+k, +site, +lvl}:
+      match Z:
+        case NV{+wa, +wv, +vl}:
+          +nw = FW.enc.words(T.TF{k, site, lvl}, False{}, 0)
+          (w4_read(wa, FWD.fw.at(j), cap, d, nw, hf, hd, hc, nb.c(j, cap, FL.nwd(rest), hb)), (Unit{}, nd.w(rest, wa, LAT.fromT(V.Val, wv), j, vl, nw, cap, d, hf, hd, hc, hb, ih)))
+
+# the nodes read back, lifted onto a base whose value cursor holds their
+# values and whose arrays are full, meet the decoder's premise from node
+# j's words and the lift's value cursor, the words below the cap and no
+# eraser among them
+def nd_ok(+nodes: List<&2, T.TNode>, +j: U32, +b0: NV, +cap: U32, +d: Nat, +dv: Nat, +capv: U32,
+  +hf: {AD.full(U32, LAT.fromT(U32, nv.a(b0)), d) == True{} : Bool}, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +hc: {Nat.is_le(U32.to_nat(cap), Nat.pow(2n, d)) == True{} : Bool},
+  +hvf: {AD.full(V.Val, LAT.fromT(V.Val, nv.v(b0)), dv) == True{} : Bool}, +hvd: {Nat.is_lt(dv, 32n) == True{} : Bool}, +hvc: {Nat.is_le(U32.to_nat(capv), Nat.pow(2n, dv)) == True{} : Bool},
+  +hb: MN.le(Nat.add(Nat.add(Nat.mul(U32.to_nat(j), 4n), 5n), FL.nwd(nodes)), U32.to_nat(cap)),
+  +hn: {FM.no_era(nodes) == True{} : Bool}, +hle: MN.le(FL.nvl(nodes), U32.to_nat(nv.l(b0))), +hvb: MN.le(U32.to_nat(nv.l(b0)), U32.to_nat(capv))) ->
+  FL.nodes.ok(nodes, LAT.fromT(U32, nv.a(lnv(nodes, j, b0))), LAT.fromT(V.Val, nv.v(lnv(nodes, j, b0))), FWD.fw.at(j), nv.l(lnv(nodes, j, b0))):
+  match nodes:
+    case Nil{}:
+      Unit{}
+    case Con{+t, +rest}:
+      +Z = lnv(rest, (j + 1 : U32), b0)
+      +B = U32.to_nat(nv.l(b0))
+      +hr = MN.le_trans(FL.nvl(rest), Nat.add(FL.nd.vc(t), FL.nvl(rest)), B, MN.le_add_left(FL.nvl(rest), FL.nd.vc(t)), hle)
+      +hnt = ne.tl(t, rest, hn)
+      +ih = nd_ok(rest, (j + 1 : U32), b0, cap, d, dv, capv, hf, hd, hc, hvf, hvd, hvc, nb.n(j, cap, FL.nwd(rest), hb), hnt, hr, hvb)
+      +ev = lnv_vl(rest, (j + 1 : U32), b0, hnt, hr)
+      +hle2 = ME.subst(Nat, z => MN.le(Nat.add(FL.nd.vc(t), FL.nvl(rest)), z), B, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), Equal.sym(Nat, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), B, ev), hle)
+      +hcZ = le.cr(FL.nd.vc(t), U32.to_nat(nv.l(Z)), FL.nvl(rest), hle2)
+      +hjr = ME.subst(Nat, z => MN.le(z, U32.to_nat(capv)), B, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), Equal.sym(Nat, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), B, ev), hvb)
+      nd.c(t, rest, Z, j, cap, d, dv, capv, lnv_fa(rest, (j + 1 : U32), b0, d, hf), hd, hc, lnv_fv(rest, (j + 1 : U32), b0, dv, hvf), hvd, hvc, hb, ne.hd(t, rest, hn), hcZ, hjr, ih)
