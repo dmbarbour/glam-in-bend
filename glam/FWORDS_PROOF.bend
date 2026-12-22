@@ -1427,3 +1427,119 @@ def nd_ok(+nodes: List<&2, T.TNode>, +j: U32, +b0: NV, +cap: U32, +d: Nat, +dv: 
       +hcZ = le.cr(FL.nd.vc(t), U32.to_nat(nv.l(Z)), FL.nvl(rest), hle2)
       +hjr = ME.subst(Nat, z => MN.le(z, U32.to_nat(capv)), B, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), Equal.sym(Nat, Nat.add(U32.to_nat(nv.l(Z)), FL.nvl(rest)), B, ev), hvb)
       nd.c(t, rest, Z, j, cap, d, dv, capv, lnv_fa(rest, (j + 1 : U32), b0, d, hf), hd, hc, lnv_fv(rest, (j + 1 : U32), b0, dv, hvf), hvd, hvc, hb, ne.hd(t, rest, hn), hcZ, hjr, ih)
+
+# --- a word stepped up and back down is itself, on the modulus as a
+# variable (sb.k's mirror)
+
+def mam(+a: Nat, +b: Nat, +m: Nat) -> {Nat.mod(Nat.add(Nat.mod(a, m), b), m) == Nat.mod(Nat.add(a, b), m) : Nat}:
+  %MN.mod_add_div(a, m) : {Nat.mod(Nat.add(Nat.mod(a, m), b), m) == Nat.mod(Nat.add(_, b), m) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(Nat.mod(a, m), Nat.mul(m, Nat.div(a, m))), b), Nat.add(Nat.mod(a, m), Nat.add(Nat.mul(m, Nat.div(a, m)), b)), MN.add_assoc(Nat.mod(a, m), Nat.mul(m, Nat.div(a, m)), b)) :
+    {Nat.mod(Nat.add(Nat.mod(a, m), b), m) == Nat.mod(_, m) : Nat}
+  %MN.add_comm(b, Nat.mul(m, Nat.div(a, m))) : {Nat.mod(Nat.add(Nat.mod(a, m), b), m) == Nat.mod(Nat.add(Nat.mod(a, m), _), m) : Nat}
+  %MN.add_assoc(Nat.mod(a, m), b, Nat.mul(m, Nat.div(a, m))) : {Nat.mod(Nat.add(Nat.mod(a, m), b), m) == Nat.mod(_, m) : Nat}
+  Equal.sym(Nat, Nat.mod(Nat.add(Nat.add(Nat.mod(a, m), b), Nat.mul(m, Nat.div(a, m))), m), Nat.mod(Nat.add(Nat.mod(a, m), b), m), MN.add_mul_mod_self_left(Nat.add(Nat.mod(a, m), b), m, Nat.div(a, m)))
+
+def su.k(+m: Nat, +y: U32, +e: {Nat.pow(2n, 32n) == m : Nat}, +hx: MN.lt(U32.to_nat(y), m)) -> {U32.to_nat(((y + 1 : U32) - 1 : U32)) == U32.to_nat(y) : Nat}:
+  match m:
+    case 0n:
+      Empty.absurd({U32.to_nat(((y + 1 : U32) - 1 : U32)) == U32.to_nat(y) : Nat}, lt0(U32.to_nat(y), hx))
+    case 1n+(+mp):
+      +x = U32.to_nat(y)
+      %Equal.sym(Nat, U32.to_nat(((y + 1 : U32) - 1 : U32)), Nat.mod(Nat.add(U32.to_nat((y + 1 : U32)), Nat.sub(1n+mp, U32.to_nat(1))), 1n+mp), MU.internal_u32_sub_wrap(1n+mp, (y + 1 : U32), 1, e)) :
+        {_ == x : Nat}
+      %Equal.sym(Nat, U32.to_nat((y + 1 : U32)), Nat.mod(Nat.add(x, U32.to_nat(1)), 1n+mp), MU.internal_u32_add_wrap(1n+mp, y, 1, e)) :
+        {Nat.mod(Nat.add(_, Nat.sub(mp, 0n)), 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.sub(mp, 0n), mp, MN.sub_zero(mp)) :
+        {Nat.mod(Nat.add(Nat.mod(Nat.add(x, 1n), 1n+mp), _), 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.mod(Nat.add(Nat.mod(Nat.add(x, 1n), 1n+mp), mp), 1n+mp), Nat.mod(Nat.add(Nat.add(x, 1n), mp), 1n+mp), mam(Nat.add(x, 1n), mp, 1n+mp)) :
+        {_ == x : Nat}
+      %Equal.sym(Nat, Nat.add(Nat.add(x, 1n), mp), Nat.add(x, Nat.add(1n, mp)), MN.add_assoc(x, 1n, mp)) :
+        {Nat.mod(_, 1n+mp) == x : Nat}
+      %MN.add_comm(1n+mp, x) : {Nat.mod(_, 1n+mp) == x : Nat}
+      %Equal.sym(Nat, Nat.mod(Nat.add(1n+mp, x), 1n+mp), Nat.mod(x, 1n+mp), MN.add_mod_left(x, 1n+mp)) :
+        {_ == x : Nat}
+      MN.mod_eq_of_lt(x, 1n+mp, hx)
+
+def su1(+y: U32) -> {((y + 1 : U32) - 1 : U32) == y : U32}:
+  MU.u32_to_nat_inj(((y + 1 : U32) - 1 : U32), y, su.k(Nat.pow(2n, 32n), y, {==}, MU.internal_u32_to_nat_lt(Nat.pow(2n, 32n), y, {==})))
+
+# --- the assembly's header and copies, as trees
+
+def rd4(+t: LAT.Tree<U32>, +s: U32) -> FW.Nw:
+  FW.Nw{rd.t(t, s), rd.t(t, (s + 1 : U32)), rd.t(t, (s + 2 : U32)), rd.t(t, (s + 3 : U32))}
+
+def hdr_t(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32) -> LAT.Tree<U32>:
+  LAI.set_tree(U32, LAI.set_tree(U32, LAI.set_tree(U32, LAI.set_tree(U32, LAI.set_tree(U32, t, 0, nn), 1, nl), 2, rc), 3, nn), 4, 0)
+
+# the extra nodes copied a block at a time, the next from the scratch's
+# block c to d
+def ce_t(f: Nat, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32) -> LAT.Tree<U32>:
+  match f:
+    case 0n:
+      ta
+    case 1n+g:
+      ce_t(g, te, w4t(ta, d, rd4(te, (c * 4 : U32))), (d + 4 : U32), (c + 1 : U32))
+
+# the links copied, the next from the scratch's link c to d
+def cp_t(f: Nat, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32) -> LAT.Tree<U32>:
+  match f:
+    case 0n:
+      ta
+    case 1n+g:
+      cp_t(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32))
+
+def hdr_eq(+t: LAT.Tree<U32>, +nn: U32, +nl: U32, +rc: U32) -> {FWD.fw.hdr(LAT.fromT(U32, t), nn, nl, rc) == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}:
+  +t1 = LAI.set_tree(U32, t, 0, nn)
+  +t2 = LAI.set_tree(U32, t1, 1, nl)
+  +t3 = LAI.set_tree(U32, t2, 2, rc)
+  +t4 = LAI.set_tree(U32, t3, 3, nn)
+  %st_eq(U32, t, 0, nn) : {Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, _, 1, nl), 2, rc), 3, nn), 4, 0) == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}
+  %st_eq(U32, t1, 1, nl) : {Array.set(U32, Array.set(U32, Array.set(U32, _, 2, rc), 3, nn), 4, 0) == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}
+  %st_eq(U32, t2, 2, rc) : {Array.set(U32, Array.set(U32, _, 3, nn), 4, 0) == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}
+  %st_eq(U32, t3, 3, nn) : {Array.set(U32, _, 4, 0) == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}
+  %st_eq(U32, t4, 4, 0) : {_ == LAT.fromT(U32, hdr_t(t, nn, nl, rc)) : Array<U32>}
+  {==}
+
+# a word read from the scratch and written: the scratch kept
+def cew_eq(+te: LAT.Tree<U32>, a: Array<U32>, +s: U32, +d: U32) -> {FWD.fw.ce.w((LAT.fromT(U32, te), a), s, d) == (LAT.fromT(U32, te), Array.set(U32, a, d, rd.t(te, s))) : Array<U32> & Array<U32>}:
+  %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, te), s), (LAT.fromT(U32, te), rd.t(te, s)), LAT.get_pair_t(U32, te, s)) :
+    {FWD.fw.cp.b(_, a, d) == (LAT.fromT(U32, te), Array.set(U32, a, d, rd.t(te, s))) : Array<U32> & Array<U32>}
+  {==}
+
+def ce4_eq(+te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +s: U32, +d: U32) -> {FWD.fw.ce.four((LAT.fromT(U32, te), LAT.fromT(U32, ta)), s, d) == (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, s)))) : Array<U32> & Array<U32>}:
+  %Equal.sym(Array<U32> & Array<U32>, FWD.fw.ce.w((LAT.fromT(U32, te), LAT.fromT(U32, ta)), s, d), (LAT.fromT(U32, te), Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s))), cew_eq(te, LAT.fromT(U32, ta), s, d)) :
+    {FWD.fw.ce.w(FWD.fw.ce.w(FWD.fw.ce.w(_, (s + 1 : U32), (d + 1 : U32)), (s + 2 : U32), (d + 2 : U32)), (s + 3 : U32), (d + 3 : U32)) == (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, s)))) : Array<U32> & Array<U32>}
+  %Equal.sym(Array<U32> & Array<U32>, FWD.fw.ce.w((LAT.fromT(U32, te), Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s))), (s + 1 : U32), (d + 1 : U32)), (LAT.fromT(U32, te), Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32)))), cew_eq(te, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (s + 1 : U32), (d + 1 : U32))) :
+    {FWD.fw.ce.w(FWD.fw.ce.w(_, (s + 2 : U32), (d + 2 : U32)), (s + 3 : U32), (d + 3 : U32)) == (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, s)))) : Array<U32> & Array<U32>}
+  %Equal.sym(Array<U32> & Array<U32>, FWD.fw.ce.w((LAT.fromT(U32, te), Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32)))), (s + 2 : U32), (d + 2 : U32)), (LAT.fromT(U32, te), Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (d + 2 : U32), rd.t(te, (s + 2 : U32)))), cew_eq(te, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (s + 2 : U32), (d + 2 : U32))) :
+    {FWD.fw.ce.w(_, (s + 3 : U32), (d + 3 : U32)) == (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, s)))) : Array<U32> & Array<U32>}
+  %Equal.sym(Array<U32> & Array<U32>, FWD.fw.ce.w((LAT.fromT(U32, te), Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (d + 2 : U32), rd.t(te, (s + 2 : U32)))), (s + 3 : U32), (d + 3 : U32)), (LAT.fromT(U32, te), Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (d + 2 : U32), rd.t(te, (s + 2 : U32))), (d + 3 : U32), rd.t(te, (s + 3 : U32)))), cew_eq(te, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (d + 2 : U32), rd.t(te, (s + 2 : U32))), (s + 3 : U32), (d + 3 : U32))) :
+    {_ == (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, s)))) : Array<U32> & Array<U32>}
+  %w4_eq(ta, d, rd4(te, s)) : {(LAT.fromT(U32, te), Array.set(U32, Array.set(U32, Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(te, s)), (d + 1 : U32), rd.t(te, (s + 1 : U32))), (d + 2 : U32), rd.t(te, (s + 2 : U32))), (d + 3 : U32), rd.t(te, (s + 3 : U32)))) == (LAT.fromT(U32, te), _) : Array<U32> & Array<U32>}
+  {==}
+
+def ce_eq(f: Nat, +te: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32) -> {FWD.fw.ce(f, (LAT.fromT(U32, te), LAT.fromT(U32, ta)), d, c) == LAT.fromT(U32, ce_t(f, te, ta, d, c)) : Array<U32>}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+g:
+      %Equal.sym(Array<U32> & Array<U32>, FWD.fw.ce.four((LAT.fromT(U32, te), LAT.fromT(U32, ta)), (c * 4 : U32), d), (LAT.fromT(U32, te), LAT.fromT(U32, w4t(ta, d, rd4(te, (c * 4 : U32))))), ce4_eq(te, ta, (c * 4 : U32), d)) :
+        {FWD.fw.ce(g, _, (d + 4 : U32), (c + 1 : U32)) == LAT.fromT(U32, ce_t(g, te, w4t(ta, d, rd4(te, (c * 4 : U32))), (d + 4 : U32), (c + 1 : U32))) : Array<U32>}
+      ce_eq(g, te, w4t(ta, d, rd4(te, (c * 4 : U32))), (d + 4 : U32), (c + 1 : U32))
+
+def cp2_eq(+tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +s: U32, +d: U32) -> {FWD.fw.cp.two((LAT.fromT(U32, tl), LAT.fromT(U32, ta)), s, d) == (LAT.fromT(U32, tl), LAT.fromT(U32, l2t(ta, d, rd.t(tl, s), rd.t(tl, (s + 1 : U32))))) : Array<U32> & Array<U32>}:
+  %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tl), s), (LAT.fromT(U32, tl), rd.t(tl, s)), LAT.get_pair_t(U32, tl, s)) :
+    {FWD.fw.cp.two.k(FWD.fw.cp.b(_, LAT.fromT(U32, ta), d), s, d) == (LAT.fromT(U32, tl), LAT.fromT(U32, l2t(ta, d, rd.t(tl, s), rd.t(tl, (s + 1 : U32))))) : Array<U32> & Array<U32>}
+  %Equal.sym(Array<U32> & U32, Array.get(U32, LAT.fromT(U32, tl), (s + 1 : U32)), (LAT.fromT(U32, tl), rd.t(tl, (s + 1 : U32))), LAT.get_pair_t(U32, tl, (s + 1 : U32))) :
+    {FWD.fw.cp.b(_, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(tl, s)), (d + 1 : U32)) == (LAT.fromT(U32, tl), LAT.fromT(U32, l2t(ta, d, rd.t(tl, s), rd.t(tl, (s + 1 : U32))))) : Array<U32> & Array<U32>}
+  %l2_eq(ta, d, rd.t(tl, s), rd.t(tl, (s + 1 : U32))) : {(LAT.fromT(U32, tl), Array.set(U32, Array.set(U32, LAT.fromT(U32, ta), d, rd.t(tl, s)), (d + 1 : U32), rd.t(tl, (s + 1 : U32)))) == (LAT.fromT(U32, tl), _) : Array<U32> & Array<U32>}
+  {==}
+
+def cp_eq(f: Nat, +tl: LAT.Tree<U32>, +ta: LAT.Tree<U32>, +d: U32, +c: U32) -> {FWD.fw.cp(f, (LAT.fromT(U32, tl), LAT.fromT(U32, ta)), d, c) == LAT.fromT(U32, cp_t(f, tl, ta, d, c)) : Array<U32>}:
+  match f:
+    case 0n:
+      {==}
+    case 1n+g:
+      %Equal.sym(Array<U32> & Array<U32>, FWD.fw.cp.two((LAT.fromT(U32, tl), LAT.fromT(U32, ta)), (c * 2 : U32), d), (LAT.fromT(U32, tl), LAT.fromT(U32, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))))), cp2_eq(tl, ta, (c * 2 : U32), d)) :
+        {FWD.fw.cp(g, _, (d + 2 : U32), (c - 1 : U32)) == LAT.fromT(U32, cp_t(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32))) : Array<U32>}
+      cp_eq(g, tl, l2t(ta, d, rd.t(tl, (c * 2 : U32)), rd.t(tl, ((c * 2 : U32) + 1 : U32))), (d + 2 : U32), (c - 1 : U32))

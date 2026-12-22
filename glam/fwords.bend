@@ -207,14 +207,16 @@ def fw.cp.end(r: Array<U32> & Array<U32>) -> Array<U32>:
   (la, a) = r
   a
 
-# link k of the template, the (nl - 1 - k)-th written, at the region's
-# offset o, for k from k on, f links left
-def fw.cp(f: Nat, r: Array<U32> & Array<U32>, +o: U32, +nl: U32, +k: U32) -> Array<U32>:
+# the template's links from d, f left: the next the c-th written, the
+# template listing them the last written first, so that c falls as d
+# rises (each position kept running, as the decoder's premise steps it,
+# FLAT_LAWS' links.ok)
+def fw.cp(f: Nat, r: Array<U32> & Array<U32>, +d: U32, +c: U32) -> Array<U32>:
   match f:
     case 0n:
       fw.cp.end(r)
     case 1n+g:
-      fw.cp(g, fw.cp.two(r, ((((nl - 1 : U32) - k : U32) * 2 : U32)), (o + (k * 2 : U32) : U32)), o, nl, (k + 1 : U32))
+      fw.cp(g, fw.cp.two(r, (c * 2 : U32), d), (d + 2 : U32), (c - 1 : U32))
 
 # the header: the node count, the link count, the root, the size (the
 # node count), a word unused here
@@ -228,30 +230,32 @@ def fw.hdr(a: Array<U32>, +nn: U32, +nl: U32, +rc: U32) -> Array<U32>:
 type Fwz is Type:
   Fwz{s: P.H, a: Array<U32>, av: Array<V.Val>, +da: Nat, +dv: Nat, +nn: U32, +nl: U32, root: T.TEnd, curs: List<&2, RN.FzC>, +n: U32}
 
-# the extra nodes' words, word j of f left, copied after the nodes read
-# back, in their order, the first first (their list's reversed, as
-# F.fz.tpl lists them)
-def fw.ce.b(r: Array<U32> & U32, a: Array<U32>, +j: U32) -> Array<U32> & Array<U32>:
-  (ae, +x) = r
-  (ae, Array.set(U32, a, j, x))
-
-def fw.ce.one(r: Array<U32> & Array<U32>, +j: U32, +o: U32) -> Array<U32> & Array<U32>:
+# the extra nodes' words copied after the nodes read back, in their
+# order, the first first (their list's reversed, as F.fz.tpl lists them):
+# a word of the scratch at s written at d
+def fw.ce.w(r: Array<U32> & Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
   (ae, a) = r
-  fw.ce.b(Array.get(U32, ae, j), a, (o + j : U32))
+  fw.cp.b(Array.get(U32, ae, s), a, d)
 
-def fw.ce(f: Nat, r: Array<U32> & Array<U32>, +o: U32, +j: U32) -> Array<U32>:
+# an extra node's four words, from the scratch at s to d, in their order
+def fw.ce.four(r: Array<U32> & Array<U32>, +s: U32, +d: U32) -> Array<U32> & Array<U32>:
+  fw.ce.w(fw.ce.w(fw.ce.w(fw.ce.w(r, s, d), (s + 1 : U32), (d + 1 : U32)), (s + 2 : U32), (d + 2 : U32)), (s + 3 : U32), (d + 3 : U32))
+
+# the extra nodes from d, f left, the next the c-th written (each position
+# kept running, as the decoder's premise steps it, FLAT_LAWS' nodes.ok)
+def fw.ce(f: Nat, r: Array<U32> & Array<U32>, +d: U32, +c: U32) -> Array<U32>:
   match f:
     case 0n:
       fw.cp.end(r)
     case 1n+g:
-      fw.ce(g, fw.ce.one(r, j, o), o, (j + 1 : U32))
+      fw.ce(g, fw.ce.four(r, (c * 4 : U32), d), (d + 4 : U32), (c + 1 : U32))
 
 def fw.fin(z: Zw, +n: U32, +da: Nat, +dv: Nat) -> Fwz:
   match z:
     case Zw{h, map, a, av, +vl, +ne, ae, +ke, la, +nl, root, curs}:
       match root:
         case T.TE{+rn, +rp}:
-          Fwz{h, fw.cp(U32.to_nat(nl), (la, fw.ce(U32.to_nat((ke * 4 : U32)), (ae, fw.hdr(a, ne, nl, ((rn * 4 : U32) + rp : U32))), fw.at(n), 0)), fw.at(ne), nl, 0), av, da, dv, ne, nl, T.TE{rn, rp}, List.reverse(&2, RN.FzC, curs), n}
+          Fwz{h, fw.cp(U32.to_nat(nl), (la, fw.ce(U32.to_nat(ke), (ae, fw.hdr(a, ne, nl, ((rn * 4 : U32) + rp : U32))), fw.at(n), 0)), fw.at(ne), (nl - 1 : U32)), av, da, dv, ne, nl, T.TE{rn, rp}, List.reverse(&2, RN.FzC, curs), n}
 
 # sized by the freeze's bounds: at most four nodes a node read back
 # (emits_eras), three links, a value at most a node
